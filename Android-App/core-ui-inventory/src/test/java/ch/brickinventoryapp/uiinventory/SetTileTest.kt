@@ -58,6 +58,7 @@ import java.util.Locale
  *                                   more → red “tiles of a row …” (1 dp)
  *   tile-name-two-fixed-lines   minLines = 2 on the name again → red “a short name …”
  * Counter-checks (measured red here):
+ *   A  number and word joined without a space → red “the number of parts stands apart …”
  *   ConditionBadges(…, exceptionOnly = false) on the tile → red “TalkBack reads the tile as one entry …”
  *   (a visible „Neuware“); the condition's contentDescription dropped → red the same check (not read out).
  *   Measured 02.12.2026: the waiting badge left out of TileImage → red "a set that waits …" (tile);
@@ -95,6 +96,23 @@ class SetTileTest {
         val outcome = mutableListOf<TextLayoutResult>()
         node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single().lineCount
+    }
+
+    @Test
+    fun `the number of parts stands apart from its word, one part in the singular`() {
+        val images = coil3.ImageLoader.Builder(ctx).build()
+        show {
+            androidx.compose.foundation.layout.Column {
+                for (pieces in listOf(4514, 1)) SetCard(
+                    SetView(setNumber = "$pieces-1", name = "Set $pieces", pieces = pieces),
+                    serverUrl = "",
+                    imageLoader = images,
+                    onClick = {},
+                )
+            }
+        }
+        compose.onNodeWithText("4'514 Teile", useUnmergedTree = true).fetchSemanticsNode()
+        compose.onNodeWithText("1 Teil", useUnmergedTree = true).fetchSemanticsNode()
     }
 
     @Test

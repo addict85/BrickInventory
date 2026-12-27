@@ -45,9 +45,9 @@ public fun chartTexts(o: FinanceOverviewView, locale: Locale, compact: Boolean, 
     val summary = chartSummary(c)?.let { z ->
         val percent = z.changePercent
         if (percent == null) {
-            stringResource(R.string.chart_summary_no_change, day(z.of), day(z.until), amount(z.begin), amount(z.end))
+            stringResource(R.string.chart_summary_no_change, day(z.from), day(z.until), amount(z.begin), amount(z.end))
         } else {
-            stringResource(R.string.chart_summary, day(z.of), day(z.until), amount(z.begin), amount(z.end), fmtPercent(percent))
+            stringResource(R.string.chart_summary, day(z.from), day(z.until), amount(z.begin), amount(z.end), fmtPercent(percent))
         }
     }
     return ChartTexts(

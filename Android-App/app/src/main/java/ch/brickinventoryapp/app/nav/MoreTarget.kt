@@ -9,10 +9,13 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import ch.brickinventoryapp.app.MoreScreen
 import ch.brickinventoryapp.app.ServerAdministration
+import ch.brickinventoryapp.app.UnsentState
 import ch.brickinventoryapp.app.openOfMore
 import ch.brickinventoryapp.dataapi.session.GuestShares
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
+import ch.brickinventoryapp.state.ui.OutboxDecision
 import ch.brickinventoryapp.ui.util.openExtern
 import kotlinx.serialization.Serializable
 
@@ -32,6 +35,9 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
         val ctx = LocalContext.current
         val received: ReceivedViewModel = hiltViewModel()
         val shares by received.shares.collectAsStateWithLifecycle()
+        val waiting by vm.pendingChanges.collectAsStateWithLifecycle()
+        val held by vm.heldChanges.collectAsStateWithLifecycle()
+        val sending by vm.sending.collectAsStateWithLifecycle()
         val addresses = u.addressRules
         u.Tab(stringResource(R.string.nav_more)) {
             MoreScreen(
@@ -45,11 +51,13 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
                 },
                 isAdmin = state.isAdmin,
                 onLogout = { removeShares ->
-                    // The cleanup ends each received share at its server when asked (GuestSharesStep).
-                    vm.logout(if (removeShares) GuestShares.REMOVE else GuestShares.KEEP)
+                    // The cleanup ends each received share at its server when asked (GuestSharesStep). The dialog
+                    // named what is not sent yet, so confirming it gives those edits up.
+                    vm.logout(if (removeShares) GuestShares.REMOVE else GuestShares.KEEP, UnsentEdits.DROP)
                     u.loggedOut()
                 },
                 hasShares = shares.isNotEmpty(),
+                unsent = UnsentState(waiting + held.size, sending) { vm.decide(OutboxDecision.SendNow) },
             )
         }
     }

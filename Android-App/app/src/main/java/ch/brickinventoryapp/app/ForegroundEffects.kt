@@ -11,6 +11,7 @@ import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.StrictDataState
 import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.log.AppLog
@@ -30,9 +31,12 @@ internal class ForegroundEffects @Inject constructor(
     private val strict: StrictDataState,
     private val lockWipe: LockWipe,
     private val appPin: AppPinMode,
+    private val enrollment: EnrollmentWatch,
 ) : DefaultLifecycleObserver {
     override fun onStart(owner: LifecycleOwner) {
         appLock.inForeground()
+        // A finger added since the last confirmation has to be answered for with the screen lock, deadline or not.
+        if (appLock.minutes.value > 0 && enrollment.changed()) appLock.lockNow()
         // Strict mode: no authentication within the key's time means the data stays shut until the app lock opens.
         if (strict.enabled()) {
             if (strict.locked()) appLock.lockNow() else if (!appLock.locked.value) lockWipe.restore()

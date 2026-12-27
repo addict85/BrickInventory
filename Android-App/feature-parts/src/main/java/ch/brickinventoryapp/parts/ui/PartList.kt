@@ -32,7 +32,7 @@ internal class PartList @Inject constructor(
     private val partsRepo: PartsLookupRepository,
 ) : PartListsSource {
     /** Name and rows of a set; identical parts (Rebrickable number + color) merged. */
-    override suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<Pair<String, List<PlPart>>> {
+    override suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<ResolvedSet> {
         // The CSV endpoints are not tied to the account and work for any set.
         val parts = when (val r = catalog.getSetPartsList(setNumber)) {
             is Outcome.Success -> r.data
@@ -40,6 +40,8 @@ internal class PartList @Inject constructor(
         }
         val figures = when (val r = catalog.getSetMinifigsList(setNumber)) {
             is Outcome.Success -> r.data
+            // The server is there, only its source for figures is not: the parts still help.
+            is Outcome.Failure.Refusal -> null
             is Outcome.Failure -> return r
         }
         // The name comes from the catalog (/sets/info), not from one's own stock: one enters
@@ -52,8 +54,8 @@ internal class PartList @Inject constructor(
         // several Rebrickable parts often share one BrickLink number. Figures as a whole, as in the web app.
         val deduped = mutableMapOf<String, PlPart>()
         for (p in parts) combineTogether(deduped, "${p.partNumber}|${p.colorId}", partRow(p, serverUrl))
-        for (f in figures) combineTogether(deduped, "fig:${f.figNumber}", minifigRow(f, serverUrl))
-        return Outcome.Success(Pair(setName, deduped.values.toList()))
+        for (f in figures.orEmpty()) combineTogether(deduped, "fig:${f.figNumber}", minifigRow(f, serverUrl))
+        return Outcome.Success(ResolvedSet(setName, deduped.values.toList(), complete = figures != null))
     }
 
     /** File a row under [key]; if it already exists, only its quantity is added. */

@@ -29,7 +29,7 @@ import java.util.concurrent.Executor
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  ReportDrawnWhen back to `gallery.sets.isNotEmpty()` → red “an empty collection reports drawn”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the gallery's initial state back to fetch = Data → red “nothing is reported while the list loads”
  */
 @RunWith(RobolectricTestRunner::class)

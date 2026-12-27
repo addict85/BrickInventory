@@ -242,7 +242,10 @@ internal class ShareRepositoryImpl @Inject constructor(
 
     /** The server's own images by path, foreign ones only through its proxy; nothing else leaves the app. */
     private fun imageUrl(server: ShareServer, address: String) = when {
-        address.startsWith("/") && !address.startsWith("//") -> server.base.resolve(address)
+        // Resolved first, then compared: `//` and `/\` both name another host, and the request carries the guest token.
+        address.startsWith("/") -> server.base.resolve(address)?.takeIf {
+            it.scheme == server.base.scheme && it.host == server.base.host && it.port == server.base.port
+        }
         address.startsWith("https://") || address.startsWith("http://") ->
             server.base.newBuilder().encodedPath("/$IMG_PROXY").addQueryParameter("url", address).addQueryParameter("thumb", "1").build()
         else -> null

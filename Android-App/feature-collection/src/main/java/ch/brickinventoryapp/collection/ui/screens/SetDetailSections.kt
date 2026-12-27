@@ -11,7 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import ch.brickinventoryapp.collection.ui.ALARM_STATE_DEFAULT
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailActions
 import ch.brickinventoryapp.model.domain.AlarmDirection
@@ -31,6 +33,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInput
+import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
 import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
@@ -54,6 +57,7 @@ internal fun LazyListScope.setDetailDetailsSection(
     actions: SetDetailActions,
     purchases: PurchaseSummary,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit,
+    onOpenBuildList: () -> Unit,
 ) {
     val fmtDate = purchases.fmtDate
     // ── Set details section ────────────────────────────────────────────
@@ -62,6 +66,7 @@ internal fun LazyListScope.setDetailDetailsSection(
             DetailRow2(stringResource(R.string.detail_set_number), setNumber)
             // Without a date, no row: "Added —" says nothing.
             if (set.addedAt != null) DetailRow2(stringResource(R.string.detail_added), fmtDate(set.addedAt))
+            SetContentsRow(set.missingParts, onOpenBuildList)
             SetStorageRow(set, setNumber, storageUiState, actions)
             HorizontalDivider(
                 Modifier.padding(vertical = Spacing.tiny),
@@ -80,6 +85,34 @@ internal fun LazyListScope.setDetailDetailsSection(
                 }
             )
         }
+    }
+}
+
+/** The way to the set's parts, with how many of them are marked missing there. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SetContentsRow(missing: Int, onOpen: () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.detail_contents),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        CrossLink(stringResource(R.string.detail_show_contents), onOpen)
+    }
+    if (missing > 0) {
+        Text(
+            pluralStringResource(R.plurals.parts_missing, missing, fmtInt(missing)),
+            Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            // Under the link: at large font that stands on the left, in a line of its own.
+            textAlign = if (largeFont()) TextAlign.Start else TextAlign.End
+        )
     }
 }
 

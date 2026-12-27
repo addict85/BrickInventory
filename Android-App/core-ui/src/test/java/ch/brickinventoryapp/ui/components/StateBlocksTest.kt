@@ -49,7 +49,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  ErrorHint's button always labelled common_retry → red “an error offers its own way out …” (no „Anmelden“)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the button calling onAgain for every action → red “an error offers its own way out …” (way out not taken)
  *   C  the fallback to onAgain without a provided way out dropped → red “without a way out the button tries again”
  */

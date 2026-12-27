@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/TaggedRefreshTest.kt
+Breaks: the refresh sends no tags
+Red: an unchanged list is confirmed
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/TaggedFetch.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/TaggedFetch.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/TaggedFetch.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/TaggedFetch.kt
+@@ -21,7 +21,7 @@
+     page: suspend (number: Int, tag: String?) -> Response<R>,
+ ): Outcome<Unit> {
+     val before = area() ?: return Outcome.Success(Unit)
+-    val held = tags.of(domain, before).orEmpty()
++    val held = tags.of(domain, before).orEmpty().take(0)
+     val first = probe(held, retry, page)
+     if (first is Outcome.Failure) return first
+     val changed = (first as Outcome.Success).data

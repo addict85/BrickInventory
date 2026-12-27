@@ -6,6 +6,8 @@
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  in api-raw.js the x-offline-copy branch removed → red: “a list from the copy shows, writes locked”
  *      (receiveResponse() keeps the page online)
+ * Counter-checks (measured 26.12.2026, each alone):
+ *   C  in api.js inCache() without workerKeeps() → red: “a list the worker keeps is not stored a second time”
  * Counter-checks (planned, verify in test phase):
  *   B  in session.js clearOfflineData() not called in enterAfterLogin() → red: “signing in drops the copy”
  */
@@ -73,6 +75,31 @@ test('a list from the copy shows, writes locked', async () => {
     assert.ok((add.getAttribute('aria-describedby') || '').split(/\s+/).includes('offline-band'), 'the lock names why');
   } finally {
     o.w.close();
+  }
+});
+
+test('a list the worker keeps is not stored a second time', async () => {
+  for (const controlled of [false, true]) {
+    const o = await openUi(
+      {},
+      {
+        before: w =>
+          Object.defineProperty(w.navigator, 'serviceWorker', {
+            configurable: true,
+            value: { controller: controlled ? {} : null, addEventListener() {}, register: async () => ({}) },
+          }),
+      },
+    );
+    try {
+      await o.settle();
+      const stored = () => Object.keys(o.w.sessionStorage).filter(k => /^bim_api:\/v2\/sets\?/.test(k));
+      const asked = () => o.calls.some(c => /\/api\/v2\/sets\?/.test(c.url));
+      assert.ok(await waitFor(asked), 'the gallery loads');
+      if (!controlled) assert.ok(await waitFor(() => stored().length > 0), 'without a worker the tab keeps the list');
+      else assert.deepEqual(stored(), [], 'the list is stored beside the worker’s copy');
+    } finally {
+      o.w.close();
+    }
   }
 });
 

@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui-inventory/src/test/java/ch/brickinventoryapp/uiinventory/SetTileTest.kt
+Breaks: the number of parts runs into its word
+Red: the number of parts stands apart
+
+diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/gallery/GalleryCardParts.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/gallery/GalleryCardParts.kt
+--- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/gallery/GalleryCardParts.kt
++++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/gallery/GalleryCardParts.kt
+@@ -283,7 +283,7 @@
+             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                 if (tone != null && !set.theme.isNullOrBlank()) Box(Modifier.size(8.dp).background(tone, CircleShape))
+                 Text(
+-                    themeAndParts(set.theme, set.pieces?.let { pluralStringResource(R.plurals.gallery_stat_parts, it, fmtInt(it)) }),
++                    themeAndParts(set.theme, set.pieces?.let { pluralStringResource(R.plurals.gallery_stat_parts, it, fmtInt(it)).replace(" ", "") }),
+                     style = MaterialTheme.typography.bodySmall,
+                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                     maxLines = 1,

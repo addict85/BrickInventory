@@ -152,6 +152,15 @@ public data class UsageView(
 /** What the parts list asks the own stock for: Rebrickable number and color. */
 public data class PartialKey(val number: String, val color: Int)
 
+/**
+ * What one copy of a set lacks, under the numbers of its parts list; what is not named is there. The quantity owned
+ * does not multiply it.
+ */
+public data class MissingParts(val parts: Map<PartialKey, Int> = emptyMap(), val minifigs: Map<String, Int> = emptyMap()) {
+    /** Pieces and figures together, as the set detail counts them. */
+    val total: Int get() = parts.values.sum() + minifigs.values.sum()
+}
+
 /** How many pieces there are; [lose] counts only what is in no set. */
 public data class PartInventory(val total: Int = 0, val loose: Int = 0)
 

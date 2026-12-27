@@ -37,7 +37,7 @@ public interface AccountView {
         val sort: SetSort?,
         val storageLocation: String?
     )
-    public data class RememberQuery(val accounts: AccountSelection, val search: String?, val condition: Condition?, val sort: WantedSort?)
+    public data class WantedQuery(val accounts: AccountSelection, val search: String?, val condition: Condition?, val sort: WantedSort?)
     public data class PartsQuery(
         val accounts: AccountSelection?,
         val search: String?,
@@ -51,7 +51,7 @@ public interface AccountView {
     public data class MinifigsQuery(val accounts: AccountSelection, val search: String?)
 
     public val gallery: ServerView<SetsQuery, SetView>
-    public val wantedList: ServerView<RememberQuery, WantedItemView>
+    public val wantedList: ServerView<WantedQuery, WantedItemView>
     public val partList: ServerView<PartsQuery, PartView>
     public val manualParts: ServerView<ManualQuery, ManualPartView>
     public val figureList: ServerView<MinifigsQuery, FigureView>

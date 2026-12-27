@@ -10,6 +10,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepBinding
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,10 +82,11 @@ public class DevicesStepProtection(
         declined: (message: String?) -> Unit = {},
         withoutAttestation: () -> Unit = {},
         uptime: Uptime = Uptime.Device,
+        enrollment: EnrollmentWatch,
         // Below Android 13 the activity carries the system language, so the caller supplies the text.
-        subtitle: () -> String,
+        subtitle: (credentialOnly: Boolean) -> String,
     ) : this(
-        BiometricScreenLock(activity, subtitle), DevicesKey, activity.lifecycleScope, keystore, uptime, binding, noKey,
+        BiometricScreenLock(activity, enrollment, subtitle), DevicesKey, activity.lifecycleScope, keystore, uptime, binding, noKey,
         declined, withoutAttestation
     )
 
@@ -147,8 +149,12 @@ public class DevicesStepProtection(
     }
 }
 
-/** Strong biometrics or the device credential on [activity]; [subtitle] in the app's language. */
-internal class BiometricScreenLock(private val activity: FragmentActivity, private val subtitle: () -> String) : ScreenLock {
+/** Strong biometrics or the device credential on [activity], after a new enrolment only the latter; [subtitle] in the app's language. */
+internal class BiometricScreenLock(
+    private val activity: FragmentActivity,
+    private val enrollment: EnrollmentWatch,
+    private val subtitle: (credentialOnly: Boolean) -> String,
+) : ScreenLock {
     override fun secure(): Boolean = activity.getSystemService<KeyguardManager>()?.isDeviceSecure == true
 
     override suspend fun unlock(reason: String, signature: Signature): Signature? =
@@ -161,8 +167,10 @@ internal class BiometricScreenLock(private val activity: FragmentActivity, priva
         crypto: BiometricPrompt.CryptoObject?,
         result: (BiometricPrompt.AuthenticationResult) -> T?,
     ): T? = suspendCancellableCoroutine { next ->
+        val credentialOnly = enrollment.changed()
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) {
+                if (credentialOnly) runCatching { enrollment.confirmed() }
                 if (next.isActive) next.resume(result(r))
             }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -171,10 +179,10 @@ internal class BiometricScreenLock(private val activity: FragmentActivity, priva
         }
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(reason)
-            .setSubtitle(subtitle())
+            .setSubtitle(subtitle(credentialOnly))
             // Since minSdk 30 always strong biometrics or the screen lock, never class-2 face;
             // the Keystore key can release for both (DevicesKey).
-            .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
+            .setAllowedAuthenticators(if (credentialOnly) DEVICE_CREDENTIAL else BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
             .build()
         val p = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
         if (crypto == null) p.authenticate(info) else p.authenticate(info, crypto)

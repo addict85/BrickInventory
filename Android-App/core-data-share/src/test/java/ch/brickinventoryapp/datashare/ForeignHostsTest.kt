@@ -30,7 +30,7 @@ import javax.inject.Provider
  * Which share servers the code step may talk to without naming them as foreign: the account's own server, and a
  * host the guest said yes to — remembered under the guest vault, never in plaintext, across a restart.
  *
- * Counter-checks (17.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   A  hostKnown() without the own server → red "the account's own server is no foreign one"
  *   B  trustHost() writing the plain JSON instead of vault.encrypt → red "a yes is remembered … never in plaintext"
  *   C  trustedHosts() reading only memory (no preferences) → red there too (the new store forgot it)

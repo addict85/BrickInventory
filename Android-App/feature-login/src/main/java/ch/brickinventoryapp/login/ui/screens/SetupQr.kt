@@ -285,9 +285,10 @@ private fun QrScannerScreen(
                 // CameraPermission.kt. Only the square stays its own.
                 CameraOverlay(
                     hint = if (frozen) stringResource(R.string.setup_qr_detected) else scanHint,
-                ) {
+                ) { maxHeight ->
                     Box(
                         Modifier
+                            .widthIn(max = maxHeight)
                             .fillMaxWidth(0.75f)
                             .aspectRatio(1f)
                             .border(

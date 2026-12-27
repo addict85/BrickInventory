@@ -24,8 +24,8 @@ import org.robolectric.annotation.Config
  * Counter-checks:
  *   back handler removed from ListAndDetail (Robolectric locally, measured red with the former BackHandler)
  *     → red „the first back closes the detail“ (the screen's own handler took it)
- *   onCloseDetail called when the swipe starts instead of after its last event (PredictiveBackHandler; as a patch,
- *     not yet run) → red „a cancelled swipe keeps the detail“
+ *   onCloseDetail called when the swipe starts instead of after its last event (PredictiveBackHandler)
+ *     (not measured) → red „a cancelled swipe keeps the detail“
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1000dp-h700dp-land")

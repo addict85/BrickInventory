@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.security
 
-import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.PinOutcome
 import java.io.File
 import java.io.IOException
@@ -21,16 +20,27 @@ import javax.crypto.spec.SecretKeySpec
 public class AppPin(
     /** Salt, iterations and a check value sealed under the PIN key; present means „on“. */
     private val file: File,
+    /** Monotonic milliseconds since the device started; the wall clock can be set forward to skip a wait. */
+    uptime: () -> Long,
+    /** BOOT_COUNT, because [uptime] starts over with the device; null where the system does not say. */
+    devicesStart: () -> Int?,
     attemptsFile: File = File(file.parentFile, file.name + "_attempts"),
-    clock: Clock = Clock.System,
     private val iterations: Int = ITERATIONS,
 ) {
     @Volatile private var key: ByteArray? = null
-    private val attempts = PinAttempts(attemptsFile, clock)
+    private val attempts = PinAttempts(attemptsFile, uptime, devicesStart)
 
     private val currentKey: ByteArray get() = key?.copyOf() ?: throw IOException(VAULT_NOT_READY)
 
+    /** While [turnOff] re-wraps, new wrappings carry no PIN layer although the PIN file is still there. */
+    @Volatile private var unwrapping = false
+
     public fun enabled(): Boolean = file.isFile
+
+    internal val wraps: Boolean get() = enabled() && !unwrapping
+
+    /** The last try failed, but the erase has not finished ([forget]); then no PIN opens any more. */
+    public fun exhausted(): Boolean = enabled() && attempts.failures() >= MAX_ATTEMPTS
 
     /** On, and the PIN not entered since the app last left the front. */
     public fun locked(): Boolean = enabled() && key == null
@@ -41,12 +51,16 @@ public class AppPin(
         key = null
     }
 
-    /** Opens the store key's outer wrapping for this process; [onExhausted] erases what it protected. */
+    /**
+     * Opens the store key's outer wrapping for this process. After [PinOutcome.Exhausted] the caller erases what the
+     * PIN protected and only then calls [forget]: until that is done the app stays locked, over a process end too.
+     */
     @Synchronized
-    public fun unlock(pin: String, onExhausted: () -> Unit): PinOutcome {
+    public fun unlock(pin: String): PinOutcome {
         if (!enabled()) return PinOutcome.Ok
+        if (exhausted()) return PinOutcome.Exhausted
         attempts.waitSeconds()?.let { return PinOutcome.Wait(it) }
-        val derived = check(file.readText(), pin) ?: return failed(onExhausted)
+        val derived = check(file.readText(), pin) ?: return attempts.failed()
         attempts.clear()
         dropKey()
         key = derived
@@ -73,26 +87,26 @@ public class AppPin(
         return PinOutcome.Ok
     }
 
-    /** Needs the right [pin] (counted like [unlock]); unwraps [store] first, then forgets the PIN. */
+    /**
+     * Needs the right [pin] (counted like [unlock]). The file holds the salt, so it goes only once [store] is written
+     * without the PIN: a process end in between leaves a PIN that still opens, never a store nobody can open.
+     */
     @Synchronized
-    public fun turnOff(pin: String, store: StoreKey, onExhausted: () -> Unit): PinOutcome {
+    public fun turnOff(pin: String, store: StoreKey): PinOutcome {
         if (!enabled()) return PinOutcome.Ok
-        val outcome = unlock(pin, onExhausted)
+        val outcome = unlock(pin)
         if (outcome != PinOutcome.Ok) return outcome
-        val saved = file.readText()
-        file.delete()
+        unwrapping = true
         try {
             store.rewrap()
-        } catch (e: IOException) {
-            file.writeText(saved)
-            throw e
+            forget()
+        } finally {
+            unwrapping = false
         }
-        attempts.clear()
-        dropKey()
         return PinOutcome.Ok
     }
 
-    /** After [PinOutcome.Exhausted] or a sign-out that renewed the store: nothing is left to protect. */
+    /** After [turnOff], or once everything the PIN protected is erased. */
     @Synchronized
     public fun forget() {
         file.delete()
@@ -104,17 +118,6 @@ public class AppPin(
 
     /** The inner wrapping, null if it was not sealed under this PIN; [IOException] while locked. */
     internal fun open(saved: String): String? = openWith(currentKey, saved.removePrefix(PREFIX))
-
-    private fun failed(onExhausted: () -> Unit): PinOutcome {
-        val count = attempts.failures() + 1
-        if (count >= MAX_ATTEMPTS) {
-            onExhausted()
-            forget()
-            return PinOutcome.Exhausted
-        }
-        attempts.record(count)
-        return attempts.waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(MAX_ATTEMPTS - count)
-    }
 
     public companion object {
         /** Six digits at least: four leave 10 000 tries, fewer than the PBKDF2 cost makes slow. */
@@ -207,10 +210,24 @@ public class AppPin(
 }
 
 /** Wrong tries in a row and when the last one came, on disk so that a restart does not reset the wait. */
-internal class PinAttempts(private val file: File, private val clock: Clock) {
+internal class PinAttempts(
+    private val file: File,
+    private val uptime: () -> Long,
+    private val devicesStart: () -> Int?,
+) {
     fun failures(): Int = file.takeIf { it.isFile }?.readText()?.substringBefore(';')?.toIntOrNull() ?: 0
 
-    fun record(count: Int) = file.writeText("$count;${clock.now()}")
+    /** Counts one more wrong try and says what it means for the next. */
+    fun failed(): PinOutcome {
+        val count = failures() + 1
+        record(count)
+        if (count >= AppPin.MAX_ATTEMPTS) return PinOutcome.Exhausted
+        return waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - count)
+    }
+
+    fun record(count: Int) = file.writeText("$count;${uptime()};${start()}")
+
+    private fun start(): Int = devicesStart() ?: UNKNOWN_START
 
     fun clear() {
         file.delete()
@@ -220,13 +237,22 @@ internal class PinAttempts(private val file: File, private val clock: Clock) {
     fun waitSeconds(): Long? {
         val count = failures()
         if (count < AppPin.FREE_ATTEMPTS) return null
-        val since = file.readText().substringAfter(';').toLongOrNull() ?: return null
-        val left = since + AppPin.delayMillis(count) - clock.now()
+        val fields = file.readText().split(';')
+        val now = uptime()
+        var since = fields.getOrNull(1)?.toLongOrNull()
+        // The device started anew (or an older version stored the wall clock): how long that took is open, so the
+        // whole wait counts from here.
+        if (since == null || since > now || fields.getOrNull(2)?.toIntOrNull() != start()) {
+            record(count)
+            since = now
+        }
+        val left = since + AppPin.delayMillis(count) - now
         return if (left > 0) (left + MILLIS - 1) / MILLIS else null
     }
 
     private companion object {
         const val MILLIS = 1000L
+        const val UNKNOWN_START = -1
     }
 }
 
@@ -239,7 +265,7 @@ public class PinVault(
 
     override fun encryptBytes(plaintext: ByteArray): String = layer(inner.encryptBytes(plaintext))
 
-    private fun layer(wrapped: String): String = if (pin.enabled()) pin.seal(wrapped) else wrapped
+    private fun layer(wrapped: String): String = if (pin.wraps) pin.seal(wrapped) else wrapped
 
     override fun decrypt(saved: String): String? = (open(saved) as? VaultFinding.Readable)?.plaintext
 
@@ -261,7 +287,7 @@ public class PinVault(
 
     override fun stale(saved: String): Boolean {
         val sealed = saved.startsWith(AppPin.PREFIX)
-        if (sealed != pin.enabled()) return true
+        if (sealed != pin.wraps) return true
         if (!sealed) return inner.stale(saved)
         return runCatching { pin.open(saved) }.getOrNull()?.let(inner::stale) ?: false
     }

@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/collection/list-pages-complete-db.test.js
+Breaks: the order of the manual parts ends with the part number
+Red: the pages of the manual parts show every part in every color once
+
+diff --git a/Web-App/src/parts/repository/partsHoldings.ts b/Web-App/src/parts/repository/partsHoldings.ts
+index 8eb1f37a..663e9d77 100644
+--- a/Web-App/src/parts/repository/partsHoldings.ts
++++ b/Web-App/src/parts/repository/partsHoldings.ts
+@@ -95,7 +95,7 @@ export function manualParts(
+   const from = manualPartsFrom(f, params);
+   params.push(page.size, page.offset);
+   // The id last makes the order unique: one part in several colours has the same name and number.
+-  const order = `${PART.name} ASC, t.part_number ASC, t.color_id ASC, t.id ASC`;
++  const order = `${PART.name} ASC, t.part_number ASC`;
+   return db.all<ManualPart>(
+     `WITH page AS MATERIALIZED (
+       SELECT t.id ${from}

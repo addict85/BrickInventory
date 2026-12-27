@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { previewFrom } from './thumbs';
 import { imageSize } from './imageGuard';
-import { APP_ROOT } from '../infra/appPaths';
+import { IMG_PROXY_CACHE_DIR } from '../infra/appPaths';
 import { attempts } from '../infra/result';
 import { withoutMissingFile } from '../infra/error';
 import type { ImagesContext } from './context';
@@ -40,7 +40,7 @@ const pause = () => new Promise(r => setTimeout(r, 10));
 export async function fitTailoredPreviews(
   k: Pick<ImagesContext, 'jobState' | 'clock'>,
   local: { web: string; file: string }[],
-  proxyFolder = path.join(APP_ROOT, 'data', 'img_proxy_cache'),
+  proxyFolder = IMG_PROXY_CACHE_DIR,
 ): Promise<number | null> {
   if (await k.jobState.readState(FITTED_MARKER)) return null;
   let replaced = 0,

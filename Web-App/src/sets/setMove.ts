@@ -67,6 +67,8 @@ export async function setEntriesReassign(
   if (remaining > 0) {
     return { quantity: movingQty, acquisitions: wanted.length, merged: !!dst, ...counts, source_emptied: false };
   }
+  // Only the whole set takes its missing parts along: nobody said which of several copies lacks them.
+  await t.inventory.missingParts.copyMissing(sn, fromId, toId);
   await repo.removeInstructions(t.db, fromId, sn);
   await t.inventory.setContent.remove([fromId], sn);
   return { quantity: movingQty, acquisitions: wanted.length, merged: !!dst, ...counts, source_emptied: true };

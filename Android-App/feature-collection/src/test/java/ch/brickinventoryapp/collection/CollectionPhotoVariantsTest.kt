@@ -14,11 +14,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.dialogs.BarcodeDialogState
@@ -195,6 +197,24 @@ class CollectionPhotoVariantsTest {
         studio.pause()
         studio.photo(name, device = "narrow")
     }
+
+    /** With parts marked missing in the build list: the count stands under the way there. */
+    private fun detailMissingPhoto(name: String, font: Float) {
+        val detail = "/api/v2/sets/${SampleWorld.SET}"
+        world.paths.responses[detail] = world.paths.responses.getValue(detail)
+            .replaceFirst("\"set_number\"", "\"missing_parts\":3,\"set_number\"")
+        val vm = world.setDetail()
+        studio.show(name, font = font, ready = detailDone(vm), condition = { vm.setDetailState.value }) { Detail(vm) }
+        compose.onNode(
+            hasScrollToNodeAction()
+        ).performScrollToNode(hasText(ctx.resources.getQuantityString(R.plurals.parts_missing, 3, "3")))
+        compose.waitForIdle()
+        studio.photo(name)
+    }
+
+    @Test fun detailMissing() = detailMissingPhoto("set-detail-missing", 1f)
+
+    @Test fun detailMissingFont200() = detailMissingPhoto("set-detail-missing-font200", 2f)
 
     @Test fun detailFourDigitNarrow() = detailExpensivePhoto("set-detail-four-digit", 1f)
 
@@ -503,7 +523,7 @@ class CollectionPhotoVariantsTest {
 
     /**
      * On the table the frame stays above the fold, where one looks, and typing the number sits below it.
-     * Counter-checks (planned, verify in test phase): CameraOverlay without TabletopSplit → red “a tabletop
+     * Counter-checks (not measured): CameraOverlay without TabletopSplit → red “a tabletop
      * layout”; top and bottom swapped → red “typing below the fold”.
      */
     @Test

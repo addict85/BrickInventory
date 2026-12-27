@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   D  ErrorHint without its liveRegion → red “an error is announced”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  NoticeBanner without announce() → red “offline …” and “waiting …”
  *   B  OutboxBar without the sent banner → red “all sent is announced”
  *   C  the sent banner never ending (no delay/reset) → red “all sent goes again”

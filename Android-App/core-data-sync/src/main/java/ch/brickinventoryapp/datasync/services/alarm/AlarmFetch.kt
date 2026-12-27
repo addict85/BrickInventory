@@ -26,17 +26,17 @@ internal object AlarmFetch {
     /** What one run produced. */
     sealed interface Outcome {
         /**
-         * Fetched. `messages` may be empty — that's the normal case. `newBrand` always
+         * Fetched. `messages` may be empty — that's the normal case. `newMark` always
          * has to be stored, even without a notification: otherwise the next run would query from the
          * old timestamp and bring in the same notification a second time.
          */
-        data class Fetched(val messages: List<PriceAlertView>, val newBrand: String) : Outcome
+        data class Fetched(val messages: List<PriceAlertView>, val newMark: String) : Outcome
 
         /**
          * First run, no marker yet: deliberately no notification for thresholds crossed weeks ago.
          * Written out here so it is visible in code, not a side effect of the server's empty answer.
          */
-        data class Marked(val newBrand: String) : Outcome
+        data class Marked(val newMark: String) : Outcome
 
         /** Unreachable or rejected — the marker stays as it was. */
         data object Failed : Outcome
@@ -56,9 +56,9 @@ internal object AlarmFetch {
         // Without `now` there is no new marker — and without a new marker, better store
         // nothing at all than a wrong one. A server that doesn't know the field
         // is an older version; then it stays with mail dispatch.
-        val newBrand = response.brand?.takeIf { it.isNotBlank() } ?: return Outcome.Failed
-        if (brand.isNullOrBlank()) return Outcome.Marked(newBrand)
-        return Outcome.Fetched(response.alerts, newBrand)
+        val newMark = response.brand?.takeIf { it.isNotBlank() } ?: return Outcome.Failed
+        if (brand.isNullOrBlank()) return Outcome.Marked(newMark)
+        return Outcome.Fetched(response.alerts, newMark)
     }
 
     /**
@@ -73,7 +73,7 @@ internal object AlarmFetch {
             minimumFractionDigits = 2
             maximumFractionDigits = 2
         }
-        val price = a.lastlyPrice
+        val price = a.lastPrice
         val threshold = webGrouping(format.format(a.threshold.asBigDecimal()))
         return if (price == null) {
             "${a.setNumber}: $direction $threshold"

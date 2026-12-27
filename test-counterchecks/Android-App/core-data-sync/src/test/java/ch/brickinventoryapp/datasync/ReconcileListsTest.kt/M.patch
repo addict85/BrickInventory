@@ -1,0 +1,16 @@
+Counter-check M of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ReconcileListsTest.kt
+Breaks: a waiting missing-parts list does not say how many pieces it is about
+Red: every waiting edit names its kind and amount
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+@@ -357,7 +357,7 @@ private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
+     return when (val e = this) {
+         is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.wish.quantity
+         is Editing.SetQuantity -> WaitingChange.Kind.SET_QUANTITY to e.step
+-        is Editing.SetMissing -> WaitingChange.Kind.SET_MISSING to e.missing.total
++        is Editing.SetMissing -> WaitingChange.Kind.SET_MISSING to null
+         is Editing.CreateWantedItem -> WaitingChange.Kind.WANTED_ADDED to null
+         is Editing.DeleteWantedItem -> WaitingChange.Kind.WANTED_REMOVED to null
+         is Editing.RecordPart -> WaitingChange.Kind.PART_ADDED to e.entry.quantity

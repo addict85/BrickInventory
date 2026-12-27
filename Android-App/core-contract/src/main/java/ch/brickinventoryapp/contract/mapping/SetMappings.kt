@@ -35,6 +35,7 @@ public fun SetItem.asView(): SetView = SetView(
     instructions = instructions.map { it.asView() },
     bricklink = bricklink?.asView(),
     priceComparisonUrl = priceComparisonUrl,
+    missingParts = missingParts,
 )
 
 public fun Instruction.asView(): InstructionView = InstructionView(

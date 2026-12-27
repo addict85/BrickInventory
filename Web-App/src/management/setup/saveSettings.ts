@@ -6,6 +6,7 @@ import { inSystemContext } from '../../infra/accountContext';
 import { GLOBAL_SETTINGS, ACCOUNT_SETTINGS } from '../../contract/settings';
 import type { Input } from '../../contract';
 import { isSensitive } from '../dataExport';
+import type { MailServer } from '../../mail';
 import { bricksetLimitSet } from '../service';
 import type { ManagementContext } from '../context';
 
@@ -41,6 +42,16 @@ async function sensitiveKeys(k: ManagementContext, e: SettingsInput): Promise<st
   return sensitive;
 }
 
+/** The mail server in force before the change, so the hint does not travel through one an intruder has just
+ * entered; undefined if there was none that could send. */
+async function serverBefore(k: ManagementContext, sensitive: string[]): Promise<MailServer | undefined> {
+  if (!sensitive.some(key => key.startsWith('smtp_')) || !(await k.mail.mailConfigured())) return undefined;
+  const server: MailServer = {};
+  for (const key of GLOBAL_SETTINGS.filter(s => s.startsWith('smtp_')))
+    server[key] = String((await k.settings.globalValue(key)) ?? '');
+  return server;
+}
+
 /** A mask sent back unchanged is not a new value, otherwise every save would
  * overwrite the real keys with dots. */
 async function writeGlobal(kx: ManagementContext, uid: number, e: SettingsInput): Promise<void> {
@@ -71,6 +82,7 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
       failDomain('invalid', 'registration_needs_mail');
   }
   const sensitive = global ? await sensitiveKeys(kx, e) : [];
+  const oldServer = await serverBefore(kx, sensitive);
 
   // The currency applies to the whole household and therefore needs the system frame, which
   // cannot be entered within a transaction: beforehand and on its own. If it fails,
@@ -91,7 +103,8 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
   if (!global) return;
   // Only after the COMMIT: a cache would otherwise still read the old value.
   await kx.settings.notifyGlobalChange();
-  if (sensitive.some(k => !k.startsWith('smtp_')))
-    kx.account.adminHintInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name });
+  // A first mail server alone replaces nobody's way to be told.
+  if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
+    kx.account.adminHintInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);
   if (bricksetOld !== null) await bricksetLimitSet(kx, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
 }

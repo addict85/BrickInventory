@@ -88,6 +88,7 @@ import java.util.Locale
  * of the catalog, adding after the scan, wishlist in the catalog, household.
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
+ *   A  EntryForm.request() with one piece whatever was counted → red “adding after the scan …”
  *   wanted-item-delete-immediately         deleting again immediately at the server → red “a wishlist item can be …”
  *   catalog-error-own               own error state with hit count → red “the catalog shows the same …”
  *   catalog-empty-without-reset    empty catalog without button → red “an empty catalog with …”
@@ -249,7 +250,7 @@ class AreaFlowsTest {
         rotate.setContent { BrickInventoryManagerTheme { BarcodeResultDialog(uiState, actions, images, addresses = NetworkAddressRules) } }
         compose.onNodeWithText(ctx.getString(R.string.barcode_already_owned, 2)).fetchSemanticsNode("ownership not named")
         compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_increase)).performClick()
-        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.barcode_purchase_price))).performTextInput("650")
+        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_purchase_price))).performTextInput("650")
         rotate.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("2", useUnmergedTree = true).fetchSemanticsNode("count after rotation")
         compose.onNodeWithText(ctx.getString(R.string.barcode_add)).performClick()

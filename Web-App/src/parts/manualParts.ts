@@ -13,7 +13,7 @@ import { NewManualPart } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
 import type { ImportJournal } from '../infra/importJournal';
 import type { PartsContext } from './context';
-import { manualPartsList } from './queries';
+import { manualPartRow } from './queries';
 
 // One calculation for adding, editing and CSV import; without a value, price/unit stays empty.
 export async function manualPartPurchase(
@@ -251,11 +251,7 @@ export function guardedPartWrite<T>(
 ): Promise<T> {
   const entry = {
     version: async () => (await k.manualParts.manualPartWithCondition(owner, partNumber, colorId))?.version,
-    listRow: async () => {
-      const viewer = ifMatch?.viewerId ?? owner;
-      const [now] = await manualPartsList(k, [owner], viewer, { exact: { partNumber, colorId } });
-      return now;
-    },
+    listRow: () => manualPartRow(k, owner, ifMatch?.viewerId ?? owner, { partNumber, colorId }),
   };
   return withVersionCheck(ifMatch, edit, entry, write);
 }

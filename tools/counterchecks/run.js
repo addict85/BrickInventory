@@ -5,10 +5,10 @@
  * expects the tests named in `Red:` to fail and restores the tree. A patch that does not apply, a test
  * that stays green, or one that fails to compile counts as a broken counter-check.
  *
- *   node tools/counterchecks/run.js [--app web|android] [--changed <base>] [--no-baseline] [path…]
+ *   node tools/counterchecks/run.js [--app web|android] [--changed <base>] [--shard <n>/<of>] [--no-baseline] [path…]
  *
  * `Red:` matches the name of a failed test or the message it failed with. A path selects a test file or a patch; --changed takes the tests and patches changed since <base>;
- * nothing selects every patch. Web runs need what `npm test` needs (TEST_DATABASE_URL, Chrome);
+ * nothing selects every patch. --shard takes every <of>th test with all its patches. Web runs need what `npm test` needs (TEST_DATABASE_URL, Chrome);
  * Android runs Gradle in Android-App/.
  */
 const fs = require('node:fs');
@@ -24,8 +24,9 @@ const option = (/** @type {string} */ name) => {
 };
 const app = option('--app');
 const changedSince = option('--changed');
+const shard = option('--shard');
 const baseline = !args.includes('--no-baseline');
-const valued = new Set(['--app', '--changed']);
+const valued = new Set(['--app', '--changed', '--shard']);
 const selection = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
 
 /** Which patches to run. */
@@ -42,6 +43,13 @@ function selected() {
   if (selection.length) {
     const wanted = selection.map(s => path.relative(ROOT, path.resolve(s)).split(path.sep).join('/'));
     patches = patches.filter(p => wanted.some(w => p.test === w || p.file === w || p.file.startsWith(`${w}/`)));
+  }
+  if (shard) {
+    const [n = 0, of = 0] = shard.split('/').map(Number);
+    if (!(n >= 1 && n <= of)) throw new Error(`--shard ${shard}: expected <n>/<of>`);
+    // By test, so that its run without a patch counts once; every <of>th, so that a slow module is spread.
+    const tests = [...new Set(patches.map(p => p.test))];
+    patches = patches.filter(p => tests.indexOf(p.test) % of === n - 1);
   }
   return patches;
 }
@@ -113,6 +121,8 @@ function main() {
   const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'counterchecks-'));
   /** @type {Map<string, boolean>} */
   const green = new Map();
+  /** Why a test was not green without a patch. @type {Map<string, string>} */
+  const why = new Map();
   const problems = [];
   let proven = 0;
   for (const p of patches) {
@@ -130,10 +140,11 @@ function main() {
     if (baseline && !green.has(p.test)) {
       const b = runTest(p.test);
       green.set(p.test, b.ran && b.failed.length === 0);
+      why.set(p.test, b.ran ? b.failed.map(f => f.slice(0, 600)).join('\n  ') : `no test ran:\n${b.log.trim().slice(-1500)}`);
       if (!green.get(p.test)) fs.writeFileSync(path.join(logDir, `${p.test.replace(/\//g, '_')}.baseline.log`), b.log);
     }
     if (baseline && !green.get(p.test)) {
-      problems.push(`${label}: the test is red without the patch; nothing to prove`);
+      problems.push(`${label}: the test is red without the patch; nothing to prove — ${why.get(p.test)}`);
       continue;
     }
     const check = spawnSync('git', ['apply', '--check', p.file], { cwd: ROOT, encoding: 'utf8' });

@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -187,11 +188,14 @@ public fun TabBar(
         }
         NavigationBar(containerColor = colors.bar, windowInsets = insets) {
             targets.forEach { (screen, icon, name) ->
-                TabItem(chosen(screen), name, style.fontSize * scale, colors, { onChoice(screen) }) { icon() }
+                TabItem(chosen(screen), name, style.scaled(scale), colors, { onChoice(screen) }) { icon() }
             }
         }
     }
 }
+
+/** The letter spacing shrinks with the size: left at full size, „Sammlung“ was cut although it was measured to fit. */
+private fun TextStyle.scaled(factor: Float) = copy(fontSize = fontSize * factor, letterSpacing = letterSpacing * factor)
 
 /**
  * One destination of the bottom bar. The indicator stays in the full main color: Material's
@@ -201,7 +205,7 @@ public fun TabBar(
 private fun RowScope.TabItem(
     chosen: Boolean,
     name: String,
-    size: TextUnit,
+    style: TextStyle,
     colors: TabColors,
     onClick: () -> Unit,
     symbol: @Composable () -> Unit,
@@ -215,10 +219,10 @@ private fun RowScope.TabItem(
             // The semantics keep the whole name, so TalkBack reads it even where the ellipsis cuts it.
             Text(
                 name,
-                fontSize = size,
                 fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                style = style
             )
         },
         colors = NavigationBarItemDefaults.colors(

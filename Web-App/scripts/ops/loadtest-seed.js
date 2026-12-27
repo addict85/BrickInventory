@@ -9,15 +9,12 @@ const { fork } = require('node:child_process');
 
 // ── Seed: a collection of realistic size ────────────────────────────────────
 /**
+ * As superuser into a database whose schema and roles stand (loadtest-db.js).
  * @param {{ db: any, services: any, USER: { id: number | null, username: string, sid: string }, N_SETS: number,
  *   PARTS_PER_SET: number, LATENCY: unknown }} env
  */
 async function seed({ db, services, USER, N_SETS, PARTS_PER_SET, LATENCY }) {
   console.log(`Seed: ${N_SETS} sets, parts and price history …`);
-  await db.run('DROP SCHEMA public CASCADE');
-  await db.run('CREATE SCHEMA public');
-  await db.initSchemaOnce();
-
   await db.run(`INSERT INTO users (username, password_hash) VALUES ($1, 'x')`, [USER.username]);
   USER.id = (await db.get(`SELECT id FROM users WHERE username = $1`, [USER.username])).id;
   // A real session row: the database proves the account of every request from its id (migration 0150).
@@ -166,9 +163,10 @@ async function seed({ db, services, USER, N_SETS, PARTS_PER_SET, LATENCY }) {
 /**
  * The catalog import of inventory_parts in its own process, as the jobs service forks it.
  * @param {number} rows
+ * @param {Record<string, string>} access  the jobs roles (environmentOf)
  * @returns {Promise<{ ok: boolean, seconds: number, error?: string }>}
  */
-async function catalogImport(rows) {
+async function catalogImport(rows, access) {
   const { DATA_DIR } = require(path.join(ROOT, 'dist/src/infra/appPaths.js'));
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const file = path.join(DATA_DIR, 'inventory_parts.csv.tmp');
@@ -180,7 +178,7 @@ async function catalogImport(rows) {
   await new Promise(r => out.end(r));
   const t0 = Date.now();
   return new Promise(resolve => {
-    const worker = fork(path.join(ROOT, 'dist/jobs/csvImportWorker.js'), [], { env: process.env });
+    const worker = fork(path.join(ROOT, 'dist/jobs/csvImportWorker.js'), [], { env: { ...process.env, ...access } });
     /** @type {string | undefined} */
     let failure;
     worker.on('message', (/** @type {any} */ m) => {

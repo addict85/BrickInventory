@@ -95,7 +95,7 @@ Hosts needed — behind a restrictive proxy these must be reachable:
 - **Offline** – stock encrypted on the device, changes in the outbox, sent later when online
 - **Wanted list and price alerts** – wanted sets with market price, notification at the target price
 - **Catalogue and instructions** – look up sets, building instructions as PDF
-- **Parts list** – which parts are still missing for a set
+- **Parts list** – which parts are still missing for a set; opened from the set detail they are saved with the set, and exported as BrickLink XML
 - **Finances** – portfolio value with BrickLink prices, purchase prices, vouchers
 - **Shares** – share your own collection for viewing and open shared collections
 - **Account** – password, second factor, passkeys (also created on the device), devices, household; widget with the collection value

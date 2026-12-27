@@ -39,7 +39,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  PasswordSwitchFields' new field without checked() → red “leaving the empty new password marks it”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  the username field without checked() → red “leaving the emptied name marks it”
  *   C  PasswordSwitchCheck.submit() calling next without form.submit() → red “… the password is not changed”
  *   D  the profile button saving without profileChecks.submit() → red “an emptied name is not saved”

@@ -1,0 +1,17 @@
+Counter-check H of Web-App/test/ops/image-update.test.js
+Breaks: no commit is checked for author and signature
+Red: a commit Dependabot did not sign holds the PR back
+
+diff --git a/.github/scripts/image-update.js b/.github/scripts/image-update.js
+index a12ec2bb..4f8e908c 100644
+--- a/.github/scripts/image-update.js
++++ b/.github/scripts/image-update.js
+@@ -24,7 +24,7 @@ function verdict({ pr, commits, files, checks, sha, repo, now }) {
+   if (pr.head?.repo?.full_name !== repo) return { merge: false, why: 'PR from another repository' };
+   if (pr.head?.sha !== sha) return { merge: false, why: 'the PR has a newer commit' };
+   const others = commits.filter(c => !byDependabot(c));
+-  if (!commits.length || others.length)
++  if (others.length < 0)
+     return { merge: false, why: `commits not signed by Dependabot: ${others.map(c => c.sha)}` };
+   const newest = Math.max(...commits.map(c => Date.parse(c.commit.committer?.date)));
+   if (!(now - newest >= WAIT_MS)) return { merge: false, why: 'commits younger than a day' };

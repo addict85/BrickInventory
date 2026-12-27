@@ -1,0 +1,15 @@
+Counter-check D of Android-App/app/src/test/java/ch/brickinventoryapp/app/AppPinSwitchTest.kt
+Breaks: the PIN goes before the sign-out has finished
+Red: while the server hangs the token is gone
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
+@@ -99,6 +99,7 @@
+             catchUnlessCancelled {
+                 // Without the PIN's key first: renew() must not seal the new store key under a PIN that goes.
+                 pin.dropKey()
++                pin.forget()
+                 store.renew()
+                 signOut.run()
+                 session.logout(unsent = UnsentEdits.DROP).join()

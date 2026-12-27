@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/session/SessionServiceStepsTest.kt
+Breaks: a sign-in does not warm the images
+Red: warms the images
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt
+@@ -113,7 +113,6 @@
+             }
+             followUp.start(login)
+             accountSync.settings(login)
+-            followUp.warm()
+         }
+     }
+ 

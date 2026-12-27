@@ -80,19 +80,14 @@ export function applyTheme(theme) {
   return window.__bimApplyTheme(theme);
 }
 
-export async function initDefaultCondition() {
-  try {
-    // The user's effective default (user override → global → 'N'), so that the capture forms prefill the
-    // condition chosen in the settings; read where the app reads it.
-    const d = await api('GET', '/v2/settings');
-    const condition = d?.success ? d.settings?.effective_condition : undefined;
-    if (condition) {
-      ['add-condition', 'ap-condition', 'af-condition'].forEach(id => {
-        const el = byId(id);
-        if (el) el.value = condition;
-      });
-    }
-  } catch {}
+/** Prefills the capture forms with the user's effective default (user override → global → 'N').
+ * @param {string | undefined} condition */
+export function initDefaultCondition(condition) {
+  if (!condition) return;
+  for (const id of ['add-condition', 'ap-condition', 'af-condition']) {
+    const el = byId(id);
+    if (el) el.value = condition;
+  }
 }
 
 /**

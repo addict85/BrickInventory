@@ -32,6 +32,12 @@ export interface Progress {
   [k: string]: unknown;
 }
 
+/** The state of a job that ended without some of its steps: codes in `without`, German words in the text. */
+export const progressWithout = (missing: { code: string; word: string }[]): Progress => ({
+  text: `ohne ${missing.map(m => m.word).join(', ')}`,
+  without: missing.map(m => m.code),
+});
+
 /** What a service needs from the running job: report state, stop at the signal. */
 export interface JobRun {
   readonly signal?: AbortSignal;

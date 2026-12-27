@@ -413,6 +413,7 @@ public data class TokenInfo(
     @SerialName("never_expires") val neverExpires: Boolean,
     @SerialName("rotated_at") val rotatedAt: String? = null,
     @SerialName("rotation_due") val rotationDue: Boolean = false,
+    @SerialName("request_proof_origin") val requestProofOrigin: String = "",
 )
 
 @Serializable

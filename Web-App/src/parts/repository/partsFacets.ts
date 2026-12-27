@@ -52,16 +52,16 @@ export function stockColors(db: DbInterface, uids: number[], fromSummary: boolea
   );
 }
 
-export function usedManualParts(db: DbInterface, uids: number[]) {
-  return db.all<{ pid: string; color_id: number; any_used: number }>(
-    `SELECT ${blNumberSql('p.part_number')} AS pid, p.color_id,
-            MAX(CASE WHEN pa.condition='U' THEN 1 ELSE 0 END) AS any_used
+/** Which of the shown groups (BrickLink number, color) are also held loose, with a used purchase. */
+export function usedManualParts(db: DbInterface, uids: number[], shown: { numbers: string[]; colors: number[] }) {
+  return db.all<{ pid: string; color_id: number }>(
+    `SELECT DISTINCT ${blNumberSql('p.part_number')} AS pid, p.color_id
      FROM ${partsTable()} p
      ${blJoin('p.part_number', 'part', 'p.user_id')}
      JOIN ${partAcquisitionsTable()} pa ON pa.user_id=p.user_id AND pa.part_number=p.part_number AND pa.color_id=p.color_id
-     WHERE p.user_id = ANY($1) AND p.source='manual'
-     GROUP BY ${blNumberSql('p.part_number')}, p.color_id`,
-    [uids],
+     WHERE p.user_id = ANY($1) AND pa.user_id = ANY($1) AND p.source='manual' AND pa.condition='U'
+       AND (${blNumberSql('p.part_number')}, p.color_id) IN (SELECT * FROM unnest($2::text[], $3::int[]))`,
+    [uids, shown.numbers, shown.colors],
   );
 }
 

@@ -63,6 +63,7 @@ public class GalleryViewModel @Inject constructor(
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
+    private val writes = area.writes
 
     public val state: StateFlow<AppUiState> = session.state
 
@@ -219,7 +220,7 @@ public class GalleryViewModel @Inject constructor(
 
     /** [successReport] off, when „gelöscht“ was already in the snackbar together with „Rückgängig“. */
     public fun deleteSet(setNumber: String, successReport: Boolean = true) {
-        viewModelScope.launch {
+        writes.launch {
             val (deleted, sentence) = setDelete(sets, messages, setNumber)
             if (!deleted || successReport) messages.show(sentence)
         }

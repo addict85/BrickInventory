@@ -13,7 +13,7 @@ import java.net.UnknownHostException
  * A share link names its host; without the link's own root (`fp`) the guest client must not follow a public-looking
  * name to a private address (router, this device). With `fp` the guest typed in that root, so a local server is meant.
  *
- * Counter-checks (18.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   A  ShareClients.server() with `.dns(dns)` for every link → red „a public name that resolves privately …“
  *   B  PublicOnlyDns checking only the first address → red there too (the private one is second)
  *   C  PublicOnlyDns without the `!isLocalAddress(hostname)` exception → red „a local name stays …“

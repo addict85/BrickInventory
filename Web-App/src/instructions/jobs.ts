@@ -55,6 +55,7 @@ export function instructionJobKinds(k: InstructionsContext): JobKindRegistration
       payload: PdfPayload,
       run: (n, l) => pdfGeneration.createPdf(k, n, l),
       givenUp: (n, error) => pdfGeneration.pdfGivenUp(n, error),
+      interactive: true,
       discardPayload: true,
     }),
     jobKind({

@@ -1,0 +1,16 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/OutboxEntriesTest.kt
+Breaks: a changed part is shown as a deleted one
+Red: every kind keeps its meaning
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt
+@@ -25,7 +25,7 @@
+     OutboxState.WaitingChange.Kind.WANTED_ADDED -> ChangeKind.WANTED_ADDED
+     OutboxState.WaitingChange.Kind.WANTED_REMOVED -> ChangeKind.WANTED_REMOVED
+     OutboxState.WaitingChange.Kind.PART_ADDED -> ChangeKind.PART_ADDED
+-    OutboxState.WaitingChange.Kind.PART_CHANGED -> ChangeKind.PART_CHANGED
++    OutboxState.WaitingChange.Kind.PART_CHANGED -> ChangeKind.PART_DELETED
+     OutboxState.WaitingChange.Kind.PART_DELETED -> ChangeKind.PART_DELETED
+     OutboxState.WaitingChange.Kind.FIGURE_ADDED -> ChangeKind.FIGURE_ADDED
+     OutboxState.WaitingChange.Kind.FIGURE_CHANGED -> ChangeKind.FIGURE_CHANGED

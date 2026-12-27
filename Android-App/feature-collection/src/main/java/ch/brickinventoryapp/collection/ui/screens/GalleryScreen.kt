@@ -49,6 +49,7 @@ import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.ReadableColumns
+import ch.brickinventoryapp.ui.components.RowColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
@@ -449,7 +450,7 @@ private fun GalleryRaster(
         val tooTall = tileWidth / IMAGE_ASPECT_RATIO + TILE_TEXT_HEIGHT > visible
         val row = largeFont() || count <= 1 || tooTall
         LazyVerticalGrid(
-            columns = columns,
+            columns = if (row) RowColumns else columns,
             state = gridState,
             contentPadding = PaddingValues(
                 start = Spacing.medium,

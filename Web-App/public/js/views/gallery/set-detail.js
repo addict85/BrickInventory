@@ -12,6 +12,7 @@ import { fmtDate, fmtMoney } from '../../generic/format.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
 import { deletedWithUndo } from '../../components/trash.js';
 import { closeModal, loadLocationSelection, setQuantitiesField } from '../../components/detail-fields.js';
+import { flushMissing } from '../../components/missing-saves.js';
 import { loadAlert, setAlertField } from '../../components/price-alert-field.js';
 import { delSet, reimportParts } from '../../components/set-commands.js';
 import { priceChartSVG, renderMarketRows } from '../../components/charts.js';
@@ -118,11 +119,11 @@ async function openModal(sn) {
   const run = ++setDetailState.detailRun;
   const card = emptyDialog(sn);
   applySections();
-  const answers = Promise.all([
-    api('GET', `/v2/sets/${sn}`),
-    api('GET', `/v2/sets/${sn}/acquisitions`),
-    writableAccounts(),
-  ]);
+  const load = () =>
+    Promise.all([api('GET', `/v2/sets/${sn}`), api('GET', `/v2/sets/${sn}/acquisitions`), writableAccounts()]);
+  // Back from the build list: its last change first, or the detail counts the missing parts without it.
+  const saving = flushMissing();
+  const answers = saving ? saving.then(load) : load();
   // Opening moves the focus, which lays out the whole dialog at once: in a task of its own.
   await yieldToMain();
   if (run !== setDetailState.detailRun) return;

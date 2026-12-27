@@ -1,0 +1,16 @@
+Counter-check C of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/IncrementalListTest.kt
+Breaks: rows equal in the order lose the store order
+Red: rows equal in order keep the store's order
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt
+@@ -65,7 +65,7 @@
+         fresh: List<Known<T>>,
+         reordered: Boolean,
+     ): List<Known<T>> {
+-        val by = Comparator<Known<T>> { a, b -> order.compare(a.value!!, b.value!!) }.thenBy { rank.getValue(it.key) }
++        val by = Comparator<Known<T>> { a, b -> order.compare(a.value!!, b.value!!) }.thenByDescending { rank.getValue(it.key) }
+         // Many new rows (the first emission, a whole new list) or a store that reordered the unchanged rows (their
+         // tie-break moved): one sort is cheaper than inserting row by row, and the only way to the new tie-break.
+         if (fresh.size > INSERT_UP_TO || reordered) return next.values.filter { it.value != null }.sortedWith(by)

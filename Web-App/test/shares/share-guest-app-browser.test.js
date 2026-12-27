@@ -10,7 +10,7 @@
  *      bar and tiles” (Finanzen and Merkliste in the bar)
  *   B  in public/js/components/set-cards.js gridCard() with the delete corner for a guest too → red: “no
  *      control writes” (.delbtn in the grid)
- *   C  in public/js/views/gallery/set-detail.js the purchase price row without guestSeesPrices() → red:
+ *   C  in public/js/views/gallery/set-detail-parts.js the purchase price rows without guestSeesPrices() → red:
  *      “purchase prices only with the owner's leave” (Kaufpreis in the dialog)
  *   D  in views/share.html without mobile.css → red: “on a phone, the app's bottom bar” (the bar stays
  *      at the top)
@@ -182,7 +182,7 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
     await openSet('Leuchtturm');
     assert.doesNotMatch(await b.evaluate(`document.getElementById('set-modal').innerText`), /Kaufpreis|49,50/);
     await b.evaluate(`document.querySelector('#set-modal [data-dialog-close]').click(); true`);
-    await guest(['sets'], true);
+    await guest(['sets', 'finances'], true);
     await openSet('Leuchtturm');
     assert.match(await b.evaluate(`document.getElementById('m-det').innerText`), /Kaufpreis[\s\S]*49,50/);
     await b.evaluate(`document.querySelector('#set-modal [data-dialog-close]').click(); true`);

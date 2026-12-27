@@ -27,13 +27,13 @@ import ch.brickinventoryapp.management.ui.viewmodel.Jobstart
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringActions
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringUiState
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
+import ch.brickinventoryapp.management.ui.viewmodel.PrewarmViewModel
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.BricksetEntryView
 import ch.brickinventoryapp.model.domain.JobStateView
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -81,7 +81,7 @@ internal fun MonitoringRoute(
     /** Theme or default state changed: the app reloads its settings. */
     onSettingsNew: () -> Unit,
     mon: MonitoringViewModel = hiltViewModel(),
-    device: DevicesSettingsViewModel = hiltViewModel(),
+    device: PrewarmViewModel = hiltViewModel(),
 ) {
     val monState by mon.state.collectAsStateWithLifecycle()
     val background by mon.background.collectAsStateWithLifecycle()

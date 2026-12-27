@@ -2,7 +2,6 @@ import { viewOf, accessGuards, accountGate } from '../../src/account/http';
 import { csvReceive } from '../../src/http/fileUpload';
 import type { CsvImportReport } from '../../src/contract/csvFormat';
 import { normalizeLocation } from '../../src/inventory';
-import { pageFrom } from '../../src/infra/page';
 import { Degradations } from '../../src/infra/result';
 import { contractRouter, ifMatchOf, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -146,13 +145,18 @@ async function putPartsStorage(d: PartsDeps, req: ContractRequest<'PUT /api/v2/p
 
 async function getPartsManual(d: PartsDeps, req: ContractRequest<'GET /api/v2/parts/manual'>) {
   const ab = new Degradations();
-  const all = await d.parts.readManualParts(
+  const { entries: parts, ...page } = await d.parts.readManualParts(
     viewOf(req),
     req.apiUser.user_id,
-    { search: req.queryArgs.search ?? '', storage: req.queryArgs.storage ?? '' },
+    {
+      search: req.queryArgs.search,
+      searchAlso: req.queryArgs.search_also,
+      storage: req.queryArgs.storage,
+      page: req.queryArgs.page,
+      page_size: req.queryArgs.page_size,
+    },
     ab,
   );
-  const { entries: parts, ...page } = pageFrom(all, req.queryArgs);
   return { parts, ...page, ...ab.detail() };
 }
 

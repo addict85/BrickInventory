@@ -84,7 +84,8 @@ test('adding computes immediately, without a second step; "recompute" only with 
   const { w, d } = o;
   try {
     await switchTab(w, 'partslist');
-    const main = () => [...d.querySelectorAll('#tab-partslist .btn.btn-primary')].map(text);
+    const main = () =>
+      [...d.querySelectorAll('#tab-partslist .btn.btn-primary')].filter(b => !b.closest('[hidden]')).map(text);
     const gen = d.getElementById('btn-pl-gen');
     assert.deepEqual(main(), ['Hinzufügen'], 'without sets');
     assert.equal(gen.hidden, true, '„Neu berechnen“ visible without content');

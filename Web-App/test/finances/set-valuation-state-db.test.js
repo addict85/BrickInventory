@@ -8,7 +8,7 @@
  *      second /pnl reads the stored valuation” (the price query runs again)
  *   B  storedSetRows() without `values.firstPrice` → red: “the stored valuation gives the calculated /pnl”
  *      (baseline of the set without a purchase price)
- *   C  trg_bump_valuation_price dropped on price_cache → red: “a new price reorders the gallery”
+ *   C  trg_list_changes_upd_sets dropped on price_cache → red: “a new price reorders the gallery”
  *   D  valueKeys() breaks ties by `s.set_number` ascending → red: “the SQL order equals the in-memory
  *      order”
  *   E  the keyset branch in readSetsIn() back to cursor_invalid for value sorts → red: “cursor pages give the
@@ -19,6 +19,9 @@
  *      leaves the read intact” (the GET answers 500: the read's transaction is aborted)
  *   H  bump_valuation_price_state() back to one row for every backend (`WHERE shard = 0`) → red: “price
  *      writers on two connections do not wait for each other”
+ *   I  (26.12.2026) heldSetsChanges() over every key instead of the scope's sets → red: “a price of a set nobody
+ *      here owns …”
+ *   J  (26.12.2026) heldSetsChanges() without the key '*' → red: the same test (“a change of the rates …”)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -51,6 +54,7 @@ const SETS = [
   [`vst${P}g-1`, 120, 100, null, false],
 ];
 const NUMBERS = SETS.map(s => s[0]);
+const FOREIGN = `vst${P}z-1`;
 
 /** SQL statements sent while `f` runs. @template T @param {() => Promise<T>} f */
 async function recorded(f) {
@@ -96,7 +100,7 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
   }
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
-    await db.run('DELETE FROM price_cache WHERE set_number = ANY($1)', [NUMBERS]).catch(() => {});
+    await db.run('DELETE FROM price_cache WHERE set_number = ANY($1)', [[...NUMBERS, FOREIGN]]).catch(() => {});
     await db.run('DELETE FROM price_history WHERE set_number = ANY($1)', [NUMBERS]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
@@ -127,6 +131,9 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
       .map(x => x.n);
   };
 
+  /** A price written again, as the hourly run does: what is stored for its set's owners no longer applies. */
+  const makeStale = () => db.run('UPDATE price_cache SET avg_price = avg_price WHERE set_number = $1', [`vst${P}a-1`]);
+
   await t.test('the SQL order equals the in-memory order, page by page', async () => {
     for (const sort of ['value_desc', 'value_asc', 'pnl_desc', 'pnl_asc']) {
       /** @type {string[]} */
@@ -156,7 +163,7 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
   });
 
   await t.test('the stored valuation gives the calculated /pnl', async () => {
-    await db.run('UPDATE valuation_price_state SET v = v + 1');
+    await makeStale();
     const fresh = await recorded(() => get('/api/v2/finance/pnl'));
     const stored = await recorded(() => get('/api/v2/finance/pnl'));
     assert.ok(
@@ -169,13 +176,32 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
       fresh.result.sets.some((/** @type {any} */ s) => s.baseline_pnl_pct !== null && s.purchase_price === null),
     );
     const overviewFresh = await (async () => {
-      await db.run('UPDATE valuation_price_state SET v = v + 1');
+      await makeStale();
       return get('/api/v2/finance/overview?period=max');
     })();
     const overviewStored = await get('/api/v2/finance/overview?period=max');
     const { as_of: _fresh, ...calculated } = overviewFresh;
     const { as_of: _stored, ...fromStore } = overviewStored;
     assert.deepEqual(fromStore, calculated, 'the overview is the same from the stored valuation');
+  });
+
+  await t.test('a price of a set nobody here owns leaves the stored valuation valid', async () => {
+    await get('/api/v2/finance/pnl');
+    await db.run(
+      `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, qty_avg_price)
+       VALUES ($1, 'N', 'CHF', 5, 5)`,
+      [FOREIGN],
+    );
+    const read = await recorded(() => get('/api/v2/finance/pnl'));
+    assert.ok(!read.sent.some(s => /FROM price_history/.test(s)), 'a foreign price revalues the collection');
+    // Rates price every collection.
+    await db.run(`INSERT INTO exchange_rates (currency, day, per_eur) VALUES ('ZZZ', '2026-01-01', 2)`);
+    const after = await recorded(() => get('/api/v2/finance/pnl'));
+    await db.run(`DELETE FROM exchange_rates WHERE currency = 'ZZZ'`);
+    assert.ok(
+      after.sent.some(s => /FROM price_history/.test(s)),
+      'a change of the rates must revalue it',
+    );
   });
 
   await t.test('a new price reorders the gallery', async () => {
@@ -213,7 +239,7 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
                    FOR EACH ROW EXECUTE FUNCTION vst_fail_${P}();`);
     try {
       await db.run('DELETE FROM set_valuation_state WHERE user_id = $1', [uid]);
-      await db.run('UPDATE valuation_price_state SET v = v + 1');
+      await makeStale();
       const pnl = await get('/api/v2/finance/pnl');
       assert.equal(pnl.success, true, `a failed store leaves the read intact: ${JSON.stringify(pnl)}`);
       assert.deepEqual(pnl.sets, before.sets, 'the read answers from its own calculation');

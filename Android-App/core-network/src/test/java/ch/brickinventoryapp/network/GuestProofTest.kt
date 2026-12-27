@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
  * A share's guest requests signed with the share's own key (server: requireProof in Web-App/src/shares/guest.ts):
  * the same message as an app token's, with the guest token's digest, only where a key exists for that token.
  *
- * Counter-checks (17.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   A  RequestProof.signed() hashing the whole header ("Share …") instead of the token → red "a guest request with
  *      a key carries a valid proof" (the signature names another digest)
  *   B  GuestProof without the `startsWith(SHARE)` check (a Bearer token asks the guest keys) → red "an account

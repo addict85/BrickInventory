@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/OutboxStepsTest.kt
+Breaks: queueing an edit and applying it are two steps
+Red: an edit whose local effect fails is not queued either
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+@@ -104,7 +104,7 @@
+     override suspend fun readUnder(area: String, kind: StockKind, prefix: String): List<LocalRow> =
+         dao.between(area, kind.name, prefix, prefix.dropLast(1) + (prefix.last() + 1)).map(::asLocal)
+ 
+-    override suspend fun <R> atomically(block: suspend () -> R): R = db.withTransaction { block() }
++    override suspend fun <R> atomically(block: suspend () -> R): R = block()
+ 
+     // Room re-runs this only on writes to stock_revision, i.e. when a list really changed.
+     override fun observeRevision(area: String, kind: StockKind): Flow<Long> =

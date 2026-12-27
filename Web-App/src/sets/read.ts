@@ -2,7 +2,6 @@ import { forSet } from '../catalog';
 import { mergeInstructions } from '../instructions';
 import { NO_TILE } from '../finances';
 import { preloadImageLocals, resolveImageLocal } from '../images';
-import { reportError } from '../infra/error';
 import * as repo from './repository/sets';
 import { asIds, type Viewer, type ScopeInput as Scope } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
@@ -295,42 +294,42 @@ export async function withSetAggregate<T extends object>(
   return agg.ok ? { ...payload, set: { set_number: setNumber, ...agg.value } } : payload;
 }
 
-export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+/** The set's detail, read over one connection like the lists. */
+export function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+  return readTogether(sk, t => readSetIn(t, userIdChoice, setNumber));
+}
+
+async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
   const userId = await sk.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);
-  const [set, shared, uploaded] = await Promise.all([
+  const viewer = viewerOf(userIdChoice, uids);
+  const [row, shared, uploaded, missing] = await Promise.all([
     // The own row wins for condition and purchase price; the QUANTITY is the sum
     // over the scope.
     repo.setDetailRow(sk.db, uids, setNumber, uids[0]),
     sk.instructions.instructionsToSet(setNumber),
     repo.ownInstructionsForSet(sk.db, uids, setNumber),
+    // Over the whole household whatever the account filter says: the list behind the count opens like that.
+    sk.household.scopeIds(viewer).then(all => sk.inventory.missingParts.missingTotal(all, viewer, setNumber)),
   ]);
-  if (!set) return null;
+  if (!row) return null;
   // The same fields as readSets(sk), so that a client can overwrite the tile with the
   // detail.
   const agg = await conditionAggregate(sk, uids, setNumber);
-  const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
   const tile = (await sk.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
-  // The purchase addresses from the server: one address in four places would be four truths.
-  const [bricklink, priceComparison] = await Promise.all([
-    sk.bricklink.resolveBlLink(setNumber).catch((e: unknown) => {
-      reportError('setdetail:bricklink', e);
-      return null;
-    }),
-    Promise.resolve(forSet(setNumber, set.name)),
-  ]);
-  await preloadImageLocals([set.image_local]);
-  const { owner_ids, ...withoutIds } = set;
-  const [withOwners] = await sk.household.attachOwners(uids, [
-    uids.length > 1 ? { ...withoutIds, owner_ids } : withoutIds,
-  ]);
+  const bricklink = await sk.bricklink.resolveBlLink(setNumber);
+  const { owner_ids, ...withoutIds } = row;
+  const [set] = await sk.household.attachOwners(uids, [uids.length > 1 ? { ...withoutIds, owner_ids } : withoutIds]);
+  await preloadImageLocals([row.image_local]);
   return {
-    ...withOwners,
+    ...set,
     ...agg,
     ...tile,
+    // The purchase addresses from the server: one address in four places would be four truths.
     bricklink,
-    price_comparison_url: priceComparison,
-    image_local: resolveImageLocal(set.image_local),
+    price_comparison_url: forSet(setNumber, row.name),
+    missing_parts: missing,
+    image_local: resolveImageLocal(row.image_local),
     instructions: mergeInstructions(shared, uploaded),
   };
 }

@@ -37,9 +37,11 @@ export function dbConfigFromEnvironment(K: Readonly<AppConfig>): DbConfig {
       min: POOL_TUNING.min,
       idleTimeoutMillis: POOL_TUNING.idleMs,
       connectionTimeoutMillis: POOL_TUNING.connectMs,
+      // jit=off: the planner overestimates list queries with many joins, and compiling them then takes longer
+      // than running them (760 of 890 ms for the unpaged manual parts).
       // Via the connection options instead of per request. The time zone of the
       // entry day is stored in the database (settings.syncEntryTimeZone).
-      options: `-c statement_timeout=${K.pgStmtMs} -c idle_in_transaction_session_timeout=${POOL_TUNING.idleTxMs} -c lock_timeout=${POOL_TUNING.lockMs}`,
+      options: `-c jit=off -c statement_timeout=${K.pgStmtMs} -c idle_in_transaction_session_timeout=${POOL_TUNING.idleTxMs} -c lock_timeout=${POOL_TUNING.lockMs}`,
       keepAlive: true,
       keepAliveInitialDelayMillis: 10000,
     },

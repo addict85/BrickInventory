@@ -30,7 +30,7 @@ import java.io.IOException
  *      and foreign data do not count” (widget and cache shared a key)
  *   D  in StoreCipher both `updateAAD(…)` struck → red “a
  *      file under a foreign name does not count”
- *   F in erneuere() `known = null` struck →
+ *   F in renew() `known = null` struck →
  *      red “after renewal everything old is unreadable …”
  */
 class StoreEncryptionTest {

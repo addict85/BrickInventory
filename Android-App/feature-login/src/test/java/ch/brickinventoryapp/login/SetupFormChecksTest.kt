@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   C  save() without checks.submit() → red “… the focus goes into the address” (not focused)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  the address field without checked() → red “leaving the empty address marks it”
  *   B  ContinueButton locked again until the address is valid → red “Weiter stays tappable …”
  *   D  save() asking without the blank check → red “… nothing is asked”

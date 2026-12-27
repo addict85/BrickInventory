@@ -112,7 +112,9 @@ const SETS_CSV_SQL = `
          a.purchase_price AS purchase_price,
          COALESCE(a.condition, 'N') AS condition,
          CASE WHEN a.id IS NULL THEN ''
-              ELSE TO_CHAR(${acquisitionDaySql('a')}, 'YYYY-MM-DD') END AS acquired_at
+              ELSE TO_CHAR(${acquisitionDaySql('a')}, 'YYYY-MM-DD') END AS acquired_at,
+         -- Once per set: on the line of its first purchase, the one an import creates the set from.
+         ROW_NUMBER() OVER (PARTITION BY s.set_number ORDER BY a.created_at ASC, a.id ASC) = 1 AS first_line
     FROM ${setsTable()} s
     LEFT JOIN ${setAcquisitionsTable()} a
            ON a.user_id = s.user_id AND a.set_number = s.set_number

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.network.util
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.di.proceedSigned
+import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.RequestBody
@@ -35,9 +36,39 @@ public class ServerClock(private val local: () -> Long = Clock.System::now) {
 }
 
 /**
+ * The origin the signed-in account's server names itself by (`token_info.request_proof_origin` of /auth/me). Only an
+ * app that reaches it under exactly this address can sign it (version 3); a LAN address or a second name is just as
+ * right and stays on version 2. In memory only: the next start asks again before it matters.
+ */
+public class ProofOrigin {
+    @Volatile private var origin: String? = null
+
+    /** What the server says now; empty or null: it names none. */
+    public fun announced(origin: String?) {
+        this.origin = origin?.ifBlank { null }
+    }
+
+    /** The origin to sign for a request to [url], or null. */
+    internal fun matching(url: HttpUrl): String? = origin?.takeIf { it == originOf(url) }
+
+    /** The server refused a proof with [refused]: version 2 until it names its origin again. */
+    internal fun refused(refused: String) {
+        if (origin == refused) origin = null
+    }
+
+    /** As the server writes it (WHATWG URL): the port only where it is not the scheme's own. */
+    private fun originOf(url: HttpUrl): String {
+        val host = if (':' in url.host) "[${url.host}]" else url.host
+        val port = if (url.port == HttpUrl.defaultPort(url.scheme)) "" else ":${url.port}"
+        return "${url.scheme}://$host$port"
+    }
+}
+
+/**
  * The proof of Web-App/src/devices/requestProof.ts: method, path with query, time, nonce, digest of the exact
  * body bytes and of the token, signed with the request key. The path is the one the server sees, below the
- * base path a reverse proxy strips. Version 2 signs the Content-Type too, so the same bytes cannot be re-labelled.
+ * base path a reverse proxy strips. Version 2 signs the Content-Type too, so the same bytes cannot be re-labelled,
+ * version 3 the server's origin as well ([ProofOrigin]), so a proof made for one address holds at no other.
  */
 internal object RequestProof {
     const val HEADER: String = "X-Request-Proof"
@@ -55,16 +86,20 @@ internal object RequestProof {
         return request.newBuilder().method(request.method, bytes.toRequestBody(body.contentType())).build()
     }
 
-    /** [request] with the proof, or unchanged without token or key. A share's guest session signs like a token. */
-    fun signed(request: Request, basePath: String, signer: RequestSigner, clock: ServerClock): Request {
+    /**
+     * [request] with the proof, or unchanged without token or key. A share's guest session signs like a token.
+     * [origin]: the server's own name for the address this goes to, signed under version 3; null signs version 2.
+     */
+    fun signed(request: Request, basePath: String, signer: RequestSigner, clock: ServerClock, origin: String? = null): Request {
         val auth = request.header("Authorization") ?: return request
         val token = (if (auth.startsWith(SHARE)) auth.removePrefix(SHARE) else auth.removePrefix("Bearer "))
             .takeIf { it.isNotBlank() } ?: return request
         val ts = clock.nowSeconds()
         val nonce = URL.encodeToString(ByteArray(NONCE_BYTES).also(random::nextBytes))
         val body = URL.encodeToString(digest(request.body))
-        val lines = listOf(
-            "BrickInventory-Request/$VERSION",
+        val version = if (origin != null) ORIGIN_VERSION else VERSION
+        val lines = listOfNotNull(
+            "BrickInventory-Request/$version",
             request.method,
             target(request, basePath),
             ts,
@@ -72,9 +107,10 @@ internal object RequestProof {
             body,
             hex(sha256(token.toByteArray())),
             contentType(request),
+            origin,
         )
         val signature = signer.sign(lines.joinToString("\n").toByteArray(Charsets.UTF_8)) ?: return request
-        val proof = "v=$VERSION;ts=$ts;nonce=$nonce;body=$body;sig=${Base64.getEncoder().encodeToString(signature)}"
+        val proof = "v=$version;ts=$ts;nonce=$nonce;body=$body;sig=${Base64.getEncoder().encodeToString(signature)}"
         return request.newBuilder().header(HEADER, proof).build()
     }
 
@@ -102,6 +138,7 @@ internal object RequestProof {
 
     const val SHARE: String = "Share "
     private const val VERSION = 2
+    private const val ORIGIN_VERSION = 3
     private const val NONCE_BYTES = 18
     private val URL = Base64.getUrlEncoder().withoutPadding()
     private val random = SecureRandom()

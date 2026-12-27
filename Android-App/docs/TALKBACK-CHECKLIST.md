@@ -42,7 +42,7 @@ lists the German interface texts; with the device in English, the English texts 
 
 | Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 2.1 | Swipe through the bottom bar | Every tab with name and state: “Collection, selected”, “Parts”, “Minifigures”, “More” |
+| 2.1 | Swipe through the bottom bar | Every tab with name and state: “Collection, selected”, “Finance”, “Catalog”, “Wishlist”, “More” |
 | 2.2 | Search field | “Search…, edit box”; after input “Clear search, button” appears |
 | 2.3 | A set tile | **One** focus per tile with name, “Set 10305”, year, number of parts, number in the collection and value – not every field on its own |
 | 2.4 | Scroll with two fingers | The list scrolls, TalkBack announces the position; no tile is skipped |
@@ -74,22 +74,22 @@ lists the German interface texts; with the device in English, the English texts 
 
 | Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 5.1 | Tab “Parts” | The figures at the top are read as a group with value and label |
+| 5.1 | “Collection”, then “Parts” in the switcher at the top | The figures at the top are read as a group with value and label |
 | 5.2 | Open the filter | Filter sheet: colour, category, spare parts each with a label and the current value; close reachable |
 | 5.3 | Swipe through the list | Colour headers are announced as headings (jump from colour to colour with heading navigation) |
 | 5.4 | A parts row | **One** focus with name, “Part 3001”, colour and quantity |
 | 5.5 | Double-tap the row | Detail dialog: “Open details”, then the sets that contain the part |
 | 5.6 | Delete an own part | The snackbar with “Undo” is read out |
-| 5.7 | Tab “Minifigures” | Tile with name, “Figure sw0001” and quantity in one focus |
+| 5.7 | “Collection”, then “Minifigures” in the switcher | Tile with name, “Figure sw0001” and quantity in one focus |
 
 ## 6. Finances and vouchers
 
 | Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 6.1 | “More” → “Finances” | Value tiles with amount and label in one focus; amounts with currency |
+| 6.1 | Tab “Finance” | Value tiles with amount and label in one focus; amounts with currency |
 | 6.2 | Price chart | Has a description (period, value development), is not skipped as an empty image |
-| 6.3 | “Vouchers” | Focus on “Vouchers” (heading); “Add voucher” reachable |
-| 6.4 | Voucher card | Number masked, PIN not read out; “Show PIN, button” |
+| 6.3 | “More” → “Vouchers” | Focus on “Vouchers” (heading); “Add voucher” reachable |
+| 6.4 | Voucher card | Of the number only the last digits are read, the PIN not at all; “Show PIN, button” |
 | 6.5 | “Show PIN” | First the device lock (fingerprint/PIN), then the PIN is read |
 | 6.6 | “Copy PIN of voucher <number>” | Confirmation as a snackbar; the PIN itself is **not** read out (Android 13+: clipboard marked as sensitive) |
 | 6.7 | Menu of a card | “Actions for voucher <number>”; balance, PDF, edit, delete reachable one by one |

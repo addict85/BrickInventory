@@ -1,0 +1,15 @@
+Counter-check D of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/PartialWriteTest.kt
+Breaks: another account's rows are looked for at every write
+Red: another account's rows go once, when the account changes
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
+@@ -27,7 +27,6 @@
+ 
+     /** Another account's rows go when its successor first writes, once: the cleanup scans every table. */
+     suspend fun claim(b: String) {
+-        if (claimed == b) return
+         stock.cleanOther(b)
+         claimed = b
+     }

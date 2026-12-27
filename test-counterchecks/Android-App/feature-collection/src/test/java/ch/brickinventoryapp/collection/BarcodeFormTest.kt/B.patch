@@ -1,0 +1,15 @@
+Counter-check B of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/BarcodeFormTest.kt
+Breaks: an unreadable price is sent as none
+Red: an unreadable price sends nothing
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt
+@@ -71,7 +71,6 @@
+ 
+     /** The entry for [setNumber]; null on an unreadable price: the field shows the error, nothing is sent. */
+     fun request(setNumber: String): EntryRequest? {
+-        if (NumericInput.priceInvalid(price)) return null
+         val amount = NumericInput.readMoney(price)
+         return EntryRequest(
+             setNumber = setNumber,

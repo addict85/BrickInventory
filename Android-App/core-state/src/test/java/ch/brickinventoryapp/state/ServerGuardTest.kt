@@ -29,31 +29,31 @@ import java.util.concurrent.atomic.AtomicInteger
  * plaintext ban with both values.
  *
  * Counter-checks (measured 29.10.2026, kotlinc against network/di/ServerGuard.kt):
- *   B  `tokenBelongsHere` always true → red „der Token geht nur an den Server, der ihn ausgab“ and „ein selbst gesetzter Kopf …“
+ *   B  `tokenBelongsHere` always true → red “the token goes only to the server that issued it” and “a self-set header …”
  *   C  `ourServer` without isSameOrigin (only serverUrl.isNotBlank()) → red
  *      „a foreign host gets neither token nor language“
  *   D  the retry removed → red „a request without a token reaches for the new one“
- *   E  the 401 report without `tokenSentAlong` → red „ein 401 ohne Token meldet nicht ab“ and „the token goes only to the server that issued it“
- *   F  the server's path left out while rewriting the placeholder → red „der Platzhalter wird auf den Server samt Pfad umgeschrieben“
- *   G  ownHeaders() not called → red „der eigene Server bekommt Sprache und Fassung“
+ *   E  the 401 report without `tokenSentAlong` → red “a 401 without a token does not sign out” and „the token goes only to the server that issued it“
+ *   F  the server's path left out while rewriting the placeholder → red “the placeholder is rewritten to the server including path”
+ *   G  ownHeaders() not called → red “the own server gets language and version”
  *   I  the check connectionAllowed() removed in the guard → red
- *      „im Release-Build erreicht keine http-Anfrage den Server …“ and „auch der Debug-Build schickt http nur …“
- *   K  in the guard `development` fixed to true → red „im Release-Build erreicht keine http-Anfrage den Server …“
+ *      “in the release build no http request reaches the server …” and „auch der Debug-Build schickt http nur …“
+ *   K  in the guard `development` fixed to true → red “in the release build no http request reaches the server …”
  *   H  /settings/theme excluded from the token (`withToken` false for
  *      paths at "/settings/theme") → red „the account's design is fetched with the token“
- *   J  in the guard the report via versionsHint() removed → red „ein Server mit hoeherer Mindestfassung meldet App zu alt …“ (empty list instead of APP_TOO_OLD)
- *   L  rightsRevoked() on every 403 → red „ein 403 only_admins …“
+ *   J  in the guard the report via versionsHint() removed → red “a server with a higher minimum version …” (empty list instead of APP_TOO_OLD)
+ *   L  rightsRevoked() on every 403 → red “a 403 only_admins …”
  *   M  CONFIRMATION_NEEDED not honored (every 401 signs out) →
- *      red „eine falsche Passwortbestaetigung meldet nicht ab“
+ *      red “a wrong password confirmation does not sign out …”
  *   N  in the guard the line for PASSWORD_SWITCH_NEEDED removed →
- *      red „ein 403 password_switch_needed verlangt das neue Passwort …“
+ *      red “a 403 password_switch_needed requires the new password …”
  *   O  the old rule restored (a self-set header is only removed if it
- *      is the current token) → red „ein selbst gesetzter Kopf mit einem aelteren Token …“ and „nach dem Abmelden geht kein selbst gesetzter Kopf hinaus …“
- *   P  only `!tokenBelongsHere` instead of `!withToken` → red „nach dem Abmelden …“
+ *      is the current token) → red “a self-set header with an older token …” and “after sign-out no self-set header goes out …”
+ *   P  only `!tokenBelongsHere` instead of `!withToken` → red “after sign-out …”
  *   R  `origin == null ||` restored in tokenBelongsHere →
  *      red „a token without binding goes to no server“
  *   Q removes
- *      the line for SECOND_FACTOR_REQUIRED → red „ein 403 second_factor_required …“
+ *      the line for SECOND_FACTOR_REQUIRED → red “a 403 second_factor_required …”
  *   S  (15.12.2026) 503 evaluated like 401 (`code in setOf(401, 403, 503)` and `code == 401 || code == 503` in
  *      reportRejection) → red „a 503 server_busy on the token keeps the session …“ (2 expiries instead of 0)
  */

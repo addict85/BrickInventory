@@ -35,7 +35,7 @@ import org.junit.Test
  * Counter-checks (patch store-form-fields-swapped, discarded-silent.patch):
  *   in Ablagezeilen.set avg and max of the purchase price swapped → red “every field …”
  *   in OfflineStore's decode discarded = 0 → red “an unreadable row is counted …”
- *   pitest: the flag getters of BrickLinkRow, InstructionRow, RememberRow, RememberAlarmRow, PartRow, StockRow and
+ *   pitest: the flag getters of BrickLinkRow, InstructionRow, WantedRow, WantedAlarmRow, PartRow, StockRow and
  *   VoucherRow return a constant → red “every flag keeps the side it was stored with” (KILLED, SURVIVED before)
  */
 class StoreShapeTest {
@@ -86,7 +86,7 @@ class StoreShapeTest {
         val old = v1(BrickJson.encodeToString(SetItem.serializer(), set), "price_comparison_url" to "preisvergleich_url")
         assertEquals(set.asView(), Slots.SETS.form.decode(BrickJson, old))
         // Rows from before the English contract carry the alert under its German keys.
-        val oldRemember = v1(
+        val oldWanted = v1(
             BrickJson.encodeToString(WantedItem.serializer(), remember),
             "market_price" to "marktpreis",
             "currency" to "waehrung",
@@ -95,7 +95,7 @@ class StoreShapeTest {
             "threshold" to "schwelle",
             "triggered" to "ausgeloest"
         ).replace("\"above\"", "\"ueber\"")
-        assertEquals(remember.asView(), Slots.WANTED_LIST.form.decode(BrickJson, oldRemember))
+        assertEquals(remember.asView(), Slots.WANTED_LIST.form.decode(BrickJson, oldWanted))
         assertEquals(part.asView(), Slots.PARTS.form.decode(BrickJson, BrickJson.encodeToString(Part.serializer(), part)))
     }
 

@@ -24,11 +24,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.DialogProperties
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.resources.R
@@ -42,7 +44,7 @@ import ch.brickinventoryapp.ui.util.twentyFourHours
 
 /** What a change in the outbox does, for its line in the list; the app maps the data layer's kinds onto it. */
 public enum class ChangeKind {
-    SET_ADDED, SET_QUANTITY, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED, PART_DELETED,
+    SET_ADDED, SET_QUANTITY, SET_MISSING, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED, PART_DELETED,
     FIGURE_ADDED, FIGURE_CHANGED, FIGURE_DELETED,
 }
 
@@ -82,6 +84,10 @@ public class WaitingList(
     public val held: List<HeldChange> = emptyList(),
     public val resend: (Long) -> Unit = {},
     public val dropHeld: (Long) -> Unit = {},
+    /** The account's, for the prices a conflict compares; the server converts every entry to it. */
+    public val currency: CurrencyCode = CurrencyCode.DEFAULT,
+    /** „Jetzt senden“, without waiting for the next scheduled attempt; null while a send already runs. */
+    public val sendNow: (() -> Unit)? = null,
     public val discard: (Long) -> Unit,
 )
 
@@ -131,6 +137,7 @@ public fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
     list.held.firstOrNull { it.id == compared }?.let { h ->
         CompareDialog(
             h,
+            list.currency,
             onApply = {
                 compared = null
                 list.resend(h.id)
@@ -169,6 +176,11 @@ public fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) } },
+        dismissButton = {
+            list.sendNow?.takeIf { list.changes.isNotEmpty() }?.let { send ->
+                TextButton(onClick = send) { Text(stringResource(R.string.outbox_send_now)) }
+            }
+        },
     )
 }
 
@@ -279,6 +291,7 @@ private fun waitingText(what: ChangeKind, target: String, amount: Int?): String 
         target,
         (amount ?: 0).let { if (it > 0) "+$it" else "−${-it}" }
     )
+    ChangeKind.SET_MISSING -> pluralStringResource(R.plurals.outbox_set_missing, amount ?: 0, target, amount ?: 0)
     ChangeKind.WANTED_ADDED -> stringResource(R.string.outbox_wanted_added, target)
     ChangeKind.WANTED_REMOVED -> stringResource(R.string.outbox_wanted_removed, target)
     ChangeKind.PART_ADDED -> stringResource(R.string.outbox_part_added, target)

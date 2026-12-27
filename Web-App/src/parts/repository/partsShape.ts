@@ -7,6 +7,8 @@ export interface PartsFilter {
   color?: string | null;
   category?: string | number | null;
   search?: string | null;
+  /** A second text of the same search: found by either. */
+  searchAlso?: string | null;
   spare?: '0' | '1' | null;
   set_number?: string | null;
   storage?: string | null;

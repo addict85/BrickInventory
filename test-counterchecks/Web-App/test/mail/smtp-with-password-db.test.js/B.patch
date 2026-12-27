@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/mail/smtp-with-password-db.test.js
+Breaks: a changed registration or key is not reported
+Red: a changed key reaches the administrators
+
+diff --git a/Web-App/src/management/setup/saveSettings.ts b/Web-App/src/management/setup/saveSettings.ts
+index 99cd9a7c..eaccefa9 100644
+--- a/Web-App/src/management/setup/saveSettings.ts
++++ b/Web-App/src/management/setup/saveSettings.ts
+@@ -104,7 +104,7 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
+   // Only after the COMMIT: a cache would otherwise still read the old value.
+   await kx.settings.notifyGlobalChange();
+   // A first mail server alone replaces nobody's way to be told.
+-  if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
++  if (oldServer)
+     kx.account.adminHintInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);
+   if (bricksetOld !== null) await bricksetLimitSet(kx, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
+ }

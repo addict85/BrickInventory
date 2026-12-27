@@ -111,10 +111,12 @@ ein abgebildeter Typ verlöre.
   dem Stand, aus dem sie gebaut wurde: die Teilezusammenfassung (`parts_summary`, ein Job je Konto)
   und die Setbewertung je Betrachter und Sicht (`set_valuation`, Migration 0212; die Galerie sortiert
   und blättert darüber in SQL, `/pnl` und die Finanzübersicht lesen sie). Zähler, die Trigger bei
-  jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`, `valuation_price_state`),
-  sagen, ob der Stand noch gilt; ein veralteter wird neu berechnet, nie ausgeliefert. Der Preiszähler
-  hat 16 Zeilen, gewählt nach `pg_backend_pid() % 16` (Migration 0250), damit Preisschreiber nicht aufeinander warten;
-  gelesen wird die Summe. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
+  jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`), und für Preise und Kurse die
+  vermerkten Änderungen der eigenen Sets (`list_changes_global`, `heldSetsChanges()`) sagen, ob der Stand noch
+  gilt; ein veralteter wird neu berechnet, nie ausgeliefert. Der Preis eines Sets, das die Sicht nicht besitzt,
+  ändert für sie nichts. Der frühere Preiszähler (`valuation_price_state`, 16 Zeilen, Migration 0250) wird nur
+  noch geschrieben, für einen Webprozess der vorigen Fassung während eines Updates; Tabelle und Trigger gehen mit
+  der nächsten Fassung. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
   ein Savepoint, sonst eine eigene kurze Transaktion; misslingt es, antwortet die Anfrage aus der
   eigenen Rechnung.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser

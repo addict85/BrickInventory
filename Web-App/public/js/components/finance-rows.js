@@ -32,7 +32,7 @@ function priceStatusBadge(s, neutral = false) {
  * @typedef {{ cur: string, severalAccounts: boolean, errorNeutral: boolean }} RowContext */
 /** @typedef {import('../../../frontend-types/contract').ValuationSet & { error?: string | null, owners?: { id: number, username: string }[] }} ValuedSet */
 /** @typedef {ValuedSet['acquisitions'][number]} SetAcquisition */
-/** @typedef {import('../../../frontend-types/contract').PartsValuationResponse['parts'][number] | import('../../../frontend-types/contract').FigsValuationResponse['figs'][number]} ManualItem */
+/** @typedef {import('../../../frontend-types/contract').PartsValuationResponse['parts'][number] | import('../../../frontend-types/contract').FigsValuationResponse['figs'][number] | NonNullable<import('../../../frontend-types/contract').FinanceOverviewResponse['pieces']>['parts'][number] | NonNullable<import('../../../frontend-types/contract').FinanceOverviewResponse['pieces']>['figs'][number]} ManualItem */
 /** @typedef {ManualItem['acquisitions'][number]} ManualAcquisition */
 
 /** Rows from several accounts each name their account, or the same set twice looks like a bug.

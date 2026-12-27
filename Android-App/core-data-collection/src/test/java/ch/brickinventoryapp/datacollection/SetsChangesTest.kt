@@ -23,7 +23,7 @@ import org.junit.Test
  * Counter-checks (measured 22.12.2026, each alone):
  *   C  setsChangedSince() dropping r.removed → red "a removed set leaves the gallery"
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  refreshSets() back on refreshTagged (pages of 60) → red "one change costs one request" (ten page requests)
  *   B  wholeSetList() without changes = "1" → red "the first refresh fetches the pages and holds a cursor" (no
  *      cursor) and "one change costs one request" (the pages again)
@@ -36,9 +36,16 @@ class SetsChangesTest {
     private var upserts = 0
     private var replaces = 0
     private val stock = object : LocalInventory by inner {
-        override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) {
-            upserts++
-            inner.upsertOne(area, kind, key, row, replaces, state)
+        override suspend fun applyRows(
+            area: String,
+            kind: StockKind,
+            rows: List<LocalRow>,
+            removed: List<String>,
+            state: Long?,
+            front: Boolean
+        ) {
+            upserts += rows.size + removed.size
+            inner.applyRows(area, kind, rows, removed, state, front)
         }
 
         override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) {

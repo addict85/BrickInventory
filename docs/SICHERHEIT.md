@@ -80,8 +80,8 @@ Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`
 `system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
 Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `web_tables` in `postgres/app-role.sql` gibt der Web-Systemrolle **keine Tabelle mit
 Zeilenschutz** (0221–0225; `app-role.sh` bricht ab, wenn eine dort steht) und keine Policy, nur
-- volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` nur lesen und
-  anfügen;
+- volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` und `app_logs` nur lesen und
+  anfügen (0293 auch für die Laufzeitrolle, die `schema_migrations` nur liest);
 - volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und Bildspeicher,
   Laufzustand), die auch die Laufzeitrolle hat;
 - Funktionen der Eigentümerin (`SECURITY DEFINER`, fester `search_path`), je Aufruf ein Konto,
@@ -176,7 +176,7 @@ Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess lauf
 Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr; Token-Hashes liest die
 Web-Systemrolle nur noch einzeln zu einem bekannten Hash (0222), Sitzungszeilen ebenso (0171).
 
-Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und Tokens (über
+Die Web-Systemrolle schreibt Sitzungen (über `session_write()` und `session_update()`) und Tokens (über
 `sys_token_create()`/`sys_token_swap()`: Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
 ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
 aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**
@@ -212,7 +212,8 @@ Was bleibt, ehrlich:
   Versand abschaltet, lässt die Meldungen ungesendet; `jobs` trägt sie dann ins
   Verwaltungsprotokoll ein (`new_device_unmailed`), das nur anfügbar ist. Wer den
   SMTP-Server oder die Adresse des Kontos auf sich umstellt, liest die Mail
-  selbst; beides bleibt als Änderung sichtbar, wird aber nicht gemeldet.
+  selbst; beides bleibt als Änderung sichtbar, wird hier aber nicht gemeldet, weil dieser Code an
+  der Einstellungsseite vorbei schreibt. Eine Änderung dort wird gemeldet (siehe die Administrator-Schritte).
 - **Gefälschte Erneuerung:** Sie bleibt ohne Mail, beendet aber das Token des
   echten Geräts nach fünf Minuten; die App meldet sich ab bzw. meldet die
   Wiederverwendung (`token_reused`), sobald der Angreifer das neue Token benutzt.
@@ -387,7 +388,10 @@ betreibt, setzt beides ebenso.
     Geräts **und** Beweis. Eigene Werte in `POST /settings` bleiben ohne Beweis. Ohne Beweis bleiben
     bewusst die Betriebsschalter (Cache, Hintergrundarbeiten, Proben, Design, Ersteinrichtung
     abschliessen, SMTP-Test) und der Import der Konfiguration, der heikle Werte (Mailserver,
-    Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`.
+    Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`. Einen geänderten
+    Mailserver, die Registrierung oder einen API-Schlüssel meldet eine Mail allen Administratoren, einen neuen
+    Mailserver über den bisherigen (verschickt der nichts mehr, steht es nur im Verwaltungsprotokoll) —
+    `smtp-change-notice-db`.
   - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“) fragen
     weiter nichts nach; ältere Apps dürfen die
     Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
@@ -565,7 +569,13 @@ betreibt, setzt beides ebenso.
     leer ohne): Sonst liessen sich dieselben Bytes unter anderem Typ ausliefern. Ohne `v` gilt
     Version 1 ohne die letzte Zeile, wie sie Apps unter `X-App-Api: 3` senden; von einer App mit
     API-Stufe 3 (sie signierte immer Version 2) und sobald `API_MIN_APP` 3 erreicht, von niemandem
-    mehr (`compat: request-proof-v1`). Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
+    mehr (`compat: request-proof-v1`). Version 3 fügt als letzte Zeile die Herkunft des Servers an (`proofOrigin()`:
+    Schema, Name und Port aus `APP_BASE_URL`, nie der `Host` der Anfrage, den ein Proxy ändern darf): Ein für eine
+    Adresse erstellter Beweis gilt an keiner anderen. Der Server nennt diese Herkunft in
+    `token_info.request_proof_origin` von `GET /auth/me`; eine App signiert Version 3 nur, solange sie der eigenen
+    Adresse gleicht, sonst (LAN-Adresse, kein `APP_BASE_URL`, älterer Server) Version 2. Beide bleiben gültig, siehe das
+    Restrisiko in ADR 0011. Eine abgelehnte Version 3 wiederholt die App einmal als Version 2 und bleibt dabei, bis der
+    Server seine Herkunft wieder nennt (`ProofOrigin`, nur im Speicher); Freigaben signieren immer Version 2. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
     App gleicht über die Kopfzeile `Date` ab); die Nonce gilt je Familie einmal
     (`request_proof_nonces`, abgelaufene fallen beim nächsten Beweis der Familie und stündlich,
     der Bestand bleibt so auf ein Zeitfenster je Familie begrenzt). Den Rumpf hasht der Server
@@ -746,7 +756,9 @@ betreibt, setzt beides ebenso.
 - Die API liest nur JSON-Rümpfe (kein `urlencoded`-Parser): Ein Formular einer fremden Seite, das ohne
   CORS-Vorabfrage abgeschickt werden kann, kommt als leerer Rumpf an (400) —
   `form-body-ignored-db`.
-- Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
+- Gutschein-PDF höchstens 2 MB, gelesen und exportiert in einem eigenen Prozess (`src/vouchers/pdfProcess.ts`:
+  ohne Geheimnisse, mit Speicher- und Zeitgrenze), Entpackgrenze im Decoder von pdf-lib: `src/vouchers/pdfLimits.ts` —
+  `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.
 
@@ -914,7 +926,8 @@ betreibt, setzt beides ebenso.
   Dependabot schlägt neue Fassungen vor: Actions, Dockerfiles (auch
   `Dockerfile.caddy`) und die Dienste in `compose.yaml` (`docker-compose`), npm und Gradle
   (`.github/dependabot.yml`), npm und Gradle frühestens drei Tage nach
-  Erscheinen (`cooldown`).
+  Erscheinen, Basis-Images nach zwei (`cooldown`). `image-updates.yml` übernimmt einen Basis-Image-PR nur dann selbst,
+  wenn jeder Commit als der von Dependabot signiert und einen Tag alt ist und alle Prüfungen grün sind.
 - Die Workflows selbst prüft zizmor (Job `zizmor` in `security.yml`, per Hash von PyPI,
   offline, rot ab „low“): Einschleusen über `${{ }}`, Zugangsdaten im Checkout,
   gefährliche Auslöser, `secrets: inherit`. Ausnahmen stehen mit Grund auf ihrer Zeile

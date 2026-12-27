@@ -12,7 +12,9 @@ collection and can change nothing. Code: `src/shares/`, migration `0156-shares.s
 ## Flow
 
 1. The account creates a share: email, name of the person, displayed own name, areas
-   (`sets`, `parts`, `minifigs`, `wanted`, `finances`), “Show purchase prices” (default on),
+   (`sets`, `parts`, `minifigs`, `wanted`, `finances`), “Show purchase prices” (default on; only with
+   `finances`, otherwise off whatever the client sends — `pricesShown()` in `src/shares/rules.ts`, and
+   `row_security_share_prices()` in the database),
    validity (default 90 days, at most 365). Vouchers do not exist as an area.
    Without a mail server and `APP_BASE_URL` (`mailReady`) creating is blocked (503
    `share_mail_not_ready`): the code reaches the guest only by mail. A share is a

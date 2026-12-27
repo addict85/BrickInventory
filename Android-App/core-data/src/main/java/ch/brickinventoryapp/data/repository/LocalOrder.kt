@@ -26,7 +26,7 @@ public fun setOrder(sort: SetSort?): Comparator<SetView>? = when (sort) {
 }
 
 /** The same for the wishlist (MERK_SORTS); the price there is the market price. */
-public fun rememberOrder(sort: WantedSort?): Comparator<WantedItemView>? = when (sort) {
+public fun wantedOrder(sort: WantedSort?): Comparator<WantedItemView>? = when (sort) {
     WantedSort.OLDEST -> compareBy(nullsLast<Instant>()) { it.createdAt }
     WantedSort.NAME -> compareBy(nullsLast(String.CASE_INSENSITIVE_ORDER)) { it.name }
     WantedSort.NUMBER -> compareBy { it.setNumber }

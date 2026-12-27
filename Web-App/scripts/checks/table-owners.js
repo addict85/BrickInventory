@@ -81,6 +81,7 @@ const OWNERS = {
     'part_acquisitions',
     'parts',
     'set_acquisitions',
+    'set_missing_parts',
     'sets',
     'storage_locations',
   ],

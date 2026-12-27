@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/ExpandableRowTest.kt
+Breaks: a folding row is a switch
+Red: a folding row says whether it is open
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ExpandableRow.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ExpandableRow.kt
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ExpandableRow.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ExpandableRow.kt
+@@ -19,7 +19,7 @@
+ public fun Modifier.expandable(open: Boolean, onChange: (Boolean) -> Unit): Modifier {
+     val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
+     val action = stringResource(if (open) R.string.common_collapse else R.string.common_expand)
+-    return clickable(role = Role.Button, onClickLabel = action) { onChange(!open) }.semantics {
++    return clickable(role = Role.Switch, onClickLabel = action) { onChange(!open) }.semantics {
+         stateDescription = state
+         val toggle = {
+             onChange(!open)

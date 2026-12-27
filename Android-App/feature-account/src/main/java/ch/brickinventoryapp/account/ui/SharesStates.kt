@@ -31,7 +31,10 @@ internal data class InviteForm(
     val checked: Boolean = false,
     /** A refusal of the server that concerns one field stands at that field. */
     val refused: Map<InviteField, Message> = emptyMap(),
-)
+) {
+    /** Purchase prices belong to the finances: without that area the choice says nothing, whatever it stands at. */
+    val pricesShown: Boolean get() = showPurchasePrices && SharedView.FINANCES in views
+}
 
 /** What is missing before sending, in the order of the fields; the screen puts the cursor into the first. */
 internal fun InviteForm.missing(): List<InviteField> = buildList {

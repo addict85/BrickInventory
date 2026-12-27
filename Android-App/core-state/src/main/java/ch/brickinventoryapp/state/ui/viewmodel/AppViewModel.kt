@@ -3,7 +3,8 @@ package ch.brickinventoryapp.state.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.session.GuestShares
-import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
+import ch.brickinventoryapp.dataapi.stock.OutboxState
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.session.Session
@@ -63,17 +64,20 @@ public class AppViewModel @Inject constructor(
     public val pendingChanges: StateFlow<Int> = notices.pending
 
     /** Behind the outbox bar: the waiting changes, and discarding one after its confirmation. */
-    public val waitingChanges: StateFlow<List<Baseline.WaitingChange>> =
+    public val waitingChanges: StateFlow<List<OutboxState.WaitingChange>> =
         notices.waiting.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Edits the server did not take over (conflict, refusal), behind the same bar. */
-    public val heldChanges: StateFlow<List<Baseline.HeldChange>> =
+    public val heldChanges: StateFlow<List<OutboxState.HeldChange>> =
         notices.held.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** What the user decided in the list behind the outbox bar. */
     public fun decide(d: OutboxDecision) {
         viewModelScope.launch { notices.decide(d) }
     }
+
+    public val sending: StateFlow<Boolean> = notices.sending
+
     public fun clearSnackbar(): Unit = notices.acknowledge()
 
     /** With a starting password, MainActivity shows the replacement screen instead of the app. */
@@ -92,7 +96,8 @@ public class AppViewModel @Inject constructor(
 
     public fun secondFactorConfigured(): Unit = mandatory.secondFactorConfigured()
 
-    public fun logout(guestShares: GuestShares = GuestShares.KEEP): Job = sessionService.logout(guestShares)
+    public fun logout(guestShares: GuestShares = GuestShares.KEEP, unsent: UnsentEdits = UnsentEdits.KEEP): Job =
+        sessionService.logout(guestShares, unsent)
 
     public fun loadHouseholdMembers(): Unit = sessionService.loadMembers()
 

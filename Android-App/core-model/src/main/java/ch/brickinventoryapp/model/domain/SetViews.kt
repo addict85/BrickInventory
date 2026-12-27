@@ -25,6 +25,8 @@ public data class SetView(
     val instructions: List<InstructionView> = emptyList(),
     val bricklink: BrickLinkView? = null,
     val priceComparisonUrl: String? = null,
+    /** Pieces one copy lacks; only the detail names it, a gallery row always says 0. */
+    val missingParts: Int = 0,
 ) {
     /** The displayed purchase price, quantity-weighted — tile and detail show the same. */
     public val displayPurchasePrice: Money? get() = avgPurchasePrice

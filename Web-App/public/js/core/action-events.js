@@ -25,6 +25,7 @@ export const ACTION_EVENTS = {
     'onScopeChange',
     'onStorageChange',
     'plFillStock',
+    'plShortfall',
     'renderFigsAll',
     'renderGallery',
     'saveJobMinutes',

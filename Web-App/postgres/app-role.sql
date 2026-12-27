@@ -90,6 +90,7 @@ INSERT INTO pg_temp.read_columns (table_name, column_names) VALUES
   ('rb_themes', ARRAY['id', 'name', 'parent_id']),
   ('schema_migrations', ARRAY['name', 'applied_at', 'checksum']),
   ('set_acquisitions', ARRAY['id', 'user_id', 'set_number', 'quantity', 'purchase_price', 'created_at', 'condition', 'currency', 'price_estimated', 'day']),
+  ('set_missing_parts', ARRAY['user_id', 'set_number', 'kind', 'number', 'color_id', 'quantity']),
   ('set_catalog', ARRAY['set_number', 'minifigs', 'image_url', 'image_local', 'brickset_id', 'updated_at']),
   ('set_minifigs', ARRAY['set_number', 'fig_number', 'quantity', 'updated_at']),
   ('set_minifigs_catalog', ARRAY['set_number', 'fig_number', 'fig_name', 'quantity', 'image_url', 'image_local', 'updated_at']),
@@ -125,7 +126,7 @@ INSERT INTO pg_temp.web_tables (table_name, privileges) VALUES
   ('admin_log', ARRAY['SELECT', 'INSERT']),
   ('api_cadence', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('api_calls', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
-  ('app_logs', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+  ('app_logs', ARRAY['SELECT', 'INSERT']),
   ('barcode_sets', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('bl_mapping', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('catalog_cache', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
@@ -208,6 +209,7 @@ INSERT INTO pg_temp.jobs_tables (table_name) VALUES
   ('second_factor_codes'),
   ('set_acquisitions'),
   ('set_import_journal'),
+  ('set_missing_parts'),
   ('sets'),
   ('share_access_log'),
   ('share_codes'),
@@ -424,6 +426,18 @@ BEGIN
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM %I', app_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.admin_log_cleanup() TO %I, %I', sys_role, sysjobs_role);
   END IF;
+  -- The log only takes appends, old lines go through the function with a fixed age; which migrations have
+  -- run is written by the migration role alone (migration 0293).
+  IF pg_catalog.to_regclass('public.app_logs') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE UPDATE, DELETE, TRUNCATE ON public.app_logs FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
+  END IF;
+  IF pg_catalog.to_regclass('public.schema_migrations') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.schema_migrations FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
+  END IF;
+  IF pg_catalog.to_regprocedure('public.app_logs_cleanup()') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.app_logs_cleanup() FROM PUBLIC, %I, %I', app_role, jobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.app_logs_cleanup() TO %I, %I', sys_role, sysjobs_role);
+  END IF;
   -- New-device notices (migration 0151): only the owner's triggers and functions write them, so the
   -- web process can neither hold a notice back nor make a device known. The jobs service reads the
   -- notices and marks them sent.
@@ -543,6 +557,7 @@ BEGIN
   FOREACH writer IN ARRAY ARRAY['public.share_by_token(text)', 'public.share_claim(integer, text)',
                                 'public.share_code_put(integer, text, timestamptz)', 'public.share_code_attempt(integer)',
                                 'public.share_code_drop(integer)', 'public.share_session_open(text, integer, text, text)',
+                                'public.share_session_open(text, integer, text, text, text)',
                                 'public.share_session_of(text)', 'public.share_session_touch(text)',
                                 'public.share_session_close(text)', 'public.share_images_grant(integer, text[])',
                                 'public.share_image_granted(integer, text)', 'public.share_end_all(integer)'] LOOP
@@ -602,6 +617,7 @@ BEGIN
   END IF;
   -- Session store, sessions of an account and the second factor before sign-in (migration 0171).
   FOREACH writer IN ARRAY ARRAY['public.session_read(text)', 'public.session_write(text, json, timestamptz)',
+                                'public.session_update(text, json, timestamptz)',
                                 'public.session_extend(text, timestamptz)', 'public.session_remove(text)',
                                 'public.session_prune()', 'public.account_sessions(integer)',
                                 'public.account_sessions_end(integer, text)',

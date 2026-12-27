@@ -22,5 +22,12 @@ public sealed interface AccountTarget {
 
     @Serializable public data object Shares : AccountTarget
 
+    /** Profile and password, and the way to the three pages below. */
     @Serializable public data object Account : AccountTarget
+
+    @Serializable public data object AccountSecurity : AccountTarget
+
+    @Serializable public data object AccountDevices : AccountTarget
+
+    @Serializable public data object AccountDeletion : AccountTarget
 }

@@ -106,6 +106,8 @@ export type EntryState = { any_used: number | null; cnt: number };
 
 /** Read from the inventory (src/inventory). */
 export interface HoldingsReadModel {
+  /** Changes with every catalog, price or rate write that touches a set of the scope, and with no other. */
+  heldSetsChanges(uids: number[]): Promise<string>;
   /** `only`: just these set numbers (a gallery page). */
   setsWithEntries(uids: number[], only?: string[]): Promise<HeldSet[]>;
   loadSetEntries(uids: number[], currency: string, only?: string[]): Promise<SetEntryRow[]>;

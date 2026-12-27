@@ -16,6 +16,7 @@ import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -54,8 +56,8 @@ internal class PdfExportManager @Inject constructor(
 
     private var job: Job? = null
 
-    // The job whose worker may write the state; "" while a new one is starting. The old
-    // worker only stops once the new one replaces it and must not report its PDF meanwhile.
+    // The job whose worker may write the state and the file; "" while a new one is starting and after a sign-out.
+    // The old worker only stops once the new one replaces it and must not report its PDF meanwhile.
     @Volatile private var current: String? = null
 
     /** A new job replaces a running one; the state immediately switches to „starting“. */
@@ -73,7 +75,7 @@ internal class PdfExportManager @Inject constructor(
             val jobId = when (val r = files.startPdfJob(request)) {
                 is Outcome.Success -> r.data
                 is Outcome.Failure -> {
-                    fail(PdfFailure.Fetch(r))
+                    _state.value = PdfExportState.Error(PdfFailure.Fetch(r))
                     return
                 }
             }
@@ -82,20 +84,7 @@ internal class PdfExportManager @Inject constructor(
                 _state.value = PdfExportState.Running(PdfProgress(PdfStep.IMAGES_LOAD))
             }
             PdfExportWorker.schedule(context, jobId)
-        }.onFailure { e -> fail(PdfFailure.Fetch(Outcome.Failure.Unknown(technical = e.message))) }
-    }
-
-    /** Five attempts with a growing pause: the finished PDF is sometimes only ready shortly after the notification. */
-    private suspend fun loadPdf(jobId: String): Outcome<ByteArray> {
-        var outcome: Outcome<ByteArray> = files.downloadPdf(jobId)
-        var pause = 2000L
-        repeat(4) {
-            if (outcome is Outcome.Success) return outcome
-            delay(pause)
-            pause = minOf(pause * 2, 30_000L)
-            outcome = files.downloadPdf(jobId)
-        }
-        return outcome
+        }.onFailure { e -> _state.value = PdfExportState.Error(PdfFailure.Fetch(Outcome.Failure.Unknown(technical = e.message))) }
     }
 
     /**
@@ -104,8 +93,10 @@ internal class PdfExportManager @Inject constructor(
      * old one died (current is then null), so it only needs the job id.
      */
     suspend fun follow(jobId: String): PdfExportState {
-        if (current != null && current != jobId) return PdfExportState.Idle
-        current = jobId
+        synchronized(this) {
+            if (current != null && current != jobId) return PdfExportState.Idle
+            current = jobId
+        }
         publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.IMAGES_LOAD)))
         catchUnlessCancelled {
             val jobRun = JobRun(jobId, clock)
@@ -130,9 +121,12 @@ internal class PdfExportManager @Inject constructor(
             }
 
             publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.DOWNLOAD)))
-            when (val r = loadPdf(jobId)) {
+            when (val r = files.loadPdf(jobId)) {
                 is Outcome.Success -> {
-                    val file = partListVault.put(context.filesDir, context.getExternalFilesDir(null), r.data)
+                    // Under the lock of stop(): after a sign-out not even a download already here is stored.
+                    val file = ifCurrent(jobId) {
+                        partListVault.put(context.filesDir, context.getExternalFilesDir(null), r.data)
+                    } ?: return PdfExportState.Idle
                     // Even encrypted, the inventory only stays as long as someone wants to open it.
                     catchUnlessCancelled { PartListsCleaner.scheduleWork(context) }
                     publish(jobId, PdfExportState.Done(file))
@@ -143,9 +137,21 @@ internal class PdfExportManager @Inject constructor(
         return outcomeOf(jobId)
     }
 
-    private fun outcomeOf(jobId: String) = if (current == jobId) _state.value else PdfExportState.Idle
+    /** The session ended: neither a start in flight nor a worker writes a file, a state or a notification any more. */
+    suspend fun stop() {
+        job?.cancelAndJoin()
+        synchronized(this) {
+            current = ""
+            _state.value = PdfExportState.Idle
+        }
+        withContext(areas.io) { PdfExportWorker.cancel(context) }
+    }
 
-    private fun fail(reason: PdfFailure) { _state.value = PdfExportState.Error(reason) }
+    /** Runs [action] only while [jobId] is the current job, and lets no [stop] in between; otherwise null. */
+    fun <T : Any> ifCurrent(jobId: String, action: () -> T): T? =
+        synchronized(this) { if (current == jobId) action() else null }
+
+    private fun outcomeOf(jobId: String) = if (current == jobId) _state.value else PdfExportState.Idle
 
     /** Only the current job writes; see [current]. */
     private fun publish(jobId: String, s: PdfExportState) = synchronized(this) {
@@ -228,4 +234,17 @@ internal class PdfExportManager @Inject constructor(
             if (deadlineMs == 0L && seconds != null && seconds > 0) deadlineMs = clock.now() + (seconds * 1000).roundToLong()
         }
     }
+}
+
+/** Five attempts with a growing pause: the finished PDF is sometimes only ready shortly after the notification. */
+private suspend fun SetFilesRepository.loadPdf(jobId: String): Outcome<ByteArray> {
+    var outcome: Outcome<ByteArray> = downloadPdf(jobId)
+    var pause = 2000L
+    repeat(4) {
+        if (outcome is Outcome.Success) return outcome
+        delay(pause)
+        pause = minOf(pause * 2, 30_000L)
+        outcome = downloadPdf(jobId)
+    }
+    return outcome
 }

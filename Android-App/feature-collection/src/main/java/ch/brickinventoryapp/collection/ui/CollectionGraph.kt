@@ -41,6 +41,9 @@ public interface CollectionNavigation : AreaEnvironment {
     /** The finance page holds the PDF viewer. */
     public fun openPdf(url: String, title: String)
 
+    /** The build list of this set; back leads to the page it was opened from. */
+    public fun openBuildList(setNumber: String)
+
     /** All price alerts live in the settings (account area). */
     public fun openPriceAlerts()
 }
@@ -185,7 +188,8 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
                 onNavigateToAcqMgmt = { type, id, colorId, title ->
                     navController.navigate(CollectionTarget.AcquisitionManagement(type, id, colorId, title))
                 },
-                onOpenPdf = navigation::openPdf
+                onOpenPdf = navigation::openPdf,
+                onOpenBuildList = { navigation.openBuildList(setNumber) },
             )
         }
         // On wide windows the gallery sits to the left of it (ReadingWidth.kt); a

@@ -17,6 +17,7 @@ import org.junit.Test
  *   ipv4() without the `octets[0] == 0` branch → red “private networks …” (0.1.2.3)
  *   OCTET_MAX check removed → red “a public name or an impossible address is not local”
  *     (266.0.0.1 wraps to 10.0.0.1)
+ *   A  shared() without the mask (only 100.64.x.x) → red “private networks …” (100.127.255.254)
  *   paramFor without "MINIFIG" → red “BrickLink links …” (S= instead of M=)
  */
 class LocalAddressTest {
@@ -25,7 +26,8 @@ class LocalAddressTest {
     fun `private networks and the device are local`() {
         for (host in listOf(
             "localhost", "LOCALHOST:8443", "nas.localhost", "127.0.0.1", "127.8.9.1:3000", "10.0.0.8", "172.16.4.2",
-            "192.168.1.20:443", "169.254.10.1", "0.1.2.3", "[::1]", "[::1]:8443", "::1", "[fe80::1]", "fd00::1", "[fc12::5]:80",
+            "192.168.1.20:443", "169.254.10.1", "0.1.2.3", "100.64.0.1", "100.127.255.254:443",
+            "[::ffff:100.64.0.1]", "[::1]", "[::1]:8443", "::1", "[fe80::1]", "fd00::1", "[fc12::5]:80",
         )) {
             assertTrue(host, isLocalAddress(host))
         }
@@ -34,7 +36,7 @@ class LocalAddressTest {
     @Test
     fun `a public name or an impossible address is not local`() {
         for (host in listOf(
-            "brick.example.org", "brick.example.org:8443", "8.8.8.8", "172.32.0.1", "[2001:db8::1]", "266.0.0.1",
+            "brick.example.org", "brick.example.org:8443", "8.8.8.8", "172.32.0.1", "100.63.0.1", "100.128.0.1", "[2001:db8::1]", "266.0.0.1",
             "01.2.3.4", "localhost.example.org", "",
         )) {
             assertFalse(host, isLocalAddress(host))

@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/jobs/jobs-fairness-db.test.js
+Breaks: the periodic check plans nothing
+Red: a schedule torn off is planned again
+
+diff --git a/Web-App/src/jobQueue/state/schedule.ts b/Web-App/src/jobQueue/state/schedule.ts
+index fa1ef573..78841383 100644
+--- a/Web-App/src/jobQueue/state/schedule.ts
++++ b/Web-App/src/jobQueue/state/schedule.ts
+@@ -67,7 +67,7 @@ export async function planAll(k: JobsContext): Promise<void> {
+  * would rest until the next start: the jobs process therefore asks again every few minutes. A running kind
+  * plans its next run itself. */
+ export async function planMissing(k: JobsContext): Promise<void> {
+-  for (const a of k.kinds.all()) if (a.schedule && !(await k.jobs.runningKind(a.kind))) await planNext(k, a.kind);
++  for (const a of k.kinds.all()) if (a.schedule) await k.jobs.runningKind(a.kind);
+ }
+ 
+ export async function scheduleChanged(k: JobsContext, kind: JobKind): Promise<void> {

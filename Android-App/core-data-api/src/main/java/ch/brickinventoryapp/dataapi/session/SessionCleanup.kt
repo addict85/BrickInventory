@@ -11,6 +11,12 @@ public fun interface SessionCleanup {
  */
 public enum class GuestShares { KEEP, REMOVE }
 
+/**
+ * What happens at sign-out to edits the server has not got yet. They exist only on this device, so they stay for the
+ * account's next sign-in unless the person gives them up knowingly (sign-out's question) or the account goes for good.
+ */
+public enum class UnsentEdits { KEEP, DROP }
+
 /** Ends every received share at its server and forgets its credential; the share module implements it. */
 public fun interface GuestShareCleanup {
     public suspend fun removeAll()

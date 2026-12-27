@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/TargetedObservationTest.kt
+Breaks: an unchanged list is written again
+Red: an unchanged list writes no row
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+@@ -269,7 +269,7 @@
+         val newValue = rows.mapIndexed { i, z -> z.copy(position = pos[i]) }
+         val gone = old.keys - newValue.map { it.key }.toSet()
+         if (gone.isNotEmpty()) deleteKeys(area, kind, gone)
+-        val (known, fresh) = newValue.filter { old[it.key] != it }.partition { it.key in old }
++        val (known, fresh) = newValue.filter { old[it.key] !== it }.partition { it.key in old }
+         if (known.isNotEmpty()) refresh(known)
+         if (fresh.isNotEmpty()) addOne(fresh)
+         val search = known.filter { it.searchText != old[it.key]?.searchText }

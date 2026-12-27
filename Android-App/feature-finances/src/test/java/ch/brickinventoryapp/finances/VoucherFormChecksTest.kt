@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  onConfirm without checks.submit() → red “… the focus goes into the number” (not focused)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  VoucherNumberField without checked() → red “leaving the empty number marks it”
  *   C  onConfirm saving without the voucherError() check → red “… nothing is saved”
  */

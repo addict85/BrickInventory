@@ -55,7 +55,7 @@ android {
 
 dependencies {
     api(project(":core-model"))
-    // What it implements (Baseline, StockReconciliation).
+    // What it implements (OutboxState, StockReconciliation).
     implementation(project(":core-data-api"))
     // The request builders and send classification it shares with the repositories.
     implementation(project(":core-data"))

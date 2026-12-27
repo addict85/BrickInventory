@@ -1,0 +1,17 @@
+Counter-check R of Web-App/test/devices/request-proof-db.test.js
+Breaks: the server does not say which origin it checks
+Red: version 3 signs the server's origin
+
+diff --git a/Web-App/src/account/http/me.ts b/Web-App/src/account/http/me.ts
+index 696d4406..36676aa9 100644
+--- a/Web-App/src/account/http/me.ts
++++ b/Web-App/src/account/http/me.ts
+@@ -36,7 +36,7 @@ async function tokenView(d: AccountEdge, res: Response, u: CheckedToken) {
+       never_expires: u.never_expires === true,
+       rotated_at: u.rotated_at,
+       rotation_due: due,
+-      ...(origin ? { request_proof_origin: origin } : {}),
++      ...(origin ? {} : {}),
+     },
+   };
+ }

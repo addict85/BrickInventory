@@ -41,7 +41,7 @@ Geprüft wird, dass der **Inhalt** stimmt, nicht der genaue Wortlaut.
 
 | Schritt | Aktion | Erwartete Ansage / Verhalten |
 | --- | --- | --- |
-| 2.1 | Untere Leiste abwischen | Jeder Reiter mit Namen und Zustand: «Sammlung, ausgewählt», «Teile», «Minifiguren», «Mehr» |
+| 2.1 | Untere Leiste abwischen | Jeder Reiter mit Namen und Zustand: «Sammlung, ausgewählt», «Finanzen», «Katalog», «Merkliste», «Mehr» |
 | 2.2 | Suchfeld | «Suchen…, Bearbeitungsfeld»; nach Eingabe erscheint «Suche leeren, Schaltfläche» |
 | 2.3 | Eine Set-Kachel | **Ein** Fokus pro Kachel mit Name, «Set 10305», Jahr, Anzahl Teile, Anzahl in der Sammlung und Wert – nicht jedes Feld einzeln |
 | 2.4 | Mit zwei Fingern rollen | Liste rollt, TalkBack sagt die Position an; keine Kachel wird übersprungen |
@@ -73,22 +73,22 @@ Geprüft wird, dass der **Inhalt** stimmt, nicht der genaue Wortlaut.
 
 | Schritt | Aktion | Erwartete Ansage / Verhalten |
 | --- | --- | --- |
-| 5.1 | Reiter «Teile» | Kennzahlen oben werden als Gruppe mit Wert und Bezeichnung gelesen |
+| 5.1 | «Sammlung», dann «Teile» im Umschalter oben | Kennzahlen oben werden als Gruppe mit Wert und Bezeichnung gelesen |
 | 5.2 | Filter öffnen | Filterblatt: Farbe, Kategorie, Ersatzteile je mit Beschriftung und aktuellem Wert; Schliessen erreichbar |
 | 5.3 | Liste abwischen | Farbüberschriften werden als Überschrift angesagt (mit Überschriften-Navigation von Farbe zu Farbe springen) |
 | 5.4 | Eine Teilezeile | **Ein** Fokus mit Name, «Teil 3001», Farbe und Anzahl |
 | 5.5 | Zeile doppelt tippen | Detaildialog: «Details öffnen», danach die Sets, in denen das Teil steckt |
 | 5.6 | Eigenes Teil löschen | Snackbar mit «Rückgängig» wird vorgelesen |
-| 5.7 | Reiter «Minifiguren» | Kachel mit Name, «Figur sw0001» und Anzahl in einem Fokus |
+| 5.7 | «Sammlung», dann «Minifiguren» im Umschalter | Kachel mit Name, «Figur sw0001» und Anzahl in einem Fokus |
 
 ## 6. Finanzen und Gutscheine
 
 | Schritt | Aktion | Erwartete Ansage / Verhalten |
 | --- | --- | --- |
-| 6.1 | «Mehr» → «Finanzen» | Wertkacheln mit Betrag und Bezeichnung in einem Fokus; Beträge mit Währung |
+| 6.1 | Reiter «Finanzen» | Wertkacheln mit Betrag und Bezeichnung in einem Fokus; Beträge mit Währung |
 | 6.2 | Preisdiagramm | Hat eine Beschreibung (Zeitraum, Wertentwicklung), wird nicht als leeres Bild übersprungen |
-| 6.3 | «Gutscheine» | Fokus auf «Gutscheine» (Überschrift); «Gutschein hinzufügen» erreichbar |
-| 6.4 | Gutschein-Karte | Nummer maskiert, PIN nicht vorgelesen; «PIN anzeigen, Schaltfläche» |
+| 6.3 | «Mehr» → «Gutscheine» | Fokus auf «Gutscheine» (Überschrift); «Gutschein hinzufügen» erreichbar |
+| 6.4 | Gutschein-Karte | Von der Nummer werden nur die letzten Ziffern gelesen, die PIN gar nicht; «PIN anzeigen, Schaltfläche» |
 | 6.5 | «PIN anzeigen» | Erst die Gerätesperre (Fingerabdruck/PIN), danach wird die PIN gelesen |
 | 6.6 | «PIN von Gutschein <Nummer> kopieren» | Bestätigung als Snackbar; die PIN selbst wird **nicht** vorgelesen (Android 13+: Zwischenablage als vertraulich markiert) |
 | 6.7 | Menü einer Karte | «Aktionen für Gutschein <Nummer>»; Guthaben, PDF, Bearbeiten, Löschen einzeln erreichbar |

@@ -230,7 +230,7 @@ class MonitoringViewModelBehaviorTest {
         }
     }
 
-    // ── Laden ────────────────────────────────────────────────────────────────
+    // ── Loading ────────────────────────────────────────────────────────────────
 
     @Test
     fun `an error when fetching jobs does NOT delete the jobs already shown`() = runTest {

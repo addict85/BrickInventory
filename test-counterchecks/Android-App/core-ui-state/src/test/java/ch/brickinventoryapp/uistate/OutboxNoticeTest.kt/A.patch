@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui-state/src/test/java/ch/brickinventoryapp/uistate/OutboxNoticeTest.kt
+Breaks: a hint that left still counts
+Red: hints that left are no longer counted
+
+diff --git a/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/OutboxNotice.kt b/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/OutboxNotice.kt
+--- a/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/OutboxNotice.kt
++++ b/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/OutboxNotice.kt
+@@ -11,7 +11,7 @@ public class OutboxNotice(
+     private val onHint: (delta: Int) -> Unit = {},
+ ) {
+     /** An offline hint appeared ([shown]) or left; the scaffold counts them. */
+-    public fun hintShown(shown: Boolean): Unit = onHint(if (shown) 1 else -1)
++    public fun hintShown(shown: Boolean): Unit = onHint(if (shown) 1 else 1)
+ 
+     public companion object {
+         /** Outside a scaffold: nothing waits that a list would name, nothing to open. */

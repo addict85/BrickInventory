@@ -474,14 +474,14 @@ class LargeFontAndTabletTest {
             "price history with two points says why there is no chart",
             compose.onAllNodes(hasText(toLittle)).fetchSemanticsNodes().size == 1
         )
-        val deepHigh = ctx.getString(
+        val lowHigh = ctx.getString(
             R.string.price_chart_low_high,
             fmtMoney(710.0, CurrencyCode("CHF")),
             fmtMoney(720.0, CurrencyCode("CHF"))
         )
         assertTrue(
             "price history names low and high",
-            compose.onAllNodes(hasText(deepHigh)).fetchSemanticsNodes().size == 1
+            compose.onAllNodes(hasText(lowHigh)).fetchSemanticsNodes().size == 1
         )
         points.intValue = 3
         compose.waitForIdle()
@@ -528,7 +528,7 @@ class LargeFontAndTabletTest {
             )
             // One pattern for all detail headers: close to the left of the title, the tile marked.
             val title = compose.onNode(
-                androidx.compose.ui.test.hasText("Brick 2 x 4") and
+                androidx.compose.ui.test.hasText("Stein 2 x 4") and
                     androidx.compose.ui.test.isHeading()
             ).fetchSemanticsNode().boundsInRoot
             assertTrue("tablet shows the part with close left of the title ($too / $title)", too.right <= title.left)

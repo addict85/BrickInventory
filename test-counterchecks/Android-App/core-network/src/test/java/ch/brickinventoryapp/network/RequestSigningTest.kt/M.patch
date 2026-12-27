@@ -1,0 +1,17 @@
+Counter-check M of Android-App/core-network/src/test/java/ch/brickinventoryapp/network/RequestSigningTest.kt
+Breaks: a refused origin is signed again
+Red: a refused origin goes back to version 2, and stays there until it is named again
+
+diff --git a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
+--- a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
++++ b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
+@@ -345,8 +345,7 @@ internal fun proceedSigned(
+     if (response.code != 401) return response
+     val code = try { ErrorBody.read(response.peekBody(16_384).string()).errorCode } catch (_: IOException) { null }
+     if (code !in PROOF_REFUSED) return response
+-    if (origin != null) proofOrigin.refused(origin)
+-    val again = RequestProof.signed(request, basePath, key, clock)
++    val again = RequestProof.signed(request, basePath, key, clock, origin)
+     if (again.header(RequestProof.HEADER) == null) return response
+     response.close()
+     return chain.proceed(again)

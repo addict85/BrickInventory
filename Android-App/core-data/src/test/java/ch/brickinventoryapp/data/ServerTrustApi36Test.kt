@@ -16,6 +16,7 @@ import ch.brickinventoryapp.dataremote.token.TokenStore
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.TokenEncryption
@@ -108,7 +109,7 @@ class ServerTrustApi36Test {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "api36-${System.nanoTime()}.preferences_pb") }
             val device = TestDevice(ctx, store, testTrustCipher())
             tokens = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
-            NetworkStores(tokens, device.trust, RequestKeyStore.NONE)
+            NetworkStores(tokens, device.trust, RequestKeyStore.NONE, ProofOrigin())
         }
     }
 

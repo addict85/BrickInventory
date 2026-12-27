@@ -3,14 +3,13 @@ Breaks: failed() no longer records the wrong try in the attempts file
 Red: from the third wrong try on, the next one waits
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
-index a7b7a121..f7cd32b1 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
-@@ -112,7 +112,6 @@ public class AppPin(
-             forget()
-             return PinOutcome.Exhausted
-         }
--        attempts.record(count)
-         return attempts.waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(MAX_ATTEMPTS - count)
+@@ -220,7 +220,6 @@
+     /** Counts one more wrong try and says what it means for the next. */
+     fun failed(): PinOutcome {
+         val count = failures() + 1
+-        record(count)
+         if (count >= AppPin.MAX_ATTEMPTS) return PinOutcome.Exhausted
+         return waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - count)
      }
- 

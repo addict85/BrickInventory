@@ -4,7 +4,7 @@ import { REQUEST_PROOF } from '../contract/device';
 
 /** The header's fields; the same shape as `Proof` in src/devices, which src/http may not import. */
 export interface ProofFields {
-  v?: 2;
+  v?: 2 | 3;
   ts: number;
   nonce: string;
   body: string;
@@ -13,7 +13,7 @@ export interface ProofFields {
 
 const FIELDS: Record<keyof ProofFields, RegExp> = REQUEST_PROOF.fields;
 
-/** `[v=2;]ts=…;nonce=…;body=…;sig=…`, each field at most once, all but `v` required; anything else is
+/** `[v=2|3;]ts=…;nonce=…;body=…;sig=…`, each field at most once, all but `v` required; anything else is
  * malformed, not missing. */
 export function readProof(raw: string | string[] | undefined): ProofFields | 'malformed' | null {
   if (raw === undefined) return null;
@@ -29,5 +29,6 @@ export function readProof(raw: string | string[] | undefined): ProofFields | 'ma
   }
   const [ts, nonce, body, sig] = (['ts', 'nonce', 'body', 'sig'] as const).map(n => seen.get(n));
   if (!ts || !nonce || !body || !sig) return 'malformed';
-  return { ...(seen.has('v') ? { v: 2 as const } : {}), ts: Number(ts), nonce, body, sig };
+  const v = seen.get('v');
+  return { ...(v ? { v: v === '3' ? (3 as const) : (2 as const) } : {}), ts: Number(ts), nonce, body, sig };
 }

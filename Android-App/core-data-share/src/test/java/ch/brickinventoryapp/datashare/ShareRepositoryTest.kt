@@ -72,6 +72,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      still held); ShareRepositoryImpl without its registration → red there too (picture-1 from memory, 3 requests)
  *   G  shares as store.all.map { … }.stateIn(scope) → red „a revoked share ends …“ in CI on 0c09d319 (the list
  *      still held the share right after remove(); the mapping ran later on the IO scope)
+ *   J  imageUrl() resolving a path without comparing the origin → red „a picture address that resolves to …“
  *   I  (14.12.2026) instructionPdf() calling downloadShareInstruction() with "" as auth → red „a set's
  *      instructions and their PDF …“ (no Share header)
  *   J  instructionPdf() reading the body without the isSuccessful check → red „a set's instructions and their
@@ -85,10 +86,11 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      in …“ (the request reaches the server); pinPending() without the system-root branch → red there too
  *   Q  pinPending() taking clients.systemRoots for every host → red „a link's own root counts only once typed in …“
  *      (localhost:… and 192.168.1.20:3000 count at once)
+ *   S  inEnglish() always null → red „the owner's filters …“ (no search_also: the guest finds no „Stein“)
  *   P  (15.12.2026) remove() without clients.drop() → red „a revoked share ends …“ (one open connection, the same
  *      client)
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
- *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null) *   R  (20.12.2026, not yet run) removeAll() without its remove() loop → red „removing all ends each share at its
+ *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null) *   R  (not measured) removeAll() without its remove() loop → red „removing all ends each share at its
  *      server …“ (no logout request); without store.clearAll() → red there too (the trusted host stays on disk)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -190,6 +192,19 @@ class ShareRepositoryTest {
     }
 
     @Test
+    fun `a picture address that resolves to another host sends nothing, the guest token least of all`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to "picture-1")
+        val repo = repository()
+        val id = confirmed(repo)
+        val port = server.port
+        for (address in listOf("/\\127.0.0.1:$port/x", "//127.0.0.1:$port/x", "\\\\127.0.0.1:$port/x", "/\\/127.0.0.1:$port/x")) {
+            assertEquals(address, null, repo.image(id, address))
+        }
+        assertEquals("no request but the two of the code step", 2, server.requestCount)
+        assertEquals("its own pictures still come", "picture-1", repo.image(id, "/img/a.jpg")?.decodeToString())
+    }
+
+    @Test
     fun `a set's instructions and their PDF come with the guest session, the PDF only into memory`() = runBlocking {
         start(200 to SENT, 200 to CONFIRMED, 200 to SET, 200 to PDF, 404 to MISSING, 200 to PDF)
         val repo = repository()
@@ -231,7 +246,7 @@ class ShareRepositoryTest {
         assertEquals("/images/sets/75001-1.jpg" to null, set.imageLocal to set.imageUrl)
         assertEquals(TilePrice(Money.from(99.5), 12.5, "market"), sets.prices["75001-1"])
         assertEquals(listOf("Probe"), sets.themes)
-        val query = SharedPartsQuery(spare = SparePartChoice.ONLY, order = "name", withSets = true)
+        val query = SharedPartsQuery(search = "Stein 2", spare = SparePartChoice.ONLY, order = "name", withSets = true)
         val parts = repo.content.parts(id, query, 1) as ShareResult.Ok
         assertEquals(PartView("3001", partName = "Stein 2x4", colorId = 5, colorName = "Rot", totalQuantity = 7), parts.value.rows.single())
         val wanted = (repo.content.wanted(id, "", Condition.USED, WantedSort.NAME, 1) as ShareResult.Ok).value
@@ -243,7 +258,7 @@ class ShareRepositoryTest {
             server.takeRequest(1, TimeUnit.SECONDS)!!.path,
         )
         assertEquals(
-            "/api/v2/share/parts?spare=1&order=name&with_sets=1&page=1&page_size=60",
+            "/api/v2/share/parts?search=Stein%202&search_also=brick%202&spare=1&order=name&with_sets=1&page=1&page_size=60",
             server.takeRequest(1, TimeUnit.SECONDS)!!.path
         )
         assertEquals("/api/v2/share/wanted?condition=U&sort=name_asc&page=1&page_size=60", server.takeRequest(1, TimeUnit.SECONDS)!!.path)

@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/PartialWriteTest.kt
+Breaks: changes from the server are written row by row
+Red: six hundred changes in a long list are one step and leave the index right
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+@@ -518,7 +518,8 @@
+             val rows = waiting.fold(changed) { rows, w -> domain.overlay(rows, w) }.filter { domain.key(it) in keys }
+             val written = rows.mapTo(HashSet(), domain.key)
+             stock.atomically {
+-                stock.applyRows(area, domain.kind, lists.encode(domain, rows), (removed - keys) + (keys - written), clock())
++                for (z in lists.encode(domain, rows)) stock.upsertOne(area, domain.kind, z.key, z, null, clock())
++                for (key in (removed - keys) + (keys - written)) stock.upsertOne(area, domain.kind, key, null, null, clock())
+                 stock.rememberTags(area, domain.kind, listOf(ListTags.cursorTag(cursor)))
+             }
+             if (removed.isNotEmpty() || changed.isNotEmpty()) lists.adoptions.count(area, domain.kind)

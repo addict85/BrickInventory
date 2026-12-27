@@ -3,7 +3,9 @@ package ch.brickinventoryapp.datasync
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.PartEntry
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.Editing
@@ -18,12 +20,13 @@ import org.junit.Test
  * An edit as an item of the outbox batch and its per-item answer as the verdict, on the JVM: the item names the
  * single request (method, path, query, If-Match, body), and the answer is judged as the single response would be.
  *
- * Counter-checks (20.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   path() without encoding (segments joined raw) → red “an item names the request it stands for” (the space)
  *   answerOf() classifying a delete's 404 like any 4xx → red “the answer is judged as the single response would be”
  *      (Rejected instead of Accepted)
  *   answerOf() without the edit_conflict branch → red there too (Rejected(409) instead of Conflict); the figure
  *      branch of conflictOf() returning null → red there („a figure's conflict is held as well“)
+ *   S  SetMissing in answerOf() classified like any edit → red there too (Rejected(404))
  *   answerOf() dropping the version → red “an accepted edit carries the new version”
  */
 class BatchItemsTest {
@@ -42,6 +45,13 @@ class BatchItemsTest {
         val figure = Editing.EditFigure("sw0001", QuantityChange(2), owner = 7, base = "f1").batchItem("k4", BrickJson)
         assertEquals(listOf("PUT", "/api/v2/minifigs/sw0001?owner=7", "\"f1\""), listOf(figure.method, figure.path, figure.ifMatch))
         assertEquals(JsonPrimitive(2), figure.body?.get("quantity"))
+        val missing = Editing.SetMissing("10305-1", MissingParts(mapOf(PartialKey("3001", 4) to 2))).batchItem("k5", BrickJson)
+        assertEquals("PUT" to "/api/v2/sets/10305-1/missing-parts", missing.method to missing.path)
+        assertEquals(
+            "both lists go along, an empty one means complete",
+            """{"parts":[{"part_number":"3001","color_id":4,"quantity":2}],"minifigs":[]}""",
+            missing.body.toString()
+        )
     }
 
     @Test
@@ -53,6 +63,11 @@ class BatchItemsTest {
         }
         assertEquals(SendOutcome.Accepted(), Editing.DeletePart("3001", 5, null).answerOf(404, gone, BrickJson))
         assertEquals(SendOutcome.Rejected("weg", 404), Editing.RecordPart(PartEntry("3001")).answerOf(404, gone, BrickJson))
+        assertEquals(
+            "a set that is gone keeps no list",
+            SendOutcome.Accepted(),
+            Editing.SetMissing("1-1", MissingParts()).answerOf(404, gone, BrickJson)
+        )
         val conflict = buildJsonObject {
             put("success", false)
             put("code", "edit_conflict")

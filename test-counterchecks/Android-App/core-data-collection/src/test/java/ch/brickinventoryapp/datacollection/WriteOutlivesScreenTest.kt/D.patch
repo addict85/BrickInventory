@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/WriteOutlivesScreenTest.kt
+Breaks: an ended session counts as a refusal of the edit
+Red: a change that meets an ended session waits for the next sign-in
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+@@ -97,7 +97,7 @@
+ 
+ /** Unreached, or a session that ended meanwhile: the server has not judged the edit, so it is kept for the next attempt. */
+ private val Outcome.Failure.mayStillArrive: Boolean
+-    get() = transient || this is Outcome.Failure.Rejected
++    get() = transient
+ 
+ /**
+  * Writing that only works online: what succeeds updates the store via [effect]

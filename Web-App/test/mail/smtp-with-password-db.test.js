@@ -26,7 +26,7 @@ const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 /** @type {{ an: string, kind: string, konto: unknown }[]} */
 const mails = [];
-require('../helpers/sources').replaceServices('mail', {
+const fake = {
   mailConfigured: async () => true,
   mailAccountNotice: async (
     /** @type {string} */ an,
@@ -37,7 +37,8 @@ require('../helpers/sources').replaceServices('mail', {
     mails.push({ an, kind, konto: o.account });
     return { success: true };
   },
-});
+};
+require('../helpers/sources').replaceServices('mail', { ...fake, throughServer: () => fake });
 const { routerServer, adminProven } = require('../helpers/server');
 const db = S.testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));

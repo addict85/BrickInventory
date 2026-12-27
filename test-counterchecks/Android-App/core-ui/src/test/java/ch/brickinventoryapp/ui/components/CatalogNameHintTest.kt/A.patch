@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/CatalogNameHintTest.kt
+Breaks: the English name behind a translated part name does not show
+Red: above a translated part name
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt
+@@ -66,7 +66,7 @@
+ @Composable
+ public fun CatalogNameHint(modifier: Modifier = Modifier, part: String? = null) {
+     if (!foreignToCatalog()) return
+-    val original = part?.takeIf { partNameTranslator()(it) != it }
++    val original = part?.takeIf { false }
+     Text(
+         original?.let { stringResource(R.string.catalog_name_original, it) } ?: stringResource(R.string.catalog_name_english),
+         modifier,

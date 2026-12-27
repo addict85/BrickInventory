@@ -8,6 +8,7 @@ import ch.brickinventoryapp.auth.UnlockTexts
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
@@ -32,6 +33,7 @@ internal class StrictModeSwitch @Inject constructor(
     private val activity: Activity,
     private val strict: StrictLock,
     private val store: StoreKey,
+    private val enrollment: EnrollmentWatch,
     private val appLanguage: LocalizedLanguage,
     @Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
 ) : StrictMode {
@@ -56,7 +58,7 @@ internal class StrictModeSwitch @Inject constructor(
             texts.getString(R.string.step_subtitle),
             texts.getString(R.string.app_lock_new_key),
         )
-        unlockWithDevicesLock(host, prompt) {
+        unlockWithDevicesLock(host, enrollment, prompt) {
             host.lifecycleScope.launch {
                 withContext(io) {
                     catchUnlessCancelled { if (on) strict.turnOn(store) else strict.turnOff(store) }

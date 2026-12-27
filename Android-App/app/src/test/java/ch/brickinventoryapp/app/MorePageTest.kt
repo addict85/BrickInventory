@@ -15,6 +15,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -51,6 +52,7 @@ import java.util.Locale
  *   shared/more-menu.json”; nav_group_manage (de) back to „Bestand verwalten“ → red the same check;
  *   removeShares starting as false in MoreScreen → red “sign-out takes the received shares along …” (false sent);
  *   onLogout(removeShares) without hasShares → red the same test (the choice offered with no shares).
+ *   A  the sign-out question ignoring what is not sent → red “sign-out sends what waits first …” (no number named)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -94,6 +96,31 @@ class MorePageTest {
         compose.onNodeWithTag("logout-remove-shares").assertDoesNotExist()
         compose.onNode(hasText(ctx.getString(R.string.main_menu_logout)) and hasAnyAncestor(isDialog())).performClick()
         assertEquals(listOf(true, false, false), chosen)
+    }
+
+    @Test
+    fun `sign-out sends what waits first and names what would be lost`() {
+        var unsent by mutableStateOf(3)
+        var sent = 0
+        var signedOut = 0
+        compose.setContent {
+            MoreScreen(onTarget = {}, isAdmin = false, onLogout = { signedOut++ }, unsent = UnsentState(unsent) { sent++ })
+        }
+        compose.onNodeWithTag("more-logout").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("sending is tried before the question", 1, sent)
+        compose.onNodeWithText(ctx.resources.getQuantityString(R.plurals.logout_unsent_text, 3, 3)).fetchSemanticsNode()
+
+        // One could not be sent: the loss needs its own yes.
+        unsent = 1
+        compose.onNodeWithText(ctx.resources.getQuantityString(R.plurals.logout_unsent_text, 1, 1)).fetchSemanticsNode()
+        compose.onNodeWithText(ctx.getString(R.string.logout_unsent_confirm)).fetchSemanticsNode()
+
+        unsent = 0
+        compose.waitForIdle()
+        compose.onNodeWithText(ctx.getString(R.string.logout_confirm_text)).fetchSemanticsNode()
+        compose.onNode(hasText(ctx.getString(R.string.main_menu_logout)) and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(1, signedOut)
     }
 
     @Test

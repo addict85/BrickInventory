@@ -41,5 +41,5 @@ public data class SetTotals(
     val states: List<Condition>,
     val used: Int,
     val highestPurchasePrice: Money?,
-    val purchasePriceCut: Money?,
+    val averagePurchasePrice: Money?,
 )

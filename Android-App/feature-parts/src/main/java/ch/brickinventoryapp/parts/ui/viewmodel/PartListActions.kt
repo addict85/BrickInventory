@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.parts.ui.viewmodel
 
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.parts.ui.PartListUiState.RemovedSet
 
 /** Building the list: sets in and out (with „Undo“), the switches, creating it and comparing the stock. */
@@ -17,6 +18,9 @@ internal interface PartListActions {
     fun setWithSubAccounts(on: Boolean)
     fun createNow(input: String)
     fun loadInventory()
+
+    /** Corrects by hand what the comparison entered. */
+    fun setPresent(key: PartialKey, present: Int)
 }
 
 /**

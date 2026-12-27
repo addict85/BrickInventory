@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt
+Breaks: a batch carries more edits than the server takes
+Red: a batch holds at most the server's limit
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxOrder.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxOrder.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxOrder.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxOrder.kt
+@@ -22,7 +22,7 @@ internal suspend fun OfflineStore.unconfirmed(area: String, p: OutboxItem, affec
+  */
+ internal fun List<OutboxItem>.inOneBatch(): List<OutboxItem> {
+     var rows = 0
+-    return take(Reconcile.MAX_BATCH).takeWhile { p ->
++    return take(Reconcile.MAX_BATCH + 1).takeWhile { p ->
+         rows += (p.editing as? Editing.SetMissing)?.missing?.let { it.parts.size + it.minifigs.size } ?: 0
+         p === first() || rows <= MAX_ROWS
+     }

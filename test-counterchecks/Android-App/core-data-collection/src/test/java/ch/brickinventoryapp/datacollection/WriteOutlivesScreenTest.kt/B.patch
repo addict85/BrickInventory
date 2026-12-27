@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/WriteOutlivesScreenTest.kt
+Breaks: the edit is not kept before its online attempt
+Red: an attempt cut off by the end of the process waits after the restart
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+@@ -82,7 +82,7 @@
+     val key = queue.newKey()
+     if (queue.waiting() && queue.buffer(editing, key)) return@serialized Outcome.Success(spare(), buffered = true)
+     val before = area()
+-    val attempt = attempts.begin(editing, key)
++    val attempt: Long? = 99L
+     val adoptions = before?.let { adoptions(it, editing.kind) } ?: 0L
+     val r = direct(key)
+     if (before == null || attempt == null) return@serialized r

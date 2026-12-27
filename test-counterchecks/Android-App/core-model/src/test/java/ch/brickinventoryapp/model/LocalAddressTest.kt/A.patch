@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-model/src/test/java/ch/brickinventoryapp/model/LocalAddressTest.kt
+Breaks: only the first of the 64 networks of 100.64.0.0/10 counts as local
+Red: private networks and the device are local
+
+diff --git a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/address/LocalAddress.kt b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/address/LocalAddress.kt
+--- a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/address/LocalAddress.kt
++++ b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/address/LocalAddress.kt
+@@ -42,7 +42,7 @@
+ /** 100.64.0.0/10 (RFC 6598): behind it are the provider's network and VPNs like Tailscale, never the open internet. */
+ private fun shared(address: InetAddress): Boolean {
+     val octets = address.address
+-    return octets.size == IPV4_LENGTH && octets[0].toInt() == SHARED_FIRST && octets[1].toInt() and SHARED_MASK == SHARED_SECOND
++    return octets.size == IPV4_LENGTH && octets[0].toInt() == SHARED_FIRST && octets[1].toInt() == SHARED_SECOND
+ }
+ 
+ private fun ipv4(name: String): InetAddress? {

@@ -1,0 +1,16 @@
+Counter-check E of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/MissingPartsRepositoryTest.kt
+Breaks: an edit no list shows still touches the list
+Red: saving leaves the gallery's list alone
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/Editing.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/Editing.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/Editing.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/Editing.kt
+@@ -58,7 +58,7 @@ public sealed class Editing : OfflineStore.Effect {
+         override val kind: StockKind get() = StockKind.SETS
+         override val target: String get() = setNumber
+         override val replaces: String get() = "missing/$setNumber"
+-        override val inList: Boolean get() = false
++        override val inList: Boolean get() = true
+     }
+ 
+     public data class CreateWantedItem(val wish: WantedRequest) : Editing() {

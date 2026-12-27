@@ -122,7 +122,7 @@ class FollowUpTest {
 
     @Test
     fun `a moved and a taken-over wishlist item are in the store after the response`() = runBlocking {
-        wantedList.moveWantedItem("20001-1", Condition.NEW, ofId = 1, toId = 2)
+        wantedList.moveWantedItem("20001-1", Condition.NEW, fromId = 1, toId = 2)
         wantedList.adoptWantedItem("20002-1", Condition.NEW, quantity = 2, ownerUserId = 1)
         assertEquals(listOf("20001-1|2"), store.read(Slots.WANTED_LIST)!!.list.map { "${it.setNumber}|${it.userId}" })
         assertEquals(

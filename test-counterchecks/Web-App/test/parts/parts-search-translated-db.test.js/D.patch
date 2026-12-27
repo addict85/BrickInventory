@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/parts/parts-search-translated-db.test.js
+Breaks: the summary search compares the typed case
+Red: the summary names all matches on every page
+
+diff --git a/Web-App/src/parts/repository/partsHoldings.ts b/Web-App/src/parts/repository/partsHoldings.ts
+index ca854598..0d62dea3 100644
+--- a/Web-App/src/parts/repository/partsHoldings.ts
++++ b/Web-App/src/parts/repository/partsHoldings.ts
+@@ -41,7 +41,7 @@ export function partsSearch(f: SearchTexts, params: unknown[], number: string, n
+ 
+ /** The same search in parts_summary, whose `search_text` holds the three in lower case (0311). */
+ export const summarySearch = (f: SearchTexts, params: unknown[]) =>
+-  eitherText(f, params, p => `search_text LIKE lower(${p})${E}`);
++  eitherText(f, params, p => `search_text LIKE ${p}${E}`);
+ 
+ export interface ManualPart {
+   id: number;

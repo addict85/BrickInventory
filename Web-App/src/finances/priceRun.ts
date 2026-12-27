@@ -1,6 +1,6 @@
 import { savePrice, cacheUsable, priceFromCache, parallelLimit } from './financeCalc';
 import { reportError, errorMessage, logAndContinue } from '../infra/error';
-import { JobMove, type JobContext, textPart } from '../jobQueue';
+import { JobMove, type JobContext, progressWithout, textPart } from '../jobQueue';
 import { hasPrice, withoutBricklinkPrice } from '../catalog';
 import { BricklinkNotReachable } from '../externalSources';
 import { receiptsSessionLock } from '../../db/txLock';
@@ -189,8 +189,11 @@ async function afterRun(k: FinancesContext, job?: JobContext) {
     const reported = await checkSets(k, waiting, k.mail);
     if (waiting?.length) report(k, `price alert: ${waiting.length} sets checked, ${reported} reported`);
   });
-  const without = [state.ok ? null : 'tagesstand', alerts.ok ? null : 'preisalarme'].filter(x => x !== null);
-  if (without.length) await job?.progress({ text: `ohne ${without.join(', ')}`, without });
+  const missing = [
+    ...(state.ok ? [] : [{ code: 'daily-state', word: 'Tagesstand' }]),
+    ...(alerts.ok ? [] : [{ code: 'price-alerts', word: 'Preisalarme' }]),
+  ];
+  if (missing.length) await job?.progress(progressWithout(missing));
 }
 
 async function reportResult(kx: FinancesContext, st: RunState, duration: number, k?: JobContext) {

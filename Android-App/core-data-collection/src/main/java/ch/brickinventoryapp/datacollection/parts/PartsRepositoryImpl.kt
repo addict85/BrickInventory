@@ -60,6 +60,8 @@ import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.offline.changeOne
+import ch.brickinventoryapp.offline.readOne
 import ch.brickinventoryapp.offline.serialized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
@@ -245,7 +247,8 @@ internal class PartsRepositoryImpl @Inject constructor(
         val request = entry.asRequest()
         return store.write(
             Editing.RecordPart(entry),
-            { AddPartResponse(success = true, action = "gepuffert", partNumber = partNumber) }
+            { AddPartResponse(success = true, action = "gepuffert", partNumber = partNumber) },
+            ::refreshManualParts
         ) { key ->
             safeCall { api.addPart(request, key) }
         }.promised({ it.success }) { Recorded(it.action == "added", it.partNumber, it.priceFromCondition) }
@@ -272,35 +275,40 @@ internal class PartsRepositoryImpl @Inject constructor(
             condition = condition
         )
         val editing = Editing.EditPart(partNumber, colorId, change, owner, row?.version)
-        val r = store.write(editing, { GenericResponse(success = true) }) { key ->
+        val r = store.write(editing, { GenericResponse(success = true) }, ::refreshManualParts) { key ->
             store.directWithPrecondition(json, editing, Json::partConflict, ::refreshManualParts) {
                 api.updatePart(partNumber, colorId, change.asRequest(), owner, key, ifMatch(editing.base))
             }
         }
-        if (r is Outcome.Success && !r.buffered) adoptVersion(partNumber, colorId, owner, r.data.version)
+        if (r is Outcome.Success && !r.buffered) adoptVersion(editing, r.data.version)
         r.done()
     }
 
     /** Offline too: the part disappears from the list immediately, the server learns of it later. */
     override suspend fun deletePart(partNumber: String, colorId: Int, owner: Int?): Outcome<Unit> = store.serialized {
         val editing = Editing.DeletePart(partNumber, colorId, owner, manualRow(partNumber, colorId, owner)?.version)
-        store.write(editing, { GenericResponse(success = true) }) { key ->
+        store.write(editing, { GenericResponse(success = true) }, ::refreshManualParts) { key ->
             store.directWithPrecondition(json, editing, Json::partConflict, ::refreshManualParts) {
                 api.deletePart(partNumber, colorId, owner, key, ifMatch(editing.base))
             }
         }.done()
     }
 
-    /** The version the server names after a direct edit: the next edit builds on it, not on the one it replaced. */
-    private suspend fun adoptVersion(partNumber: String, colorId: Int, owner: Int?, version: String) {
+    /**
+     * The version the server names after a direct edit: the next edit builds on it, not on the one it replaced. A row
+     * that no longer carries that one came from the server meanwhile and names its own.
+     */
+    private suspend fun adoptVersion(e: Editing.EditPart, version: String) {
         val v = version.ifBlank { null } ?: return
         val area = store.area() ?: return
-        manualRow(partNumber, colorId, owner)?.let { store.adoptOne(Slots.MANUAL_PARTS, it.copy(version = v), area) }
+        store.changeOne(Slots.MANUAL_PARTS, area, Slots.manualPartPrefix(e.partNumber, e.colorId), e::matches) { row ->
+            row.copy(version = v).takeIf { row.version == e.base }
+        }
     }
 
     /** The row the user edited, as the local list shows it: its quantity is the step's base, its version the precondition's. */
-    private suspend fun manualRow(partNumber: String, colorId: Int, owner: Int?) = store.read(Slots.MANUAL_PARTS)?.list
-        ?.firstOrNull { it.partNumber == partNumber && it.colorId == colorId && (owner == null || it.userId == owner) }
+    private suspend fun manualRow(partNumber: String, colorId: Int, owner: Int?) =
+        store.readOne(Slots.MANUAL_PARTS, Slots.manualPartPrefix(partNumber, colorId)) { owner == null || it.userId == owner }
 
     /**
      * Change a manual part's colour; [colorId] is the old colour that names the row, [owner] null is the own account.

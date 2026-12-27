@@ -5,6 +5,7 @@ import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PreviewWarming
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import ch.brickinventoryapp.dataremote.device.NetworkState
+import ch.brickinventoryapp.dataremote.device.PowerState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -32,6 +33,7 @@ public class PreviewPrewarmer @Inject constructor(
     private val network: NetworkState,
     private val prefs: DevicesSettings,
     @param:ImageClient private val imageClient: OkHttpClient,
+    private val power: PowerState,
 ) : PreviewWarming {
     public companion object {
         /**
@@ -64,11 +66,11 @@ public class PreviewPrewarmer @Inject constructor(
         preview.occupied() < PreviewMemory.LIMIT_WARM_UP
 
     /**
-     * Is a pass worth it? Network and space before collecting — without space there would be
+     * Is a pass worth it? Network, battery and space before collecting — without space there would be
      * nothing to store, on the wrong network one would not be allowed to, and the list fetches would run
      * in vain.
      */
-    override suspend fun mayStart(): Boolean = networkAllowed() && hasSpaceLeft()
+    override suspend fun mayStart(): Boolean = power.allowsExtras() && networkAllowed() && hasSpaceLeft()
 
     /**
      * Fetch the passed addresses until the limit is reached. Silently: if something
@@ -94,6 +96,8 @@ public class PreviewPrewarmer @Inject constructor(
             // rest of the collection over the data plan. The same
             // argument as for the limit one line above.
             if (!networkAllowed()) return
+            // The battery likewise: images fetched ahead are a convenience, not worth its last percent.
+            if (!power.allowsExtras()) return
             coroutineScope { boost.map { async { fetch(it) } }.awaitAll() }
             delay(PAUSE_MS)
         }

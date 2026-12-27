@@ -23,10 +23,19 @@ public interface SetCatalogRepository {
     /** Set name from the common catalog, also for foreign sets. */
     public suspend fun getSetInfo(setNumber: String): Outcome<String?>
 
-    /** The parts of a set from the catalog, one row per part and color. */
+    /**
+     * The parts of a set from the catalog, one row per part and color. [Outcome.Failure.Refusal] when the server
+     * answered without its source: then the empty list says nothing about the set. Likewise [getSetMinifigsList].
+     */
     public suspend fun getSetPartsList(setNumber: String): Outcome<List<PartView>>
 
     public suspend fun getSetMinifigsList(setNumber: String): Outcome<List<FigureView>>
+
+    /** The parts of one minifigure. */
+    public suspend fun getMinifigParts(figNumber: String): Outcome<List<PartView>>
+
+    /** BrickLink's number of a color, by Rebrickable's; for rows that do not name theirs. */
+    public suspend fun getBlColors(): Outcome<Map<Int, Int>>
 
     public suspend fun resolveBarcode(barcode: String): Outcome<BarcodeView>
 }

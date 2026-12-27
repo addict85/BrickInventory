@@ -130,7 +130,9 @@ erzeugt das Modul `baselineprofile` auf einem Emulator, den Gradle anlegt:
 Reiter Server und Zugang als Argumente mitgeben
 (`-Pandroid.testInstrumentationRunnerArguments.server=https://…`, ebenso `user`, `password`
 und `fingerprint`: der SHA-256 des Wurzelschlüssels in Hex, wenn der Server eine eigene CA
-hat). Ab einem Server bricht der Generator ab, wenn die Anmeldung die Reiter nicht erreicht.
+hat). Ab einem Server bricht der Generator ab, wenn die Anmeldung die Reiter nicht erreicht. `startup-prof.txt` daneben
+enthält nur den Kaltstart mit der Galerie: Sie ordnet den Code im APK, und was die anderen Reiter brauchen, risse den
+Start auseinander.
 Die eingecheckte Fassung ist von Hand gesetzt (Start, Anmeldung, Hauptreiter), bis ein
 Lauf mit Emulator sie ersetzt. Das macht jede Nacht der Workflow
 `android-baseline-profile.yml`: Er startet im Runner einen eigenen Testserver (Postgres als
@@ -166,11 +168,12 @@ Inhaltstyp). Paging 3 aus Room wurde geprüft und verworfen:
 - Die Teileliste gruppiert nach Farbe mit Kopfzeilen und mischt Teile aus Sets mit eigenen Teilen;
   Konto-, Lagerort- und Tabellenansicht kommen als ganze Antwort vom Server (`AccountView`), nicht als
   Seiten aus Room. Seitenweise hiesse das: zwei Quellen je Liste und Gruppengrenzen über Seiten hinweg.
-- Die Sortierung rechnet je Teil einmal einen Kollationsschlüssel statt einen Vergleich je Paar.
+- Die Sortierung rechnet je Text einmal einen Kollationsschlüssel und behält ihn (`PartsSorter`), statt die Texte je Paar zu vergleichen.
 
 Ob das bei 20 000 Zeilen reicht, misst `LargeStockBenchmark` (Kaltstart mit dem Bestand in Room und
 Blättern durch die Teileliste, eine Änderung, Speicher) gegen `baselineprofile/benchmark-gate.json`.
-Eine Änderung dekodiert und sortiert nur ihre Zeile (`IncrementalList`). Reisst die Speichergrenze, ist
+Eine Änderung dekodiert nur ihre Zeile (`IncrementalList`); danach wird die Teileliste mit den behaltenen Schlüsseln neu
+sortiert, und gar nicht, wenn nur der Abgleich beginnt oder endet (`LastArranged`). Reisst die Speichergrenze, ist
 Paging für die Teileliste der nächste Schritt.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher

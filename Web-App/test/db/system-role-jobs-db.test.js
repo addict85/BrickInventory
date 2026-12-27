@@ -40,7 +40,15 @@ const EXPECTED_POLICIES = [
   ...['part_custom', 'parts', 'parts_summary', 'parts_summary_removed', 'parts_summary_state'],
   ...['parts_version_user', 'passkeys'],
   ...['pdf_tickets', 'price_alerts', 'qr_login_tokens', 'request_keys', 'request_proof_nonces', 'second_factor'],
-  ...['second_factor_codes', 'set_acquisitions', 'set_import_journal', 'sets', 'share_access_log', 'share_codes'],
+  ...[
+    'second_factor_codes',
+    'set_acquisitions',
+    'set_import_journal',
+    'set_missing_parts',
+    'sets',
+    'share_access_log',
+    'share_codes',
+  ],
   ...['share_image_grants', 'share_sessions', 'shares', 'storage_locations', 'trash', 'user_settings', 'users'],
   ...['vouchers', 'wanted'],
 ].sort();

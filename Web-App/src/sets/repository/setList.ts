@@ -10,30 +10,39 @@ import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 import { aliasMatches } from '../readPort';
 import { setMasterJoin, SET, setCatalogTable, rbSetsTable, rbThemesTable } from '../../catalog/readPort';
 
+/** `purchases`: the order reads a column of the purchases (alias `a`), so they are summed before LIMIT. */
+type SetSort = { order: string; purchases?: true };
+
 /** Whitelist instead of interpolation: the value comes from a <select> and must
- * never go into the query unchecked. */
+ * never go into the query unchecked. The set number last makes every order unique: with equal
+ * years or prices, OFFSET pages would otherwise repeat some sets and leave others out. */
 const SET_SORTS = {
-  // The set number makes equal dates unique: stable pages, and a keyset continues after any row.
-  added_desc: 's.added_at DESC, s.set_number DESC',
-  added_asc: 's.added_at ASC, s.set_number ASC',
-  name_asc: 's.name ASC NULLS LAST',
-  name_desc: 's.name DESC NULLS LAST',
-  num_asc: 's.set_number ASC',
-  num_desc: 's.set_number DESC',
-  year_desc: 's.year DESC NULLS LAST',
-  year_asc: 's.year ASC NULLS LAST',
+  added_desc: { order: 's.added_at DESC, s.set_number DESC' },
+  added_asc: { order: 's.added_at ASC, s.set_number ASC' },
+  name_asc: { order: 's.name ASC NULLS LAST, s.set_number ASC' },
+  name_desc: { order: 's.name DESC NULLS LAST, s.set_number ASC' },
+  num_asc: { order: 's.set_number ASC' },
+  num_desc: { order: 's.set_number DESC' },
+  year_desc: { order: 's.year DESC NULLS LAST, s.set_number ASC' },
+  year_asc: { order: 's.year ASC NULLS LAST, s.set_number ASC' },
   // The table sorts by the column "bought": the last purchase, as tile and row show it.
-  purchase_desc: 'a.last_purchase DESC NULLS LAST, s.added_at DESC',
-  purchase_asc: 'a.last_purchase ASC NULLS LAST, s.added_at DESC',
-  price_desc: 'COALESCE(a.max_purchase_price, 0) DESC',
-  price_asc: 'COALESCE(a.max_purchase_price, 0) ASC',
+  purchase_desc: { order: 'a.last_purchase DESC NULLS LAST, s.added_at DESC, s.set_number DESC', purchases: true },
+  purchase_asc: { order: 'a.last_purchase ASC NULLS LAST, s.added_at DESC, s.set_number DESC', purchases: true },
+  price_desc: { order: 'COALESCE(a.max_purchase_price, 0) DESC, s.set_number ASC', purchases: true },
+  price_asc: { order: 'COALESCE(a.max_purchase_price, 0) ASC, s.set_number ASC', purchases: true },
   // The table's purchase price column: what the whole quantity cost, unpriced sets last.
-  purchase_total_desc: 'a.avg_purchase_price * s.quantity DESC NULLS LAST, s.added_at DESC',
-  purchase_total_asc: 'a.avg_purchase_price * s.quantity ASC NULLS LAST, s.added_at DESC',
-  // quantity comes from the subquery; added_at orders equal quantities deterministically.
-  qty_desc: 's.quantity DESC, s.added_at DESC',
-  qty_asc: 's.quantity ASC, s.added_at DESC',
-};
+  purchase_total_desc: {
+    order: 'a.avg_purchase_price * s.quantity DESC NULLS LAST, s.added_at DESC, s.set_number DESC',
+    purchases: true,
+  },
+  purchase_total_asc: {
+    order: 'a.avg_purchase_price * s.quantity ASC NULLS LAST, s.added_at DESC, s.set_number DESC',
+    purchases: true,
+  },
+  // quantity comes from the subquery.
+  qty_desc: { order: 's.quantity DESC, s.added_at DESC, s.set_number DESC' },
+  qty_asc: { order: 's.quantity ASC, s.added_at DESC, s.set_number DESC' },
+} satisfies Record<string, SetSort>;
 
 /** Keyset pages walk the order of the added date; other sorts page with OFFSET. */
 const SET_KEYS: Record<string, KeyColumn[]> = {
@@ -244,8 +253,9 @@ const ADDED_KEY = `to_char(s.added_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:
 
 /** The list's SQL. A sort by the set's own columns chooses the page first and sums only its purchases
  * (LATERAL); a sort by a purchase column needs them for every set and sums them before LIMIT. */
-function setListSql(setsFrom: string, ownerCol: string, whereSql: string, orderSql: string, limitSql: string) {
-  if (!orderSql.includes('a.'))
+function setListSql(setsFrom: string, ownerCol: string, whereSql: string, sort: SetSort, limitSql: string) {
+  const orderSql = sort.order;
+  if (!sort.purchases)
     return `WITH page AS (
         SELECT ${SET_COLS}${ownerCol}, ${ADDED_KEY} FROM ${setsFrom}
          WHERE ${whereSql} ORDER BY ${orderSql}${limitSql})
@@ -281,7 +291,7 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
   let SET_OWNER_COL = uids.length > 1 ? ', s.owner_ids' : '';
   const { whereSql, params } = setListWhere(uids, f);
   // fromTable: direct access also delivers inherited properties.
-  let orderSql = fromTable(SET_SORTS, f.sort, SET_SORTS.added_desc);
+  let sort = fromTable<SetSort>(SET_SORTS, f.sort, SET_SORTS.added_desc);
 
   const listParams = [...params];
   let keys = f.after ? setKeyColumns(f.sort) : null;
@@ -296,7 +306,7 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
                    ${setValuationJoin('s.set_number', owner, scope)}) s`;
     SET_OWNER_COL += ', s.sort_value, s.value_missing, s.tile_price, s.tile_pnl_pct, s.tile_source, s.tile_value_total';
     const columns = valueKeys(f.value.descending);
-    orderSql = columns.map(c => c.sql + (c.descending ? ' DESC' : ' ASC')).join(', ');
+    sort = { order: columns.map(c => c.sql + (c.descending ? ' DESC' : ' ASC')).join(', ') };
     keys = f.after ? columns : null;
   }
   const where = keys && f.after ? `${whereSql} AND ${afterKey(keys, f.after, listParams)}` : whereSql;
@@ -309,7 +319,7 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
   // One connection (readTogether): pg runs these one after another; separate connections would each need
   // their own account proof (docs/adr/0007-row-security-with-account-proof.md).
   const [sets, countRow, themeRows] = await Promise.all([
-    db.all<Row<SetListRow>>(setListSql(setsFrom, SET_OWNER_COL, where, orderSql, limitSql), listParams),
+    db.all<Row<SetListRow>>(setListSql(setsFrom, SET_OWNER_COL, where, sort, limitSql), listParams),
     f.page && f.count !== false ? setCount(db, uids, f) : Promise.resolve(null),
     // Only on the first page.
     f.themes ? ownedThemes(db, uids) : Promise.resolve(null),
@@ -331,7 +341,7 @@ export function filteredSetNumbers(
 ) {
   const { whereSql, params } = setListWhere(uids, f);
   return db.all<{ set_number: string }>(
-    `SELECT s.set_number FROM ${setsSource(uids)} WHERE ${whereSql} ORDER BY ${SET_SORTS.added_desc}`,
+    `SELECT s.set_number FROM ${setsSource(uids)} WHERE ${whereSql} ORDER BY ${SET_SORTS.added_desc.order}`,
     params,
   );
 }

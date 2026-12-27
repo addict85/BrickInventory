@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.offline
 
 import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.contract.testing.testPart
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.json.BrickJson
@@ -9,6 +10,7 @@ import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
 import ch.brickinventoryapp.offline.testing.testOfflineStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -39,6 +41,7 @@ import java.util.Collections
  *      "the tags follow the stored list"
  *   F  Slots.SETS keyed by "" → red "two sets stay two rows"; its search text without the year → red "a set
  *      is found by its year and its theme"
+ *   G  Slots.PARTS without its searchAlso → red "a part is found by the German name …"
  */
 class ListObservationTest {
 
@@ -143,6 +146,17 @@ class ListObservationTest {
             listOf("2"),
             store.read(Slots.SETS, FilterColumns(searchText = "\n0"))!!.list.map { it.setNumber }
         )
+    }
+
+    @Test
+    fun `a part is found by the German name its tile shows and by the name it was given`() = runBlocking {
+        val brick = testPart(partNumber = "3001", partName = "Brick 2 x 4").asView()
+        val own = testPart(partNumber = "x1", partName = "Mein Stein").asView()
+        store.adopt(Slots.PARTS, listOf(brick, own, testPart(partNumber = "3070", partName = "Tile 1 x 1").asView()))
+        val stone = FilterColumns(searchText = "Stein")
+        assertEquals(listOf("3001", "x1"), store.read(Slots.PARTS, stone)!!.list.map { it.partNumber })
+        assertEquals(listOf("3001", "x1"), store.observe(Slots.PARTS, stone).first().list.map { it.partNumber })
+        assertEquals(listOf("3001"), store.read(Slots.PARTS, FilterColumns(searchText = "stein 2 x 4"))!!.list.map { it.partNumber })
     }
 
     private fun rowOf(value: SetView) = LocalRow(

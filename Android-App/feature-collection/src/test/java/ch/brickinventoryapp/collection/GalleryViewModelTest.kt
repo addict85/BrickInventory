@@ -289,7 +289,7 @@ class GalleryViewModelTest {
                         states = listOf(Condition.USED),
                         used = 1,
                         highestPurchasePrice = null,
-                        purchasePriceCut = null
+                        averagePurchasePrice = null
                     )
                 )
             )

@@ -1,0 +1,26 @@
+Counter-check G of Web-App/test/security/upload-limit-db.test.js
+Breaks: the voucher upload is reserved without its account
+Red: voucher PDFs count towards the account's quota
+
+diff --git a/Web-App/routes/api/vouchers.ts b/Web-App/routes/api/vouchers.ts
+index 16233da3..1c9ebebf 100644
+--- a/Web-App/routes/api/vouchers.ts
++++ b/Web-App/routes/api/vouchers.ts
+@@ -5,7 +5,7 @@ import { FORM_LIMITS, reserveUpload } from '../../src/http/fileUpload';
+ import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
+ import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
+ import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
+-import { accessGuards, accountGate, requireRevealRelease, signedInUserId } from '../../src/account/http';
++import { accessGuards, accountGate, requireRevealRelease } from '../../src/account/http';
+ import { pageFrom } from '../../src/infra/page';
+ import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
+ import type { Services } from '../../src/services';
+@@ -62,7 +62,7 @@ export function buildVouchersRouter(d: Deps) {
+     // The PDF lands under vouchers/ after reading: booked until the response is done (reserveUpload).
+     async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+       const length = Number(req.headers['content-length']) || PDF_MAX_BYTES;
+-      res.on('close', await reserveUpload(length, d.config, d.sets.uploads, signedInUserId(req)));
++      res.on('close', await reserveUpload(length, d.config, d.sets.uploads));
+       next();
+     },
+     upload.single('file'),

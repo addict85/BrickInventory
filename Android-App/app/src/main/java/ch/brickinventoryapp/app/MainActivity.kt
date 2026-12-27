@@ -34,6 +34,7 @@ import ch.brickinventoryapp.auth.unlockWithDevicesLock
 import ch.brickinventoryapp.login.ui.screens.CertificateQrScanner
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.util.AppVersion
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.ShareLinks
@@ -101,6 +102,8 @@ class MainActivity : OnlyLauncherStart() {
     @Inject lateinit var appPin: AppPinMode
 
     /** The target of a notification, app link or shortcut; stored only by the entry activities. */
+    @Inject lateinit var enrollment: EnrollmentWatch
+
     @Inject lateinit var linkInbox: LinkInbox
 
     /** Lock, step guard, widget and price alerts on coming to the front and leaving it. */
@@ -209,6 +212,7 @@ class MainActivity : OnlyLauncherStart() {
                                 val texts = appLanguage.localizedContext(this@MainActivity)
                                 unlockWithDevicesLock(
                                     this@MainActivity,
+                                    enrollment,
                                     UnlockTexts(
                                         texts.getString(R.string.app_lock_locked),
                                         texts.getString(R.string.step_subtitle),

@@ -73,7 +73,7 @@ public interface FilterChoice : FilterRefresh {
  * What every area screen works in: the signed-in [session], the account and location
  * [filter] it shows, the [messages] it reports to, the dispatcher for sorting and grouping
  * long lists off the main thread ([compute]) and the delete marks shared between screens
- * ([deletions]). One holder because every area ViewModel needs them together.
+ * ([deletions]) and the scope a change runs in ([writes]). One holder because every area ViewModel needs them together.
  */
 public class AreaContext @Inject constructor(
     public val session: Session,
@@ -81,6 +81,7 @@ public class AreaContext @Inject constructor(
     public val messages: Messages,
     @param:Dispatcher(BrickDispatchers.Default) public val compute: CoroutineDispatcher,
     public val deletions: PendingDeletions,
+    public val writes: Writes,
 )
 
 /** The filter steps a caller waits for, because it reloads its list after them. */

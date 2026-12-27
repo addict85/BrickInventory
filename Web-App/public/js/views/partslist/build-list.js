@@ -8,7 +8,7 @@ import { ico, byId, buttonBusy, setHtml, elementById } from '../../generic/dom.j
 import { fieldError, isSetNumber } from '../../generic/form.js';
 import { showError } from '../../generic/messages.js';
 import { subscribe } from '../../core/events.js';
-import { buildList } from '../../components/build-list-state.js';
+import { buildList, partKey } from '../../components/build-list-state.js';
 import { reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { mountView } from '../../generic/templates.js';
@@ -71,7 +71,7 @@ async function plAddSet() {
 
 byId('pl-setnr')?.addEventListener('keydown', e => e.key === 'Enter' && plAddSet());
 
-function plRenderSets() {
+export function plRenderSets() {
   const c = byId('pl-sets');
   if (!c) return;
   // Resetting only has something to do once there are sets or a finished list.
@@ -109,7 +109,7 @@ function plRemoveSet(i) {
   if (buildList.sets.length) plGenerate();
 }
 
-async function plGenerate() {
+export async function plGenerate() {
   // A typed number not yet added counts too: "create" should not fail because of a forgotten click.
   if (byId('pl-setnr')?.value.trim()) {
     // plAddSet computes by itself; if the number is still in the field afterwards, it was invalid (said at the field).
@@ -130,6 +130,7 @@ async function plGenerate() {
   /** @type {Record<string, PlPart>} key "part number|color" or "fig:number" */
   const combined = {};
   let errors = 0;
+  let figsRead = true;
   const rbToBlColor = await plColorMap();
   buildList.rbToBl = rbToBlColor;
 
@@ -145,14 +146,16 @@ async function plGenerate() {
       errors++;
     }
     try {
-      await plAddSetFigs(combined, s.set_number);
+      if (!(await plAddSetFigs(combined, s.set_number))) figsRead = false;
     } catch (e) {
+      figsRead = false;
       console.error('plGenerate figs error for', s.set_number, e);
     }
   }
 
   if (run !== buildListView.plRun) return;
   buildList.parts = Object.values(combined);
+  buildList.complete = !errors && figsRead && !unknown.length;
   byId('pl-status').textContent = plSummary(errors, known, unknown);
   byId('btn-pl-gen').disabled = false;
   plRenderTable(errors);
@@ -186,7 +189,7 @@ function plApplyHoldings(fields, holding, onlyLose) {
  * "Can I build this?" fills the existing column "available" from the inventory instead of a second view:
  * two tables would be two places where the calculation drifts apart. The number overwrites manual inputs.
  */
-async function plFillStock() {
+export async function plFillStock() {
   const fields = [...document.querySelectorAll('.pl-have-input')].filter(e => e instanceof HTMLInputElement);
   if (!fields.length) return;
   const onlyLose = !!byId('pl-stock-lose')?.checked;
@@ -225,7 +228,7 @@ async function plFillStock() {
 
 /** Export and inventory only once the list has parts: an empty file helps nobody.
  * On the phone collapsed the first time, so that the result comes first. */
-function plExportStatus() {
+export function plExportStatus() {
   const box = byId('pl-export'),
     options = elementById('pl-options', HTMLDetailsElement);
   if (!box) return;
@@ -248,14 +251,13 @@ function plPartRow(p) {
   const img = imgSrc
     ? imageTag({ src: imgUrl(thumbUrl(imgSrc) || imgSrc, true), alt: '', class: 'image-44', ph: 'part' })
     : html`<span class="image-ph image-44" aria-hidden="true">${placeholderContent('part')}</span>`;
-  const pkey = `${p.part_number}__${p.color_id || 0}`;
   // No fallback to the Rebrickable color number: that would yield a valid file with the wrong color.
   // Empty means unknown; plExportBricklink leaves such items out and names them.
   const blColorId = p.bl_color_id ?? buildList.rbToBl[p.color_id] ?? '';
-  return html`<div class="pl-row">${img}<span class="pl-col-number pl-number" title="Rebrickable: ${p.part_number}">${p.bl_part_number || p.part_number}</span><span class="grow fs-3">${p.part_name}</span><span class="pl-col-total">×${p.quantity.toLocaleString(locale())}</span><span class="pl-col"><input inputmode="numeric" type="number" min="0" value="0" data-key="${pkey}" data-need="${p.quantity}" data-part="${p.bl_part_number || p.part_number}" data-color="${blColorId}" data-rb-color="${p.color_id || 0}" data-color-name="${p.color_name || ''}" data-type="${(p.bl_part_number || p.part_number || 'P').startsWith('fig-') ? 'M' : 'P'}" class="pl-have-input pl-qty-field" aria-label="${tText('pl.col_have')}: ${p.bl_part_number || p.part_number} ${p.color_name || ''}" /></span></div>`;
+  return html`<div class="pl-row">${img}<span class="pl-col-number pl-number" title="Rebrickable: ${p.part_number}">${p.bl_part_number || p.part_number}</span><span class="grow fs-3">${p.part_name}</span><span class="pl-col-total">×${p.quantity.toLocaleString(locale())}</span><span class="pl-col"><input inputmode="numeric" type="number" min="0" value="${buildList.presentOf?.(p) ?? 0}" data-key="${partKey(p)}" data-need="${p.quantity}" data-part="${p.bl_part_number || p.part_number}" data-color="${blColorId}" data-rb-color="${p.color_id || 0}" data-color-name="${p.color_name || ''}" data-type="${(p.bl_part_number || p.part_number || 'P').startsWith('fig-') ? 'M' : 'P'}" class="pl-have-input pl-qty-field"${buildList.autosave ? html` data-change="plShortfall"` : ''} aria-label="${tText('pl.col_have')}: ${p.bl_part_number || p.part_number} ${p.color_name || ''}" /></span></div>`;
 }
 
-function plRenderTable(error = 0) {
+export function plRenderTable(error = 0) {
   if (!buildList.parts?.length) {
     // Name the cause: missing parts lists come from the Rebrickable catalog, not from the input.
     frameEmpty(byId('pl-result'), {

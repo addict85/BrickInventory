@@ -83,11 +83,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node tools/counterchecks/run.js --app web ${BASE_SHA:+--changed "$BASE_SHA"}
 
+  # In six parts: a pull request over many modules has hundreds of Gradle runs, more than one runner does in three hours.
   android:
+    name: android ${{ matrix.shard }}/6
     needs: rule
     if: needs.rule.outputs.android == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     permissions:
       contents: read
     steps:
@@ -101,4 +107,5 @@ jobs:
       - name: Gegenproben der Android-App
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node tools/counterchecks/run.js --app android ${BASE_SHA:+--changed "$BASE_SHA"}
+          SHARD: ${{ matrix.shard }}
+        run: node tools/counterchecks/run.js --app android --shard "$SHARD/6" ${BASE_SHA:+--changed "$BASE_SHA"}

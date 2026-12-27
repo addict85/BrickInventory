@@ -1,0 +1,16 @@
+Counter-check K of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/purchases/PurchasesViewModelTest.kt
+Breaks: a changed purchase runs in the page's scope
+Red: a price field that saves while its page is already gone still saves
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/purchases/PurchasesViewModel.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/purchases/PurchasesViewModel.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/purchases/PurchasesViewModel.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/purchases/PurchasesViewModel.kt
+@@ -140,7 +140,7 @@
+         quantity: Int?,
+         date: String?
+     ) {
+-        writes.launch {
++        viewModelScope.launch {
+             when (val r = household.updateAcquisition(setNumber, acqId, purchasePrice, condition, quantity, date)) {
+                 is Outcome.Success -> setChanged(r.data.summary)
+                 is Outcome.Failure -> {

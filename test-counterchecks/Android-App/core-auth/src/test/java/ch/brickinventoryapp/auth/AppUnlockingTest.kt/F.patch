@@ -1,0 +1,16 @@
+Counter-check F of Android-App/core-auth/src/test/java/ch/brickinventoryapp/auth/AppUnlockingTest.kt
+Breaks: the unlock does not ask whether a finger was added
+Red: a new enrolment asks for the screen lock once
+
+diff --git a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt
+--- a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt
++++ b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt
+@@ -54,7 +54,7 @@
+  * the key cannot be renewed, the next unlock asks for the screen lock again.
+  */
+ internal class WatchedUnlockKey(private val key: UnlockKey, private val enrollment: EnrollmentWatch) : UnlockKey by key {
+-    override fun credentialOnly(): Boolean = enrollment.changed() || key.credentialOnly()
++    override fun credentialOnly(): Boolean = key.credentialOnly()
+     override fun renew() {
+         key.renew()
+         enrollment.confirmed()

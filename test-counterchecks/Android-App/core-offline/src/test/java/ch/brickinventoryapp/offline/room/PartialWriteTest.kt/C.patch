@@ -1,0 +1,16 @@
+Counter-check C of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/PartialWriteTest.kt
+Breaks: all keys go into one statement
+Red: more keys than one statement can carry are deleted in portions
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+@@ -144,7 +144,7 @@
+     abstract suspend fun deleteSome(area: String, kind: String, key: List<String>)
+ 
+     suspend fun deleteKeys(area: String, kind: String, key: Collection<String>) =
+-        key.chunked(KEYS_PER_STATEMENT).forEach { deleteSome(area, kind, it) }
++        deleteSome(area, kind, key.toList())
+ 
+     @Insert(onConflict = OnConflictStrategy.REPLACE)
+     abstract suspend fun setStatus(state: InventoryStatus)

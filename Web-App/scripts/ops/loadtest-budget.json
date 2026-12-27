@@ -9,6 +9,10 @@
       "statements": 27,
       "connections": 5
     },
+    "set-detail": {
+      "statements": 28,
+      "connections": 5
+    },
     "parts-list": {
       "statements": 22,
       "connections": 5

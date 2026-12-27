@@ -285,16 +285,16 @@ public fun ValueTiles(
         // If „amount · percent“ doesn't even fit the full width, both go stacked.
         val pnlText = if (width(pnlSingleLine) > maxWidth) pnlParts.joinToString("\n") else pnlSingleLine
         val spacing = Spacing.small
-        val equalHigh = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+        val equalHeight = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
         when (tileArrangement(maxWidth, demand, spacing)) {
-            TileArrangement.THREE -> Row(equalHigh, horizontalArrangement = Arrangement.spacedBy(spacing)) {
+            TileArrangement.THREE -> Row(equalHeight, horizontalArrangement = Arrangement.spacedBy(spacing)) {
                 marketTile(Modifier.weight(1f).fillMaxHeight())
                 purchaseTile(Modifier.weight(1f).fillMaxHeight())
                 pnlTile(Modifier.weight(1f).fillMaxHeight(), pnlText)
             }
             TileArrangement.ONE_VIA_TWO -> Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 marketTile(Modifier.fillMaxWidth())
-                Row(equalHigh, horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                Row(equalHeight, horizontalArrangement = Arrangement.spacedBy(spacing)) {
                     purchaseTile(Modifier.weight(1f).fillMaxHeight())
                     pnlTile(Modifier.weight(1f).fillMaxHeight(), pnlText)
                 }

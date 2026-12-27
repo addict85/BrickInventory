@@ -25,7 +25,7 @@ import org.junit.Test
  * checked in core-data (CacheOwnerTest).
  *
  * Counter-checks (measured red as a patch):
- *   store-single-scope           uebernimm() without cleanOther() → red “whoever writes clears …”
+ *   store-single-scope           adopt() without AreaLists.claim() → red “whoever writes clears …”
  *   single-without-scope-comparison  in refreshSingle() the before/after comparison
  *                                removed → red “if the account changes during the fetch …”
  *   compartment-unsorted           a further compartment `PROBE` in Bestandsart → red

@@ -12,6 +12,7 @@ import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
+import ch.brickinventoryapp.data.session.BackgroundWorkStep
 import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
 import ch.brickinventoryapp.data.session.GuestSharesStep
@@ -21,13 +22,13 @@ import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.RequestKeyStep
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.session.SessionEndStep
+import ch.brickinventoryapp.data.session.SessionWork
 import ch.brickinventoryapp.data.session.StoreKeyStep
 import ch.brickinventoryapp.data.session.TokenKeyStep
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
 import ch.brickinventoryapp.data.util.PartListGrants
 import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
 import ch.brickinventoryapp.dataapi.session.GuestShares
-import ch.brickinventoryapp.dataremote.account.AccountDataDeleter
 import ch.brickinventoryapp.dataremote.account.AccountDataDeletion
 import ch.brickinventoryapp.dataremote.account.BindingReset
 import ch.brickinventoryapp.dataremote.device.AlarmPrefs
@@ -43,6 +44,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.offline.Editing
+import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
@@ -86,6 +88,7 @@ import java.io.File
  *   logout-leaves-preview     preview.clearAll() removed → red "… preview"
  *   logout-leaves-part-list   cleanUpAccountFiles removed → red „… Teileliste“
  *   logout-leaves-messages    cancelAll() removed → red „… Preisalarm-Meldung“
+ *   A  StoreKeyStep renewing whatever still waits → red "a waiting sign-out job keeps …" (the key is new)
  *   logout-without-new-key  store.renew() removed → red "… old key"
  *   logout-keeps-token-key  tokenVault.forgetNow() removed → red "the token key is deleted"
  *   logout-ignores-job      pending() check removed → red "the job still needs the token key"
@@ -97,9 +100,10 @@ import java.io.File
  *   DevicesCleanup runs the set as given instead of sorted → red "the keys go last, in their order"
  *   STORE_KEY after TOKEN_KEY in CleanupOrder → red there ("store key new" missing)
  *   the init check removed → red "a step missing from the graph …"
- * Counter-checks (20.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   GuestSharesStep removing whatever the choice → red "received shares stay unless asked" (after sign-out …)
  *   GuestSharesStep ignoring REMOVE → red "asked, the received shares go"
+ *   B  BACKGROUND_WORK after FILES in CleanupOrder → red "PartList" (the stopped export's file stays)
  *   GUEST_SHARES after ACCOUNT_DATA in CleanupOrder → red "received shares go right after the session"
  */
 @RunWith(RobolectricTestRunner::class)
@@ -151,6 +155,14 @@ class LogoutCleansEverythingTest {
         }
     }
 
+    /** An export that is done just then puts its parts list on the disk, as the real one could until it is stopped. */
+    private val sessionWork = SessionWork {
+        stoppedWork++
+        atStop()
+    }
+    private var stoppedWork = 0
+    private var atStop: suspend () -> Unit = {}
+
     /** One kept report, as CrashRecorder keeps them in the app. */
     private class KeptCrash : CrashReports {
         var text: String? = "java.lang.IllegalStateException\n\tat ch.brickinventoryapp.app.MainActivity.onCreate"
@@ -162,7 +174,7 @@ class LogoutCleansEverythingTest {
     @Suppress("LongParameterList") // One argument per store the test filled; each step gets its own.
     private fun cleanup(
         prefs: SessionEnd,
-        accountData: AccountDataDeleter,
+        offline: OfflineStore,
         imageClient: OkHttpClient,
         preview: PreviewMemory,
         loader: ImageLoader,
@@ -171,7 +183,7 @@ class LogoutCleansEverythingTest {
         pending: Boolean,
     ) = DevicesCleanup(
         linkedSetOf(
-            RequestKeyStep(requestBinding), TokenKeyStep(tokenVault) { pending }, StoreKeyStep(storeKey, Dispatchers.IO),
+            RequestKeyStep(requestBinding), TokenKeyStep(tokenVault) { pending }, StoreKeyStep(storeKey, offline, Dispatchers.IO),
             NotificationsStep(
                 ctx
             ),
@@ -181,7 +193,7 @@ class LogoutCleansEverythingTest {
                 PartListGrants { },
                 Dispatchers.IO
             ),
-            AccountDataStep(accountData), GuestSharesStep(guestShares),
+            AccountDataStep(AccountDataDeletion(offline)), GuestSharesStep(guestShares), BackgroundWorkStep(sessionWork),
             SessionEndStep(prefs, PasswordRequiredState(), SecondFactorState()),
         ),
     )
@@ -221,7 +233,7 @@ class LogoutCleansEverythingTest {
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
-        device.alarm.setAlarmBrand("2026-11-05T10:00:00Z")
+        device.alarm.setAlarmMark("2026-11-05T10:00:00Z")
 
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "test.key"), PlainVault())
         val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von brickfan".toByteArray(), "x/1")
@@ -261,8 +273,15 @@ class LogoutCleansEverythingTest {
             if (requestBinding.forgotten == 0) seenAtTokenKey += "request key still there"
         }
         requestBinding.atForget = { if (tokenVault.forgotten == 1) seenAtTokenKey += "token key gone before the request key" }
-        cleanup(parts.sessionEnd, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false)
+        atStop = {
+            assertEquals("the session ends before its work, or the work would start anew", "", prefs.tokenNow())
+            file(ctx.filesDir, "pdf/teileliste.bin")
+        }
+        // The person gave the waiting edit up in sign-out's question (state.ui.Logout).
+        offline.held.giveUpAll()
+        cleanup(parts.sessionEnd, offline, imageClient, preview, loader, crashes, storeKey, pending = false)
             .cleanUp(GuestShares.KEEP)
+        assertEquals("background work is stopped", 1, stoppedWork)
 
         assertEquals(
             "the keys go last, in their order",
@@ -276,7 +295,7 @@ class LogoutCleansEverythingTest {
             "Username",
             usernameKeys.any { it in plate.asMap() }
         )
-        assertFalse("Price alert brand", AlarmPrefs.ALARM_BRAND in plate.asMap())
+        assertFalse("Price alert brand", AlarmPrefs.ALARM_MARK in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
         assertNull("Stock", offline.read(Slots.SETS)?.list?.takeIf { it.isNotEmpty() })
         assertFalse("Outbox", offline.queue.waiting())
@@ -318,7 +337,7 @@ class LogoutCleansEverythingTest {
             PreviewMemory({ File(ctx.filesDir, "vorschau3") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
         cleanup(
             parts.sessionEnd,
-            AccountDataDeletion(offline),
+            offline,
             OkHttpClient(),
             preview,
             ImageLoader.Builder(ctx).build(),
@@ -331,17 +350,21 @@ class LogoutCleansEverythingTest {
     }
 
     @Test
-    fun `a waiting sign-out job keeps the token key`() = runBlocking {
+    fun `a waiting sign-out job keeps the token key, a waiting edit the store key`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
         val parts = testTokenParts(store, tokenVault, device, area)
         val prefs = parts.store().also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
+        val oldKey = storeKey.fetch().copyOf()
+        // The session ran out with an edit still waiting: it can only be read with the key it was stored under.
+        val offline = TestStore()
+        offline.queue.buffer(Editing.DeleteWantedItem("10294-1", Condition.NEW, 1))
         val preview =
             PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
         cleanup(
             parts.sessionEnd,
-            AccountDataDeletion(TestStore()),
+            offline,
             OkHttpClient(),
             preview,
             ImageLoader.Builder(ctx).build(),
@@ -349,6 +372,8 @@ class LogoutCleansEverythingTest {
             storeKey,
             pending = true,
         ).cleanUp(GuestShares.KEEP)
+        assertEquals("the waiting edit stays readable", oldKey.toList(), storeKey.fetch().toList())
+        assertTrue("the waiting edit stays", offline.held.anyLeft())
         assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
         assertEquals("the request key goes even then", 1, requestBinding.forgotten)
     }

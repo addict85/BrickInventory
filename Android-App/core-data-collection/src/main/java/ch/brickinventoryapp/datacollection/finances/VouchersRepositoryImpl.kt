@@ -167,7 +167,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
         val bodyBytes = content.toRequestBody(type.toMediaType())
         val part = okhttp3.MultipartBody.Part.createFormData("file", fileName, bodyBytes)
         return safeCall {
-            val response = api.loadVoucherPdfHigh(
+            val response = api.uploadVoucherPdf(
                 part,
                 asPart(number),
                 asPart(pin),

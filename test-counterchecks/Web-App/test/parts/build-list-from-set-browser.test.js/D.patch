@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/parts/build-list-from-set-browser.test.js
+Breaks: the list composed by hand is not kept while a set is open
+Red: the menu opens the list composed by hand
+
+diff --git a/Web-App/public/js/views/partslist/build-list-set.js b/Web-App/public/js/views/partslist/build-list-set.js
+index 5a1ed8b1..9ae54375 100644
+--- a/Web-App/public/js/views/partslist/build-list-set.js
++++ b/Web-App/public/js/views/partslist/build-list-set.js
+@@ -174,7 +174,7 @@ async function readSet(setNumber, run) {
+  * @param {string} setNumber @returns {number} this opening */
+ function clearFor(setNumber) {
+   if (setView.number) flushMissing();
+-  else park();
++  else if (!setNumber) park();
+   Object.assign(setView, { number: setNumber, owned: false, hidden: { parts: [], minifigs: [] } });
+   Object.assign(buildList, { sets: [], parts: null, autosave: false });
+   byId('pl-setnr').value = '';

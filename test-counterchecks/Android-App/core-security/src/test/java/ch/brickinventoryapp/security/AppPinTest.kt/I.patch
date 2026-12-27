@@ -1,0 +1,16 @@
+Counter-check I of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/AppPinTest.kt
+Breaks: the waiting time ignores that the device started anew
+Red: a restart of the device starts the wait anew
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+@@ -241,7 +241,7 @@
+         var since = fields.getOrNull(1)?.toLongOrNull()
+         // The device started anew (or an older version stored the wall clock): how long that took is open, so the
+         // whole wait counts from here.
+-        if (since == null || since > now || fields.getOrNull(2)?.toIntOrNull() != start()) {
++        if (since == null || since > now) {
+             record(count)
+             since = now
+         }

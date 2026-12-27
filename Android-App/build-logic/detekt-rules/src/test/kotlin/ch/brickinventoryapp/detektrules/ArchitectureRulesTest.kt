@@ -17,7 +17,7 @@ import org.junit.Test
  *   BackHandlerWithoutDeviceTest ignoring `allowed` → "the named file"; without PredictiveBackHandler → "predictive";
  *   comparing the whole path → "the named file by its path".
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  PackageFollowsModule without `declared == stem ||` → red „the module's own stem“
  *   B  startsWith("$stem.") as startsWith(stem) → red „a stem that only begins alike“
  *   C  packageStem without replace("-", "") → red „a hyphenated module“

@@ -1,0 +1,23 @@
+Counter-check A of Web-App/test/collection/list-pages-complete-db.test.js
+Breaks: year_desc and price_desc without the set number as last column
+Red: every sort of the set list shows every set exactly once
+
+diff --git a/Web-App/src/sets/repository/setList.ts b/Web-App/src/sets/repository/setList.ts
+index 1f1ce3c4..bf423fc8 100644
+--- a/Web-App/src/sets/repository/setList.ts
++++ b/Web-App/src/sets/repository/setList.ts
+@@ -23,12 +23,12 @@ const SET_SORTS = {
+   name_desc: { order: 's.name DESC NULLS LAST, s.set_number ASC' },
+   num_asc: { order: 's.set_number ASC' },
+   num_desc: { order: 's.set_number DESC' },
+-  year_desc: { order: 's.year DESC NULLS LAST, s.set_number ASC' },
++  year_desc: { order: 's.year DESC NULLS LAST' },
+   year_asc: { order: 's.year ASC NULLS LAST, s.set_number ASC' },
+   // The table sorts by the column "bought": the last purchase, as tile and row show it.
+   purchase_desc: { order: 'a.last_purchase DESC NULLS LAST, s.added_at DESC, s.set_number DESC', purchases: true },
+   purchase_asc: { order: 'a.last_purchase ASC NULLS LAST, s.added_at DESC, s.set_number DESC', purchases: true },
+-  price_desc: { order: 'COALESCE(a.max_purchase_price, 0) DESC, s.set_number ASC', purchases: true },
++  price_desc: { order: 'COALESCE(a.max_purchase_price, 0) DESC', purchases: true },
+   price_asc: { order: 'COALESCE(a.max_purchase_price, 0) ASC, s.set_number ASC', purchases: true },
+   // The table's purchase price column: what the whole quantity cost, unpriced sets last.
+   purchase_total_desc: {

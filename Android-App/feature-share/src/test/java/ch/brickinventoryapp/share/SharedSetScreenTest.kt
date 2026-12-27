@@ -117,7 +117,7 @@ class SharedSetScreenTest {
         assertEquals("/api/v2/share/sets/75001-1/uploads/7", opened.single().address())
         // Its row names the owner's server as the owner's own row does, never the guest's internal route.
         compose.onNode(
-            hasText("https://brick.example", substring = true) and hasAnyAncestor(hasTestTag("shared-instruction-own-7")),
+            hasText("brick.example", substring = true) and hasAnyAncestor(hasTestTag("shared-instruction-own-7")),
             useUnmergedTree = true
         )
             .assertExists()

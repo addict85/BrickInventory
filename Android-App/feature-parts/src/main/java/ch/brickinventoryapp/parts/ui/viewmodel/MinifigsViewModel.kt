@@ -50,7 +50,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -71,6 +70,7 @@ public class MinifigsViewModel @Inject constructor(
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
+    private val writes = area.writes
 
     internal val sessionValues: StateFlow<PartsSessionUiState> =
         session.state.map(::partsSession).stateIn(viewModelScope, WHILE_SHOWN, partsSession(session.state.value))
@@ -175,7 +175,7 @@ public class MinifigsViewModel @Inject constructor(
 
     override fun addMinifig(entry: FigureEntry) {
         val e = entry
-        viewModelScope.launch {
+        writes.launch {
             when (
                 val r = figures.addMinifig(
                     e.number.trim(),
@@ -201,7 +201,7 @@ public class MinifigsViewModel @Inject constructor(
         condition: Condition?,
         owner: Int?
     ): Unit =
-        applyChangeTo(messages, messages.text(R.string.vm_saved)) {
+        applyChangeTo(writes, messages, messages.text(R.string.vm_saved)) {
             figures.updateMinifig(figNumber, quantity, unitPrice, blFigNumber, condition, owner)
         }
 

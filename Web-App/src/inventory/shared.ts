@@ -60,7 +60,10 @@ export async function setManualCondition<R extends Key>(
   const isPart = kind === 'part';
   const keyOf = (r: Key) => (isPart ? `${r.part_number}|${r.color_id ?? NO_COLOR}` : String(r.fig_number));
 
-  const acq = await k.shared.entryMetrics(isPart ? 'part' : 'fig', uids);
+  const acq = await k.shared.entryMetrics(isPart ? 'part' : 'fig', uids, {
+    numbers: rows.map(r => String(isPart ? r.part_number : r.fig_number)),
+    colors: isPart ? rows.map(r => r.color_id ?? NO_COLOR) : [],
+  });
 
   const byKey = new Map(acq.map(a => [keyOf(a), a]));
 

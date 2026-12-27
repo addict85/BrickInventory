@@ -4,7 +4,7 @@ import { previewType } from './thumbs';
 import { textBefore, withoutMissingFile, reportError } from '../infra/error';
 import { processWide } from '../infra/processWide';
 import path from 'node:path';
-import { APP_ROOT, SET_IMAGES_DIR } from '../infra/appPaths';
+import { IMG_PROXY_CACHE_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import type { ImagesContext } from './context';
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']);
@@ -94,12 +94,10 @@ export async function cacheHit(
   return null;
 }
 
-const CACHE_DIR = () => path.join(APP_ROOT, 'data', 'img_proxy_cache');
-
 /** Untouched for 30 days → gone; afterwards, if the cache is still above the
  * limit, the images unused the longest including .ct and preview. */
 export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<number> {
-  const cacheDir = CACHE_DIR();
+  const cacheDir = IMG_PROXY_CACHE_DIR;
   const files = await fs.promises.readdir(cacheDir).catch(withoutMissingFile('image-cache:read', [] as string[]));
   const cutoff = now - 30 * 24 * 60 * 60 * 1000;
   const groups = new Map<string, CacheGroup>();

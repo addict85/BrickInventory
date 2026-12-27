@@ -1,0 +1,17 @@
+Counter-check H of Web-App/test/jobs/import-as-job-db.test.js
+Breaks: the wait ignores the status signal
+Red: a long wait reads the row rarely
+
+diff --git a/Web-App/src/jobQueue/tracking/importAsJob.ts b/Web-App/src/jobQueue/tracking/importAsJob.ts
+index 55d2f0ba..ff9d93fe 100644
+--- a/Web-App/src/jobQueue/tracking/importAsJob.ts
++++ b/Web-App/src/jobQueue/tracking/importAsJob.ts
+@@ -59,7 +59,7 @@ function statusSignal(k: JobsContext, id: string) {
+   let seen = false;
+   let wake: (() => void) | null = null;
+   const stop = atJobStatus(k, key => {
+-    if (key && key !== id) return;
++    if (key !== '') return;
+     seen = true;
+     wake?.();
+   });

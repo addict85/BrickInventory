@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/LogoutCleansEverythingTest.kt
+Breaks: the store key is renewed although an edit still waits under it
+Red: a waiting sign-out job keeps the token key, a waiting edit the store key
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt
+@@ -173,7 +173,7 @@
+     override val order = CleanupOrder.STORE_KEY
+ 
+     override suspend fun run(guestShares: GuestShares) {
+-        withContext(io) { catchUnlessCancelled { if (!edits.held.anyLeft()) store.renew() } }
++        withContext(io) { catchUnlessCancelled { store.renew() } }
+     }
+ }
+ 

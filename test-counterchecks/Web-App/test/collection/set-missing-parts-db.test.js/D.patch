@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/collection/set-missing-parts-db.test.js
+Breaks: the list goes to the requester instead of the holder of the set
+Red: a stranger neither reads nor writes it
+
+diff --git a/Web-App/src/sets/missing/missingParts.ts b/Web-App/src/sets/missing/missingParts.ts
+index 1c60a933..1e063662 100644
+--- a/Web-App/src/sets/missing/missingParts.ts
++++ b/Web-App/src/sets/missing/missingParts.ts
+@@ -50,7 +50,7 @@ export async function writeMissingParts(sk: SetsContext, uid: number, raw: strin
+   return sk.transact(
+     async t => {
+       // The set may have moved or gone while this request waited for the lock.
+-      if (!(await t.inventory.missingParts.replaceMissing(owner, sn, missingRowsOf(list))))
++      if (!(await t.inventory.missingParts.replaceMissing(uid, sn, missingRowsOf(list))))
+         failDomain('not_found', 'set_not_found');
+       return answer(sn, true, await t.inventory.missingParts.missingRows(owner, sn));
+     },

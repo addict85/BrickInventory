@@ -34,13 +34,15 @@ export async function plAddSetParts(combined, setNumber, rbToBlColor) {
       image_url: p.image_url || null,
     };
   }
-  return true;
+  // A disrupted source answers with an empty list and names the error.
+  return !('error' in d && d.error);
 }
 
-/** @param {Record<string, PlPart>} combined @param {string} setNumber */
+/** @param {Record<string, PlPart>} combined @param {string} setNumber
+ * @returns {Promise<boolean>} false when the figures could not be read */
 export async function plAddSetFigs(combined, setNumber) {
   const dm = await api('GET', `/v2/sets/${encodeURIComponent(setNumber)}/minifigs-list`);
-  if (!dm?.success) return;
+  if (!dm?.success) return false;
   for (const f of dm.figs || []) {
     const figQty = parseInt(String(f.quantity || 1), 10);
     const key = `fig:${esc(f.fig_number)}`;
@@ -60,6 +62,7 @@ export async function plAddSetFigs(combined, setNumber) {
       is_fig: true,
     };
   }
+  return !('error' in dm && dm.error);
 }
 
 /** The RB→BL color mapping from the server (rb_colors.bl_color_id); without it the BL color stays open. */

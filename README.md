@@ -80,7 +80,7 @@ collection.</td>
 | **Finances** | Portfolio value from BrickLink prices, purchase price against market value, history, price alerts, vouchers |
 | **Wanted list** | Sets and parts you are looking for, import of the BrickLink wanted list |
 | **Catalogue** | Set search via Rebrickable, with a year slider |
-| **Parts list** | All parts of a set, comparison with your own stock, PDF export (under «More») |
+| **Parts list** | All parts of a set, comparison with your own stock, PDF export (under «More»); opened from a set's detail it keeps what this set lacks and creates the BrickLink wanted list from it |
 | **Instructions** | Fetched automatically (Rebrickable, Brickset and further sources), own PDFs and images can be uploaded |
 | **Household** | Link accounts: a parent account sees and edits the collections of its directly linked children; a child can have several parent accounts (e.g. both parents) |
 | **Trash** | Deleted items stay restorable for 30 days |

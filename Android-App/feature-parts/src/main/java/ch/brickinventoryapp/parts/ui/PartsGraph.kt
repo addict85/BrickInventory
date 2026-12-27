@@ -29,6 +29,7 @@ import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
+import ch.brickinventoryapp.parts.ui.screens.SetBuildListRoute
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.WithSetItem
@@ -267,6 +268,10 @@ private fun NavGraphBuilder.partListsTarget(navigation: PartsNavigation) {
     val navController = navigation.navController
     composable<PartsTarget.PartsList> { entry ->
         val state by navigation.session.collectAsStateWithLifecycle()
+        if (entry.toRoute<PartsTarget.PartsList>().setNumber != null) {
+            SetBuildListRoute(hiltViewModel(), state.serverUrl, navigation.images) { navController.popBackStack() }
+            return@composable
+        }
         val glance by navigation.viewport.collectAsStateWithLifecycle()
         val scan = navigation.partListsScan(entry)
         // The list lives in the destination's ViewModel and is already there when returning from the scanner.

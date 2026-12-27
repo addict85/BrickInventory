@@ -1,0 +1,17 @@
+Counter-check I of Web-App/test/ops/image-update.test.js
+Breaks: no waiting time
+Red: a young PR waits a day
+
+diff --git a/.github/scripts/image-update.js b/.github/scripts/image-update.js
+index a12ec2bb..2572da11 100644
+--- a/.github/scripts/image-update.js
++++ b/.github/scripts/image-update.js
+@@ -10,7 +10,7 @@ const IMAGE_FILE = /^Web-App\/(Dockerfile(\.[A-Za-z0-9_-]+)?|compose\.yaml)$/;
+ const COMMITTERS = new Set([DEPENDABOT, 'web-flow']);
+ const IMAGE_BRANCH = /^dependabot\/docker(_compose)?\//;
+ /** On top of Dependabot's cooldown, which counts from the image's release: time to notice a bad one here. */
+-const WAIT_MS = 24 * 3600_000;
++const WAIT_MS = 0;
+ const DONE = new Set(['success', 'skipped', 'neutral']);
+ 
+ /** The PR's author says who opened it, not who pushed to its branch since. */

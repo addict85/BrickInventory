@@ -28,11 +28,13 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import java.net.URI
 
 /**
  * One building instruction in a set's detail. The owner's detail and a share's guest draw it alike: the whole row
  * opens it, the icon on the right is only a hint. [trailing] sits beside the tappable row, not inside it, so a
- * mistap on the owner's delete button cannot open the instruction.
+ * mistap on the owner's delete button cannot open the instruction. Of the [address] only the host shows: where it
+ * leads to matters, the path of a PDF tells nobody anything.
  */
 @Composable
 public fun InstructionLine(
@@ -67,7 +69,7 @@ public fun InstructionLine(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    address,
+                    hostOf(address),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -105,3 +107,7 @@ private fun PdfTile() {
         }
     }
 }
+
+/** „lego.com“ of „https://www.lego.com/…/6555087.pdf“; whatever has no host stays as it is. */
+private fun hostOf(address: String): String =
+    runCatching { URI(address.trim()).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotEmpty() } ?: address

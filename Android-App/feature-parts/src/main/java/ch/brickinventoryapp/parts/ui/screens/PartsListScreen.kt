@@ -25,8 +25,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.PlSet
+import ch.brickinventoryapp.parts.ui.WantedUiState
+import ch.brickinventoryapp.parts.ui.missing
 import ch.brickinventoryapp.parts.ui.normalized
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.resources.R
@@ -38,6 +42,8 @@ import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.secondaryButtonColors
+import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -103,6 +109,8 @@ public fun PartsListRoute(
     LaunchedEffect(uiState.pdfFile) {
         if (uiState.pdfFile != null) vm.openPdf(openWith)
     }
+    val wanted by vm.wantedList.state.collectAsStateWithLifecycle()
+    if (snackbar != null) WantedSaver(wanted, null, snackbar, vm.wantedList::handled)
     PartsListScreen(
         uiState = uiState,
         serverUrl = serverUrl,
@@ -122,6 +130,10 @@ public fun PartsListRoute(
         listState = listState,
         requestManualEntry = requestManualEntry,
         onManualEntryAcknowledged = onManualEntryAcknowledged,
+        wantedState = wanted,
+        onPresent = vm::setPresent,
+        onWantedCondition = vm.wantedList::setCondition,
+        onExportWanted = { vm.wantedList.create(uiState.parts) },
     )
 }
 
@@ -160,6 +172,12 @@ public fun PartsListScreen(
     /** The scan came back without a set number → cursor into the set field, keyboard open. */
     requestManualEntry: Boolean = false,
     onManualEntryAcknowledged: () -> Unit = {},
+    wantedState: WantedUiState = WantedUiState(),
+    /** Corrects a compared row; null: the comparison only shows. */
+    onPresent: ((PartialKey, Int) -> Unit)? = null,
+    onWantedCondition: (Condition?) -> Unit = {},
+    /** The BrickLink wanted list of what the comparison left missing. */
+    onExportWanted: () -> Unit = {},
 ) {
     // Only the input field and the open confirmation prompt are the screen's own state; everything
     // else is held by the ViewModel.
@@ -173,6 +191,8 @@ public fun PartsListScreen(
     val isLoading = uiState.generating.loading
     val status = uiState.status?.sentence().orEmpty()
     val generated = uiState.generated
+    // Before the comparison everything would count as missing.
+    val compared = remember(parts) { parts.any { it.present != null } }
 
     fun addSet(nr: String) {
         onAdd(nr)
@@ -229,8 +249,10 @@ public fun PartsListScreen(
                 val count = setsToCreate(sets, setInput)
                 CreateButton(count, isLoading) { creating(count) }
                 if (generated && parts.isNotEmpty()) {
-                    PdfButton(uiState.pdf.running, uiState.pdf.errorMessage?.sentence(), onExportPdf, onPdfErrorSeen)
-                    StockSection(uiState, hasSubAccounts, onLoadStock, onOnlyLose, onWithSubAccounts)
+                    StockSection(uiState, hasSubAccounts, onLoadStock, onOnlyLose, onWithSubAccounts) {
+                        PdfButton(uiState.pdf.running, uiState.pdf.errorMessage?.sentence(), onExportPdf, onPdfErrorSeen)
+                        if (compared) WantedButton(wantedState.action.running, onExportWanted)
+                    }
                 }
 
                 PartsListStatus(status, pdfStatus)
@@ -251,7 +273,31 @@ public fun PartsListScreen(
             return@Column
         }
 
-        BuildList(uiState.groups, listState, serverUrl, imageLoader)
+        BuildList(
+            uiState.groups,
+            listState,
+            serverUrl,
+            imageLoader,
+            onPresent,
+            head = if (compared) ({ ComparedHead(uiState.groups.missing, wantedState.condition, onWantedCondition) }) else null
+        )
+    }
+}
+
+@Composable
+private fun WantedButton(running: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick, enabled = !running, colors = secondaryButtonColors(), border = secondaryButtonRand(!running)) {
+        WantedLabel(running)
+    }
+}
+
+/** Above the compared list: what its colors mean, how much is missing, and the condition for the wanted list. */
+@Composable
+private fun ComparedHead(missing: Int, condition: Condition?, onCondition: (Condition?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+        BuildListsLegend()
+        MissingCount(missing)
+        WantedCondition(condition, onCondition)
     }
 }
 

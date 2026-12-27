@@ -166,7 +166,8 @@ it goes away with the viewer or the process. Printing and
 downloading exist only for instructions, not for vouchers (the
 print dialog can “Save as PDF”).
 
-**Signing out:** token, stock including figures and outbox, previews, both
+**Signing out:** first the token goes, then running PDF exports and import watches are ended (`SessionWork`), so that
+none of them puts a file or a notification back; token, stock including figures and outbox, previews, both
 image caches, PDFs, widget figures, crash reports and all of the app's messages are
 gone afterwards, as is the price alert's marker. Finally `StoreKey` renews the
 key (file and keystore alias new): whatever was encrypted with the old one, including
@@ -231,7 +232,10 @@ names or set numbers), and signing out deletes it (`CrashRecorderTest`,
 of the own packages (`ch.brickinventoryapp.`); device identifier, memory details and foreign frames are dropped
 (`CrashRecorder.ownFramesOnly`).
 
-**No self-update:** the app comes via Google Play and updates itself there.
+**No self-update:** the app comes via Google Play, which updates it, or as the free version without Google
+services from the GitHub release (`BrickInventory-foss-<version>.apk`, signed with a key of its own). The free
+version tells nobody about a new release: whoever installs it by hand has to look there for updates, security
+fixes included, or let a tool like Obtainium do it (F-Droid once it is listed there).
 It does not download or install an APK itself and does not request `REQUEST_INSTALL_PACKAGES`
 (`LibraryComponentsTest`, `tools/manifest-permissions.txt`).
 
@@ -265,7 +269,15 @@ widget hides its amounts as soon as the lock can take effect
 (`AppLock.hiddenWidget`). Only a signature of the own keystore key unlocks
 (biometrics or screen lock, `CryptoObject`); the state on disk carries an
 HMAC seal from the keystore (`AppLockStore`). Whoever changes the file to “unlocked” or “off”
-breaks the seal, and the app starts locked.
+breaks the seal, and the app starts locked. If the process ends while the app is in front, without
+going to the background first, the next start locks as well: there is no time to count from.
+
+**App PIN (devices without a screen lock):** a key derived from the PIN wraps the store key a second time
+(`AppPin`, `PinVault`). From the third wrong try on the next one waits; the wait runs by the monotonic
+clock and starts over with the device, so setting the clock forward skips nothing. After the tenth,
+no PIN opens any more: the app renews the store key, puts the revocation of the token into the queue, deletes the
+token without waiting for the server, clears the rest and removes the PIN last (`AppPinSwitch`). If the
+process ends in between, the app stays locked and the next start finishes (`AppPinSwitchTest`).
 
 <a id="strict-lock"></a>
 **Strict lock (on for a fresh install with a screen lock):** Settings → “Also lock the data”. The
@@ -280,10 +292,17 @@ keystore key with `setUserAuthenticationRequired(true)` and
 - Outbox (`OutboxWorker`) and widget wait with `Result.retry()`: `DeviceLock` reports “locked” as long as
   the strict key releases nothing; the database throws `StockLocked`, flows wait at the gate.
   The price alert only needs the token and keeps running.
-- Invalidation on a new fingerprint (`setInvalidatedByBiometricEnrollment(true)`): whoever knows the screen lock
-  thus cannot add their own finger and open the data with it. The price: store and not yet
-  sent outbox count as gone; `StrictLock` creates a new key, the mode stays on,
-  and the app reloads the collection from the server.
+- After a new fingerprint or face only the screen lock opens the app lock, the strict data and the step
+  confirmation, once; then the new finger counts too. The Keystore does not do this by itself:
+  `setInvalidatedByBiometricEnrollment` has no effect on a key that also accepts the screen lock, as all of these do.
+  A key of its own that only biometrics could open (`BiometricEnrollment`, never used for anything else) is
+  invalidated by the enrolment, and as long as nobody has confirmed with the screen lock, `WatchedKey`
+  keeps the strict key shut (nothing is lost) and the prompts offer no biometrics (`WatchedUnlockKey`,
+  `BiometricScreenLock`). Residual risk: this is the app's decision, not the Keystore's, and whoever knows the
+  screen lock can confirm the finger. It shows the owner that one was added. The first check after installing or
+  updating takes the enrolment of that moment as given.
+- If the screen lock is removed, the strict key goes with it: store and not yet sent outbox count as gone;
+  `StrictLock` creates a new key and the app reloads the collection from the server.
 - Switching on and off asks for fingerprint or screen lock and only re-wraps the store key
   (`StoreKey.rewrap`); the database is not re-encrypted. If that fails, the old mode stays.
 - Deleting the mode file weakens nothing: an `s1:` envelope can only be opened with authentication.

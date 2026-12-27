@@ -487,7 +487,7 @@ class FormsAndMarginsTest {
         )
     }
 
-    // ── Preisalarme ──
+    // ── Price alerts ──
 
     @Test
     fun `price alerts name the direction once and end at the edge of the card`() {

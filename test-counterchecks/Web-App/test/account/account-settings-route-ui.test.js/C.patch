@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/account/account-settings-route-ui.test.js
+Breaks: the start asks for the preselected place on its own
+Red: the start asks every address once
+
+diff --git a/Web-App/public/js/components/account-locations.js b/Web-App/public/js/components/account-locations.js
+index baa68952..1c267767 100644
+--- a/Web-App/public/js/components/account-locations.js
++++ b/Web-App/public/js/components/account-locations.js
+@@ -106,6 +106,7 @@ export async function loadHouseholdMembers() {
+     }),
+     'account-locations:loadLocations',
+   );
++  background(loadLocationDefault(), 'account-locations:loadLocationDefault');
+   drawAccountSelection(members);
+   drawLocationFields();
+   // Only with the places is the filter row settled (storage location selection); startup waits for it.

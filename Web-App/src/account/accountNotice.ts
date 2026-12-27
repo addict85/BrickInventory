@@ -1,7 +1,7 @@
 /** The owner learns by mail when something about their accesses changes:
  * an intruder who sets a password or passkey would otherwise go unnoticed. */
 import { log } from '../infra/log';
-import type { ResetSideEffects, AccountNotice } from '../mail';
+import type { ResetSideEffects, AccountNotice, MailServer } from '../mail';
 import { logAndContinue, reportAndDeliver } from '../infra/error';
 import { inSystemContext } from '../infra/accountContext';
 import type { AccountContext } from './context';
@@ -40,8 +40,9 @@ function reportAccountChange(
   uid: number,
   kind: AccountNotice,
   details: Details = {},
+  server?: MailServer,
 ): Promise<boolean> {
-  return inSystemContext('account-notice', () => reportAccountChangeFor(k, uid, kind, details));
+  return inSystemContext('account-notice', () => reportAccountChangeFor(k, uid, kind, details, server));
 }
 
 async function reportAccountChangeFor(
@@ -49,13 +50,15 @@ async function reportAccountChangeFor(
   uid: number,
   kind: AccountNotice,
   details: Details,
+  server?: MailServer,
 ): Promise<boolean> {
-  if (!(await kx.mail.mailConfigured())) return false;
+  const mail = server ? kx.mail.throughServer(server) : kx.mail;
+  if (!(await mail.mailConfigured())) return false;
   const k = await kx.accounts.profileRow(uid);
   if (!k?.email) return false;
   const lang = (await kx.settings.foreignUserValue(uid, 'language')) ?? 'de';
   const household = await kx.household.parentNamesOf(uid);
-  const r = await kx.mail.mailAccountNotice(k.email, k.username, kind, {
+  const r = await mail.mailAccountNotice(k.email, k.username, kind, {
     lang,
     household,
     ...(details.name ? { passkey: details.name } : {}),
@@ -86,11 +89,17 @@ export function hintInBackground(
   reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`account:notice-mail ${kind}`));
 }
 
-/** To all administrators: nobody should appoint an administrator or dismantle protection unnoticed. */
-export function adminHintInBackground(k: AccountContext, kind: AccountNotice, details: Details): void {
+/** To all administrators: nobody should appoint an administrator or dismantle protection unnoticed.
+ * `server`: through this mail server instead of the saved one. */
+export function adminHintInBackground(
+  k: AccountContext,
+  kind: AccountNotice,
+  details: Details,
+  server?: MailServer,
+): void {
   k.accounts
     .activeAdmin()
-    .then(ids => Promise.all(ids.map(id => reportAccountChange(k, id, kind, details))))
+    .then(ids => Promise.all(ids.map(id => reportAccountChange(k, id, kind, details, server))))
     .catch(logAndContinue(`account:admin-notice ${kind}`));
 }
 

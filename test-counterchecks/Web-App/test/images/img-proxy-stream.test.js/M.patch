@@ -1,0 +1,16 @@
+Counter-check M of Web-App/test/images/img-proxy-stream.test.js
+Breaks: the abort of a compressed image destroys only the source, not the decompressor
+Red: aborted requests leave neither an open file nor a temporary one
+
+diff --git a/Web-App/src/images/http/imageProxy.ts b/Web-App/src/images/http/imageProxy.ts
+index 452d2c58..0ae408bf 100644
+--- a/Web-App/src/images/http/imageProxy.ts
++++ b/Web-App/src/images/http/imageProxy.ts
+@@ -371,7 +371,6 @@ function forward(
+     log.info(`[img-proxy] client aborted, connection released: ${url}`);
+     raw.destroy();
+     // A decompressor between them does not close with its source.
+-    body.destroy();
+   });
+ 
+   body.pipe(res);

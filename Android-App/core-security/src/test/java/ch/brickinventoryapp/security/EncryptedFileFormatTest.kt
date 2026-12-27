@@ -21,7 +21,7 @@ import kotlin.random.Random
  * caches as a whole; this test checks the format at its edges: section boundaries, appending behind them, a broken
  * length, a locked key and random access.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (not measured):
  *   A  in Outbox.write the loop `while (buffer.size >= SECTION)` → `if` → red „a file of several sections …“
  *      (a write larger than two sections keeps the rest in memory and the marker lands mid-file);
  *   B  appendingSink starts at 0 instead of the size on disk → red „appending behind a section boundary …“;

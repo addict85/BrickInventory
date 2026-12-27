@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 /**
  * The one-time offer of the strict lock: it stands while offered, yes asks to switch on, no only answers.
  *
- * Counter-checks (not yet run):
+ * Counter-checks (not measured):
  *   A  StrictModeOffer without the `if (!offered) return` → red „no offer, no dialog“
  *   B  the confirm button calling answerOffer(false) → red „yes switches on …“ (answers [false])
  *   C  the dismiss button calling answerOffer(true) → red „no keeps the mode off …“ (answers [true])

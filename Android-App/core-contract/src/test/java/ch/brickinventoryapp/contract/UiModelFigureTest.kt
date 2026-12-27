@@ -210,7 +210,7 @@ class UiModelFigureTest {
             // The resolution and a tick's label kind become a flag; checked in “the overview's chart …”.
             "OverviewChart.getMonthly", "OverviewXTick.getMonthly",
             "UsingSetsResponse.getHeader",
-            "PriceAlert.getLastlyAt", "PriceAlert.getLastlyPrice-kb79XTw", "Profile.getEmailNew",
+            "PriceAlert.getLastAt", "Profile.getEmailNew",
             // The amount is named in the domain type after what it is; checked above in “price alert, voucher, chart …”.
             "PriceChartPoint.getPrice-_jXMShk",
             // The stored kind ("teil", "figur") becomes ItemKind; checked in TrashViewModelTest.

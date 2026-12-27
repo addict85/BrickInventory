@@ -32,10 +32,10 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  the shares flow without the removal filter → red “undo brings …” (row still there while marked)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  removeReserve() calls repository.remove directly → red “undo brings …” (remove s1 in calls)
  *   C  ReceivedScreen without UndoMessage → red both (no „Rückgängig“, nothing removed)
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   D  ReceivedViewModel with its own DeletionMark again instead of PendingDeletions.mark → red “a share removed
  *      on its own page …” (the list shows the row and no message)
  *   E  the removal executed in the page's scope (the list's execute a no-op) → red “… ended by the list”

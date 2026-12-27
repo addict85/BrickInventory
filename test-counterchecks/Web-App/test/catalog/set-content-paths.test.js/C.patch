@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/catalog/set-content-paths.test.js
+Breaks: a disrupted Rebrickable leaves the stored parts aside
+Red: a disrupted Rebrickable: the stored parts of an imported set stand in
+
+diff --git a/Web-App/src/sets/content.ts b/Web-App/src/sets/content.ts
+--- a/Web-App/src/sets/content.ts
++++ b/Web-App/src/sets/content.ts
+@@ -117,7 +117,7 @@
+     if (rb.ok) parts = rb.value;
+     else {
+       // Nobody to ask: the parts stored when the set was imported still are its list.
+-      parts = (await catalogForSet(sk, setNum)).filter(p => !p.is_spare);
++      parts = [];
+       source = 'db';
+       if (!parts.length) return { parts: [], source: SOURCE_DISRUPTED, error: rb.error.reason, ...onePage(0) };
+     }

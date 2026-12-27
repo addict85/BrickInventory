@@ -12,7 +12,7 @@ import org.junit.Test
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  `playOnly` true for every group → red "Google's terms ship only with Play services, only in play"
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the `null in ids` check removed → red "an unknown license fails"
  *   C  `ids.any` turned into `ids.all` → red "one free license of several is enough"
  *   D  the Apache pattern without `\b` after the version → red "the names in POMs map to SPDX" (Apache 2 with an x)

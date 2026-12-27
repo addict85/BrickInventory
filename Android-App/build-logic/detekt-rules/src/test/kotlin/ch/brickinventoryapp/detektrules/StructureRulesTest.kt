@@ -22,7 +22,7 @@ import org.junit.Test
  *   AlertDialogSurface accepting any argument → "without a container".
  *   RememberedResource without the name check in the effect → "an effect for the other one" (the executor leaked).
  *   LifecycleCollect matching collectAsState* → "the lifecycle variant".
- *   EagerSharing (planned, verify in test phase) without visitImportDirective → "an imported Eagerly"; matching any
+ *   EagerSharing (not measured) without visitImportDirective → "an imported Eagerly"; matching any
  *   SharingStarted member → "while subscribed".
  *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
  *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".

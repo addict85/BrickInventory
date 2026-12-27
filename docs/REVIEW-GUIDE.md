@@ -90,11 +90,13 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 
 ## Performance: budgets and measurements
 
-- **API latency:** p95 with 5000 sets and 100,000 parts, CI job `perf-budget`: gallery 500 ms,
-  gallery by value 700 ms, profit and loss 1500 ms, finance overview 2000 ms, export 5000 ms
-  ([`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json)). Measured on 19 Dec 2026:
-  26 SQL statements for gallery page 1, 27 for the set valuation (previously 78). On 20 Dec 2026 locally:
-  profit and loss p95 around 500 ms (previously 2900), finance overview around 500 ms (previously 2900)
+- **API latency:** p95 with 5000 sets, 100,000 set parts and 18,000 own parts, CI job `perf-budget`: gallery
+  500 ms, by value 700 ms, by purchase price 250 ms, set detail and parts lists 300 ms, profit and loss
+  1500 ms, finance overview 2000 ms, export 5000 ms
+  ([`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json)). Measured with the database roles of
+  production, row security included; until 26 Dec 2026 the job connected as superuser, past every policy.
+  On that day locally: gallery 94 ms, own parts 77 ms, profit and loss 683 ms, finance overview 653 ms;
+  26 SQL statements for gallery page 1, 27 for the set valuation
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
 - **Browser:** Lighthouse against the demo (21,000 parts), signed in, all main views: five
   runs per page, each metric judged by its own median: desktop LCP < 1.2 s, CLS < 0.02, TBT < 100 ms; phone
@@ -103,7 +105,7 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   runner outside index 1040 to 5200 turns the job red
   ([`lighthouse-collect.js`](../.github/scripts/lighthouse-collect.js))
   ([`lighthouserc.json`](../Web-App/lighthouserc.json), [`lighthouserc.mobile.json`](../Web-App/lighthouserc.mobile.json)).
-- **Load:** 50 concurrent users, lists p95 < 150 ms, no errors, event loop p99 < 50 ms also
+- **Load:** 50 concurrent users, also with the production roles, lists p95 < 150 ms, no errors, event loop p99 < 50 ms also
   during the catalogue import (CI job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).
 - **Server:** conditional lists with a strong ETag and `304`
   ([`listTag`](../Web-App/src/http/conditionalList.ts#L6), `list-conditional-db`); stored

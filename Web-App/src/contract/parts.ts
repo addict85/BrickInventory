@@ -142,6 +142,8 @@ export const routes = {
     query: query({
       accounts: queryField.accounts,
       search: queryField.text(),
+      /** A second text for the same search, found by either: clients show part names translated. */
+      search_also: queryField.text(),
       color: queryField.text(64),
       category: queryField.text(),
       page: queryField.number(),
@@ -196,7 +198,13 @@ export const routes = {
     access: 'login',
     conditional: true,
     response: ManualPartsResponse,
-    query: query({ accounts: queryField.accounts, search: queryField.text(), storage: queryField.text(), ...PAGE }),
+    query: query({
+      accounts: queryField.accounts,
+      search: queryField.text(),
+      search_also: queryField.text(),
+      storage: queryField.text(),
+      ...PAGE,
+    }),
   },
   'PUT /api/v2/parts/:partNumber/:colorId/color': {
     access: 'login',
@@ -246,7 +254,6 @@ export const routes = {
   'POST /api/v2/parts/import/csv': { access: 'login', form: true, response: CsvImportResult },
   'GET /api/v2/parts/bl-color-map': {
     access: 'login',
-    clients: CALLERS.webFeature,
     small: true,
     response: BlColorTable,
   },

@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/collection/list-pages-complete-db.test.js
+Breaks: the join answers CHF for every account
+Red: currency count on the page
+
+diff --git a/Web-App/src/settings/readPort.ts b/Web-App/src/settings/readPort.ts
+index fbe007c9..867fafc8 100644
+--- a/Web-App/src/settings/readPort.ts
++++ b/Web-App/src/settings/readPort.ts
+@@ -12,7 +12,7 @@ export function inAccountCurrency(table: string, alias = 'kw'): string {
+  * for its account list. OFFSET 0 keeps the subquery whole: merged into the outer query, the function
+  * would run several times per purchase (150 ms for 5000 purchases). */
+ export function accountCurrencyJoin(table: string, accounts = '$1', alias = 'kw'): string {
+-  return `LEFT JOIN (SELECT id AS user_id, account_currency(id) AS value
++  return `LEFT JOIN (SELECT id AS user_id, 'CHF'::text AS value
+                  FROM unnest(${accounts}::int[]) AS account(id) OFFSET 0) ${alias}
+             ON ${alias}.user_id = ${table}.user_id`;
+ }

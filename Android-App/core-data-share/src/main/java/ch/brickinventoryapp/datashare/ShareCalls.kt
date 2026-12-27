@@ -4,6 +4,7 @@ import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataremote.api.ShareApi
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.words.GermanPartNames
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import kotlinx.serialization.SerializationException
 import retrofit2.Response
@@ -90,6 +91,9 @@ internal fun <T> ShareResult<*>.failure(): ShareResult<T> = when (this) {
 }
 
 internal fun String.orNull(): String? = ifBlank { null }
+
+/** The guest sees German part names, the server searches the English ones it stores; null if no word differs. */
+internal fun String.inEnglish(): String? = GermanPartNames.searchedInEnglish(this)
 
 /** A guest's single parts carry no entry id; their place in the whole list keeps the owner's row keys apart. */
 internal fun rowId(page: Int, index: Int): Int = (page - 1) * PAGE_ROWS + index + 1

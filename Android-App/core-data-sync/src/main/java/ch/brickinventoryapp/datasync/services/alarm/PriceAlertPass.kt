@@ -41,12 +41,12 @@ internal class PriceAlertPass @Inject constructor(
         if (!alarm.alarmMessagesEnabled.first()) return true
         if (access.tokenNow().isBlank()) return true
 
-        val brand = alarm.alarmBrand.first()
+        val brand = alarm.alarmMark.first()
         return when (val e = AlarmFetch.fetch(brand) { since -> alerts.getPendingAlerts(since) }) {
             is AlarmFetch.Outcome.Failed -> false
 
             is AlarmFetch.Outcome.Marked -> {
-                alarm.setAlarmBrand(e.newBrand)
+                alarm.setAlarmMark(e.newMark)
                 true
             }
 
@@ -55,7 +55,7 @@ internal class PriceAlertPass @Inject constructor(
                 // ALWAYS store it, even without a notification — otherwise the
                 // next run would query from the old timestamp again and
                 // bring in the same notification a second time.
-                alarm.setAlarmBrand(e.newBrand)
+                alarm.setAlarmMark(e.newMark)
                 true
             }
         }

@@ -17,6 +17,8 @@
  *      “long lists page” (05.11.2026)
  *   E  without the share in the test data → red: “no list is unnoticeably empty” with
  *      /api/v2/shares .shares (14.12.2026)
+ *   F  (26.12.2026) missingRows() reading quantity as text → red: “every route answers”
+ *      (missing-parts: 500 contract_violated)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -41,7 +43,7 @@ const NAME = `kvertrag_${process.pid}`;
 const SET = '99074-1',
   PART = '3001kv',
   COLOR = 5,
-  FIGURE = 'kv0001';
+  FIGURE = 'fig-999074'; // Rebrickable's form: rb_inventories gives every other number a version
 
 /** Routes that cannot run here — with reason. */
 const OMITTED = new Map([
@@ -298,6 +300,25 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   await holdsPart(db, uid, PART, { setNumber: SET, colorId: COLOR, quantity: 4 });
   await holdsPart(db, uid, PART, { colorId: COLOR, quantity: 3 });
   await holdsMinifig(db, uid, FIGURE, { setNumber: SET, quantity: 1 });
+  // The app's build list: what the set lacks, and what its minifigure is made of.
+  await db.run(
+    `INSERT INTO set_missing_parts (user_id, set_number, kind, number, color_id, quantity)
+     VALUES ($1, $2, 'part', $3, $4, 1), ($1, $2, 'minifig', $5, 0, 1)`,
+    [uid, SET, PART, COLOR, FIGURE],
+  );
+  await catalog(
+    `INSERT INTO rb_inventories (id, set_num, version) VALUES (999075, $1, 1)`,
+    [FIGURE],
+    'DELETE FROM rb_inventories WHERE id = 999075',
+    [],
+  );
+  await catalog(
+    `INSERT INTO rb_inventory_parts (id, inventory_id, part_num, color_id, quantity, is_spare)
+                 VALUES (999075, 999075, $1, $2, 1, false)`,
+    [PART, COLOR],
+    'DELETE FROM rb_inventory_parts WHERE id = 999075',
+    [],
+  );
   await holdsMinifig(db, uid, FIGURE, { quantity: 1 });
   await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, $2)`, [uid, SET]);
   await db.run(`INSERT INTO trash (user_id, type, number, rows) VALUES ($1, 'set', '10001-1', '[]')`, [uid]);

@@ -6,7 +6,7 @@ import { processWide } from '../infra/processWide';
 import { LOCKS } from '../infra/lockNamespaces';
 import { reportError } from '../infra/error';
 
-export const CONCURRENT = { upload: 2, voucherPdf: 1, stream: 6, dataExport: 1 } as const;
+export const CONCURRENT = { upload: 2, voucherPdf: 1, stream: 6, dataExport: 1, voucherExport: 1 } as const;
 export type Gate = keyof typeof CONCURRENT;
 const GATES = Object.keys(CONCURRENT) as Gate[];
 

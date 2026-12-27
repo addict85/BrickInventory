@@ -10,6 +10,7 @@
  *   C  runItem() (src/idempotency/http/batch.ts) dispatching a contract route without an operation → red: “a route
  *      outside the outbox …” (a 500 instead of the 400)
  *   D  runItem() letting a thrown error escape (no capture) → red: “each item answers for itself” (the batch is a 500)
+ *   E  (26.12.2026, measured) the route without claimMore() → red: “a batch costs as many units as it has items”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -110,6 +111,33 @@ test('the outbox batch', { concurrency: 1 }, async t => {
     const replayed = await batch([alone]);
     assert.equal(replayed[0]?.status, 200, JSON.stringify(replayed[0]?.body));
     assert.deepEqual(await quantities(), { obx3001: 2, obx3002: 1 });
+  });
+
+  await t.test('a batch costs as many units as it has items', async () => {
+    const send = (/** @type {number} */ n) =>
+      fetch(`${base}/api/v2/outbox/batch`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          items: Array.from({ length: n }, (_, i) => ({
+            key: `obx-cost-${process.pid}-${i}`,
+            method: 'DELETE',
+            path: '/api/v2/parts/obx9999/9999',
+          })),
+        }),
+      });
+    await db.run('DELETE FROM api_budget WHERE user_id = $1', [uid]);
+    const { BUDGET } = _req('src/http/apiThrottle.js');
+    const r = await send(50);
+    assert.equal(r.status, 200);
+    // One at the entrance, 49 once the body is read.
+    assert.equal(r.headers.get('ratelimit-remaining'), String(BUDGET - 50));
+    // The rest does not cover the batch: refused as a whole, with the time to wait.
+    await db.run('UPDATE api_budget SET units = $2 WHERE user_id = $1', [uid, BUDGET - 10]);
+    const refused = await send(50);
+    assert.equal(refused.status, 429);
+    assert.ok(Number(refused.headers.get('retry-after')) > 0);
+    await db.run('DELETE FROM api_budget WHERE user_id = $1', [uid]);
   });
 
   await t.test('a route outside the outbox is refused, never dispatched', async () => {

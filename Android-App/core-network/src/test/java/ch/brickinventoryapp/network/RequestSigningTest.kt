@@ -5,7 +5,9 @@ import ch.brickinventoryapp.model.trust.SigningFailed
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.network.util.ServerClock
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -54,11 +56,14 @@ import kotlin.math.abs
  *   I  contentType() without lowercase() → red "the content type is signed as the server reads it"
  *   J  buffered() copies every body again (the isOneShot() check removed) → red "a body that can be written again
  *      is hashed while written, never copied" (another body instance reaches the network)
- *   K  (18.12.2026, not yet run) proceedSigned() sending the request unsigned on SigningFailed → red "a key that
+ *   K  (not measured) proceedSigned() sending the request unsigned on SigningFailed → red "a key that
  *      cannot sign never sends unsigned" (a request reaches the server); keyLost() with 200 → red there too
  *      (no session end)
  *   L  (20.12.2026) reportRejection() without the `imageProof` exception → red "a refused proof on an image does not
  *      end the session" (expired 1 instead of 0); the exception also for the API client → red there too
+ *   M  (26.12.2026) proceedSigned() signing the refused origin again → red “a refused origin goes back to version 2 …”
+ *   N  (26.12.2026) ProofOrigin.matching() returning the origin for any address → red “version 3 signs …” and “the
+ *      origin is compared …”
  */
 class RequestSigningTest {
 
@@ -88,9 +93,17 @@ class RequestSigningTest {
         override fun generation() = 0L
     }
 
-    private fun client(clock: ServerClock = ServerClock(), api: Boolean = true) = OkHttpClient.Builder()
+    private fun client(clock: ServerClock = ServerClock(), api: Boolean = true, origin: ProofOrigin = ProofOrigin()) = OkHttpClient.Builder()
         .addInterceptor(
-            ServerGuard(situation, api, development = true, sessionExpired = { expired++ }, signer = signer, clock = clock)
+            ServerGuard(
+                situation,
+                api,
+                development = true,
+                sessionExpired = { expired++ },
+                signer = signer,
+                clock = clock,
+                proofOrigin = origin
+            )
         )
         .followRedirects(false).followSslRedirects(false)
         .readTimeout(2, TimeUnit.SECONDS).build()
@@ -109,11 +122,13 @@ class RequestSigningTest {
         Proof(f["v"], f.getValue("ts").toLong(), f.getValue("nonce"), f.getValue("body"), f.getValue("sig"))
     }
 
-    /** The server's version 2 message, with [contentType] as it reads the header. */
-    private fun message(r: RecordedRequest, p: Proof, target: String, contentType: String): String {
+    /** The server's message (version 2, or 3 with its own [origin]), with [contentType] as it reads the header. */
+    private fun message(r: RecordedRequest, p: Proof, target: String, contentType: String, origin: String? = null): String {
         val token = r.getHeader("Authorization")!!.removePrefix("Bearer ")
         val hex = sha256(token.toByteArray()).joinToString("") { "%02x".format(it) }
-        return listOf("BrickInventory-Request/2", r.method, target, p.ts, p.nonce, p.body, hex, contentType).joinToString("\n")
+        val version = if (origin == null) 2 else 3
+        return listOfNotNull("BrickInventory-Request/$version", r.method, target, p.ts, p.nonce, p.body, hex, contentType, origin)
+            .joinToString("\n")
     }
 
     private fun verifies(message: String, p: Proof) = Signature.getInstance("SHA256withECDSA").run {
@@ -123,12 +138,12 @@ class RequestSigningTest {
     }
 
     /** As the server: the signature must fit the request it received, byte for byte, Content-Type included. */
-    private fun assertValid(r: RecordedRequest, target: String = r.path!!): Proof {
+    private fun assertValid(r: RecordedRequest, target: String = r.path!!, origin: String? = null): Proof {
         val p = proofOf(r) ?: throw AssertionError("no proof on ${r.path}")
-        assertEquals("version 2 in the header", "2", p.v)
+        assertEquals("the version in the header", if (origin == null) "2" else "3", p.v)
         val received = r.body.readByteArray()
         assertEquals("body digest", Base64.getUrlEncoder().withoutPadding().encodeToString(sha256(received)), p.body)
-        val message = message(r, p, target, r.getHeader("Content-Type").orEmpty().trim().lowercase())
+        val message = message(r, p, target, r.getHeader("Content-Type").orEmpty().trim().lowercase(), origin)
         assertTrue("signature over $message", verifies(message, p))
         return p
     }
@@ -276,6 +291,56 @@ class RequestSigningTest {
         server.enqueue(refused)
         assertEquals("only once", 401, execute(Request.Builder().url(server.url("/api/v2/sets")).build()))
         assertEquals(1, expired)
+    }
+
+    /** The server's own name for the address the tests use, as `new URL(…).origin` writes it. */
+    private val own get() = "http://${server.hostName}:${server.port}"
+
+    @Test
+    fun `version 3 signs the server's origin, only while the server names the address in use`() {
+        val origin = ProofOrigin()
+        val c = client(origin = origin)
+        fun sent(): RecordedRequest {
+            server.enqueue(MockResponse().setBody("{}"))
+            assertEquals(200, execute(Request.Builder().url(server.url("/api/v2/sets?q=1")).build(), c))
+            return server.takeRequest()
+        }
+        assertValid(sent())
+        origin.announced(own)
+        assertValid(sent(), origin = own)
+        for (other in listOf("https://brick.example.ch", "https://${server.hostName}:${server.port}", "", null)) {
+            origin.announced(other)
+            assertValid(sent())
+        }
+    }
+
+    @Test
+    fun `a refused origin goes back to version 2, and stays there until it is named again`() {
+        val origin = ProofOrigin().apply { announced(own) }
+        val c = client(origin = origin)
+        fun sets() = Request.Builder().url(server.url("/api/v2/sets")).build()
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"success":false,"code":"request_proof_invalid"}"""))
+        repeat(2) { server.enqueue(MockResponse().setBody("{}")) }
+        assertEquals("the caller notices nothing", 200, execute(sets(), c))
+        assertValid(server.takeRequest(), origin = own)
+        assertValid(server.takeRequest())
+        execute(sets(), c)
+        assertValid(server.takeRequest())
+        assertEquals("the session stays", 0, expired)
+
+        origin.announced(own)
+        server.enqueue(MockResponse().setBody("{}"))
+        execute(sets(), c)
+        assertValid(server.takeRequest(), origin = own)
+    }
+
+    @Test
+    fun `the origin is compared as the server writes it, without the scheme's own port`() {
+        val origin = ProofOrigin().apply { announced("https://brick.example.ch") }
+        assertEquals("https://brick.example.ch", origin.matching("https://Brick.example.ch:443/api".toHttpUrl()))
+        assertNull(origin.matching("https://brick.example.ch:8443/api".toHttpUrl()))
+        origin.announced("https://[fd00::1]:8443")
+        assertEquals("https://[fd00::1]:8443", origin.matching("https://[fd00::1]:8443/".toHttpUrl()))
     }
 
     @Test

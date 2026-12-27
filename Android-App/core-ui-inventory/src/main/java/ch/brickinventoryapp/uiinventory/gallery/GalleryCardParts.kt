@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -75,6 +76,9 @@ internal class TileBadges(
 
 /** Where the tile's image comes from. */
 internal class TileImageSource(val imageUrl: String?, val imageLoader: ImageLoader)
+
+/** At 200 % half the size is still the normal one. */
+private const val MIN_AMOUNT_SCALE = 0.5f
 
 /** The tile's market price; [amount] is null without one. */
 internal class TileMoney(val amount: Money?, val currency: CurrencyCode)
@@ -283,7 +287,7 @@ internal fun TileTexts(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 if (tone != null && !set.theme.isNullOrBlank()) Box(Modifier.size(8.dp).background(tone, CircleShape))
                 Text(
-                    themeAndParts(set.theme, set.pieces?.let { fmtInt(it) + stringResource(R.string.gallery_pieces_suffix) }),
+                    themeAndParts(set.theme, set.pieces?.let { pluralStringResource(R.plurals.gallery_stat_parts, it, fmtInt(it)) }),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -332,6 +336,8 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
                     modifier = Modifier.align(Alignment.CenterVertically)
                 )
             }
+            // Never shortened, „CHF 812.…“ is a wrong number: in a tile too narrow for it, it gets smaller.
+            val size = MaterialTheme.typography.labelMedium.fontSize
             Text(
                 fmtMoney(amount, currency),
                 style = MaterialTheme.typography.labelMedium,
@@ -339,7 +345,7 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(size * MIN_AMOUNT_SCALE, size),
                 modifier = Modifier.align(Alignment.CenterVertically)
             )
             // The amount applies per piece; the finances show the same set with the value

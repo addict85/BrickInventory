@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The columns the server filters by — on a row their values, in a query the pattern: what is set must be
  * equal, [searchText] contained (case-insensitive). On the row [searchText] carries the searched fields,
- * separated by line breaks, so that no hit reaches across a field boundary.
+ * separated by line breaks, so that no hit reaches across a field boundary. [searchAlso] is only for a query: the
+ * same search in other words, one of the two is enough.
  */
 public data class FilterColumns(
     val searchText: String? = null,
@@ -17,10 +18,11 @@ public data class FilterColumns(
     val category: String? = null,
     val sparePart: Boolean? = null,
     val condition: String? = null,
+    val searchAlso: String? = null,
 ) {
     /** Like the query in Room, for the in-memory store. */
     public fun hits(row: FilterColumns): Boolean =
-        (searchText == null || row.searchText.orEmpty().contains(searchText.lowercase())) &&
+        (searchText == null || listOfNotNull(searchText, searchAlso).any { row.searchText.orEmpty().contains(it.lowercase()) }) &&
             (theme == null || row.theme == theme) && (storageLocation == null || row.storageLocation == storageLocation) &&
             (color == null || row.color == color) && (category == null || row.category == category) &&
             (sparePart == null || row.sparePart == sparePart) && (condition == null || row.condition == condition)
@@ -68,6 +70,25 @@ public interface LocalInventory {
      * row keeps its position, a new one goes after the last. [state] as in [replace].
      */
     public suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?)
+
+    /**
+     * Several rows in one step: [rows] replace theirs in place, those under [removed] go, all others are neither read nor
+     * written. New rows go after the last one, or before the first with [front]. [state] as in [replace].
+     */
+    public suspend fun applyRows(
+        area: String,
+        kind: StockKind,
+        rows: List<LocalRow>,
+        removed: List<String>,
+        state: Long?,
+        front: Boolean = false,
+    )
+
+    /** The rows whose key begins with [prefix] (not empty), in the list's order, found by the key instead of by reading the list. */
+    public suspend fun readUnder(area: String, kind: StockKind, prefix: String): List<LocalRow>
+
+    /** Runs [block] as one step on the device: dying inside leaves nothing of it, writes to the [Outbox] included. */
+    public suspend fun <R> atomically(block: suspend () -> R): R
 
     /** A mark that changes with every write that changes rows of [kind]; first the current one. */
     public fun observeRevision(area: String, kind: StockKind): Flow<Long>

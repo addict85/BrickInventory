@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  onConfirm without checks.submit() → red “nothing is created” (an empty name sent)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  confirmEnabled = name.isNotBlank() back in LocationNameDialog → red “Add stays tappable”
  *   C  the field without checked() → red “the focus goes into the empty name”
  */

@@ -4,8 +4,8 @@ import ch.brickinventoryapp.state.session.FilterSource
 import ch.brickinventoryapp.state.session.LogoutProcess
 import ch.brickinventoryapp.state.session.WarmUp
 import ch.brickinventoryapp.state.ui.CollectionWarmUp
+import ch.brickinventoryapp.state.ui.DefaultOutboxNotifier
 import ch.brickinventoryapp.state.ui.FilterStore
-import ch.brickinventoryapp.state.ui.InitialObserver
 import ch.brickinventoryapp.state.ui.Logout
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import ch.brickinventoryapp.state.ui.Scope
@@ -50,7 +50,7 @@ public object StateModule {
     // The session (state.session) loads after sign-in via these steps of the scope.
     @Provides public fun provideFilterSource(b: ScopeService): FilterSource = b
 
-    @Provides public fun provideOutboxNotifier(a: InitialObserver): OutboxNotifier = a
+    @Provides public fun provideOutboxNotifier(a: DefaultOutboxNotifier): OutboxNotifier = a
 
     // One holder for all tabs: a second one wouldn't have the first one's positions.
     @Provides @Singleton

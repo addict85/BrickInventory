@@ -16,6 +16,7 @@ const SIGNED_OUT = { loggedIn: false, user: null };
 /** is_admin is the right of THIS token: with scope `app` always false. */
 async function tokenView(d: AccountEdge, res: Response, u: CheckedToken) {
   const due = rotationDue(u, d.account.clock.now());
+  const origin = d.login.proofOrigin();
   if (due) markRotationDue(res);
   return {
     loggedIn: true,
@@ -35,6 +36,7 @@ async function tokenView(d: AccountEdge, res: Response, u: CheckedToken) {
       never_expires: u.never_expires === true,
       rotated_at: u.rotated_at,
       rotation_due: due,
+      ...(origin ? { request_proof_origin: origin } : {}),
     },
   };
 }

@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  submit() without checks.submit() → red “… the focus goes into the set number” (not focused)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  SetNumberField without checked() → red “leaving the empty set number marks it”
  *   C  submit() adding without the numberError() check → red “… nothing is added”
  */

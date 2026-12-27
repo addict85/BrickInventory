@@ -11,12 +11,15 @@
  *      (the row stays and the cookie keeps applying)
  *   C  the WHERE condition deleted in migration 0125 → red: “the migration hashes
  *      old rows, once” (the second run hashes the hash)
+ *   D  FunctionSessionStore.set() always calls session_write → red: “a request open across the logout does not
+ *      bring the session back”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -114,6 +117,33 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
     assert.equal((await lines()).length, prior - 1);
     assert.ok(!(await lines()).includes(sessionDigest(idFrom(cookie))));
     assert.equal(await signedIn(cookie), false);
+  });
+
+  await t.test('a request open across the logout does not bring the session back', async () => {
+    const cookie = await signIn();
+    const grant = '/api/v2/vouchers/export/pdf-grant';
+    // Opens the step-up window in the session (404: the account has no voucher); every further request moves it on.
+    assert.equal((await callFn(grant, cookie, { password: PASS })).status, 404);
+    const open = http.request(basis + grant, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: basis, cookie },
+    });
+    const answered = new Promise((done, failed) => {
+      open.on('error', failed);
+      open.on('response', r => {
+        r.resume();
+        r.on('end', () => done(r.statusCode));
+      });
+    });
+    const arrived = new Promise(done => srv.once('request', done));
+    open.write('{');
+    await arrived;
+    await new Promise(r => setTimeout(r, 300)); // the session is read, the body still awaited
+    assert.equal((await callFn('/api/v2/auth/logout', cookie, {})).status, 200);
+    open.end('}');
+    await answered;
+    assert.equal(await signedIn(cookie), false);
+    assert.ok(!(await lines()).includes(sessionDigest(idFrom(cookie))));
   });
 
   await t.test('end other sessions keeps the own one', async () => {

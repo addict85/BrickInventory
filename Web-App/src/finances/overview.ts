@@ -7,6 +7,8 @@ import { inTenThousandths, toCents } from '../contract/money';
 import type { FinancesContext } from './context';
 import { Cache } from '../infra/cache';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
+import { FinanceFigRow, FinancePartRow } from '../contract/financesOverview';
+import { z } from 'zod';
 
 const money = (v: number) => toCents(inTenThousandths(v) ?? 0);
 const sum = (ps: Position[], unit: (p: Position) => number) =>
@@ -112,6 +114,32 @@ function priceRange(rows: Position[]) {
   };
 }
 
+/** `row` with the fields of `schema` only: a required one always, an optional one where it has a value. */
+function picker<S extends z.ZodObject>(schema: S) {
+  const fields = Object.entries(schema.shape).map(([name, f]) => ({ name, optional: f instanceof z.ZodOptional }));
+  return (row: object): Record<string, unknown> => {
+    const r = row as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const f of fields) if (!f.optional || r[f.name] != null) out[f.name] = r[f.name] ?? null;
+    return out;
+  };
+}
+
+/** The valued parts or figures as the web's finance table draws them. */
+function tableRows<S extends typeof FinancePartRow | typeof FinanceFigRow>(schema: S, rows: object[]): z.output<S>[] {
+  const row = picker(schema);
+  const purchase = picker(schema.shape.acquisitions.element);
+  return rows.map(r => {
+    const out = row(r);
+    out.acquisitions = ((r as { acquisitions?: object[] | null }).acquisitions ?? []).map(purchase);
+    return out as z.output<S>;
+  });
+}
+interface PieceRows {
+  parts: z.output<typeof FinancePartRow>[];
+  figs: z.output<typeof FinanceFigRow>[];
+}
+
 type Snapshot = Awaited<ReturnType<typeof profitLossSnapshot>>;
 
 /** What a period change needs of a snapshot: the positions behind the curve and everything but the chart. */
@@ -194,7 +222,7 @@ export async function financeOverview(
       as_of: new Date(k.clock.now()).toISOString(),
       ...last.view,
       chart: chartOf(curve.points, curve.resolution, period, cards.cost_basis),
-      pieces: undefined as Snapshot['pieces'] | undefined,
+      pieces: undefined as PieceRows | undefined,
     };
   }
   const snap = await profitLossSnapshot(k, viewerId, idsChoice);
@@ -210,6 +238,8 @@ export async function financeOverview(
     as_of: new Date(k.clock.now()).toISOString(),
     ...view,
     chart: chartOf(curve.points, curve.resolution, period, view.cards.cost_basis),
-    pieces: options.pieces ? snap.pieces : undefined,
+    pieces: options.pieces
+      ? { parts: tableRows(FinancePartRow, snap.pieces.parts), figs: tableRows(FinanceFigRow, snap.pieces.figs) }
+      : undefined,
   };
 }

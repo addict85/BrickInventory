@@ -147,7 +147,7 @@ export async function readManualMinifigs(
   // The market price ONLY from the cache, in one query for the whole list: a
   // live lookup per entry would make the list wait on BrickLink.
   const prices = await ab.orElse(
-    'marktpreise',
+    'market-price',
     k.finances.marketPricesFromCacheForMinifigs(withCondition, viewerId),
     new Map<string, number>(),
   );

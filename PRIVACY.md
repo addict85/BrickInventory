@@ -136,7 +136,7 @@ The app contains **no ads, no tracking, no analytics and no crash-reporting serv
 | Data | Purpose | Stored |
 |---|---|---|
 | Username, password (only at sign-in), e-mail address (optional) | sign-in and account management | on your server |
-| Collection: sets, parts, minifigures, storage locations, purchase prices, wanted list, price alerts | inventory and valuation | on your server; an encrypted copy on the device for offline use |
+| Collection: sets, parts, minifigures, missing parts of a set, storage locations, purchase prices, wanted list, price alerts | inventory and valuation | on your server; an encrypted copy on the device for offline use |
 | Vouchers (number, PIN, amount, PDF) | voucher management | encrypted on your server; on the device only briefly for display |
 | Sign-in token, server address, device key | staying signed in, device approval | encrypted in the device's Android Keystore |
 | Passkeys | password-less sign-in | in the device's password manager (Android/Google) |

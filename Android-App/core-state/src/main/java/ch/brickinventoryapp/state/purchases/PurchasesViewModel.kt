@@ -7,7 +7,6 @@ import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
-import ch.brickinventoryapp.model.domain.AlarmInput
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money
@@ -24,17 +23,17 @@ import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
+import ch.brickinventoryapp.state.ui.viewmodel.pendingInput
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
@@ -56,6 +55,7 @@ public class PurchasesViewModel @Inject constructor(
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
+    private val writes = area.writes
 
     public val state: StateFlow<AppUiState> = session.state
 
@@ -73,9 +73,9 @@ public class PurchasesViewModel @Inject constructor(
             if (type == ItemKind.SET) loadAcquisitions(id) else loadManualAcquisitions(type, id, colorId)
         }.stateIn(viewModelScope, WHILE_SHOWN, manDetailState.value)
 
-    private var storageJob: Job? = null
+    private val storageInput = pendingInput(writes)
 
-    // ── Laden ────────────────────────────────────────────────────────────────
+    // ── Loading ────────────────────────────────────────────────────────────────
 
     override fun loadAcquisitions(setNumber: String): Unit = load(ItemKind.SET, setNumber, NO_COLOR)
 
@@ -140,7 +140,7 @@ public class PurchasesViewModel @Inject constructor(
         quantity: Int?,
         date: String?
     ) {
-        viewModelScope.launch {
+        writes.launch {
             when (val r = household.updateAcquisition(setNumber, acqId, purchasePrice, condition, quantity, date)) {
                 is Outcome.Success -> setChanged(r.data.summary)
                 is Outcome.Failure -> {
@@ -153,7 +153,7 @@ public class PurchasesViewModel @Inject constructor(
     }
 
     override fun deleteAcquisition(setNumber: String, acqId: Int) {
-        viewModelScope.launch { deleteSetPurchase(setNumber, acqId) }
+        writes.launch { deleteSetPurchase(setNumber, acqId) }
     }
 
     private suspend fun deleteSetPurchase(setNumber: String, acqId: Int) {
@@ -166,12 +166,12 @@ public class PurchasesViewModel @Inject constructor(
     /** A purchase that is only deleted once the snackbar ends without „undo“. */
     public data class ReservedPurchase(val type: ItemKind, val id: String, val colorId: Int, val purchaseId: Int)
 
-    public val purchaseRoute: DeletionMark<PurchasesViewModel.ReservedPurchase> = DeletionMark<ReservedPurchase>(viewModelScope) { v ->
+    public val markedPurchase: DeletionMark<PurchasesViewModel.ReservedPurchase> = DeletionMark<ReservedPurchase>(viewModelScope) { v ->
         if (v.type == ItemKind.SET) deleteSetPurchase(v.id, v.purchaseId) else deleteManualPurchase(v.type, v.id, v.colorId, v.purchaseId)
     }
 
     override fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int): Unit =
-        purchaseRoute.reserve(ReservedPurchase(type, id, colorId, acqId))
+        markedPurchase.reserve(ReservedPurchase(type, id, colorId, acqId))
 
     /** If the store has already taken over the set's new total, the tile follows; otherwise the state is fetched. */
     private suspend fun setChanged(adopted: Boolean) {
@@ -196,7 +196,7 @@ public class PurchasesViewModel @Inject constructor(
         quantity: Int?,
         date: String?,
     ) {
-        viewModelScope.launch {
+        writes.launch {
             val tag = date?.let { catchUnlessCancelled { LocalDate.parse(it.take(10)) }.getOrNull() }
             val req = PurchaseCorrection(price = unitPrice, condition = condition, quantity = quantity, datum = tag)
             val r = if (type == ItemKind.FIG) {
@@ -214,7 +214,7 @@ public class PurchasesViewModel @Inject constructor(
     }
 
     override fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acqId: Int) {
-        viewModelScope.launch { deleteManualPurchase(type, id, colorId, acqId) }
+        writes.launch { deleteManualPurchase(type, id, colorId, acqId) }
     }
 
     private suspend fun deleteManualPurchase(type: ItemKind, id: String, colorId: Int, acqId: Int) {
@@ -232,7 +232,7 @@ public class PurchasesViewModel @Inject constructor(
     /**
      * Change the owner of ONE purchase-price row — the only way to move
      * inventory between accounts. [onDone] gets an error or null and
-     * the parts and figures reported by the server as moved along.
+     * the parts and figures reported by the server as moved along, only while the page is still there.
      */
     override fun changeAcquisitionOwner(
         type: ItemKind,
@@ -242,7 +242,7 @@ public class PurchasesViewModel @Inject constructor(
         toUserId: Int,
         onDone: (String?, Int, Int) -> Unit,
     ) {
-        viewModelScope.launch {
+        writes.launch {
             val req = PurchaseCorrection(owner = toUserId)
             val r = when (type) {
                 ItemKind.SET -> household.updateAcquisition(id, acqId, ownerUserId = toUserId)
@@ -251,22 +251,21 @@ public class PurchasesViewModel @Inject constructor(
             }
             when (r) {
                 is Outcome.Success -> {
-                    onDone(null, r.data.parts, r.data.figures)
+                    if (viewModelScope.isActive) onDone(null, r.data.parts, r.data.figures)
                     // Parts and figures moved along: only the server knows the state of all three lists.
                     changes.sets()
                     changes.parts()
                     changes.figures()
                 }
-                is Outcome.Failure -> onDone(messages.message(r), 0, 0)
+                is Outcome.Failure ->
+                    if (viewModelScope.isActive) onDone(messages.message(r), 0, 0) else messages.show(messages.messageForSnackbar(r))
             }
         }
     }
 
     /** Storage location of a manual entry, debounced like for the set. */
     override fun setManualLocation(type: ItemKind, id: String, color: Int, location: String) {
-        storageJob?.cancel()
-        storageJob = viewModelScope.launch {
-            delay(AlarmInput.QUIET_MS)
+        storageInput.set(Triple(type, id, color)) {
             val r = if (type == ItemKind.FIG) figures.setFigStorage(id, location) else parts.setPartStorage(id, color, location)
             when (r) {
                 is Outcome.Success -> filter.ownLocationsNew()

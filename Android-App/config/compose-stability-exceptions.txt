@@ -15,8 +15,8 @@ feature-* *.navController  # NavHostController, compared by instance
 feature-* *.backStack  # the destination's back stack entries, compared by instance
 # Services from Hilt or the activity: one instance per process or screen, compared by instance.
 feature-account SettingsRoute.trust  # TrustViewModel
-feature-account PriceAlertToggleRoute.device  # DevicesSettingsViewModel
-feature-management MonitoringRoute.device  # DevicesSettingsViewModel
+feature-account PriceAlertToggleRoute.device  # AlertMessagesViewModel
+feature-management MonitoringRoute.device  # PrewarmViewModel
 feature-finances PdfViewerRoute.shared  # the shared PDF's state holder, one per route
 # Owned and mutated by the composable itself (remember), never passed down from a state.
 feature-finances PdfPages.anchor  # ZoomAnchor

@@ -59,6 +59,27 @@ class StorageInventory : LocalInventory {
         replace(area, kind, others, state)
     }
 
+    override suspend fun applyRows(
+        area: String,
+        kind: StockKind,
+        rows: List<LocalRow>,
+        removed: List<String>,
+        state: Long?,
+        front: Boolean
+    ) {
+        val new = rows.associateBy { it.key }
+        val old = read(area, kind).list
+        val kept = old.filterNot { it.key in removed }.map { new[it.key] ?: it }
+        val fresh = new.values - kept.toSet()
+        replace(area, kind, if (front) fresh + kept else kept + fresh, state)
+    }
+
+    override suspend fun readUnder(area: String, kind: StockKind, prefix: String) =
+        read(area, kind).list.filter { it.key.startsWith(prefix) }
+
+    /** In memory no process dies between two steps. */
+    override suspend fun <R> atomically(block: suspend () -> R): R = block()
+
     // The rows themselves as mark: in memory every changed list is a new value.
     override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
         observe(area, kind).map { it.list.hashCode().toLong() }
@@ -95,6 +116,7 @@ class OutboxStorage : Outbox {
     private val held = MutableStateFlow<List<Pair<String, HeldItem>>>(emptyList())
     private val nextHeld = AtomicLong(100)
     private val created = MutableStateFlow<List<Pair<String, CreatedSet>>>(emptyList())
+    private val running = MutableStateFlow<List<Pair<String, OutboxItem>>>(emptyList())
 
     override fun count(area: String): Flow<Int> =
         item.map { l -> l.count { it.first == area } }.distinctUntilChanged()
@@ -102,7 +124,32 @@ class OutboxStorage : Outbox {
     override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String): Long {
         val id = nextId.getAndIncrement()
         item.update { it + (area to OutboxItem(id, editing, now, 0, key)) }
+        replaced(area, editing, id)
         return id
+    }
+
+    private fun replaced(area: String, editing: Editing, id: Long) {
+        val what = editing.replaces ?: return
+        item.update { l -> l.filterNot { it.first == area && it.second.id < id && it.second.editing.replaces == what } }
+        held.update { l -> l.filterNot { it.first == area && it.second.editing.replaces == what } }
+    }
+
+    override suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long {
+        val id = nextId.getAndIncrement()
+        editing.replaces?.let { what ->
+            held.update { l -> l.filterNot { it.first == area && it.second.editing.replaces == what } }
+        }
+        running.update { it + (area to OutboxItem(id, editing, now, 0, key)) }
+        return id
+    }
+
+    override suspend fun begun(area: String) = running.value.filter { it.first == area }.map { it.second }
+
+    override suspend fun waits(id: Long) {
+        val one = running.value.firstOrNull { it.second.id == id } ?: return
+        running.update { it - one }
+        item.update { l -> (l + one).sortedBy { it.second.id } }
+        replaced(one.first, one.second.editing, id)
     }
 
     override suspend fun all(area: String) = item.value.filter { it.first == area }.map { it.second }
@@ -114,18 +161,22 @@ class OutboxStorage : Outbox {
     /** In memory nothing is stored as text, so nothing is unreadable. */
     override suspend fun cleanUnreadable(area: String) = 0
 
-    override suspend fun remove(id: Long) = item.update { l -> l.filterNot { it.second.id == id } }
+    override suspend fun remove(id: Long) {
+        running.update { l -> l.filterNot { it.second.id == id } }
+        item.update { l -> l.filterNot { it.second.id == id } }
+    }
 
     override suspend fun attemptFailed(id: Long) = item.update { l ->
         l.map { if (it.second.id == id) it.first to it.second.copy(attempts = it.second.attempts + 1) else it }
     }
 
-    override suspend fun empty() {
-        item.value = emptyList()
-        discarded.value = emptyList()
-        held.value = emptyList()
-        created.value = emptyList()
+    override suspend fun giveUp(area: String) {
+        item.update { l -> l.filterNot { it.first == area } }
+        running.update { l -> l.filterNot { it.first == area } }
+        held.update { l -> l.filterNot { it.first == area } }
     }
+
+    override suspend fun any() = item.value.isNotEmpty() || running.value.isNotEmpty() || held.value.isNotEmpty()
 
     override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) {
         created?.let { c -> this.created.update { l -> l.filterNot { it.first == area && it.second.id == c.id } + (area to c) } }
@@ -147,6 +198,7 @@ class OutboxStorage : Outbox {
         created.update { l -> l.filterNot { it.first == area && it.second.id == id } }
 
     override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) {
+        if (all(area).none { it.id == id }) return
         discarded?.let { rememberDiscarded(area, it) }
         held?.let { hold(area, it) }
         remove(id)

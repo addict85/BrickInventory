@@ -80,8 +80,8 @@ production (`checkJobsSystemRole()`, exception `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) 
 `system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) is still created by `db-roles`, for
 repairs with `psql`; no service knows its password. `web_tables` in `postgres/app-role.sql` gives the web system role **no table with
 row security** (0221–0225; `app-role.sh` aborts if one is listed there) and no policy, only
-- full row privileges on `global_settings` and `rate_limit_attempts`, `admin_log` only read and
-  append;
+- full row privileges on `global_settings` and `rate_limit_attempts`, `admin_log` and `app_logs` only read and
+  append (0293: for the runtime role too, which only reads `schema_migrations`);
 - full row privileges on tables without an account reference (catalogue, price and image stores,
   run state), which the runtime role also has;
 - functions of the owner (`SECURITY DEFINER`, fixed `search_path`), per call one account,
@@ -176,7 +176,7 @@ plain text — the requests that pass through the process during the intrusion.
 Silently reading one account after another via `app.account` is no longer possible; the web system role
 reads token hashes only one at a time for a known hash (0222), session rows likewise (0171).
 
-The web system role writes sessions (via `session_write()`) and tokens (via
+The web system role writes sessions (via `session_write()` and `session_update()`) and tokens (via
 `sys_token_create()`/`sys_token_swap()`: sign-in, QR pairing) and reads the session version. Whoever executes code in the web process
 can thus create a session row or a token for any
 active account and prove it. **This no longer happens silently**
@@ -212,7 +212,8 @@ What remains, honestly:
   switches off sending leaves the notices unsent; `jobs` then enters them into the
   administration log (`new_device_unmailed`), which is append-only. Whoever switches the
   SMTP server or the account's address to themselves reads the mail
-  themselves; both remain visible as a change but are not reported.
+  themselves; both remain visible as a change but are not reported here, since this code
+  writes past the settings page. A change there is reported (see the administrator steps).
 - **Forged renewal:** it stays without a mail, but ends the token of the
   real device after five minutes; the app signs out or reports the
   reuse (`token_reused`) as soon as the attacker uses the new token.
@@ -387,7 +388,9 @@ sets both the same way.
     **and** a proof. Own values in `POST /settings` stay without proof. Deliberately without proof
     are the operating switches (cache, background work, probes, design, finishing the initial setup,
     SMTP test) and the import of the configuration, which never takes over sensitive values (mail server,
-    registration, API keys) anyway — `admin-step-up-db`, `step-protection-db`.
+    registration, API keys) anyway — `admin-step-up-db`, `step-protection-db`. A changed mail server,
+    registration or API key is mailed to all administrators, a new mail server through the previous one
+    (if that one no longer sends, only the administration log shows it) — `smtp-change-notice-db`.
   - All other steps (own settings, revoking a token, “end other sessions”) ask
     for nothing further; older apps may send the
     fields there, and the server ignores them (`legacyConfirmation()`) — `login-is-enough-db`.
@@ -565,7 +568,13 @@ sets both the same way.
     empty without): otherwise the same bytes could be delivered under another type. Without `v`
     version 1 applies, without the last line, as apps send it under `X-App-Api: 3`; from an app with
     API level 3 (it always signed version 2), and once `API_MIN_APP` reaches 3 from nobody any
-    more (`compat: request-proof-v1`). The time may deviate ±120 s from the server's clock (the
+    more (`compat: request-proof-v1`). Version 3 adds the origin of the server as the last line (`proofOrigin()`: scheme,
+    host and port of `APP_BASE_URL`, never the `Host` of the request, which a proxy may change): a proof made for
+    one address does not hold at another. The server names this origin in `token_info.request_proof_origin` of
+    `GET /auth/me`; an app signs version 3 only while that equals the address it uses, otherwise (LAN address, no
+    `APP_BASE_URL`, older server) version 2. Both stay accepted, see the residual risk in ADR 0011.
+    A refused version 3 is repeated once as version 2, and the app stays there until the server names its origin again
+    (`ProofOrigin`, only in memory); guest shares always sign version 2. The time may deviate ±120 s from the server's clock (the
     app adjusts via the header `Date`); the nonce is valid once per family
     (`request_proof_nonces`; expired ones are dropped at the family's next proof and hourly,
     so the stock stays limited to one time window per family). The server hashes the body
@@ -746,7 +755,9 @@ sets both the same way.
 - The API reads only JSON bodies (no `urlencoded` parser): a form of a foreign page that can be
   submitted without a CORS preflight arrives as an empty body (400) —
   `form-body-ignored-db`.
-- Voucher PDF at most 2 MB, decompression limit: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
+- Voucher PDF at most 2 MB, read and exported in a process of its own (`src/vouchers/pdfProcess.ts`: no
+  secrets, memory and time limit), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts` —
+  `voucher-pdf-bomb-db`.
 - Voucher PDFs encrypted; deleting an account removes uploads and
   vouchers: `src/vouchers/voucherFiles.ts` — `account-files-db`.
 
@@ -913,7 +924,8 @@ sets both the same way.
   Dependabot proposes new versions: actions, Dockerfiles (also
   `Dockerfile.caddy`) and the services in `compose.yaml` (`docker-compose`), npm and Gradle
   (`.github/dependabot.yml`), npm and Gradle at the earliest three days after
-  release (`cooldown`).
+  release, base images two (`cooldown`). `image-updates.yml` merges a base-image PR by itself only when
+  every commit is signed as Dependabot's, is a day old and all checks are green.
 - The workflows themselves are checked by zizmor (job `zizmor` in `security.yml`, by hash from PyPI,
   offline, red from “low”): injection via `${{ }}`, credentials in the checkout,
   dangerous triggers, `secrets: inherit`. Exceptions are on their line with a reason

@@ -6,7 +6,7 @@
  * Runs in android.yml, job contract.
  *
  * Counter-checks (each alone, then reverted):
- *   A  (17.12.2026) publish.sh: `--latest` → `--latest=false` → red “the record becomes Latest”
+ *   A  (26.12.2026) publish.sh: `--latest=false` removed → red “the badge stays with the web app”
  *   B  (17.12.2026) publish.sh: the attachment check after creating removed → red “a release carrying an APK stops”
  *      (planned, verify in test phase; now “… another APK than the free build stops”)
  *   J  (planned, verify in test phase) publish.sh: the `sha256sum -c` of FOSS_SUM removed → red “a free build
@@ -37,7 +37,7 @@ const write = (dir, rel, content) => {
 const readBack = (dir, rel) => (fs.existsSync(path.join(dir, rel)) ? fs.readFileSync(path.join(dir, rel), 'utf8') : '');
 const meta = code => JSON.stringify({ elements: [{ versionCode: code, versionName: '1.6' }] });
 
-/** A `gh` stand-in with releases as folders (remote/<tag>/<attachment>); `--latest` sets LATEST. */
+/** A `gh` stand-in with releases as folders (remote/<tag>/<attachment>); like GitHub, a new one takes LATEST unless told not to. */
 function releaseStore(t) {
   const dir = W.scratch(t, 'release-');
   const bin = W.fakeBin(t, {
@@ -49,7 +49,7 @@ case "$1 $2" in
   "release create")
     E=$3; shift 3; mkdir -p "$D/remote/$E"
     while [ $# -gt 0 ]; do case $1 in --title) shift 2 ;; --notes) printf '%s' "$2" > "$D/notes"; shift 2 ;; --*) echo "$1" >> "$D/flags"; shift ;; *) cp "$1" "$D/remote/$E/"; shift ;; esac; done
-    if grep -qx -- --latest "$D/flags"; then echo "$E" > "$D/LATEST"; fi ;;
+    if ! grep -qx -- --latest=false "$D/flags"; then echo "$E" > "$D/LATEST"; fi ;;
   *) echo "unknown: $*" >&2; exit 9 ;;
 esac`,
   });
@@ -57,7 +57,7 @@ esac`,
   write(dir, 'work/app/build/outputs/apk/release/output-metadata.json', meta(6));
   write(dir, 'foss/BrickInventory-foss-1.6.apk', 'free apk');
   const fossSum = crypto.createHash('sha256').update('free apk').digest('hex');
-  fs.writeFileSync(path.join(dir, 'LATEST'), 'android-v1\n');
+  fs.writeFileSync(path.join(dir, 'LATEST'), 'v1.0.0\n');
   const run = (env = {}) =>
     W.runScript(t, 'release/publish.sh', {
       cwd: path.join(dir, 'work'),
@@ -79,12 +79,12 @@ esac`,
 
 // Google Play gets the bundle; the release of a tag records it and carries exactly one thing to install: the
 // free build (distribution foss), signed with its own key.
-test('the release of a tag records the version, carries the free build and becomes Latest', t => {
+test('the release of a tag records the version, carries the free build and leaves Latest to the web app', t => {
   const fresh = releaseStore(t);
   const r = fresh.run();
   assert.equal(r.status, 0, r.log);
   assert.deepEqual(fs.readdirSync(path.join(fresh.dir, 'remote', 'android-v2')), ['BrickInventory-foss-1.6.apk']);
-  assert.equal(fresh.read('LATEST').trim(), 'android-v2', 'the record becomes Latest');
+  assert.equal(fresh.read('LATEST').trim(), 'v1.0.0', 'the badge stays with the web app');
   const notes = fresh.read('notes');
   assert.match(notes, /play\.google\.com\/store\/apps\/details\?id=ch\.brickinventoryapp/);
   assert.ok(notes.includes('f'.repeat(64)), 'the app signing certificate is named');

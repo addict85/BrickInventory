@@ -40,7 +40,7 @@ import java.util.concurrent.Executors
  *   C  distinctUntilChanged left out of OfflineStore.observeOne and RoomInventory.observeOne → red "one row is
  *      observed without the others" (a change to another row emits the same row again)
  *   D  OfflineStore.observe decoding with lists.decode instead of its IncrementalList → red "a change decodes only the
- *      rows that changed" (all four rows decoded again) (not yet run, 20.12.2026)
+ *      rows that changed" (all four rows decoded again) (not measured)
  */
 @RunWith(RobolectricTestRunner::class)
 class StoreObservationTest {

@@ -13,7 +13,7 @@ public data class DeviceView(
     val name: String,
     val current: Boolean,
     val created: String?,
-    val lastlyUsed: String?,
+    val lastUsed: String?,
     /** Null means unlimited. */
     val expiresAt: Instant?,
     val fullAccess: Boolean,

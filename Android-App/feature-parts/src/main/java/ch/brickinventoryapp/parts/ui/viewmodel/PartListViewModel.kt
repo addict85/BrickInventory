@@ -9,6 +9,7 @@ import ch.brickinventoryapp.dataapi.parts.PdfFailure
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.PartListJob
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.model.domain.PdfStep
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -18,8 +19,10 @@ import ch.brickinventoryapp.parts.ui.PartListUiState.RemovedSet
 import ch.brickinventoryapp.parts.ui.PartListsSource
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.PlSet
+import ch.brickinventoryapp.parts.ui.WantedExport
 import ch.brickinventoryapp.parts.ui.normalized
 import ch.brickinventoryapp.parts.ui.screens.buildListsGroups
+import ch.brickinventoryapp.parts.ui.withPresent
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.session.Session
@@ -54,6 +57,7 @@ public class PartListViewModel @Inject constructor(
     private val messages: Messages,
     private val source: PartListsSource,
     private val export: PartListsExport,
+    wantedExport: WantedExport,
     private val wanted: SavedStateHandle,
     /** Grouping thousands of rows with an ICU collator stays off the main thread. */
     @param:Dispatcher(BrickDispatchers.Default) private val default: CoroutineDispatcher,
@@ -69,6 +73,8 @@ public class PartListViewModel @Inject constructor(
     public val pdfExportStatus: StateFlow<String?> =
         export.progress.map { it?.let(::progressText) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    internal val wantedList: WantedExporting = WantedExporting(viewModelScope, wantedExport)
 
     private fun setList(newValue: (PartListUiState) -> PartListUiState) {
         _uiState.update(newValue)
@@ -131,7 +137,8 @@ public class PartListViewModel @Inject constructor(
 
     /**
      * One step instead of two: what stands in the field is added on creating. Identical
-     * parts across several sets (BrickLink number and color) are counted together.
+     * parts across several sets are counted together, by Rebrickable's number and color like the stock is asked:
+     * two of them can share one BrickLink number, and the shortfall of the second would be lost.
      */
     override fun createNow(input: String) {
         if (input.isNotBlank()) addAdd(input)
@@ -142,6 +149,7 @@ public class PartListViewModel @Inject constructor(
             val server = session.state.value.serverUrl
             val combined = linkedMapOf<String, PlPart>()
             val sets = start.sets
+            var incomplete = false
             sets.forEachIndexed { i, s ->
                 _uiState.update {
                     it.copy(
@@ -151,9 +159,10 @@ public class PartListViewModel @Inject constructor(
                 when (val r = source.resolveSetOn(s.setNumber, server)) {
                     is Outcome.Success -> {
                         val (name, newValue) = r.data
+                        incomplete = incomplete || !r.data.complete
                         setList { z -> z.copy(sets = z.sets.map { if (it.setNumber == s.setNumber) it.copy(name = name) else it }) }
                         newValue.forEach { p ->
-                            val key = "${p.blPartNumber ?: p.partNumber}|${p.colorName}"
+                            val key = "${p.partNumber}|${p.colorId}|${p.colorName}"
                             combined[key] = combined[key]?.let { it.copy(quantity = it.quantity + p.quantity) } ?: p
                         }
                     }
@@ -165,13 +174,14 @@ public class PartListViewModel @Inject constructor(
             // Two numbers, two matches: one <plurals> matches only ONE
             // of them, hence two fragments and a frame.
             val piece = parts.sumOf { it.quantity }
-            val status = Message.Resource(
+            val summary = Message.Resource(
                 R.string.partslist_summary,
                 listOf(
                     Message.Quantity(R.plurals.partslist_summary_types, parts.size),
                     Message.Quantity(R.plurals.partslist_summary_parts, piece)
                 )
             )
+            val status = if (incomplete) Message.Resource(R.string.partslist_incomplete) else summary
             val groups = withContext(default) { buildListsGroups(parts) }
             _uiState.update { it.copy(parts = parts, groups = groups, status = status, generating = Load.Data(Unit), generated = true) }
         }
@@ -204,6 +214,15 @@ public class PartListViewModel @Inject constructor(
             val groups = withContext(default) { buildListsGroups(newValue) }
             _uiState.update { it.copy(parts = newValue, groups = groups, stock = Operation.Done, status = status) }
         }
+    }
+
+    override fun setPresent(key: PartialKey, present: Int): Unit = _uiState.update { z ->
+        z.copy(
+            parts = z.parts.map { if (it.key == key) it.copy(present = present) else it },
+            groups = z.groups.withPresent(key, present),
+            // The sentence of the comparison no longer holds; the page counts what is missing itself.
+            status = null
+        )
     }
 
     /** Starts the export as a service; the screen offers the finished PDF for opening. */

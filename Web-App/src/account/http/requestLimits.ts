@@ -60,6 +60,7 @@ const BUSY_CODE: Record<Gate, ErrorCode> = {
   voucherPdf: 'upload_running',
   stream: 'too_many_connections',
   dataExport: 'too_many_requests',
+  voucherExport: 'too_many_requests',
 };
 
 /** Before receiving the body: at the limit the file is not even read. A gate with an instance-wide
@@ -69,7 +70,8 @@ export function accountGate(kind: Gate) {
     const uid = userId(req);
     if (uid === null) return next();
     const own = await receiptsAccountSpace(kind, uid);
-    if (!own) failDomain('too_many', BUSY_CODE[kind], kind === 'dataExport' ? { minutes: 1 } : undefined);
+    if (!own)
+      failDomain('too_many', BUSY_CODE[kind], BUSY_CODE[kind] === 'too_many_requests' ? { minutes: 1 } : undefined);
     const wide = INSTANCE_WIDE[kind];
     const all = wide ? await receiptsAccountSpace(kind, ALL_ACCOUNTS, wide) : () => {};
     if (!all) {

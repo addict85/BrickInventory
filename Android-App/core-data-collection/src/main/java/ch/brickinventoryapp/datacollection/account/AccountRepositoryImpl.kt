@@ -58,6 +58,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.util.parseInstant
 import ch.brickinventoryapp.network.util.NetworkPolicy
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.resources.log.AppLog
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -74,6 +75,7 @@ internal class AccountRepositoryImpl @Inject constructor(
     private val api: AccountApi,
     private val json: Json,
     private val binding: SignInBinding,
+    private val proofOrigin: ProofOrigin,
 ) : AccountRepository {
 
     // No Authorization header here: the OkHttp interceptor in client/ServerClient.kt
@@ -170,6 +172,7 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall { api.discardQr(QrDiscard(pickup = pickup)) }.withoutContent()
 
     override suspend fun getMe(): Outcome<AccountOwner?> = safeCall { api.getMe() }.mapData { r ->
+        proofOrigin.announced(r.tokenInfo?.requestProofOrigin)
         r.user?.let { AccountOwner(it.id, it.username, it.isAdmin, it.secondFactorRequired, parseInstant(r.tokenInfo?.hardExpiresAt)) }
     }
 

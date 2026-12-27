@@ -169,7 +169,7 @@ class ShellPhotoTest {
 
     /**
      * A phone held sideways gets the compact rail (height class below „medium“), not a bar taking a fifth of the
-     * little height. Counter-check (planned, verify in test phase): navigationMode() without the height check →
+     * little height. Counter-check (not measured): navigationMode() without the height check →
      * red “the rail on a phone held sideways”.
      */
     @Test

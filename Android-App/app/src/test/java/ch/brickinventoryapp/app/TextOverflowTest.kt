@@ -43,7 +43,7 @@ import java.util.Locale
  * An ellipsis is no cut: the full text stays in the semantics, TalkBack reads it whole. Each page is also
  * photographed per variant (src/test/screenshots/overflow), so a layout that merely moved shows in the review.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  the tab label's maxLines/ellipsis removed in TabBar → red “more … cut” at font200-large-display
  *   B  isPseudoLocalesEnabled removed from the debug build → red “en-XA is not pseudo-localized”
  *   C  a fixed width(120.dp) on the gallery's sum label → red “gallery … cut” at en-XA

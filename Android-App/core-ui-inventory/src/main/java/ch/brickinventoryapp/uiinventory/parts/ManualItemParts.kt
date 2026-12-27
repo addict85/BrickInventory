@@ -39,6 +39,7 @@ public fun ManualItemHeader(facts: ManualItemFacts, imageUrl: String?, imageLoad
         imageUrl,
         imageLoader,
         facts.title,
+        isPart = !facts.isFig,
         chips,
         onZoom = onZoom,
         Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium)

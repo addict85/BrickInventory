@@ -1,0 +1,16 @@
+Counter-check E of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/OutboxStepsTest.kt
+Breaks: a newer missing-parts list leaves the older ones waiting
+Red: the newest list of a set replaces the ones still waiting or held, and only those
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+@@ -179,7 +179,7 @@ internal class RoomOutbox @Inject constructor(
+     /** What [editing], waiting as [id], says anew goes, whether it waits or is held. */
+     private suspend fun replaced(area: String, editing: Editing, id: Long) {
+         val what = editing.replaces ?: return
+-        for (z in dao.all(area)) if (z.id < id && read(z)?.editing?.replaces == what) dao.remove(z.id)
++        for (z in dao.all(area)) if (z.id < 0 && read(z)?.editing?.replaces == what) dao.remove(z.id)
+         dropHeld(area, what)
+     }
+ 

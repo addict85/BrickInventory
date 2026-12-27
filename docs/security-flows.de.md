@@ -104,6 +104,9 @@ sequenceDiagram
 - Bindung in der Anmeldung: `bindNonce`/`bindAtSignIn` in `src/devices/requestProof.ts`, aufgerufen in
   `signedInResponses()` (`routes/auth.ts`); App: `RequestBindingImpl.chainForSignIn()` (core-data-remote),
   `AccountRepositoryImpl.login()`.
+- Version 3 fügt als letzte Zeile die Herkunft des Servers an; die App nutzt sie, wenn `GET /auth/me` genau
+  die Adresse ankündigt, mit der sie verbunden ist (`proofOrigin()`, `token_info.request_proof_origin`).
+  App: `ProofOrigin` (`RequestProof.kt`), gefüllt von `AccountRepositoryImpl.getMe()`; eine Freigabe bleibt bei Version 2.
 - Eine Familie ohne Schlüssel bleibt unsigniert gültig, bis `REQUEST_PROOF_REQUIRED_FROM` greift
   (ohne Wert ab 2027-02-01 in jedem Betrieb ausser `NODE_ENV=test`, abschaltbar mit `off`; im Browser angelegte Tokens enden ohnehin nach `WEB_TOKEN_MAX_DAYS`, Vorgabe 30 Tage); die Verwaltung zählt sie
   (`GET /api/v2/admin/request-binding`).

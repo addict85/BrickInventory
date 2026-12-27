@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/ExpandableRowTest.kt
+Breaks: a list row gets a tile's width
+Red: a list row is never narrower
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FontScale.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FontScale.kt
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FontScale.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FontScale.kt
+@@ -65,7 +65,7 @@
+  * stays whole. With the tiles' columns a row in phone landscape was 160 dp wide and cut every price.
+  */
+ public data object RowColumns : GridCells {
+-    private val AT_LEAST = 280.dp
++    private val AT_LEAST = 160.dp
+ 
+     override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> =
+         with(GridCells.Adaptive(AT_LEAST * fontScale.coerceIn(1f, 2f))) { calculateCrossAxisCellSizes(availableSize, spacing) }

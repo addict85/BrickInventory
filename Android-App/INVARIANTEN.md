@@ -70,8 +70,10 @@ Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 neu (Umleitung, Rotation, Nachsenden) über die Bytes, die wirklich hinausgehen (`RequestProof.buffered`), und den
 Pfad unterhalb des Basispfads. Der Anfrageschlüssel ist ein eigener (`KeystoreRequestKey`: TEE, ohne
 Nutzerauthentisierung, damit Ausgang und Widget gesperrt signieren), entsteht nach jeder Anmeldung mit der Nonce
-des Servers und geht als Kette mit `purpose: "request"` hinaus; Abmelden löscht ihn. Ein abgelehnter Beweis
-(`request_proof_*`) wird genau einmal neu signiert wiederholt, mit der Uhr aus der Kopfzeile `Date`.
+des Servers und geht als Kette mit `purpose: "request"` hinaus; Abmelden löscht ihn. Solange der Server die
+Adresse, die die App nutzt, als seine Herkunft nennt (/auth/me), signiert der Beweis auch sie (Version 3,
+`ProofOrigin`). Ein abgelehnter Beweis (`request_proof_*`) wird genau einmal neu signiert und ohne die Herkunft
+wiederholt, mit der Uhr aus der Kopfzeile `Date`.
 Dateien: `network/di/ServerGuard.kt`, `network/util/RequestProof.kt`, `security/RequestKey.kt`,
 `dataremote/account/RequestBindingImpl.kt` · Tests: `RequestSigningTest`, `RequestKeyBindingTest`,
 `LogoutCleansEverythingTest`
@@ -145,16 +147,38 @@ geändert hat, und nur sie werden in die vorige Reihenfolge eingesetzt (`Increme
 `TargetedObservationTest`, `StoreObservationTest`, `IncrementalListTest`
 
 **Teile, Sets und Minifiguren gleichen per Änderungsfeed ab.** Mit gehaltenem Cursor holt eine Aktualisierung
-nur `/parts/changes`, `/sets/changes` bzw. `/minifigs/changes` und schreibt die geänderten Zeilen einzeln; der
+nur `/parts/changes`, `/sets/changes` bzw. `/minifigs/changes` und schreibt die geänderten Zeilen in einem Schritt (`applyRows`); der
 Cursor liegt am Platz der Seiten-Tags und geht mit ihnen. Ohne Cursor oder bei `reset` kommt die Liste ganz. Der
 Schlüssel der Zeile ist der des Servers (Minifiguren: Nummer getrimmt und klein), sonst trifft `removed` nichts.
 Dateien: `data/repository/ChangesFetch.kt`, `offline/OfflineStore.kt` (`adoptChanges`) · Tests:
-`PartsChangesTest`, `SetsChangesTest`, `FiguresChangesTest`
+`PartsChangesTest`, `SetsChangesTest`, `FiguresChangesTest`, `PartialWriteTest`
 
 **„Unverändert“ nur für den Stand des Servers.** Die gespeicherten Seiten-Tags (`stock_tag`)
 gelten nur, solange die Liste der Server-Stand samt wartender Posten ist. Verlässt ein Posten
 den Ausgang ohne Annahme, gehen die Tags seiner Liste (`ListTags.forget`). Dateien:
 `data/repository/TaggedFetch.kt` (`refreshTagged`), `offline/ListTags.kt`, `datasync/Reconcile.kt` · Tests: `TaggedRefreshTest`
+
+**Eine Eingabe überlebt ihre Seite.** Was jemand ändert, läuft im Bereich der App (`Writes`), ein verzögertes Feld
+geht beim Verlassen der Seite sofort hinaus (`PendingInput`), und die Repositories lassen es nicht abbrechen
+(`serialized`, `caughtUp`). Vor einem direkten Versuch liegt die Änderung im Ausgang (`direct`), damit ein Prozess, der
+dabei stirbt, sie nicht verliert (`recoverAttempts`). Dateien: `state/ui/viewmodel/Writes.kt`, `data/repository/Fetch.kt`,
+`offline/OutboxQueue.kt` · Tests: `WriteOutlivesScreenTest`, `PurchasesViewModelTest`, `OutboxStepsTest`
+
+**Fehlende Teile werden nur aus einer ganzen Lesung gespeichert.** Die Bauliste eines Sets legt eine Liste ab, die von
+jedem anderen Teil sagt, es sei da. Darum wird nichts gespeichert, wenn die abgelegte Liste, die Teile oder die Figuren
+nicht lesbar waren oder mit `error` kamen; die neuste Liste eines Sets ersetzt die wartenden (`Editing.replaces`).
+Dateien: `parts/ui/viewmodel/SetBuildListViewModel.kt`, `datacollection/MissingPartsRepositoryImpl.kt`,
+`offline/room/RoomStores.kt` · Tests: `SetBuildListViewModelTest`, `MissingPartsRepositoryTest`, `OutboxStepsTest`
+
+**Kein Schritt zählt doppelt.** Eine Aktualisierung kann einen wartenden Schritt schon enthalten. Er liegt nur über
+einer Zeile, die noch auf der Fassung der Änderung steht (`Domain.overlay`); nach der Annahme übernimmt die Zeile die
+Fassung des Servers nur, wenn sie diese ist, sonst gehen die Tags der Liste und sie kommt ganz. Dateien:
+`offline/OfflineStore.kt`, `datasync/Reconcile.kt` · Test: `RefreshBeforeAcceptTest`
+
+**Nicht Gesendetes gehört seinem Konto.** Eine abgelaufene Sitzung behält es unter dem Bereich des Kontos, und es geht
+hinaus, sobald sich dasselbe Konto wieder anmeldet; nur die Frage beim Abmelden („Trotzdem abmelden“) und das Löschen
+des Kontos geben es auf (`UnsentEdits`). Solange etwas übrig ist, wird der Ablageschlüssel nicht erneuert. Dateien:
+`state/ui/Logout.kt`, `data/session/SessionCleanup.kt` · Tests: `LogoutOrderTest`, `LogoutCleansEverythingTest`, `OutboxStepsTest`
 
 **Kein stilles Überschreiben.** Eine Änderung, die Felder überschreibt oder löscht, trägt die
 Fassung, auf der sie gemacht wurde (`Editing.base`, `If-Match`); ein 409 `edit_conflict` wird
@@ -403,7 +427,7 @@ Prüfung: detekt `brickinventory: LongComment`
 | Integrität | Zertifikat-Pins, Schalter „Nutzer-CAs vertrauen“ | `TrustCipher`, überlebt das Abmelden, arbeitet auch gesperrt (jede TLS-Verbindung fragt); Eintragsnamen per HMAC, kein Host im Namen; unlesbar heisst „nicht vertraut“ (`TrustEncryptedTest`) |
 
 Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
-(`NetworkSecurityTest`), beim Abmelden geleert (die Gast-Zugänge nur auf Wunsch oder mit dem Konto), jede Ablage gehört Server und Konto
+(`NetworkSecurityTest`), beim Abmelden geleert (die Gast-Zugänge nur auf Wunsch oder mit dem Konto, nicht Gesendetes erst, wenn es aufgegeben ist), jede Ablage gehört Server und Konto
 (`CacheAreaTest`). Ein neues Fach in `StockKind` ist rot, bis es hier eingeordnet ist.
 
 ## Bewusst getragen

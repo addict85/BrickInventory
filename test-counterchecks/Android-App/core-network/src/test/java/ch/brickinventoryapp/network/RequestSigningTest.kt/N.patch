@@ -1,0 +1,16 @@
+Counter-check N of Android-App/core-network/src/test/java/ch/brickinventoryapp/network/RequestSigningTest.kt
+Breaks: the announced origin is signed for any address
+Red: version 3 signs the server's origin, only while the server names the address in use
+
+diff --git a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/util/RequestProof.kt b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/util/RequestProof.kt
+--- a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/util/RequestProof.kt
++++ b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/util/RequestProof.kt
+@@ -49,7 +49,7 @@ public class ProofOrigin {
+     }
+ 
+     /** The origin to sign for a request to [url], or null. */
+-    internal fun matching(url: HttpUrl): String? = origin?.takeIf { it == originOf(url) }
++    internal fun matching(url: HttpUrl): String? = origin?.takeIf { originOf(url).isNotEmpty() }
+ 
+     /** The server refused a proof with [refused]: version 2 until it names its origin again. */
+     internal fun refused(refused: String) {

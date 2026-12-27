@@ -2,18 +2,15 @@
  * card; if that cannot be done safely, the original stays unchanged. */
 import {
   PDFDocument as PdfLibDocument,
-  PDFArray,
   PDFDict,
   PDFName,
-  PDFRawStream,
-  decodePDFRawStream,
-  type PDFPage,
-  type PDFObject,
+  type PDFRawStream,
   StandardFonts,
   rgb,
 } from '@cantoo/pdf-lib';
 import { valuesFromPdf, pdfText, textOperators, type ParsedVoucher } from './pdfParsing';
-import { reportAndDeliver } from '../infra/error';
+import { decodedStream, pageStreams, withPdfBudget } from './pdfLimits';
+import { errorMessage } from '../infra/error';
 import { fillTemplate } from './templatePdf';
 
 /** Only here does a literal ASCII string print what it says. Without /Encoding it
@@ -92,13 +89,6 @@ function replaceInStream(
   return { out, hits, rejected };
 }
 
-function streamsOf(doc: PdfLibDocument, page: PDFPage): PDFRawStream[] {
-  const c = page.node.Contents();
-  if (c === undefined) return [];
-  const list: unknown[] = c instanceof PDFArray ? c.asArray().map((r: PDFObject) => doc.context.lookup(r)) : [c];
-  return list.filter((s): s is PDFRawStream => s instanceof PDFRawStream);
-}
-
 interface ReplaceResult {
   /** null if it could not be replaced safely. */
   data: Buffer | null;
@@ -114,7 +104,7 @@ function replaceInPages(doc: PdfLibDocument, written: string, newWritten: string
   for (const page of doc.getPages()) {
     const resources = page.node.Resources();
     const safe = (name: string) => fontIsSafe(doc, resources, name);
-    for (const stream of streamsOf(doc, page)) {
+    for (const stream of pageStreams(doc, page)) {
       const r = replaceInRawStream(doc, stream, safe, [written, newWritten]);
       hits += r.hits;
       rejected += r.rejected;
@@ -129,15 +119,10 @@ function replaceInRawStream(
   safe: (font: string) => boolean,
   [written, newWritten]: [string, string],
 ): { hits: number; rejected: number } {
-  let raw: Uint8Array;
-  try {
-    raw = decodePDFRawStream(stream).decode();
-  } catch {
-    // A stream with an unknown filter cannot hold the amount we can replace; the check after
-    // saving reports a PDF where nothing was replaced.
-    return { hits: 0, rejected: 0 };
-  }
-  const r = replaceInStream(Buffer.from(raw).toString('latin1'), written, newWritten, safe);
+  const raw = decodedStream(stream);
+  // Nothing to replace in a stream that cannot be read; the check after saving reports it.
+  if (!raw) return { hits: 0, rejected: 0 };
+  const r = replaceInStream(raw.toString('latin1'), written, newWritten, safe);
   if (!r.hits) return r;
   stream.contents = Buffer.from(r.out, 'latin1');
   stream.dict.set(PDFName.of('Length'), doc.context.obj(stream.contents.length));
@@ -250,6 +235,35 @@ export interface ExportResult {
 /** A manually entered voucher has no original: it is drawn into LEGO's card layout. */
 const buildPage = (g: ExportVoucher): Promise<Buffer> => fillTemplate(g);
 
+/** Originals of one export together, unpacked in memory at the same time; beyond it a card is drawn. */
+export const EXPORT_MAX_BYTES = 40 * 1024 * 1024;
+
+/** The voucher's own document and what became of it. Not replaced: the original with the reason. Unreadable
+ * (kept with typed values) or too large: drawn anew, so one bad file never costs the other vouchers. */
+async function documentOf(
+  g: ExportVoucher,
+): Promise<{ doc: PdfLibDocument; kind: ExportResult['kind']; reason: string | null }> {
+  if (!g.pdf) return { doc: await PdfLibDocument.load(await buildPage(g)), kind: 'erzeugt', reason: null };
+  try {
+    return await withPdfBudget(() => documentFromOriginal(g, g.pdf!));
+  } catch (e) {
+    return {
+      doc: await PdfLibDocument.load(await buildPage(g)),
+      kind: 'unveraendert',
+      reason: `The original could not be read (${errorMessage(e)}); the card was drawn anew`,
+    };
+  }
+}
+
+async function documentFromOriginal(g: ExportVoucher, pdf: Buffer) {
+  const r = await replaceAmount(pdf, g.amount);
+  // No hit does NOT mean "failed" here: the amount was already correct.
+  const kind: ExportResult['kind'] = !r.data ? 'unveraendert' : r.hits ? 'ersetzt' : 'stimmte_schon';
+  const doc = await PdfLibDocument.load(r.data ?? pdf);
+  if (!doc.getPageCount()) throw new Error('no pages');
+  return { doc, kind, reason: r.data ? null : r.reason };
+}
+
 /** A voucher that was not replaced is still included, with a reason in the result:
  * an explanation, not an abort. */
 export async function combineVouchers(vouchers: ExportVoucher[]): Promise<{ pdf: Buffer; results: ExportResult[] }> {
@@ -258,23 +272,8 @@ export async function combineVouchers(vouchers: ExportVoucher[]): Promise<{ pdf:
   const findings: ExportResult[] = [];
 
   for (const g of vouchers) {
-    let source: Buffer;
-    if (g.pdf) {
-      const r = await replaceAmount(g.pdf, g.amount);
-      if (r.data) {
-        source = r.data;
-        // No hit does NOT mean "failed" here: the amount was already correct.
-        findings.push({ id: g.id, number: g.number, kind: r.hits ? 'ersetzt' : 'stimmte_schon', reason: null });
-      } else {
-        source = g.pdf;
-        findings.push({ id: g.id, number: g.number, kind: 'unveraendert', reason: r.reason });
-      }
-    } else {
-      source = await buildPage(g);
-      findings.push({ id: g.id, number: g.number, kind: 'erzeugt', reason: null });
-    }
-
-    const doc = await PdfLibDocument.load(source);
+    const { doc, kind, reason } = await documentOf(g);
+    findings.push({ id: g.id, number: g.number, kind, reason });
     const copies = await target.copyPages(doc, doc.getPageIndices());
     copies.forEach((s, i) => {
       target.addPage(s);
@@ -292,12 +291,6 @@ export async function combineVouchers(vouchers: ExportVoucher[]): Promise<{ pdf:
   }
 
   return { pdf: Buffer.from(await target.save()), results: findings };
-}
-
-/** Exception: a PDF that cannot be read page by page is a single voucher — the
- * empty list here means "not splittable", not "nothing found". */
-export function pagesOrNone(data: Buffer): Promise<ParsedVoucher[]> {
-  return readPageByPage(data).catch(reportAndDeliver('voucher:paged', []));
 }
 
 /** Marks first, because they are a direct read; guessing only as a fallback. */

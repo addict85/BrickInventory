@@ -1,13 +1,17 @@
 /** A job whose result the request waits for (e.g. an import): if the web process
  * aborts, it keeps running, and third-party fetches do not burden the process that serves the pages. */
-import { enqueue } from '../service';
+import { atJobStatus, enqueue } from '../service';
 import type { JobKind, Progress, PayloadInput } from '../jobs';
 import { DomainError, failDomain, type ErrorKind, type ErrorCode } from '../../infra/errorTexts';
 import type { JobsContext } from '../context';
 
 /** The request waits this long; afterwards the job keeps running in the background. */
 const IMPORT_WAIT_MS = 10 * 60_000;
-const TICK_MS = 150;
+/** The end of a job announces itself (atJobStatus); in between the row is read ever more rarely, for the progress
+ * and in case a signal got lost: short imports answer at once, a long one is read once a second at most. */
+const FIRST_LOOK_MS = 150;
+const PROGRESS_LOOK_MS = 1000;
+const SPARE_LOOK_MS = 5000;
 
 /** What the job stores: the result, or the domain error the route reports. */
 type Stored = {
@@ -50,6 +54,30 @@ function outcome(s: Awaited<ReturnType<JobsContext['jobs']['jobStatus']>>, timed
   return undefined;
 }
 
+/** Waits for the next status signal of job `id`, at most `ms`; a signal between two waits is kept. */
+function statusSignal(k: JobsContext, id: string) {
+  let seen = false;
+  let wake: (() => void) | null = null;
+  const stop = atJobStatus(k, key => {
+    if (key && key !== id) return;
+    seen = true;
+    wake?.();
+  });
+  const next = async (ms: number) => {
+    if (!seen)
+      await new Promise<void>(resolve => {
+        const timer = setTimeout(resolve, ms);
+        wake = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      });
+    wake = null;
+    seen = false;
+  };
+  return { next, stop };
+}
+
 /** @typeParam T the response the job stores; the contract checks it in the test run. */
 export async function waitOnJob<T, A extends JobKind>(
   k: JobsContext,
@@ -61,17 +89,25 @@ export async function waitOnJob<T, A extends JobKind>(
   // One attempt: a second run would create already created items once more.
   const id = await enqueue(k, kind, payload, { userId: uid, maxAttempts: 1 });
   if (!id) failDomain('internal', 'internal_error');
-  const deadline = k.clock.now() + (o.waitMs ?? IMPORT_WAIT_MS);
+  const start = k.clock.now();
+  const deadline = start + (o.waitMs ?? IMPORT_WAIT_MS);
   const report = onChange(o.progress);
-  for (;;) {
-    const s = await k.jobs.jobStatus(id, uid);
-    report(s?.progress as Progress | null | undefined);
-    const stored = outcome(s, k.clock.now() > deadline);
-    if (stored) {
-      // Read is read: the result carries names and numbers from the file.
-      await k.jobs.clearOwnResult(id, uid);
-      return (stored.result ?? {}) as T;
+  const atMost = o.progress ? PROGRESS_LOOK_MS : SPARE_LOOK_MS;
+  const signal = statusSignal(k, id);
+  try {
+    for (;;) {
+      const s = await k.jobs.jobStatus(id, uid);
+      report(s?.progress as Progress | null | undefined);
+      const now = k.clock.now();
+      const stored = outcome(s, now > deadline);
+      if (stored) {
+        // Read is read: the result carries names and numbers from the file.
+        await k.jobs.clearOwnResult(id, uid);
+        return (stored.result ?? {}) as T;
+      }
+      await signal.next(Math.min(atMost, Math.max(FIRST_LOOK_MS, (now - start) / 4), deadline - now + 1));
     }
-    await new Promise(r => setTimeout(r, TICK_MS));
+  } finally {
+    signal.stop();
   }
 }

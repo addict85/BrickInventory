@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  FormChecks.submit() without requestFocus → red “sending moves the focus into the first missing field”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  RequiredField.focusChanged without `left = true` → red “leaving the empty name marks it”
  *   C  checked() without its error() semantics and the M3 default removed → red “… its error is read there”
  *   D  logIn calling login() without submit() → red “nothing is sent while a field is missing”

@@ -1,0 +1,16 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/BuildListFromSetTest.kt
+Breaks: covering the build list does not save what waits for the pause
+Red: another app in front saves without waiting for the pause
+
+diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/SetBuildListScreen.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/SetBuildListScreen.kt
+--- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/SetBuildListScreen.kt
++++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/SetBuildListScreen.kt
+@@ -63,7 +63,7 @@ public fun SetBuildListRoute(vm: SetBuildListViewModel, serverUrl: String, image
+     val wanted by vm.wantedState.collectAsStateWithLifecycle()
+     val messages = rememberMessages()
+     // With the arrow as with the gesture: the detail underneath asks for its count as soon as it shows.
+-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.saveNow() }
++    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { }
+     WantedSaver(wanted, state.setNumber, messages, vm.wanted::handled)
+     SetBuildListScreen(state, wanted, vm, vm.wanted, serverUrl, imageLoader, onBack)
+ }

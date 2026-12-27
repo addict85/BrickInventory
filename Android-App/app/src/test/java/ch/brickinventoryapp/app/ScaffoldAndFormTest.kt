@@ -81,6 +81,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.BrickLinkView
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.text.Message
@@ -99,8 +100,8 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.uiinventory.outbox.ChangeKind
 import ch.brickinventoryapp.uiinventory.outbox.HeldChange
 import ch.brickinventoryapp.uiinventory.outbox.WaitingChange
@@ -374,7 +375,7 @@ class ScaffoldAndFormTest {
         compose.onNodeWithText(ctx.getString(R.string.outbox_compare_server)).fetchSemanticsNode()
         fun row(label: Int, server: String, mine: String) =
             compose.onNodeWithContentDescription(ctx.getString(R.string.outbox_compare_row_cd, ctx.getString(label), server, mine))
-        row(R.string.outbox_compare_price, fmtAmount(Money.from(5.0)!!), fmtAmount(Money.from(2.0)!!)).fetchSemanticsNode()
+        row(R.string.outbox_compare_price, fmtMoney(5.0, CurrencyCode.DEFAULT), fmtMoney(2.0, CurrencyCode.DEFAULT)).fetchSemanticsNode()
         row(R.string.common_condition, ctx.getString(R.string.condition_used), ctx.getString(R.string.condition_new)).fetchSemanticsNode()
         compose.onNode(hasText(ctx.getString(R.string.outbox_apply_anyway)) and hasClickAction()).performClick()
         compose.waitForIdle()

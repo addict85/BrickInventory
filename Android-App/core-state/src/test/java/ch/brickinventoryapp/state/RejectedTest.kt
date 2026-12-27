@@ -23,11 +23,11 @@ import org.junit.Test
  * session. So the request went out without a token.
  *
  * ── Counter-checks (carried out, result in the commit) ──────────────────────────
- *   a) method condition removed      → „ein fehlgeschlagener Login“ red
- *   b) !hadAuthHeader removed         → „ein wirklich ungültiger Token“ red
+ *   a) method condition removed      → “a failed login is not retried” red
+ *   b) !hadAuthHeader removed         → “a really invalid token is not retried” red
  *   c) one file set back to authToken.first() → the source rule red
- *   d) `loggedIn` in reportsTheSessionLayer ignored → „ein falsches Passwort bleibt ein falsches Passwort“ red
- *   e) in Texte.messageForSnackbar() always message(failure) → „die Snackbar schweigt …“ red
+ *   d) `loggedIn` in reportsTheSessionLayer ignored → “a wrong password stays a wrong password” red
+ *   e) in Texte.messageForSnackbar() always message(failure) → “the snackbar stays silent …” red
  *   f) the EDIT_CONFLICT branch in messageForSnackbar() removed → „the snackbar stays silent …“ red
  * That the interceptor applies the rule is checked, run, by ServerGuardTest.
  */

@@ -224,8 +224,9 @@ test('main flows with the keyboard alone', { concurrency: 1, timeout: 300_000 },
     await until(`document.getElementById('tab-more').classList.contains('active')`, 'page „Mehr“');
     await tabTo(b, '.more-item[data-arg="shares"]');
     await press(b, 'Enter');
+    // A page stays hidden until its stylesheet is there; until then Tab passes it by.
     await until(
-      `document.getElementById('tab-shares')?.classList.contains('active') && !document.getElementById('shares-form').disabled`,
+      `(f => f && !f.disabled && f.checkVisibility({ visibilityProperty: true }))(document.getElementById('shares-form'))`,
       'shares',
     );
     await tabTo(b, '#share-email', 20);

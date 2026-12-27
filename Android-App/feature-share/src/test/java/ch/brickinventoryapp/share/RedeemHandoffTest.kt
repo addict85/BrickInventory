@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
  * A link from the guest page carries a handoff, not the token: the first tap exchanges it once, and code request
  * and confirmation then use the token the server gave back. An expired handoff shows a problem and sends nothing.
  *
- * Counter-checks (18.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   A  requestCode() passing link.token instead of the redeemed one → red „the handoff is exchanged once …“
  *      (the code request names the handoff)
  *   B  requestCode() redeeming on every tap (`token` not remembered) → red there too (two redemptions)

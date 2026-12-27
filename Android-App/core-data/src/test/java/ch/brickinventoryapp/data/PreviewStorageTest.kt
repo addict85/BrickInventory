@@ -23,7 +23,7 @@ import java.io.RandomAccessFile
  *                                 “above the upper limit the oldest goes …”
  *   preview-speculative-fresh    setLastModified for prewarmed images removed → red
  *                                 “a warmed image goes before a viewed one”
- *   preview-size-not-kept        (18.12.2026, not yet run) write() without size.addAndGet() → red “the size is
+ *   preview-size-not-kept        (not measured) write() without size.addAndGet() → red “the size is
  *                                 counted once and kept …” (occupied stays at the first count)
  *   preview-clear-keeps-size     clearAll() without size.set() → red there too (occupied after clearing)
  */

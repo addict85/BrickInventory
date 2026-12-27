@@ -7,7 +7,6 @@ import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmInput
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
@@ -23,9 +22,8 @@ import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
+import ch.brickinventoryapp.state.ui.viewmodel.pendingInput
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,6 +68,7 @@ public class SetDetailViewModel @Inject constructor(
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
+    private val writes = area.writes
 
     public val state: StateFlow<AppUiState> = session.state
 
@@ -105,6 +104,7 @@ public class SetDetailViewModel @Inject constructor(
                 }
             }
         }
+        launch { sources.missingParts(setNumber, _setDetailState) { requests.emit(Section.DETAIL) } }
         combine(_setDetailState, instructionDelete.value) { st, gone -> withoutInstruction(st, gone) }.collect { send(it) }
     }.stateIn(viewModelScope, WHILE_SHOWN, SetDetailUiState())
 
@@ -115,11 +115,10 @@ public class SetDetailViewModel @Inject constructor(
     public val preview: StateFlow<SetView?> = sets.observeSet(setNumber)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PREVIEW_HOLD_MS), null)
 
-    // Quantity, storage location and alert wait out the debounce period; the jobs run in the
-    // ViewModel's scope and so survive navigating back.
-    private var storageJob: Job? = null
+    // Storage location and alert wait out the debounce period; leaving the page sends them at once.
+    private val storageInput = pendingInput(writes)
     private val alarmInput = sources.alarmInput(
-        scope = viewModelScope,
+        input = pendingInput(writes),
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
         saved = { sn -> if (sn == setNumber) loadPriceAlerts() },
@@ -157,7 +156,7 @@ public class SetDetailViewModel @Inject constructor(
         changeQuantity(setNumber) { sets.changeQuantityBy(setNumber, step) }
 
     private fun changeQuantity(setNumber: String, call: suspend () -> Outcome<Int?>) {
-        viewModelScope.launch {
+        writes.launch {
             when (val r = call()) {
                 is Outcome.Success -> {
                     r.data?.let { real ->
@@ -177,9 +176,7 @@ public class SetDetailViewModel @Inject constructor(
 
     /** The set's storage location, debounced; what counts is the normalized location from the response. */
     override fun setSetLocation(setNumber: String, location: String) {
-        storageJob?.cancel()
-        storageJob = viewModelScope.launch {
-            delay(AlarmInput.QUIET_MS)
+        storageInput.set(setNumber) {
             when (val r = sets.setSetStorage(setNumber, location)) {
                 is Outcome.Success -> Unit
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
@@ -187,8 +184,8 @@ public class SetDetailViewModel @Inject constructor(
         }
     }
 
-    override fun loadInstructionHigh(setNumber: String, file: FileRef) {
-        viewModelScope.launch {
+    override fun uploadInstruction(setNumber: String, file: FileRef) {
+        writes.launch {
             val read = reader.readAtMost(file, INSTRUCTION_MAX_BYTES)
             if (read == Read.ToLarge) {
                 messages.show(messages.text(R.string.csv_upload_too_big, INSTRUCTION_MAX_BYTES / 1024 / 1024))

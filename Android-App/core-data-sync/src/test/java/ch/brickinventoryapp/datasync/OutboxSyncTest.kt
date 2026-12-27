@@ -29,19 +29,19 @@ import java.util.Collections
  * and a sender that records what it receives.
  *
  * Counter-checks:
- *   A  in OutboxStorage.first `minByOrNull` → `maxByOrNull` → red, among others, „eine Ablehnung verwirft …“ (sent [3, 2, 1] instead of [1, 2, 3])
+ *   A  in OutboxStorage.first `minByOrNull` → `maxByOrNull` → red, among others, “a rejection discards …” (sent [3, 2, 1] instead of [1, 2, 3])
  *   B  in Reconcile.answered `run.blocked += p.orderKey()` left out → red „what goes later holds up its own
  *      entry …“ (the first run tries 1001-1 again instead of 1002-1; 20.12.2026 — before the order per entry this
  *      test held the whole outbox behind one „later“)
  *   C  in Abgleich the lock removed (`lock.withLock` → `run`) → red
  *      „two runs at once send nothing twice“ (sent [1, 1, 2])
- *   D  in einordnen 401 taken out of the exception list → red „eine abgelaufene Sitzung verwirft nichts“
- *   E  in Abgleich.verwirf the recording left out → red „eine Ablehnung verwirft und hält sie fest …“
+ *   D  in classifyError 401 taken out of the exception list → red “an expired session discards nothing”
+ *   E  in Reconcile.discard the recording left out → red “a rejection discards and records it …”
  *   (F and G measured)
  *   F  in Reconcile.send `p.key` → `java.util.UUID.randomUUID().toString()`
- *      → red „Die Wiederholung trägt denselben Schlüssel“
- *   G  in deleteClassify the 404 exception removed → red „beim Löschen …“
- *   H  in Reconcile.send the scope check removed before sending → red „ein Konto-Wechsel vor dem Senden …“ (patch outbox-without-check-before-send)
+ *      → red “what goes later … is repeated under its key”
+ *   G  in deleteClassify the 404 exception removed → red “on deleting …”
+ *   H  in Reconcile.send the scope check removed before sending → red “an account switch before sending …” (patch outbox-without-check-before-send)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   discarded-not-recorded  a rejected edit is removed without being recorded

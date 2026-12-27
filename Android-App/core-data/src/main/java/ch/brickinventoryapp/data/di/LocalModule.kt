@@ -10,6 +10,7 @@ import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
 import ch.brickinventoryapp.data.session.AccountStore
+import ch.brickinventoryapp.data.session.BackgroundWorkStep
 import ch.brickinventoryapp.data.session.CleanupStep
 import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
@@ -80,6 +81,9 @@ internal abstract class LocalModule {
     // The sign-out cleanup's steps; DevicesCleanup orders them and refuses a missing one.
     @Binds @IntoSet
     abstract fun cleanupSessionEnd(s: SessionEndStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupBackgroundWork(s: BackgroundWorkStep): CleanupStep
 
     @Binds @IntoSet
     abstract fun cleanupGuestShares(s: GuestSharesStep): CleanupStep

@@ -114,8 +114,13 @@ async function partListForSet(sk: SetsContext, setNum: string, enrich: (sn: stri
   if (!parts.length) {
     source = 'api';
     const rb = await partsFromRebrickable(sk, n, bare);
-    if (!rb.ok) return { parts: [], source: SOURCE_DISRUPTED, error: rb.error.reason, ...onePage(0) };
-    parts = rb.value;
+    if (rb.ok) parts = rb.value;
+    else {
+      // Nobody to ask: the parts stored when the set was imported still are its list.
+      parts = (await catalogForSet(sk, setNum)).filter(p => !p.is_spare);
+      source = 'db';
+      if (!parts.length) return { parts: [], source: SOURCE_DISRUPTED, error: rb.error.reason, ...onePage(0) };
+    }
   }
   if (!parts.length) return { parts: [], source: 'not_found', ...onePage(0) };
 

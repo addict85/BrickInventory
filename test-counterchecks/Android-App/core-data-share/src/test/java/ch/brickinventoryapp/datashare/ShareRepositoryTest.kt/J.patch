@@ -1,0 +1,18 @@
+Counter-check J of Android-App/core-data-share/src/test/java/ch/brickinventoryapp/datashare/ShareRepositoryTest.kt
+Breaks: a picture path is requested wherever it resolves to
+Red: a picture address that resolves to another host
+
+diff --git a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt
+--- a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt
++++ b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt
+@@ -243,9 +243,7 @@
+     /** The server's own images by path, foreign ones only through its proxy; nothing else leaves the app. */
+     private fun imageUrl(server: ShareServer, address: String) = when {
+         // Resolved first, then compared: `//` and `/\` both name another host, and the request carries the guest token.
+-        address.startsWith("/") -> server.base.resolve(address)?.takeIf {
+-            it.scheme == server.base.scheme && it.host == server.base.host && it.port == server.base.port
+-        }
++        address.startsWith("/") -> server.base.resolve(address)
+         address.startsWith("https://") || address.startsWith("http://") ->
+             server.base.newBuilder().encodedPath("/$IMG_PROXY").addQueryParameter("url", address).addQueryParameter("thumb", "1").build()
+         else -> null

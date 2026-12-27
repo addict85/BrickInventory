@@ -35,6 +35,7 @@ function errorText(e) {
 const PATHS = [
   ['gallery-1', 'Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
   ['gallery-5', 'Galerie (Seite 5)', '/api/v2/sets?page=5&page_size=60'],
+  ['set-detail', 'Set-Detail', '/api/v2/sets/10001-1'],
   ['parts-list', 'Teile-Liste', '/api/v2/parts?exclude_manual=1&page=1&page_size=60'],
   ['parts-search', 'Teile-Suche', '/api/v2/parts?exclude_manual=1&search=Part%201&page=1&page_size=60'],
   ['parts-stats', 'Teile-Statistik', '/api/v2/parts/stats'],
@@ -51,6 +52,10 @@ const LATENCY_PATHS = [
   ['gallery', 'Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
   ['gallery-value', 'Galerie nach Wert (Seite 1)', '/api/v2/sets?sort=value_desc&page=1&page_size=60'],
   ['gallery-value-deep', 'Galerie nach Wert (Seite 40)', '/api/v2/sets?sort=pnl_desc&page=40&page_size=60'],
+  ['gallery-price', 'Galerie nach Kaufpreis (Seite 1)', '/api/v2/sets?sort=price_desc&page=1&page_size=60'],
+  ['set-detail', 'Set-Detail', '/api/v2/sets/10001-1'],
+  ['set-parts', 'Teile eines Sets', '/api/v2/parts?set_number=10001-1&page_size=5000'],
+  ['parts-manual', 'Eigene Teile (Seite 1)', '/api/v2/parts/manual?page=1&page_size=60'],
   ['pnl', 'GuV', '/api/v2/finance/pnl'],
   ['overview', 'Finanzübersicht', '/api/v2/finance/overview?period=year'],
   ['overview-pieces', 'Finanzübersicht mit Teilen und Figuren', '/api/v2/finance/overview?period=year&pieces=1'],

@@ -119,13 +119,13 @@ import javax.net.ssl.X509ExtendedTrustManager
  * Counter-checks for the server certificate from the code (`leaf`, 29.11.2026, local JUnit):
  *   AI in decideTrust() the call of checkCodeLeaf() removed → red “a code's server key that the
  *      server does not show stops the first contact …” and “… even under the code's own root”;
- * Counter-checks for a new key under the intermediate seen before (17.12.2026, not yet run):
+ * Counter-checks for a new key under the intermediate seen before (not measured):
  *   AL leafUnderPublicPin() accepting a key signed by the leaf's previous intermediate (the rule of 16.12.2026) → red
  *      “a new server key asks even from the intermediate seen before …” (no KEY_NEW for PUB3_SHEET2);
  *   AM decideWithoutHost() without the leaf comparison (`leafFits = true`) → red “without a host a new server key
  *      under the public pin is refused”;
  *   AN adopt() storing under `f.key` instead of `f.storeKey` → red “a new server key asks …” (“The root pin stays”)
- * Counter-checks for the review date of CA_FAMILIES (18.12.2026, not yet run):
+ * Counter-checks for the review date of CA_FAMILIES (not measured):
  *   AO currentCaFamilies() returning CA_FAMILIES regardless of the date → red “the family list stops counting …”
  *   AP decideWithoutHost() without a pin skipping system() → red “without a host and without a pin the system decides”
  * Branches of decideTrust() and the test that runs each: no host → decideWithoutHost() (“without a handshake session …”);

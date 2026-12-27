@@ -3,15 +3,18 @@
 
 /** Condition: the purchase price is recorded in today's account currency — a
  * price in another currency would falsify averages. The currency comes
- * once per query from [accountCurrencyJoin]. */
+ * once per account from [accountCurrencyJoin]. */
 export function inAccountCurrency(table: string, alias = 'kw'): string {
-  return `${table}.currency = COALESCE(${alias}.value, account_currency(${table}.user_id))`;
+  return `${table}.currency = ${alias}.value`;
 }
 
-/** The account currency as a JOIN source for [inAccountCurrency]. */
-export function accountCurrencyJoin(table: string, alias = 'kw'): string {
-  return `LEFT JOIN user_settings ${alias}
-            ON ${alias}.user_id = ${table}.user_id AND ${alias}.key = 'currency'`;
+/** The account currency as a JOIN source for [inAccountCurrency]; `accounts` is the statement's placeholder
+ * for its account list. OFFSET 0 keeps the subquery whole: merged into the outer query, the function
+ * would run several times per purchase (150 ms for 5000 purchases). */
+export function accountCurrencyJoin(table: string, accounts = '$1', alias = 'kw'): string {
+  return `LEFT JOIN (SELECT id AS user_id, account_currency(id) AS value
+                 FROM unnest(${accounts}::int[]) AS account(id) OFFSET 0) ${alias}
+            ON ${alias}.user_id = ${table}.user_id`;
 }
 
 // Tables that statements of higher areas join, as the name only: a subquery with a column list would

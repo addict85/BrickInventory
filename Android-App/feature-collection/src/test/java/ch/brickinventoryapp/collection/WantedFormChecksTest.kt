@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  onConfirm without checks.submit() → red “… the focus goes into the number” (not focused)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  SetNumberField without checked() → red “… the focus goes into the number” (no error semantics)
  *   C  onConfirm creating without the numberError() check → red “a bare name is not sent”
  */

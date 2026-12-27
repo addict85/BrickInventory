@@ -13,6 +13,7 @@ import ch.brickinventoryapp.auth.Uptime
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.step.StepBinding
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import dagger.Module
@@ -22,6 +23,9 @@ import dagger.hilt.android.components.ActivityComponent
 import dagger.hilt.android.qualifiers.ActivityContext
 import dagger.hilt.android.scopes.ActivityScoped
 import kotlinx.coroutines.CoroutineDispatcher
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * App lock and step guard per activity, as Hilt builds them: the lock's state lives in its
@@ -44,9 +48,11 @@ internal object ActivityModule {
         guard: DevicesStepProtection,
         appLanguage: LocalizedLanguage,
         uptime: Uptime,
+        process: ProcessFront,
     ): AppLock = AppLock(
         uptime::elapsed,
         store,
+        process::first,
         confirmWeaker = { next -> guard.confirm(appLanguage.localizedContext(context).getString(R.string.app_lock_title), next) },
     ) { devicesStarts(context) }
 
@@ -62,6 +68,7 @@ internal object ActivityModule {
         appLanguage: LocalizedLanguage,
         @Dispatcher(BrickDispatchers.Default) compute: CoroutineDispatcher,
         uptime: Uptime,
+        enrollment: EnrollmentWatch,
     ): DevicesStepProtection {
         fun text(id: Int) = appLanguage.localizedContext(activity).getString(id)
         fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
@@ -74,6 +81,18 @@ internal object ActivityModule {
             declined = { message -> toast(message ?: text(R.string.step_server_error)) },
             withoutAttestation = { toast(text(R.string.step_without_attestation)) },
             uptime = uptime,
-        ) { text(R.string.step_subtitle) }
+            enrollment = enrollment,
+        ) { credentialOnly -> text(stepSubtitle(credentialOnly)) }
     }
+}
+
+/** After a new fingerprint the prompt says why it asks for the screen lock instead. */
+internal fun stepSubtitle(credentialOnly: Boolean): Int = if (credentialOnly) R.string.app_lock_new_key else R.string.step_subtitle
+
+/** Whether this process has been in front yet; an activity cannot know, it comes and goes within one. */
+@Singleton
+internal class ProcessFront @Inject constructor() {
+    private val seen = AtomicBoolean(false)
+
+    fun first(): Boolean = seen.compareAndSet(false, true)
 }

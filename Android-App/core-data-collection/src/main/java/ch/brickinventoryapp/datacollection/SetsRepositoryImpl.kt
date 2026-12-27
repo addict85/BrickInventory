@@ -43,6 +43,7 @@ import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.offline.serialized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -75,21 +76,22 @@ internal class SetsRepositoryImpl @Inject constructor(
             )
         )
 
-    override suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> {
+    override suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> = store.serialized {
         val setNumber = wish.setNumber
         val request = wish.asRequest()
         val before = store.area()
         var row: SetView? = null
         val r = store.write(
             Editing.RecordSet(wish),
-            { AddSetResponse(success = true, action = "gepuffert", setNumber = setNumber) }
+            { AddSetResponse(success = true, action = "gepuffert", setNumber = setNumber) },
+            ::refreshSets
         ) { key ->
             safeCall { api.addSet(request, key) }.also { a ->
                 if (a is Outcome.Success && a.data.success) row = api.galleryRow(a.data.setNumber)
             }
         }
         if (r is Outcome.Success && !r.buffered) row?.let { store.adoptGalleryRow(it, before, replaces = setNumber) }
-        return r.promised({ it.success }) { it.asRecorded() }
+        r.promised({ it.success }) { it.asRecorded() }
     }
 
     override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?): Outcome<Int?> =
@@ -110,7 +112,11 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     /** Change the quantity by [step]; the server computes under the stock lock. */
     override suspend fun changeQuantityBy(setNumber: String, step: Int): Outcome<Int?> =
-        store.write(Editing.SetQuantity(setNumber, step), { QuantityChanged(success = true, quantity = null) }) { key ->
+        store.write(
+            Editing.SetQuantity(setNumber, step),
+            { QuantityChanged(success = true, quantity = null) },
+            ::refreshSets
+        ) { key ->
             safeCall { api.updateSetQuantity(setNumber, UpdateQuantityRequest(quantityDelta = step), key) }
         }.promised({ it.success }) { it.quantity }
 

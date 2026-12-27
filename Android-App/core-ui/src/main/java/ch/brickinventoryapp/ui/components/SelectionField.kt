@@ -51,7 +51,8 @@ public fun <T> SelectionField(
             enabled = enabled,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
-            singleLine = true,
+            // At a large font a value like „System-Sprache“ wraps: one line cut it without a sign.
+            singleLine = !largeFont(),
             shape = Shapes.field,
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).fillMaxWidth(),
         )

@@ -59,9 +59,9 @@ Was sich ändert und was dafür einmal zu tun ist. Alles Weitere steht in den Sc
 - Im Tag-Ruleset (Schritt 2) das Muster `signiert-*`; vorhandene Vorab-Releases `signiert-…`
   können gelöscht werden (sie waren nur Eingang für den Lauf).
 
-**Bestehende GitHub-Releases mit APK** bleiben unverändert (unveränderlich). Die erste Release
-nach der Umstellung wird „Latest“ und trägt kein APK; der frühere feste Link
-`…/releases/latest/download/BrickInventory.apk` endet ab dann mit 404 statt mit einer
+**Bestehende GitHub-Releases mit APK** bleiben unverändert (unveränderlich). „Latest“ ist
+immer die neueste Release der Web-App, und die trägt kein APK; der frühere feste Link
+`…/releases/latest/download/BrickInventory.apk` endet darum mit 404 statt mit einer
 veralteten Fassung. Wer ältere APK-Releases ganz entfernen will, löscht sie von Hand
 (*Releases → … → Delete*); das Etikett bleibt durch das Ruleset geschützt.
 

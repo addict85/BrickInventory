@@ -42,7 +42,7 @@ class ChartSummaryTest {
     @Test
     fun `days and values of the first and last point`() {
         val z = chartSummary(chart())!!
-        assertEquals(day("2026-10-01"), z.of)
+        assertEquals(day("2026-10-01"), z.from)
         assertEquals(day("2026-10-08"), z.until)
         assertEquals(200.0, z.begin, 1e-9)
         assertEquals(250.0, z.end, 1e-9)

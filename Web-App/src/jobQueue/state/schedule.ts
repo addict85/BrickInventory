@@ -63,6 +63,13 @@ export async function planAll(k: JobsContext): Promise<void> {
   for (const a of k.kinds.all()) if (a.schedule) await planNext(k, a.kind);
 }
 
+/** Between "done" and planning the next run lies a step that can fail or be cut off, and then the schedule
+ * would rest until the next start: the jobs process therefore asks again every few minutes. A running kind
+ * plans its next run itself. */
+export async function planMissing(k: JobsContext): Promise<void> {
+  for (const a of k.kinds.all()) if (a.schedule && !(await k.jobs.runningKind(a.kind))) await planNext(k, a.kind);
+}
+
 export async function scheduleChanged(k: JobsContext, kind: JobKind): Promise<void> {
   await k.jobs.setDueDate(planKey(kind), await nextRun(k, kind));
   await wakeWorker(k, kind);

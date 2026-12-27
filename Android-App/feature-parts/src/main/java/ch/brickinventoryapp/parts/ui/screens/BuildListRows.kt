@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.parts.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -12,8 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -21,16 +24,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.parts.ui.ColorGroup
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.NumberStepper
 import ch.brickinventoryapp.ui.components.ProductImage
+import ch.brickinventoryapp.ui.components.StepperTexts
 import ch.brickinventoryapp.ui.components.colorTranslator
+import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
+import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.ui.theme.windowSurface
@@ -119,7 +127,11 @@ internal fun PartListRow(
     part: PlPart,
     serverUrl: String,
     imageLoader: ImageLoader,
+    /** Corrects what is there; null while nothing is known about it yet. */
+    onPresent: ((PartialKey, Int) -> Unit)? = null,
 ) {
+    val edit: (@Composable () -> Unit)? = onPresent?.takeIf { part.present != null }?.let { { PresentStepper(part, it) } }
+    val below = largeFont()
     // part.imageUrl is already resolved (ui/PartList.kt); a second
     // resolveThumbUrl() would wrap the proxy address a second time. Only a relative path
     // gets the server prepended.
@@ -166,8 +178,38 @@ internal fun PartListRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            QuantitiesPills(part)
+            QuantitiesPills(part, edited = edit != null)
+            // Beside the text there is no room for both at large font.
+            if (below) edit?.invoke()
         }
+        if (!below) edit?.invoke()
+    }
+}
+
+@Composable
+private fun PresentStepper(part: PlPart, onPresent: (PartialKey, Int) -> Unit) {
+    val present = part.present ?: 0
+    val name = "${part.blPartNumber ?: part.partNumber} ${partName(part.partName)}"
+    val label = stringResource(R.string.partslist_have)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // The field says the same with the part's number; read aloud alone, the word would hang in the air.
+        Text(
+            label,
+            Modifier.clearAndSetSemantics {},
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        NumberStepper(
+            present,
+            max = part.quantity,
+            StepperTexts(
+                name = "$label: $name",
+                state = stringResource(R.string.partslist_have_state, fmtInt(present), fmtInt(part.quantity)),
+                fewer = stringResource(R.string.partslist_have_fewer, name),
+                more = stringResource(R.string.partslist_have_more, name),
+            ),
+            onValue = { onPresent(part.key, it) },
+        )
     }
 }
 
@@ -178,16 +220,29 @@ internal fun PartListRow(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuantitiesPills(part: PlPart) {
+private fun QuantitiesPills(part: PlPart, edited: Boolean) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
         verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
     ) {
+        // Neutral: a tint here (red for minifigures in the default look) read as „missing“.
         Pill(
             stringResource(R.string.partslist_needed, fmtInt(part.quantity)),
-            if (part.isFig) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
-            if (part.isFig) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // The number beside says how many are there; the pill what that means.
+        if (edited) {
+            if (part.missing > 0) {
+                Pill(
+                    missingText(part.missing),
+                    MaterialTheme.colorScheme.errorContainer,
+                    MaterialTheme.colorScheme.onErrorContainer,
+                    Icons.Default.Warning
+                )
+            }
+            return@FlowRow
+        }
         // Green if it is enough, otherwise red with the shortfall: "can I build this?" at a glance.
         part.present?.let { have ->
             val suffices = have >= part.quantity
@@ -197,23 +252,28 @@ private fun QuantitiesPills(part: PlPart) {
                 } else {
                     stringResource(R.string.partslist_present_of, fmtInt(have), fmtInt(part.quantity))
                 },
-                if (suffices) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-                if (suffices) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+                if (suffices) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.errorContainer,
+                if (suffices) LocalStatusColors.current.success else MaterialTheme.colorScheme.onErrorContainer,
+                // The sign too, not only the color: red and green look alike to some.
+                if (suffices) Icons.Default.Check else Icons.Default.Warning,
             )
         }
     }
 }
 
 @Composable
-private fun Pill(text: String, surface: Color, font: Color) {
-    Surface(color = surface, shape = MaterialTheme.shapes.small) {
-        Text(
-            text,
+private fun Pill(text: String, surface: Color, font: Color, sign: ImageVector? = null) {
+    // The outline carries the color where the ground is the row's own.
+    val edge = if (sign == null) null else BorderStroke(1.dp, font.copy(alpha = 0.5f))
+    Surface(color = surface, contentColor = font, shape = MaterialTheme.shapes.small, border = edge) {
+        Row(
             Modifier.padding(horizontal = Spacing.small, vertical = Spacing.hairline),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = font
-        )
+            Arrangement.spacedBy(Spacing.tiny),
+            Alignment.CenterVertically
+        ) {
+            if (sign != null) Icon(sign, null, Modifier.size(withFont(14.dp)))
+            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        }
     }
 }
 

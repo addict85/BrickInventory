@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/session/session-id-hashed-db.test.js
+Breaks: every save of a session inserts a missing row
+Red: a request open across the logout does not bring the session back
+
+diff --git a/Web-App/src/account/session/functionStore.ts b/Web-App/src/account/session/functionStore.ts
+index 39b9e3e3..cd0d5f57 100644
+--- a/Web-App/src/account/session/functionStore.ts
++++ b/Web-App/src/account/session/functionStore.ts
+@@ -56,7 +56,7 @@ export class FunctionSessionStore extends session.Store {
+ 
+   /** Only a new session creates its row: a request still open across the sign-out must not bring it back. */
+   override set(sid: string, sess: Data, cb?: Callback): void {
+-    const write = this.withRow.has(sess) ? 'session_update' : 'session_write';
++    const write = 'session_write';
+     this.call(
+       `SELECT ${write}($1, $2, COALESCE($3::timestamptz, now() + $4 * interval '1 second'))`,
+       [sid, JSON.stringify(sess), this.until(sess), this.ttlSec],

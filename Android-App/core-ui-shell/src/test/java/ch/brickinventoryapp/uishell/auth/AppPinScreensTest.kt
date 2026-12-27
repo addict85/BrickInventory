@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
  *   A  PinField without the digit filter → red “the lock screen sends only digits …”
  *   F  AppPinDialog turning off with the empty second field → red “turning off asks for the current PIN …”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  pinMessage() returning null for Wrong → red “… and says how many tries are left”
  *   C  PrivacyShield removed from AppPinLockScreen → red “the lock screen guards its window”
  *   D  AppLockChoice without the AppPinChoice line → red “without a screen lock settings offer the PIN”

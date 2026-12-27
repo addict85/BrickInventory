@@ -1,0 +1,15 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/BiometricEnrollmentTest.kt
+Breaks: a watch key that could not be made leaves the old state
+Red: a watch key that cannot be made
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
+@@ -54,7 +54,6 @@
+             state.writeText(WATCHED)
+         }.onFailure {
+             AppLog.warning("Enrollment", "Watch key not made", it)
+-            state.delete()
+         }
+     }
+ 

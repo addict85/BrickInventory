@@ -12,6 +12,11 @@ public class AppLock(
     private val clock: () -> Long,
     private val store: Store,
     /**
+     * True at the first [inForeground] of the process and never again; only then does a missing background time mean
+     * that the last process ended in front. Inside a process a second activity comes to the front without one too.
+     */
+    private val processStart: () -> Boolean = { false },
+    /**
      * Confirms a weaker lock before it applies (the activity's [StepGuard]). Without one, only stricter choices
      * pass: otherwise whoever briefly holds the unlocked phone would turn the lock off in its own settings.
      */
@@ -55,13 +60,22 @@ public class AppLock(
         store.rememberBackground(clock())
     }
 
-    /** onStart (also after a restart of the process). */
+    /**
+     * onStart (also after a restart of the process). In front the device start stays remembered without a time: if the
+     * process ends there without onStop, the next one finds no time to count from and locks.
+     */
     public fun inForeground() {
-        val since = store.backgroundSince() ?: return
+        val coldStart = processStart()
+        val since = store.backgroundSince()
         val start = store.backgroundStart()
         store.rememberBackground(null)
-        store.rememberBackgroundStart(null)
+        store.rememberBackgroundStart(devicesStart() ?: UNKNOWN_START)
         val deadline = _minutes.value * MINUTE_MS
+        if (since == null) {
+            // Neither is there on a fresh install or after an update from an older version: nothing to lock for.
+            if (coldStart && start != null && deadline > 0) set(true)
+            return
+        }
         val now = clock()
         // After a device restart the clock starts at zero: whether the deadline expired is open.
         // An unreadable counter counts as a different start; without a remembered one (older store), only the clock counts.
@@ -81,6 +95,9 @@ public class AppLock(
 
     public companion object {
         public const val MINUTE_MS: Long = 60_000L
+
+        /** Stands for „was in front“ where the system gives no boot counter. */
+        private const val UNKNOWN_START = 0
 
         /** Does [new] lock at least as soon as [old]? 0 is off and thus the weakest. */
         internal fun stricter(new: Int, old: Int): Boolean = new != 0 && (old == 0 || new <= old)

@@ -133,11 +133,15 @@ function intoCache(
   const tmpFile = `${cacheFile}.tmp-${process.pid}-${randomUUID()}`;
   const ws = fs.createWriteStream(tmpFile);
   let aborted = false;
+  const drop = () => {
+    aborted = true;
+    // Only once the file is closed: an unlink before the open would leave the file behind.
+    ws.once('close', () => fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink')));
+    ws.destroy();
+  };
   const discard = (reason: string) => {
     if (aborted) return;
-    aborted = true;
-    ws.destroy();
-    fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink'));
+    drop();
     imgProxyFailures.other++;
     imgProxyFailures.lastError = `${reason}: ${url}`;
     log.error(`[img-proxy] ${reason} — neither cached nor resized: ${url}`);
@@ -145,6 +149,11 @@ function intoCache(
   body.on('error', (e: Error) => {
     discard(`fetch aborted (${e.message})`);
     res.destroy();
+  });
+  // pipe() ends `ws` only at the body's end; a body destroyed without an error (the client scrolled past)
+  // would leave the descriptor and the .tmp file. That is no failure of the CDN and is not counted.
+  body.on('close', () => {
+    if (!body.readableEnded && !aborted) drop();
   });
   // The DECOMPRESSED stream goes into the cache — the file is always a real image.
   body.pipe(ws);
@@ -361,6 +370,8 @@ function forward(
     if (res.writableFinished || !res.destroyed) return;
     log.info(`[img-proxy] client aborted, connection released: ${url}`);
     raw.destroy();
+    // A decompressor between them does not close with its source.
+    body.destroy();
   });
 
   body.pipe(res);

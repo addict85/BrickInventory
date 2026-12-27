@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.auth
 
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.security.KeyPairGenerator
@@ -20,6 +21,7 @@ import java.security.spec.ECGenParameterSpec
  *   C  asking without end → red „fremd signiert …“ (third retry);
  *   D  AppUnlocking passing `false` instead of credentialOnly() → red "a fresh key asks for the screen lock once …"
  *      (the fingerprint was offered); renew() left out → red there (the second unlock still screen lock only)
+ *   F  WatchedUnlockKey.credentialOnly() not asking the watch → red "a new enrolment asks for the screen lock once …"
  *   E  renew() before checking the signature → red "a fresh key stays on the screen lock until it opened"
  */
 class AppUnlockingTest {
@@ -56,9 +58,9 @@ class AppUnlockingTest {
     private val screenLockOnly = mutableListOf<Boolean>()
 
     /** Answers every retry with the next answer; after that like a cancellation. */
-    private fun jobRun(vararg responses: (Signature) -> Signature?): Int {
+    private fun jobRun(vararg responses: (Signature) -> Signature?, with: UnlockKey = key): Int {
         var ask = 0
-        AppUnlocking(key) { s, credentialOnly, response ->
+        AppUnlocking(with) { s, credentialOnly, response ->
             screenLockOnly += credentialOnly
             responses.getOrNull(ask++)?.let { response(it(s)) } ?: response(null)
         }.unlock { unlocked++ }
@@ -115,6 +117,24 @@ class AppUnlockingTest {
         assertEquals(2, unlocked)
         assertEquals("the next one offers the fingerprint again", listOf(true, false), screenLockOnly)
         assertEquals("renewed only once", 1, key.renewed)
+    }
+
+    @Test
+    fun `a new enrolment asks for the screen lock once, and only a real release settles it`() {
+        val enrollment = object : EnrollmentWatch {
+            var new = true
+            override fun changed() = new
+            override fun confirmed() {
+                new = false
+            }
+        }
+        val watched = WatchedUnlockKey(key, enrollment)
+        jobRun({ null }, with = watched)
+        assertEquals("cancelled: still open", true, enrollment.new)
+        jobRun({ it }, with = watched)
+        jobRun({ it }, with = watched)
+        assertEquals(2, unlocked)
+        assertEquals(listOf(true, true, false), screenLockOnly)
     }
 
     @Test

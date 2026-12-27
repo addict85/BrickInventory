@@ -15,16 +15,20 @@ import java.util.Base64
 
 /**
  * The app PIN for devices without a screen lock: it wraps the store key a second time, locked it reports „not right
- * now“ (never „gone“, which would make a new key), wrong tries slow down and the last one erases.
+ * now“ (never „gone“, which would make a new key), wrong tries slow down and after the last one nothing opens.
  *
  * Counter-checks (measured 22.12.2026, each alone):
  *   D  failed() without the attempts file → red “from the third wrong try on, the next one waits”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (patches under test-counterchecks/):
+ *   E  unlock() without the exhausted() check → red “after the tenth wrong try no PIN opens …”
+ *   I  waitSeconds() not comparing the device start → red “a restart of the device starts the wait anew …”
+ *   J  turnOff() deleting the PIN file before the re-wrap → red “a process end while turning off …”
+ *
+ * Counter-checks (not measured):
  *   A  PinVault.layer() ignoring enabled() → red “turning on wraps the store key under the PIN”
  *   B  PinVault.openBytes() returning null while locked → red “locked, the store key is not right now, not gone”
  *   C  unlock() without check() (any PIN opens) → red “a wrong PIN opens nothing and counts”
- *   E  MAX_ATTEMPTS check removed → red “the tenth wrong try erases …”
  *   F  turnOff() deleting the file before checking the PIN → red “turning off needs the right PIN …”
  *   G  PinVault.stale() always false → red “turning off unwraps the store key again”
  *   H  delayMillis() without the cap → red “the wait doubles and stops at a quarter of an hour”
@@ -34,9 +38,9 @@ class AppPinTest {
     private val folder = File(System.getProperty("java.io.tmpdir"), "bim-pin-${System.nanoTime()}").apply { mkdirs() }
     private val keyFile = File(folder, "store.key")
     private var now = 1_000_000L
-    private val pin = AppPin(File(folder, "app_pin"), clock = { now }, iterations = 1_000)
+    private var starts: Int? = 7
+    private val pin = AppPin(File(folder, "app_pin"), uptime = { now }, devicesStart = { starts }, iterations = 1_000)
     private val store = StoreKey(keyFile, PinVault(PlainVault(), pin))
-    private var erased = 0
 
     @After
     fun tearDown() {
@@ -50,7 +54,7 @@ class AppPinTest {
             if (saved.startsWith("k:")) String(Base64.getDecoder().decode(saved.removePrefix("k:"))) else null
     }
 
-    private fun unlock(value: String) = pin.unlock(value) { erased++ }
+    private fun unlock(value: String) = pin.unlock(value)
 
     @Test
     fun `turning on wraps the store key under the PIN`() {
@@ -119,6 +123,34 @@ class AppPinTest {
     }
 
     @Test
+    fun `a restart of the device starts the wait anew, and an unreadable boot counter does not extend it forever`() {
+        pin.turnOn(PIN, PIN, store)
+        pin.dropKey()
+        repeat(AppPin.FREE_ATTEMPTS) { unlock("000000") }
+        starts = 8
+        now += 60 * 60_000L
+        assertEquals("the clock of another boot proves nothing", PinOutcome.Wait(30), unlock(PIN))
+        now += 29_000
+        assertEquals(PinOutcome.Wait(1), unlock(PIN))
+        now = 5_000
+        assertEquals("a clock behind the stored time counts from here", PinOutcome.Wait(30), unlock(PIN))
+        starts = null
+        assertEquals(PinOutcome.Wait(30), unlock(PIN))
+        now += 30_000
+        assertEquals(PinOutcome.Ok, unlock(PIN))
+    }
+
+    @Test
+    fun `a wait of an older version, stored with the wall clock, counts anew`() {
+        pin.turnOn(PIN, PIN, store)
+        pin.dropKey()
+        File(folder, "app_pin_attempts").writeText("3;1790000000000")
+        assertEquals(PinOutcome.Wait(30), unlock(PIN))
+        now += 30_000
+        assertEquals(PinOutcome.Ok, unlock(PIN))
+    }
+
+    @Test
     fun `the wait doubles and stops at a quarter of an hour`() {
         assertEquals(0L, AppPin.delayMillis(AppPin.FREE_ATTEMPTS - 1))
         assertEquals(30_000L, AppPin.delayMillis(AppPin.FREE_ATTEMPTS))
@@ -127,7 +159,7 @@ class AppPinTest {
     }
 
     @Test
-    fun `the tenth wrong try erases and turns the PIN off`() {
+    fun `after the tenth wrong try no PIN opens, not even in a new process, until the erase is done`() {
         pin.turnOn(PIN, PIN, store)
         pin.dropKey()
         var last: PinOutcome = PinOutcome.Ok
@@ -136,9 +168,16 @@ class AppPinTest {
             last = unlock("000000")
         }
         assertEquals(PinOutcome.Exhausted, last)
-        assertEquals(1, erased)
-        assertFalse(pin.enabled())
-        assertFalse(pin.locked())
+        assertTrue("still the lock: the caller has not erased yet", pin.locked())
+        now += 60 * 60_000L
+        val next = process()
+        assertTrue("the next process sees the unfinished erase", next.exhausted())
+        assertEquals("the right PIN opens nothing any more", PinOutcome.Exhausted, next.unlock(PIN))
+        assertTrue(next.locked())
+
+        next.forget()
+        assertFalse(next.exhausted())
+        assertFalse(next.enabled())
     }
 
     @Test
@@ -146,9 +185,9 @@ class AppPinTest {
         val before = store.fetch()
         pin.turnOn(PIN, PIN, store)
         pin.dropKey()
-        assertEquals(PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - 1), pin.turnOff("999999", store) { erased++ })
+        assertEquals(PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - 1), pin.turnOff("999999", store))
         assertTrue(pin.enabled())
-        assertEquals(PinOutcome.Ok, pin.turnOff(PIN, store) { erased++ })
+        assertEquals(PinOutcome.Ok, pin.turnOff(PIN, store))
         assertFalse(pin.enabled())
         assertFalse(keyFile.readText().startsWith(AppPin.PREFIX))
         assertArrayEquals(before, StoreKey(keyFile, PinVault(PlainVault(), pin)).fetch())
@@ -161,12 +200,39 @@ class AppPinTest {
         val vault = PinVault(PlainVault(), pin)
         val sealed = keyFile.readText()
         assertFalse("sealed under an enabled PIN is current", vault.stale(sealed))
-        pin.turnOff(PIN, store) { erased++ }
+        pin.turnOff(PIN, store)
         val plain = keyFile.readText()
         assertNotEquals(sealed, plain)
         assertFalse(vault.stale(plain))
         assertTrue("a PIN wrapping without a PIN is stale", vault.stale(sealed))
     }
+
+    @Test
+    fun `a process end while turning off leaves the PIN's salt until the store key is written without it`() {
+        val before = store.fetch()
+        pin.turnOn(PIN, PIN, store)
+        var atWrite = false
+        val watching = object : TokenEncryption by PlainVault() {
+            override fun encryptBytes(plaintext: ByteArray): String {
+                atWrite = File(folder, "app_pin").isFile
+                throw IOException("process ends here")
+            }
+        }
+        try {
+            pin.turnOff(PIN, StoreKey(keyFile, PinVault(watching, pin)))
+            fail("the re-wrap did not get through")
+        } catch (_: IOException) {
+            // expected
+        }
+        assertTrue("the file with the salt is still there while the store key is re-wrapped", atWrite)
+        val next = process()
+        assertEquals("the PIN still opens what it wrapped", PinOutcome.Ok, next.unlock(PIN))
+        assertArrayEquals(before, StoreKey(keyFile, PinVault(PlainVault(), next)).fetch())
+    }
+
+    /** The same files as a new process finds them: without the key in memory. */
+    private fun process() =
+        AppPin(File(folder, "app_pin"), uptime = { now }, devicesStart = { starts }, iterations = 1_000)
 
     private companion object {
         const val PIN = "482913"

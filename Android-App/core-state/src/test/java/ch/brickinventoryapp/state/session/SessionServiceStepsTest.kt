@@ -43,7 +43,7 @@ import org.junit.Test
  *
  * Counter-checks (seen red):
  *   sequenceLogin() without distinctUntilChanged → red “the same sign-in again loads nothing anew”
- *   login() without followUp.warm() → red “a sign-in loads … and warms the images”
+ *   A  login() without followUp.warm() → red “a sign-in loads … and warms the images”
  *   logout() without the design request → red “signing out runs the sign-out once …”
  *   SessionSignals showing vm_session_expired for every reason → red "a refused request proof signs out with its
  *     own sentence"
@@ -96,7 +96,7 @@ class SessionServiceStepsTest {
             signals = SessionSignals(prefs, expired, RightsState(), messages, session, account, NetworkAddressRules),
             accountSync = AccountSync(account, testManagementRepository(fake.api), prefs, session, SecondFactorState()),
             followUp = LoginFollowUp(filters, stock) { steps += "warm" },
-            logoutProcess = LogoutProcess {
+            logoutProcess = LogoutProcess { _, _ ->
                 steps += "logout"
                 store.token.value = ""
                 path

@@ -12,7 +12,7 @@ import org.junit.Test
  * The capture dialogs read price and quantity like the number fields (NumericInput).
  *
  * Counter-check (patch capture-reads-price-raw): entryValues reads the
- * price with replace and toDoubleOrNull again → red „die Erfassung liest den Preis …“.
+ * price with replace and toDoubleOrNull again → red “adding reads the price …”.
  */
 class EntryValuesTest {
 

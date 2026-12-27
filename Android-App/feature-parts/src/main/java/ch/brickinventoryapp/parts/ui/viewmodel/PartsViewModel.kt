@@ -9,7 +9,6 @@ import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.AccountSelection
-import ch.brickinventoryapp.model.domain.AlarmInput
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
 import ch.brickinventoryapp.model.domain.Condition
@@ -39,6 +38,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
 import ch.brickinventoryapp.state.ui.viewmodel.fetchedOn
+import ch.brickinventoryapp.state.ui.viewmodel.pendingInput
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.ListView
@@ -46,8 +46,6 @@ import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.ScrollMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -58,7 +56,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -78,6 +75,7 @@ public class PartsViewModel @Inject constructor(
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
+    private val writes = area.writes
 
     internal val state: StateFlow<PartsSessionUiState> =
         session.state.map(::partsSession).stateIn(viewModelScope, WHILE_SHOWN, partsSession(session.state.value))
@@ -200,9 +198,8 @@ public class PartsViewModel @Inject constructor(
     )
     override val setItemState: StateFlow<SetItemUiState> = inSets.uiState
 
-    // Debounced like the price alert: whoever types "Kiste 3" should not leave five half
-    // locations in the supply, and the job survives navigating back.
-    private var storageJob: Job? = null
+    // Debounced like the price alert: whoever types "Kiste 3" should not leave five half locations in the supply.
+    private val storageInput = pendingInput(writes)
 
     // ── List and filter ─────────────────────────────────────────────────────
 
@@ -233,7 +230,7 @@ public class PartsViewModel @Inject constructor(
 
     override fun addPart(entry: PartEntry) {
         val e = entry
-        viewModelScope.launch {
+        writes.launch {
             when (
                 val r = repo.addPart(
                     e.number.trim(), e.colorId, e.colorName, e.colorHex, e.quantity,
@@ -255,7 +252,7 @@ public class PartsViewModel @Inject constructor(
         condition: Condition?,
         owner: Int?
     ): Unit =
-        applyChangeTo(messages, messages.text(R.string.vm_saved)) {
+        applyChangeTo(writes, messages, messages.text(R.string.vm_saved)) {
             repo.updatePart(partNumber, colorId, quantity, unitPrice, condition, owner)
         }
 
@@ -276,7 +273,7 @@ public class PartsViewModel @Inject constructor(
         onDone: (Int) -> Unit
     ) {
         if (newColor == colorId) return
-        applyChangeTo(messages, messages.text(R.string.vm_saved), after = { onDone(newColor) }) {
+        applyChangeTo(writes, messages, messages.text(R.string.vm_saved), after = { onDone(newColor) }) {
             repo.setPartColor(partNumber, colorId, newColor, colorName, colorHex, owner)
         }
     }
@@ -288,9 +285,7 @@ public class PartsViewModel @Inject constructor(
     override fun closeSetItem(): Unit = inSets.shutDown()
 
     override fun setPartLocation(number: String, color: Int, location: String) {
-        storageJob?.cancel()
-        storageJob = viewModelScope.launch {
-            delay(AlarmInput.QUIET_MS)
+        storageInput.set(number to color) {
             when (val r = repo.setPartStorage(number, color, location)) {
                 is Outcome.Success -> inSets.withLocation(r.data)
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))

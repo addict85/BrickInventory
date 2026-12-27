@@ -48,6 +48,8 @@
  *      (sys_account_list(NULL) answers); the policy loop with `USING (true)` back into app-role.sh → red: “… without
  *      any policy system_web …”; hasSystemPolicy() without the function branch → red in the same test
  *      (systemFrameActs false)
+ *   S  (26.12.2026) app_logs back to all row rights in WEB_TABLES → red: “the web system role has exactly these
+ *      table privileges”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -79,7 +81,7 @@ const WITH_ALL_RIGHT = [
   // installation settings and the login throttle
   ...['global_settings', 'rate_limit_attempts'],
   // without account reference: catalog, price and image stores, run state
-  ...['api_calls', 'api_cadence', 'app_logs', 'job_exclusive_locks', 'job_pauses', 'job_types'],
+  ...['api_calls', 'api_cadence', 'job_exclusive_locks', 'job_pauses', 'job_types'],
   ...['bl_mapping', 'catalog_cache', 'image_misses', 'image_wanted', 'run_state', 'minifig_parts_cache'],
   ...['minifig_price_cache', 'minifig_price_history', 'minifigs_catalog', 'part_catalog', 'part_color_catalog'],
   ...['part_price_cache', 'part_price_history', 'parts_catalog_pending', 'price_cache', 'price_history'],
@@ -90,6 +92,7 @@ const WITH_ALL_RIGHT = [
 const EXPECTED = {
   ...Object.fromEntries(WITH_ALL_RIGHT.map(t => [t, FULL])),
   admin_log: 'SELECT, INSERT',
+  app_logs: 'SELECT, INSERT',
   valuation_price_state: 'SELECT, UPDATE',
   set_minifigs_catalog: 'SELECT',
   set_parts_catalog: 'SELECT',

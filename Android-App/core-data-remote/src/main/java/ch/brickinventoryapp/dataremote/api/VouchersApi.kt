@@ -86,7 +86,7 @@ public interface VouchersApi {
      */
     @Multipart
     @POST("api/v2/vouchers/pdf")
-    public suspend fun loadVoucherPdfHigh(
+    public suspend fun uploadVoucherPdf(
         @Part file: okhttp3.MultipartBody.Part,
         @Part("number") number: okhttp3.RequestBody? = null,
         @Part("pin") pin: okhttp3.RequestBody? = null,

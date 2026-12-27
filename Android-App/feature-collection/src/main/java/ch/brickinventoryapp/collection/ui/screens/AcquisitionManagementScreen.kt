@@ -59,9 +59,9 @@ public fun AcquisitionManagementRoute(
     val state by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val manDetailState by remember(type, id, colorId) { vm.purchasesOf(type, id, colorId) }.collectAsStateWithLifecycle()
-    val gone = vm.purchaseRoute.value.collectAsStateWithLifecycle().value
+    val gone = vm.markedPurchase.value.collectAsStateWithLifecycle().value
     val message = rememberMessages()
-    UndoMessage(gone, stringResource(R.string.acq_deleted), message, vm.purchaseRoute::undo, vm.purchaseRoute::execute)
+    UndoMessage(gone, stringResource(R.string.acq_deleted), message, vm.markedPurchase::undo, vm.markedPurchase::execute)
     AcquisitionManagementScreen(
         PurchasesState(state, glance, manDetailState, gone?.purchaseId),
         vm,
@@ -80,7 +80,7 @@ internal data class PurchasesState(
     val glance: ScopeUiState,
     val manDetailState: ManualItemDetailUiState,
     /** The purchase whose deletion currently offers "Undo"; it's already missing from the list. */
-    val routePurchaseId: Int? = null,
+    val markedPurchaseId: Int? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +98,7 @@ internal fun AcquisitionManagementScreen(
     // Every purchase with its price: no screenshot or recording, like the finances tab.
     PrivacyShield()
     val manDetailState = uiState.manDetailState
-    val acquisitions = manDetailState.acquisitions.filterNot { it.id == uiState.routePurchaseId }
+    val acquisitions = manDetailState.acquisitions.filterNot { it.id == uiState.markedPurchaseId }
     // Feedback after an owner change — the server says whether and what
     // moved along.
     var moveMessage by remember { mutableStateOf<String?>(null) }
@@ -107,8 +107,8 @@ internal fun AcquisitionManagementScreen(
     Scaffold(
         snackbarHost = { MessageHost(message) },
         topBar = {
-            // The title is a part or set name: two lines instead of a hard cut-off.
-            DetailTopAppBar(title, onBack, close = false)
+            // What the page is for comes first; which set or part it belongs to stands below it.
+            DetailTopAppBar(stringResource(R.string.detail_edit_prices), onBack, subtitle = title, close = false)
         }
     ) { innerPadding ->
         if (acquisitions.isEmpty()) {
@@ -133,6 +133,13 @@ internal fun AcquisitionManagementScreen(
             // No column headers: quantity and price sit side by side, the condition below;
             // headers over three columns matched none of the rows. Every field carries its own
             // label.
+            item(key = "autosave") {
+                Text(
+                    stringResource(R.string.acq_autosave),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             moveMessage?.let { msg ->
                 item(key = "move-message") {
                     Text(
@@ -155,7 +162,7 @@ internal fun AcquisitionManagementScreen(
             }
 
             // The total comes from the server and still counts a pending purchase.
-            if (acquisitions.size > 1 && uiState.routePurchaseId == null) {
+            if (acquisitions.size > 1 && uiState.markedPurchaseId == null) {
                 item(key = "totals") { AcquisitionTotals(manDetailState.acquisitionTotals, uiState.state.currency) }
             }
         }

@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.state.ui
 
 import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.dataapi.stock.Baseline
-import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState
+import ch.brickinventoryapp.dataapi.stock.OutboxState.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.HeldChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.local.StockKind
@@ -36,6 +36,9 @@ public interface OutboxNotifier {
     /** What waits, for the list behind the outbox bar. */
     public val waiting: Flow<List<WaitingChange>>
 
+    /** „Jetzt senden“: true if nothing is left afterwards. */
+    public suspend fun sendNow(): Boolean
+
     /** Drop one waiting change; false if it already went out. */
     public suspend fun discard(id: Long): Boolean
 
@@ -50,8 +53,8 @@ public interface OutboxNotifier {
 }
 
 @Singleton
-public class InitialObserver @Inject constructor(
-    private val situation: Baseline,
+public class DefaultOutboxNotifier @Inject constructor(
+    private val situation: OutboxState,
     private val sync: StockReconciliation,
     private val messages: MessageChannel,
 ) : OutboxNotifier {
@@ -60,6 +63,8 @@ public class InitialObserver @Inject constructor(
     private val started = AtomicBoolean(false)
 
     override val waiting: Flow<List<WaitingChange>> get() = situation.waiting()
+
+    override suspend fun sendNow(): Boolean = situation.sendNow()
 
     override suspend fun discard(id: Long): Boolean = situation.discard(id)
 
@@ -82,8 +87,8 @@ public class InitialObserver @Inject constructor(
         scope.launch { situation.events.collect { report(it) } }
         scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
         scope.launch { reportConflicts() }
-        // Whatever is still waiting from last time goes out at startup.
-        scope.launch { situation.scheduleLeftover() }
+        // Whatever is still waiting from last time goes out at startup, and what a sign-out kept at the next sign-in.
+        scope.launch { situation.signedIn().collect { situation.scheduleLeftover() } }
     }
 
     private suspend fun report(e: ReconcileEvent) {

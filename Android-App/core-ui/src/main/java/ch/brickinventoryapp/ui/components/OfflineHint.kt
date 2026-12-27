@@ -84,7 +84,13 @@ public fun OfflineHint(
  * since a banner that merely vanishes is announced by nobody.
  */
 @Composable
-public fun OutboxBar(count: Int, onShow: (() -> Unit)?, modifier: Modifier = Modifier) {
+public fun OutboxBar(
+    count: Int,
+    onShow: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    /** „Jetzt senden“: the next scheduled attempt can be hours away after an outage. */
+    onSend: (() -> Unit)? = null,
+) {
     var last by remember { mutableIntStateOf(count) }
     var sent by remember { mutableStateOf(false) }
     LaunchedEffect(count) {
@@ -105,6 +111,7 @@ public fun OutboxBar(count: Int, onShow: (() -> Unit)?, modifier: Modifier = Mod
         title = pluralStringResource(R.plurals.offline_wait, count, count),
         text = null,
         modifier = modifier,
+        action = onSend?.let { stringResource(R.string.outbox_send_now) to it },
         onShow = onShow,
     )
 }

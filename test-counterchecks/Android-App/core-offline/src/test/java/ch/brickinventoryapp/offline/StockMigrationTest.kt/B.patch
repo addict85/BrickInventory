@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/StockMigrationTest.kt
+Breaks: the refilled index entries get docids that say nothing about their row
+Red: version 8 becomes 9, waiting edits stay and the search index follows its rows
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+@@ -584,7 +584,7 @@
+                 val (area, kind, key, text) = List(4) { c.getString(it) }
+                 db.execSQL(
+                     "INSERT INTO `stock_grams` (docid, area, kind, `key`, grams) VALUES (?, ?, ?, ?, ?)",
+-                    arrayOf<Any>(gramsId(area, kind, key), area, kind, key, searchGrams(text)),
++                    arrayOf<Any>(1L, area, kind, key, searchGrams(text)),
+                 )
+             }
+         }

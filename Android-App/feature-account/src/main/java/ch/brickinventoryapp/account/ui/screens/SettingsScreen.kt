@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -23,6 +24,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -187,7 +190,7 @@ public fun SettingsScreen(
             title = stringResource(R.string.settings_group_account),
             icon = Icons.Default.Person
         ) {
-            AccountLink(exits::openAccount)
+            PageLink(Icons.Default.AccountCircle, stringResource(R.string.settings_account_open), exits::openAccount)
             Text(
                 stringResource(R.string.settings_group_account_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -213,18 +216,18 @@ public fun SettingsScreen(
     }
 }
 
-/** The way to profile, password, second factor and devices; the whole row opens the page. */
+/** A row that opens another page, the whole row at once. */
 @Composable
-private fun AccountLink(onClick: () -> Unit) {
+internal fun PageLink(icon: ImageVector, text: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_page_open), onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
-        Icon(Icons.Default.AccountCircle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            stringResource(R.string.settings_account_open),
+            text,
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge
         )
@@ -331,7 +334,11 @@ private fun SettingSwitch(title: Int, hint: Int, checked: Boolean, onChange: (Bo
     ) {
         // Room between the explanation and the switch: the text ran right up to it.
         Column(Modifier.weight(1f).padding(end = Spacing.large)) {
-            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
+            // A long word breaks at a syllable, not before its last letter („Hintergrundbil-d“).
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
+            )
             Text(
                 stringResource(hint),
                 style = MaterialTheme.typography.bodySmall,

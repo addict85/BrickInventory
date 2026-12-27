@@ -49,7 +49,7 @@ export const access = (db: Database) => ({
       'categories',
       'stats',
     ]),
-    manualParts: bound(db)(partsList.manualParts),
+    ...bindAll(db, partsList, ['manualParts', 'manualPartsCount']),
     ...bindAll(db, partsList, ['pageFromSummary', 'pageLive', 'changeHorizon', 'changedGroups']),
   },
   summary: {

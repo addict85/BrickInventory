@@ -20,7 +20,7 @@ export function createParts(a: Omit<PartsDependencies, 'compartments'>, inspect?
       readPartsChanges: bound(k)(partsChangesQuery),
       partCategories: bound(k)(readsTogether(queries.partCategoriesQuery)),
       partStats: bound(k)(readsTogether(queries.partStatsQuery)),
-      readManualParts: bound(k)(queries.manualPartsList),
+      readManualParts: bound(k)(queries.manualPartsPage),
       ownedQuantities: bound(k)(queries.ownedQuantitiesQuery),
       blColorMap: bound(k)(queries.blColorMapQuery),
       ...bindAll(k, manualPartsService, ['addManualPart', 'changeManualPart']),

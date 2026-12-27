@@ -39,16 +39,16 @@ internal object NonStockRows {
 
     fun alarm(a: PriceAlertView) = AlarmRow(
         a.setNumber, a.condition, a.direction, a.threshold.asDouble(), a.currencyCode, a.triggered,
-        time(a.lastlyAt), a.lastlyPrice?.asDouble(), a.name, a.imageLocal, a.imageUrl, a.setImgUrl, a.owns
+        time(a.lastAt), a.lastPrice?.asDouble(), a.name, a.imageLocal, a.imageUrl, a.setImgUrl, a.owns
     )
 
     fun alarm(z: AlarmRow) = PriceAlertView(
         setNumber = z.setNumber, condition = z.condition, direction = z.direction,
         threshold = z.threshold.asMoneyRequired(), currencyCode = z.currencyCode, triggered = z.triggered,
-        lastlyAt = parseInstant(
-            z.lastlyAt
+        lastAt = parseInstant(
+            z.lastAt
         ),
-        lastlyPrice = z.lastlyPrice.asMoney(), name = z.name, imageLocal = z.imageLocal, imageUrl = z.imageUrl, setImgUrl = z.setImgUrl,
+        lastPrice = z.lastPrice.asMoney(), name = z.name, imageLocal = z.imageLocal, imageUrl = z.imageUrl, setImgUrl = z.setImgUrl,
         owns = z.owns
     )
 

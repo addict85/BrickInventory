@@ -148,7 +148,7 @@ async function saveState() {
     showError(d);
     return;
   }
-  initDefaultCondition();
+  initDefaultCondition(condVal);
   reportAtField(byId('s-default-condition'));
 }
 

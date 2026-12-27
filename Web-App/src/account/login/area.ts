@@ -35,6 +35,7 @@ export function createLogin(a: AccountDependencies, inspect?: Inspect<AccountCon
       openProvenRelease: (...x: Parameters<DevicesServices['openProvenRelease']>) => k.devices.openProvenRelease(...x),
       // Every bearer request of a bound family (http/requestProof.ts); the rule lives in devices.
       checkRequestProof: (...x: Parameters<DevicesServices['checkRequestProof']>) => k.devices.checkRequestProof(...x),
+      proofOrigin: () => k.devices.proofOrigin(),
       bindNonce: () => k.devices.bindNonce(),
       bindAtSignIn: (...x: Parameters<DevicesServices['bindAtSignIn']>) => k.devices.bindAtSignIn(...x),
       checkToken: bound(k)(checkToken),

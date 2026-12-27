@@ -23,9 +23,12 @@
  *   K  loadGuard().start() without controller.abort() → red: “gallery: a newer search aborts …”
  *
  * Counter-checks (22.12.2026, measured):
- *   L  partSearch() in i18n.js returns q unchanged → red: “parts list: search loads both lists …”
- *      ('Stein 2 x 4 Fliese' instead of 'brick 2 x 4 tile')
- *   M  manualQuery() without partSearch() → red: same place (the manual list searched 'Stein …')
+ *   M  manualQuery() without setPartSearch() → red: “parts list: search loads both lists …” (no search_also)
+ *
+ * Counter-checks (26.12.2026, measured):
+ *   L  setPartSearch() replaces the typed text by the translation again → red: “parts list: search loads both
+ *      lists …” ('brick 2 x 4 tile' instead of 'Stein 2 x 4 Fliese'; an own German name was never found)
+ *   Q  fetchManualParts() without the loop → red: “manual parts: a stock above the server's limit …”
  *
  * Counter-checks (planned, verify in test phase):
  *   N  partsParams() back to `page`/`page_size` → red: “parts list: pages after the cursor …”
@@ -285,12 +288,12 @@ test('parts list: search loads both lists, spare part and view changes rebuild',
     assert.ok(await waitFor(() => callsTo(calls, '/v2/parts').length === 1));
     const manualCalls = () => calls.filter(a => a.url.includes('/api/v2/parts/manual'));
     const m0 = manualCalls().length;
-    // The card shows the German name; the server searches the English one.
+    // The card shows the catalog's names in German, and own names are German already: both are searched.
     d.getElementById('parts-search').value = 'Stein 2 x 4 Fliese';
     d.getElementById('parts-search').dispatchEvent(new w.Event('input'));
     assert.ok(await waitFor(() => callsTo(calls, '/v2/parts').length === 2 && manualCalls().length > m0));
-    assert.equal(callsTo(calls, '/v2/parts').at(-1)?.get('search'), 'brick 2 x 4 tile');
-    assert.equal(query(manualCalls().at(-1)?.url ?? '').get('search'), 'brick 2 x 4 tile');
+    for (const p of [callsTo(calls, '/v2/parts').at(-1), query(manualCalls().at(-1)?.url ?? '')])
+      assert.deepEqual([p?.get('search'), p?.get('search_also')], ['Stein 2 x 4 Fliese', 'brick 2 x 4 tile']);
     d.getElementById('parts-spare').value = '1';
     d.getElementById('parts-spare').dispatchEvent(new w.Event('change'));
     assert.ok(await waitFor(() => callsTo(calls, '/v2/parts').length === 3));
@@ -305,6 +308,26 @@ test('parts list: search loads both lists, spare part and view changes rebuild',
         !d.getElementById('parts-main').contains(d.getElementById('parts-sentinel')),
       'the sentinel is next to #parts-main and survives the rebuild',
     );
+  } finally {
+    w.close();
+  }
+});
+
+test("manual parts: a stock above the server's limit is loaded to its end", async () => {
+  const own = (/** @type {number} */ i) => ({ ...part(`m${i}`, `Own ${i}`), quantity: 1, conditions: ['N'] });
+  const { w, d, waitFor, calls } = await openUi({
+    '/v2/parts/manual': (/** @type {string} */ url) =>
+      query(url).get('page') === '2'
+        ? { success: true, parts: [own(500)], total: 501, page: 2, page_size: 500 }
+        : { success: true, parts: Array.from({ length: 500 }, (_, i) => own(i)), total: 501, page: 1, page_size: 500 },
+  });
+  try {
+    await switchTab(w, 'parts');
+    assert.ok(
+      await waitFor(() => /501/.test(d.getElementById('manual-parts-n').textContent)),
+      'the last part is missing',
+    );
+    assert.equal(calls.filter(c => c.url.includes('/v2/parts/manual')).length, 2);
   } finally {
     w.close();
   }

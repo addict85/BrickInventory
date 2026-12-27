@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/parts/parts-search-translated-db.test.js
+Breaks: the total counts the page instead of the matches
+Red: the summary names all matches on every page
+
+diff --git a/Web-App/src/parts/repository/partsList.ts b/Web-App/src/parts/repository/partsList.ts
+index 65ebd0c9..97fac80e 100644
+--- a/Web-App/src/parts/repository/partsList.ts
++++ b/Web-App/src/parts/repository/partsList.ts
+@@ -114,7 +114,7 @@ async function searchPageWithTotal(
+       ORDER BY ${order}`,
+     params,
+   );
+-  const total = rows[0]?.found;
++  const total = rows.length || undefined;
+   return total === undefined ? null : { total, rows: rows.map(({ found: _found, ...row }) => row) };
+ }
+ 

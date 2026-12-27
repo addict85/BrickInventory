@@ -60,6 +60,7 @@ public data class Heartbeat(
 public data class RawSettings(
     @SerialName("success") val success: Boolean,
     @SerialName("settings") val settings: Map<String, String>,
+    @SerialName("effective_condition") val effectiveCondition: String,
 )
 
 @Serializable

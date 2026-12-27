@@ -1,12 +1,5 @@
+# Saved output of the check scripts (check-facade-width.js, …), written next to the tree by a shell redirect.
+*.widths
 
-
-# Die zusammengebaute Entwurfsflaeche der Design-Mockups (rund 2,5 MB, enthaelt
-# den Editor). Ein Erzeugnis aus .design-mockups/*.dc.html — die Quellen liegen
-# im Baum, das Erzeugnis nicht.
-.design-mockups/*.html
-!.design-mockups/*.dc.html
-
-# Pythons Bytecode-Zwischenablage. Entsteht, sobald ein Werkzeug unter
-# Android-App/tools/ als Modul geladen wird — etwa von einer Gegenprobe, die
-# es ohne Netz aufruft. Erzeugnis, kein Quelltext.
+# Python's bytecode cache; appears as soon as a tool below Android-App/tools/ is loaded as a module.
 __pycache__/

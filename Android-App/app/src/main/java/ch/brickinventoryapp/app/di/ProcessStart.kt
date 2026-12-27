@@ -74,6 +74,9 @@ internal abstract class StartModule {
     abstract fun leftovers(s: LeftoversStart): StartStep
 
     @Binds @IntoSet
+    abstract fun pinErase(s: PinEraseStart): StartStep
+
+    @Binds @IntoSet
     abstract fun language(s: LanguageStart): StartStep
 }
 
@@ -173,7 +176,7 @@ internal class UnlockReceiver(
 ) : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         lockWipe.get().restore()
-        areas.application.launch { catchUnlessCancelled { tokenAdoption.get().levelTokenHigh() } }
+        areas.application.launch { catchUnlessCancelled { tokenAdoption.get().upgradeToken() } }
         areas.application.launch { catchUnlessCancelled { CollectionWidget().updateAll(context) } }
     }
 }

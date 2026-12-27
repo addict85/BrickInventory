@@ -1,0 +1,15 @@
+Counter-check C of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ReconcileAfterDeathTest.kt
+Breaks: the created set is not recorded with the accept
+Red: a set created by a run that died before its tile was swapped is adopted after the restart
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+@@ -227,7 +227,6 @@
+ 
+     override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) = db.withTransaction {
+         dao.remove(id)
+-        created?.let { remember(area, CREATED_SETS, it.id, json.encodeToString(CreatedSetRow.serializer(), CreatedSetRow.of(it))) }
+         if (follow != null) {
+             for (z in dao.all(area)) {
+                 val e = read(z)?.editing ?: continue

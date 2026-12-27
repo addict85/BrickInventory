@@ -13,6 +13,7 @@ const TABLES: Record<PaperKind, { table: string; where: string }[]> = {
     { table: 'parts', where: 'user_id = $1 AND set_number = $2' },
     { table: 'minifigs', where: 'user_id = $1 AND set_number = $2' },
     { table: 'set_acquisitions', where: 'user_id = $1 AND set_number = $2' },
+    { table: 'set_missing_parts', where: 'user_id = $1 AND set_number = $2' },
   ],
   teil: [
     { table: 'parts', where: "user_id = $1 AND part_number = $2 AND color_id = $3 AND source = 'manual'" },
@@ -191,13 +192,15 @@ const TRASH_ALL: Record<PaperKind, string> = {
     WITH own AS (${rowsPer('sets', 'set_number', '')}),
          p AS (${rowsPer('parts', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')}),
          m AS (${rowsPer('minifigs', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')}),
-         a AS (${rowsPer('set_acquisitions', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')})
+         a AS (${rowsPer('set_acquisitions', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')}),
+         f AS (${rowsPer('set_missing_parts', 'set_number', '')})
     INSERT INTO trash (user_id, type, number, color_id, label, rows)
     SELECT $1::int, $2::text, own.set_number, NULL, NULLIF(rb_sets.name, ''),
            jsonb_build_object('sets', own.z, 'parts', COALESCE(p.z, '[]'), 'minifigs', COALESCE(m.z, '[]'),
-                              'set_acquisitions', COALESCE(a.z, '[]'))
+                              'set_acquisitions', COALESCE(a.z, '[]'), 'set_missing_parts', COALESCE(f.z, '[]'))
       FROM own
       LEFT JOIN p USING (set_number) LEFT JOIN m USING (set_number) LEFT JOIN a USING (set_number)
+      LEFT JOIN f USING (set_number)
       LEFT JOIN ${rbSetsTable()} rb_sets ON rb_sets.set_num = own.set_number
     RETURNING id`,
   teil: `

@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/RefreshBeforeAcceptTest.kt
+Breaks: a waiting step is laid over a newer server row too
+Red: a step already in the server's row is not applied to it again
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+@@ -70,7 +70,7 @@
+      * quantity would count it twice, while accepting or refusing the edit fetches the row anyway.
+      */
+     internal fun overlay(list: List<T>, waiting: Editing): List<T> {
+-        val asDelivered = list.filter { booked(it, waiting) }.associateBy(key)
++        val asDelivered = emptyList<T>().associateBy(key)
+         val changed = apply(list, waiting)
+         return if (asDelivered.isEmpty()) changed else changed.map { asDelivered[key(it)] ?: it }
+     }

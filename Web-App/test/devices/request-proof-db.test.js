@@ -36,6 +36,9 @@
  *      → red: "a query a proxy decoded still matches the signed one" (401 request_proof_invalid instead of 404),
  *      measured; a variant that names another value → red: the same test's second case (404 instead of 401),
  *      not yet measured
+ *   Q  (26.12.2026) proofMessage() version 3 without the origin line → red: "version 3 signs the server's origin …"
+ *      (the app's proof 401, one for no address 200)
+ *   R  (26.12.2026) proofOrigin() left out of GET /auth/me → red: the same test (nothing announced)
  */
 require('../helpers/system-frame');
 const test = require('node:test');
@@ -57,23 +60,33 @@ const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptj
 const sha256 = b => createHash('sha256').update(b);
 
 /**
- * As the app signs it (ServerGuard, RequestSigning.kt); `v: 2` adds the Content-Type as the last line.
+ * As the app signs it (ServerGuard, RequestSigning.kt); `v: 2` adds the Content-Type as the last line,
+ * `v: 3` the server's origin after it.
  * @param {import('node:crypto').KeyObject} key
  * @param {{ method: string, target: string, token: string, body?: Buffer, ts?: number, nonce?: string,
- *   v?: 2, contentType?: string }} o
+ *   v?: 2 | 3, contentType?: string, origin?: string }} o
  */
 function proof(
   key,
-  { method, target, token, body = Buffer.alloc(0), ts = Math.floor(Date.now() / 1000), nonce, v, contentType = '' },
+  {
+    method,
+    target,
+    token,
+    body = Buffer.alloc(0),
+    ts = Math.floor(Date.now() / 1000),
+    nonce,
+    v,
+    contentType = '',
+    origin = '',
+  },
 ) {
   const n = nonce ?? randomBytes(18).toString('base64url');
   const digest = sha256(body).digest('base64url');
   const lines = [method, target, ts, n, digest, sha256(token).digest('hex')];
-  const message = (
-    v === 2 ? ['BrickInventory-Request/2', ...lines, contentType] : ['BrickInventory-Request/1', ...lines]
-  ).join('\n');
+  const more = v === 3 ? [contentType, origin] : v === 2 ? [contentType] : [];
+  const message = [`BrickInventory-Request/${v ?? 1}`, ...lines, ...more].join('\n');
   const sig = sign('sha256', Buffer.from(message, 'utf8'), { key, dsaEncoding: 'der' }).toString('base64');
-  return `${v === 2 ? 'v=2;' : ''}ts=${ts};nonce=${n};body=${digest};sig=${sig}`;
+  return `${v ? `v=${v};` : ''}ts=${ts};nonce=${n};body=${digest};sig=${sig}`;
 }
 
 test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => {
@@ -283,6 +296,23 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
     const honest = await signed(key, bound, '/api/v2/wanted-list/import/xml', { ...multipart, body: form('x') });
     assert.deepEqual([honest.status, honest.code], [422, 'no_wanted_list']);
   });
+
+  await t.test(
+    "version 3 signs the server's origin; the server announces which and still takes version 2",
+    async () => {
+      const target = '/api/v2/auth/me';
+      const me = (/** @type {{ v: 2 | 3, origin?: string }} */ o) =>
+        call(target, { token: bound, proofHeader: proof(key, { method: 'GET', target, token: bound, ...o }) });
+      const announced = (await me({ v: 2 })).body.token_info.request_proof_origin;
+      assert.equal(announced, 'http://localhost', 'not the setting APP_BASE_URL');
+      // The test server listens on 127.0.0.1 and a port of its own: what the request names as Host plays no part.
+      assert.equal((await me({ v: 3, origin: announced })).status, 200);
+      for (const origin of ['https://localhost', 'http://localhost:8080', 'http://elsewhere.example', '', base]) {
+        const r = await me({ v: 3, origin });
+        assert.deepEqual([r.status, r.code], [401, 'request_proof_invalid'], `a proof for “${origin}” holds here`);
+      }
+    },
+  );
 
   await t.test('version 2 signs the Content-Type; version 1 keeps working without it', async () => {
     const target = '/api/v2/storage/locations';

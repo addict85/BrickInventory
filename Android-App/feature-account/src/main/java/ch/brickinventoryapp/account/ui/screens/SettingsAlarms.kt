@@ -192,7 +192,7 @@ private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUr
                 verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
             ) {
                 AlarmStateBadge(a.triggered)
-                a.lastlyPrice?.let {
+                a.lastPrice?.let {
                     Text(
                         stringResource(
                             R.string.alerts_last,

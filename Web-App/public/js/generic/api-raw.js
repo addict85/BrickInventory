@@ -17,7 +17,8 @@ const refused = () =>
  * only on a network error or abort.
  * @param {string} method
  * @param {string} path without `/api`, e.g. `/v2/sets`
- * @param {{ body?: FormData | object | null, signal?: AbortSignal, headers?: Record<string, string>, cache?: RequestCache }} [o]
+ * @param {{ body?: FormData | object | null, signal?: AbortSignal, headers?: Record<string, string>, cache?: RequestCache, keepalive?: boolean }} [o]
+ * keepalive: the page may close before the answer; the browser refuses large bodies then, so they go without
  * @returns {Promise<Response>}
  */
 export async function apiRaw(method, path, o = {}) {
@@ -51,6 +52,7 @@ async function ownCall(method, path, o = {}) {
   }
   if (o.signal) init.signal = o.signal;
   if (o.cache) init.cache = o.cache;
+  if (o.keepalive && String(init.body ?? '').length < 60_000) init.keepalive = true;
   let res;
   try {
     res = await fetch('/api' + path, init);

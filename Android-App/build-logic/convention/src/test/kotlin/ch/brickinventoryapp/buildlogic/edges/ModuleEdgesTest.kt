@@ -33,12 +33,12 @@ private const val WIRE = "core-data, core-data-collection, core-data-remote, cor
  *      `implemented` → red „a test with core-data-api reaches core-data through Hilt“; removed from depthCores →
  *      red „no area knows network, vault or data layer“
  *   n) packageViolations accepting a second stem for core-ui-shell (the former `uiauth`) → red „Compose below the UI
- *      and packages outside the stem“ (planned, verify in test phase)
+ *      and packages outside the stem“ (not measured)
  *   o) (21.12.2026) core-data added to cores["core-data-remote"] → red „the transport knows no repository rule“;
  *      core-data-remote removed from depthCores → red there; removed from `implemented` → red there and in
  *      „a test with core-data-api reaches core-data through Hilt“ (its core-data-remote row)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   p) codeLines without the block-comment state (each line on its own) → red „code lines leave out …“
  *   q) codeLines counting a line that starts with a block comment as comment → red „code lines leave out …“
  *      (the `/* a block */ val b` row)

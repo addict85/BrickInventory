@@ -21,7 +21,7 @@ import java.io.ByteArrayOutputStream
  * app's server serves, sends what the server reads, and turns `success` and the answer's fields into the view.
  * The screens above see only the repository; a wrong path or field would show there as a silent no-op.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (not measured):
  *   A  clearCache sends `all=false` for „prices only“ → red „every admin action reaches its address“ (body {});
  *   B  importCsv maps WANTED_LIST to the parts import → red „each import kind reaches its own address“;
  *   C  `managed` without the success check → red „a refusal is no success“;

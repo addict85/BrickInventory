@@ -24,3 +24,8 @@ broker (Redis, RabbitMQ) and no third-party queue library.
 Schedules, pauses, retries and exclusive locks are own code (`jobQueue/state`,
 `jobQueue/tracking`, `jobQueue/admin`). If the load grows by orders of magnitude, a broker has to be
 re-evaluated.
+
+The order is decided at the claim, not stored: kinds someone waits for (`interactive`) first, then the account
+with the fewest running jobs, then the due time; the last free place of a worker takes only interactive kinds.
+There is deliberately no fixed limit per account, it would only slow down an installation with one account.
+Every five minutes the jobs process enters scheduled runs that are missing.

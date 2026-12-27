@@ -1,0 +1,16 @@
+Counter-check A of Android-App/feature-account/src/test/java/ch/brickinventoryapp/account/AlertMessagesViewModelTest.kt
+Breaks: a failed schedule is swallowed
+Red: a failure when scheduling is reported
+
+diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/AlertMessagesViewModel.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/AlertMessagesViewModel.kt
+--- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/AlertMessagesViewModel.kt
++++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/AlertMessagesViewModel.kt
+@@ -32,7 +32,7 @@
+     public fun alarmMessages(on: Boolean) {
+         viewModelScope.launch {
+             settings.setAlarmMessages(on)
+-            val error = planner.schedule(on) ?: return@launch
++            val error = planner.schedule(on)?.takeIf { false } ?: return@launch
+             messages.show(
+                 Message.Resource(
+                     R.string.alert_schedule_failed,

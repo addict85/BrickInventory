@@ -208,7 +208,7 @@ const config = {
     {
       name: 'worker-knows-no-domain',
       severity: 'error',
-      from: { path: '^jobs/job(Worker|Dispatch|Lease|Failure)\\.ts$' },
+      from: { path: '^jobs/job(Worker|Claim|Dispatch|Lease|Failure)\\.ts$' },
       to: { path: '^src/', pathNot: '^src/(jobQueue|infra)/' },
     },
     {

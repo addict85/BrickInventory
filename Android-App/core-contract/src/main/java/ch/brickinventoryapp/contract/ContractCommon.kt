@@ -245,6 +245,25 @@ public data class MinifigsResponse(
 )
 
 @Serializable
+public data class MissingPartsInput(
+    @SerialName("parts") val parts: List<MissingPartsInputPartsEntry>,
+    @SerialName("minifigs") val minifigs: List<MissingPartsInputMinifigsEntry>,
+)
+
+@Serializable
+public data class MissingPartsInputMinifigsEntry(
+    @SerialName("fig_number") val figNumber: String,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
+public data class MissingPartsInputPartsEntry(
+    @SerialName("part_number") val partNumber: String,
+    @SerialName("color_id") val colorId: Int,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
 public data class NewShare(
     @SerialName("email") val email: String,
     @SerialName("invitee_name") val inviteeName: String,

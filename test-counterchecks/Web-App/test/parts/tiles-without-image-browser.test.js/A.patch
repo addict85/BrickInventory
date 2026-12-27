@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/parts/tiles-without-image-browser.test.js
+Breaks: the box of a tile captured by hand keeps display:block
+Red: tiles without an image are centred
+
+diff --git a/Web-App/public/styles.css b/Web-App/public/styles.css
+index 8a5412a4..e645ed30 100644
+--- a/Web-App/public/styles.css
++++ b/Web-App/public/styles.css
+@@ -958,7 +958,7 @@ main:not(#login-screen){padding-bottom:calc(24px + 44px + var(--sp-6))}
+     .image-ph > img{width:70%;height:70%;object-fit:contain;opacity:.85;padding:0;background:none}
+     .image-ph .ico{width:55%;height:55%;max-width:32px;max-height:32px;stroke-width:1.6}
+     /* The image's own class comes along and may say display:block, which would leave the icon in the corner. */
+-    :is(.man-tile-img,.image-34).image-ph{display:flex}
++    :is(.image-34).image-ph{display:flex}
+     .sci .image-ph{width:100%;height:100%;border-radius:0}
+     .part-img.image-ph{width:70px;height:70px;margin:0 auto 8px}
+     .man-tile-img.image-ph{width:64px;height:64px;margin:0 auto 8px}

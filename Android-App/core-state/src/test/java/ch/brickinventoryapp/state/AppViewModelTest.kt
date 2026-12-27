@@ -4,7 +4,8 @@ import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.dataapi.session.GuestShares
-import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
+import ch.brickinventoryapp.dataapi.stock.OutboxState
 import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.state.session.Session
@@ -37,11 +38,11 @@ import org.junit.Test
  * and which set a tapped notification may open.
  *
  * Counter-checks (one patch each, measured red):
- *   app-foreground-without-session   inForeground() without `if (!state.value.isLoggedIn) return`
- *                                  → red „abgemeldet laedt der Vordergrund nichts nach“
+ *   A  app-foreground-without-session   inForeground() without `if (!state.value.isLoggedIn) return`
+ *                                  → red “signed out the foreground reloads nothing …”
  *   app-message-target-unchecked    requestLink() without the set-number check
  *                                  → red „a start from outside opens only a valid target …“
- *   app-message-not-acknowledged    clearSnackbar() doesn't call quittiere() → red „die Snackbar …“
+ *   app-message-not-acknowledged    clearSnackbar() doesn't call acknowledge() → red “the snackbar shows the channel …”
  *   key-binding-on-every-start      keyBindings derived from `state.isLoggedIn` (the former
  *                                  MainActivity trigger) → red „only a fresh sign-in binds …“
  *   key-binding-twice               keyBindings without take() → red „only a fresh sign-in binds …“
@@ -54,7 +55,7 @@ class AppViewModelTest {
     private class SessionSteps : SessionRepository {
         val called = mutableListOf<String>()
         override fun launch() { called += "starte" }
-        override fun logout(guestShares: GuestShares): Job {
+        override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job {
             called += "abmelden:$guestShares"
             return Job().apply { complete() }
         }
@@ -72,9 +73,10 @@ class AppViewModelTest {
     private val outbox = object : OutboxNotifier {
         override val pending: StateFlow<Int> = MutableStateFlow(3)
         override fun launch(scope: CoroutineScope) = Unit
-        override val waiting: Flow<List<Baseline.WaitingChange>> = flowOf(emptyList())
+        override val waiting: Flow<List<OutboxState.WaitingChange>> = flowOf(emptyList())
+        override suspend fun sendNow() = true
         override suspend fun discard(id: Long) = false
-        override val held: Flow<List<Baseline.HeldChange>> = flowOf(emptyList())
+        override val held: Flow<List<OutboxState.HeldChange>> = flowOf(emptyList())
         override suspend fun resend(id: Long) = false
         override suspend fun dropHeld(id: Long) = false
     }

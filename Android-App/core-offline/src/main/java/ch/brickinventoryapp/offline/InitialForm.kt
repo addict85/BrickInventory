@@ -4,7 +4,9 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.FigureEntry
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.PartEntry
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.WantedRequest
 import ch.brickinventoryapp.model.domain.asMoney
@@ -56,6 +58,11 @@ private fun asForm(b: Editing): ItemF1 = when (b) {
             )
         )
     }
+    is Editing.SetMissing -> ItemF1.SetMissing(
+        b.setNumber,
+        b.missing.parts.map { (k, n) -> MissingPartF1(k.number, k.color, n) },
+        b.missing.minifigs.map { (number, n) -> MissingFigureF1(number, n) }
+    )
     is Editing.CreateWantedItem -> with(b.wish) { ItemF1.CreateWantedItem(RememberRequestF1(setNumber, condition, owner)) }
     is Editing.DeleteWantedItem -> ItemF1.DeleteWantedItem(b.setNumber, b.condition, b.owner)
     is Editing.RecordPart -> with(b.entry) {
@@ -88,6 +95,13 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
             )
         )
     }
+    is ItemF1.SetMissing -> Editing.SetMissing(
+        p.setNumber,
+        MissingParts(
+            p.parts.associate { PartialKey(it.partNumber, it.colorId) to it.quantity },
+            p.minifigs.associate { it.figNumber to it.quantity }
+        )
+    )
     is ItemF1.CreateWantedItem -> with(p.request) { Editing.CreateWantedItem(WantedRequest(setNumber, condition, ownerUserId)) }
     is ItemF1.DeleteWantedItem -> Editing.DeleteWantedItem(p.setNumber, p.condition, p.owner)
     is ItemF1.RecordPart -> with(p.request) {
@@ -141,6 +155,10 @@ internal sealed class ItemF1 {
     @Serializable
     @SerialName("set_erfassen")
     data class RecordSet(@SerialName("anfrage") val request: SetRequestF1) : ItemF1()
+
+    @Serializable
+    @SerialName("set_missing")
+    data class SetMissing(val setNumber: String, val parts: List<MissingPartF1>, val minifigs: List<MissingFigureF1>) : ItemF1()
 
     @Serializable
     @SerialName("merkposten_anlegen")
@@ -218,6 +236,16 @@ internal data class SetRequestF1(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val currency: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val date: String? = null,
 )
+
+@Serializable
+internal data class MissingPartF1(
+    @SerialName("part_number") val partNumber: String,
+    @SerialName("color_id") val colorId: Int,
+    val quantity: Int,
+)
+
+@Serializable
+internal data class MissingFigureF1(@SerialName("fig_number") val figNumber: String, val quantity: Int)
 
 @Serializable
 internal data class RememberRequestF1(

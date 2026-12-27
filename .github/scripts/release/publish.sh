@@ -2,8 +2,9 @@
 # Records a delivered version as the release of tag SOURCE (COMMIT). Its one attachment is the free build
 # (distribution foss) from FOSS_DIR, signed with its own key and attested; checked against FOSS_SUM here. An
 # empty FOSS_SUM means that no free build was signed (sign-apk.sh): then the release carries no attachment.
-# Marked Latest, so the former link /releases/latest/download/BrickInventory.apk ends in a 404 rather
-# than an outdated APK. Runs in Android-App with write access, so it uses no tool from the repository.
+# Never marked Latest: that badge belongs to the web app (docker/github-release.sh). Its releases carry no
+# attachment, so the former link /releases/latest/download/BrickInventory.apk still ends in a 404.
+# Runs in Android-App with write access, so it uses no tool from the repository.
 set -euo pipefail
 META=app/build/outputs/apk/release/output-metadata.json
 # The certificate devices see after Play's re-signing; the server's key attestation expects it.
@@ -45,7 +46,7 @@ App-Signaturzertifikat (Google Play signiert damit) SHA-256: \`$CERT\`
 Eingeliefertes Bundle (Upload-Schlüssel) SHA-256: \`$AAB_SUM\`
 Herkunft des Bundles (Artefakt \`bundle-signiert\` des Laufs $GITHUB_RUN_ID): gh attestation verify app-release.aab --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-attestation.yml"
 if ! gh release view "$SOURCE" >/dev/null 2>&1; then
-  gh release create "$SOURCE" --verify-tag --latest --title "BrickInventory $V_NAME" --notes "$TEXT" "$@"
+  gh release create "$SOURCE" --verify-tag --latest=false --title "BrickInventory $V_NAME" --notes "$TEXT" "$@"
 fi
 # Also on a rerun: an immutable release keeps what it got, and it offers nothing to install but the free build.
 ASSETS=$(gh release view "$SOURCE" --json assets --jq '[.assets[].name] | join(", ")')

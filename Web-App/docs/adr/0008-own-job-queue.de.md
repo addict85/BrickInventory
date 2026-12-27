@@ -24,3 +24,9 @@ Broker (Redis, RabbitMQ) und keine fremde Warteschlangenbibliothek.
 Zeitpläne, Pausen, Wiederholungen und exklusive Sperren sind eigener Code (`jobQueue/state`,
 `jobQueue/tracking`, `jobQueue/admin`). Wächst die Last um Grössenordnungen, ist ein Broker neu zu
 bewerten.
+
+Die Reihenfolge entscheidet sich beim Belegen, sie wird nicht gespeichert: zuerst Arten, auf die jemand wartet
+(`interactive`), dann das Konto mit den wenigsten laufenden Aufträgen, dann die Fälligkeit; den letzten freien
+Platz eines Arbeiters bekommen nur interaktive Arten. Eine feste Grenze je Konto gibt es bewusst nicht, sie
+würde nur eine Installation mit einem Konto bremsen. Alle fünf Minuten trägt der Jobs-Prozess fehlende geplante
+Läufe nach.

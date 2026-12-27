@@ -17,7 +17,7 @@ import org.junit.Test
  *   G  the changed root's question without public = chain.public → red “every combination …” (the server would
  *      never be asked for its proof)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  in decideTrust() `f.leaf != f.codeLeaf` turned into `==` → red “every combination …” (code leaf rows)
  *   B  in carries() `chain.viaUserCa &&` dropped → red “every combination …” (UNKNOWN_ANCHORED, private pin)
  *   C  in carries() `chain.public &&` dropped → red “every combination …” (USER_CA_ROOT, public pin)

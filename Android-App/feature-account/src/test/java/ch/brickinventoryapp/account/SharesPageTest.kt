@@ -7,7 +7,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -51,7 +54,8 @@ import java.time.Instant
  * Counter-checks (run here, each red on its own):
  *   ShareRow without the recent accesses → red "the list shows every field …" (no „im Browser“ line)
  *   shareViews() without the prices part → red the same check (no „ohne Kaufpreise“)
- *   ShareInviting.send() with `showPurchasePrices = true` fixed → red "an invitation sends …" (show_purchase_prices)
+ *   A  InviteForm.pricesShown ignoring the views → red "an invitation without finances …" (row enabled, true sent)
+ *   B  InviteForm.pricesShown always false → red "with the finances the price switch counts …"
  *   OwnSharesRepositoryImpl.invite() leaving out `views` filtering (sending SharedView.entries) → red the same check
  *   a „Gutscheine“ BoxRow added to ViewChoice → red the same check (vouchers offered)
  *   send() without the missing() check → red "empty fields are marked …" (POST went out)
@@ -136,6 +140,8 @@ class SharesPageTest {
         node("Anna · anna@example.org").performScrollTo()
         node(text(R.string.share_view_sets) + ", " + text(R.string.share_view_finances) + " · " + text(R.string.shares_without_prices))
             .performScrollTo()
+        // Stored by an older server: the flag without the finances; the owner has to see it.
+        node(text(R.string.share_view_parts) + " · " + text(R.string.shares_with_prices)).performScrollTo()
         node(text(R.string.shares_status_active)).performScrollTo()
         node(text(R.string.shares_status_expired)).performScrollTo()
         val annaDates = compose.onNode(hasText(text(R.string.shares_devices, 2), substring = true)).performScrollTo()
@@ -151,7 +157,7 @@ class SharesPageTest {
     }
 
     @Test
-    fun `an invitation sends the chosen views, the price switch, the validity and the language, and offers no vouchers`() {
+    fun `an invitation without finances shows no purchase prices, sends the chosen views, the validity and the language, and offers no vouchers`() {
         val vm = show()
         assertTrue(
             "vouchers offered",
@@ -161,7 +167,8 @@ class SharesPageTest {
         field(R.string.shares_invitee_name).performScrollTo().performTextInput("Carla")
         field(R.string.shares_owner_name).performScrollTo().performTextInput("Marco")
         box(R.string.share_view_wanted).performScrollTo().performClick()
-        box(R.string.shares_purchase_prices).performScrollTo().performClick()
+        // On by default, but it is a part of the finances: without them neither shown as on nor sent.
+        box(R.string.shares_purchase_prices).performScrollTo().assertIsNotEnabled().assertIsOff()
         compose.onNode(
             hasText(ctx.resources.getQuantityString(R.plurals.shares_days, 30, 30)) and hasClickAction()
         ).performScrollTo().performClick()
@@ -176,6 +183,23 @@ class SharesPageTest {
         assertEquals(30, body.getInt("valid_days"))
         assertEquals("de", body.getString("language"))
         assertEquals(Message.Resource(R.string.shares_invited, listOf("carla@example.org")), world.t.messages.message.value)
+    }
+
+    @Test
+    fun `with the finances the price switch counts and goes along`() {
+        val vm = show()
+        field(R.string.shares_email).performScrollTo().performTextInput("carla@example.org")
+        field(R.string.shares_invitee_name).performScrollTo().performTextInput("Carla")
+        box(R.string.share_view_finances).performScrollTo().performClick()
+        box(R.string.shares_purchase_prices).performScrollTo().assertIsEnabled().assertIsOn()
+        answerInvite(200, """{"success":true,"share":$anna}""")
+        tap(R.string.shares_invite, vm)
+        assertEquals(true, JSONObject(sent("/api/v2/shares").single()).getBoolean("show_purchase_prices"))
+        box(R.string.shares_purchase_prices).performScrollTo().performClick()
+        field(R.string.shares_email).performScrollTo().performTextInput("carla@example.org")
+        field(R.string.shares_invitee_name).performScrollTo().performTextInput("Carla")
+        tap(R.string.shares_invite, vm)
+        assertEquals(false, JSONObject(sent("/api/v2/shares").last()).getBoolean("show_purchase_prices"))
     }
 
     /** Sends the invitation of [show]'s page; returns the language the request names. */

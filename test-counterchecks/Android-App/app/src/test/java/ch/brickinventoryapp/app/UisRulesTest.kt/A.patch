@@ -1,0 +1,16 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/UisRulesTest.kt
+Breaks: part names are not translated on the tiles
+Red: parts at 200 percent show several parts fully
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/CatalogTexts.kt
+@@ -51,7 +51,7 @@
+  */
+ @Composable
+ public fun partName(name: String): AnnotatedString =
+-    if (german()) AnnotatedString(GermanPartNames.translate(name)) else catalogName(name)
++    catalogName(name)
+ 
+ /** [partName] as a plain function, for tiles that take a String (manual parts). */
+ @Composable

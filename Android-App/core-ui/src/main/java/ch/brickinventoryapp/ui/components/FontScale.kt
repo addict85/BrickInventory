@@ -59,3 +59,14 @@ public data class ReadableColumns(val atLeast: Dp) : GridCells {
     public fun Density.count(available: Dp, spacing: Dp): Int =
         calculateCrossAxisCellSizes(available.roundToPx(), spacing.roundToPx()).size
 }
+
+/**
+ * Columns for tiles laid out as list rows (image left, texts right): wide enough that beside the image an amount
+ * stays whole. With the tiles' columns a row in phone landscape was 160 dp wide and cut every price.
+ */
+public data object RowColumns : GridCells {
+    private val AT_LEAST = 280.dp
+
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> =
+        with(GridCells.Adaptive(AT_LEAST * fontScale.coerceIn(1f, 2f))) { calculateCrossAxisCellSizes(availableSize, spacing) }
+}

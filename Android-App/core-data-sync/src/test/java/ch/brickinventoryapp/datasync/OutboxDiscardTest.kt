@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.datasync
 
 import ch.brickinventoryapp.data.repository.SendOutcome
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.local.StockKind

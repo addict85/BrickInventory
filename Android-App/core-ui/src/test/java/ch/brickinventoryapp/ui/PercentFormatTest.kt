@@ -15,9 +15,9 @@ import java.util.Locale
  * symbol and spacing per the app language.
  *
  * Counter-checks:
- *   A  rounding removed before the sign → red „was auf null rundet, …“
+ *   A  rounding removed before the sign → red “what rounds to zero …”
  *      ("-0.0%")
- *   B  the plus left out → red „ein Gewinn trägt ein Plus …“
+ *   B  the plus left out → red “a profit carries a plus …”
  *   C  getNumberInstance instead of getPercentInstance (number without symbol) → red
  *      „ein Gewinn …“ and „ein Verlust …“
  *   D  fmtShare() without RoundingMode.DOWN → red „a share reads as whole percent …“ (99.9 % as 100 %; seen red)

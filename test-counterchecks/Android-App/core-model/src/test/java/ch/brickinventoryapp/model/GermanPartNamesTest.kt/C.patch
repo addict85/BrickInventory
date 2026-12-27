@@ -1,0 +1,14 @@
+Counter-check C of Android-App/core-model/src/test/java/ch/brickinventoryapp/model/GermanPartNamesTest.kt
+Breaks: a German search is never translated back
+Red: a search in shown words
+
+diff --git a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/words/GermanPartNames.kt b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/words/GermanPartNames.kt
+--- a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/words/GermanPartNames.kt
++++ b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/words/GermanPartNames.kt
+@@ -18,5 +18,5 @@
+ 
+     /** „Stein 2 x 4“ → „brick 2 x 4“; null if no word of [search] is a translated one. */
+     public fun searchedInEnglish(search: String): String? =
+-        word.replace(search) { back[it.value.lowercase()] ?: it.value }.takeIf { it != search }
++        word.replace(search) { back[it.value.lowercase()] ?: it.value }.takeIf { false }
+ }

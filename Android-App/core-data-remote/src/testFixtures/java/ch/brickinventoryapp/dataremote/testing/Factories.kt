@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.device.LoginTrust
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.device.TrustRepository
 import ch.brickinventoryapp.dataremote.device.NetworkState
+import ch.brickinventoryapp.dataremote.device.PowerState
 import ch.brickinventoryapp.dataremote.device.SecurityLoginTrust
 import ch.brickinventoryapp.dataremote.device.SecurityPasskeyOrigin
 import ch.brickinventoryapp.dataremote.device.ServerTrustRepository
@@ -42,6 +43,9 @@ fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { 
 
 /** A network situation the test sets; the device measures it via the ConnectivityManager. */
 fun testNetworkState(kind: () -> NetworkState.Kind): NetworkState = NetworkState(kind)
+
+/** The battery as the test sets it; the device asks PowerManager and BatteryManager. */
+fun testPowerState(allows: () -> Boolean = { true }): PowerState = PowerState(allows)
 
 /** The trust decisions over [store] and [question], as Hilt binds them. */
 fun testTrustRepository(store: TrustStore, question: CertificateQuestion = CertificateQuestion()): TrustRepository =

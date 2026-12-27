@@ -530,7 +530,7 @@ class UiUniformTest {
         short()
         assertTrue("undo does not delete", requests("DELETE /api/v2/sets/75192-1/acquisitions/1").isEmpty())
         vm.purchaseDeleteReserve(ItemKind.SET, Examples.SET, 0, 1)
-        vm.purchaseRoute.execute()
+        vm.markedPurchase.execute()
         drive("deleted") { requests("DELETE /api/v2/sets/75192-1/acquisitions/1").isNotEmpty() }
     }
 

@@ -35,6 +35,8 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-check (run here): the condition `if (barcodeState.source != ScannerOrigin.PART_LIST)`
  * around the fields removed → red “from the parts list only the image and the number …”.
+ * Counter-check:
+ *   A  the part list branch sending the whole form → red “from the parts list only the image and the number …”.
  * Counter-check (run here): the part list branch of onConfirm sends the full request → red
  * “from the parts list only the image and the number …” (quantity and condition sent).
  */
@@ -88,7 +90,7 @@ class BarcodeDialogOriginTest {
     fun `from the parts list only the image and the number count`() {
         val actions = show(ScannerOrigin.PART_LIST)
         compose.onNodeWithContentDescription("Millennium Falcon").fetchSemanticsNode("image missing")
-        assertEquals("purchase price field", 0, fieldCount(R.string.barcode_purchase_price))
+        assertEquals("purchase price field", 0, fieldCount(R.string.gallery_purchase_price))
         assertEquals("quantity stepper", 0, stepperCount())
         assertEquals(EntryRequest("75192-1"), confirm(actions))
     }
@@ -97,7 +99,7 @@ class BarcodeDialogOriginTest {
     fun `from the gallery quantity, purchase price and condition are asked for`() {
         val actions = show(ScannerOrigin.GALLERY)
         compose.onNodeWithContentDescription("Millennium Falcon").fetchSemanticsNode("image missing")
-        assertEquals("purchase price field", 1, fieldCount(R.string.barcode_purchase_price))
+        assertEquals("purchase price field", 1, fieldCount(R.string.gallery_purchase_price))
         assertEquals("quantity stepper", 1, stepperCount())
         assertEquals(EntryRequest("75192-1", quantity = 1, condition = Condition.NEW), confirm(actions))
     }

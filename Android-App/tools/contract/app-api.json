@@ -1509,6 +1509,20 @@
               ]
             }
           ]
+        },
+        {
+          "name": "getMinifigParts",
+          "route": "GET /api/v2/minifigs/{figNumber}/parts",
+          "params": [
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The parts of one figure, for a wanted list: BrickLink sells the parts more often than the figure. */"
+          ]
         }
       ],
       "file": "MinifigsApi.kt"
@@ -1864,6 +1878,14 @@
                 "/** The ETag of the page held offline; unchanged, the server answers 304 without a body. */"
               ]
             }
+          ]
+        },
+        {
+          "name": "getBlColorMap",
+          "route": "GET /api/v2/parts/bl-color-map",
+          "params": [],
+          "doc": [
+            "/** Rebrickable color to BrickLink color, for rows that do not name theirs. */"
           ]
         }
       ],
@@ -2903,6 +2925,59 @@
           ]
         },
         {
+          "name": "getMissingParts",
+          "route": "GET /api/v2/sets/{setNumber}/missing-parts",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** What the own copy lacks; `owned` false when nobody in the household holds the set. */"
+          ]
+        },
+        {
+          "name": "putMissingParts",
+          "route": "PUT /api/v2/sets/{setNumber}/missing-parts",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "body",
+              "name": "request"
+            },
+            {
+              "in": "header",
+              "wire": "Idempotency-Key",
+              "name": "key",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** Replaces the stored list whole: what it does not name is complete. */"
+          ]
+        },
+        {
+          "name": "importSetParts",
+          "route": "POST /api/v2/sets/{setNumber}/parts",
+          "params": [
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** Fetches the parts of an owned set from Rebrickable once more, when its import never came through. */"
+          ]
+        },
+        {
           "name": "getSetExists",
           "route": "GET /api/v2/sets/exists/{setNumber}",
           "params": [
@@ -3159,7 +3234,7 @@
           ]
         },
         {
-          "name": "loadVoucherPdfHigh",
+          "name": "uploadVoucherPdf",
           "route": "POST /api/v2/vouchers/pdf",
           "multipart": true,
           "params": [
@@ -3552,6 +3627,13 @@
             },
             {
               "in": "query",
+              "wire": "search_also",
+              "name": "searchAlso",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
               "wire": "color",
               "name": "color",
               "type": "String?",
@@ -3665,6 +3747,13 @@
               "in": "query",
               "wire": "search",
               "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "search_also",
+              "name": "searchAlso",
               "type": "String?",
               "default": "null"
             },

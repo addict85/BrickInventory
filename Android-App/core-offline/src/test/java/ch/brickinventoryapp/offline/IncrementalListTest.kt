@@ -24,10 +24,10 @@ import java.util.concurrent.atomic.AtomicInteger
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  IncrementalList decoding every row (`before.fingerprint == fingerprint` negated) → red "one changed row is
  *      decoded and placed alone" (decoded = 2,000)
- *
- * Counter-checks (planned, verify in test phase):
- *   B  IncrementalList.arrange() always sorting the whole list → red the same test (comparisons over 20,000)
  *   C  arrange() without the tie-break by store order → red "rows equal in order keep the store's order"
+ *
+ * Counter-checks (not measured):
+ *   B  IncrementalList.arrange() always sorting the whole list → red the same test (comparisons over 20,000)
  *   D  tiesStillHold() always true → red "a store that reorders equal rows is sorted anew"
  *   E  the removed row kept in `staying` → red "a removed row leaves the ordered list"
  */

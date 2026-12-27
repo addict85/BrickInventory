@@ -1,0 +1,18 @@
+Counter-check A of Web-App/test/jobs/jobs-fairness-db.test.js
+Breaks: the queue goes by due time alone
+Red: an interactive job goes before a long queue
+Red: accounts take turns
+
+diff --git a/Web-App/src/jobQueue/repository/jobs.ts b/Web-App/src/jobQueue/repository/jobs.ts
+index dfd503df..3bb21361 100644
+--- a/Web-App/src/jobQueue/repository/jobs.ts
++++ b/Web-App/src/jobQueue/repository/jobs.ts
+@@ -127,7 +127,7 @@ export async function claimJob(
+                      AND NOT ((a.type = ANY($4) OR EXISTS (SELECT 1 FROM job_exclusive_locks e WHERE e.type = a.type))
+                           AND EXISTS (SELECT 1 FROM jobs l WHERE l.type = a.type AND l.status = 'running'
+                                          AND l.deadline_at >= NOW() AND l.id <> a.id))
+-                   ORDER BY a.type = ANY($6) DESC, COALESCE(load.n, 0), a.due_at, a.id LIMIT 1
++                   ORDER BY (a.type = ANY($6)) IS NULL, a.due_at, a.id LIMIT 1
+                    FOR UPDATE OF a SKIP LOCKED)
+       RETURNING ${COLUMNS}`,
+     [occupiedOf, deadlineSec, [...kinds], [...exclusive], [...except], [...interactive]],

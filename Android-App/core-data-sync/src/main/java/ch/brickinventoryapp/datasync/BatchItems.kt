@@ -29,6 +29,8 @@ import okhttp3.HttpUrl
 internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItemsEntry = when (val b = this) {
     is Editing.SetQuantity ->
         item(key, "PUT", path("sets", b.setNumber), json.encodeToJsonElement(UpdateQuantityRequest(quantityDelta = b.step)))
+    is Editing.SetMissing ->
+        item(key, "PUT", path("sets", b.setNumber, "missing-parts"), json.encodeToJsonElement(b.missing.asRequest()))
     is Editing.RecordSet -> item(key, "POST", path("sets"), json.encodeToJsonElement(b.wish.asRequest()))
     is Editing.CreateWantedItem -> item(key, "POST", path("wanted"), json.encodeToJsonElement(b.wish.asRequest()))
     is Editing.DeleteWantedItem ->
@@ -69,7 +71,8 @@ internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): Send
     conflictOf(status, obj, json)?.let { return it }
     val outcome = outcomeOf(status, obj)
     val sent = when (this) {
-        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure -> deleteClassify(outcome)
+        // A set that is gone (or a server without the route) has nothing to keep the list with.
+        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> deleteClassify(outcome)
         else -> classify(outcome)
     }
     if (sent !is SendOutcome.Accepted || obj == null) return sent

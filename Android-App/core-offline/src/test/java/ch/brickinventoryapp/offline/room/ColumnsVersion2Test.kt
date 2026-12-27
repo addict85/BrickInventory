@@ -12,11 +12,11 @@ import org.junit.Test
  * Counter-checks (measured locally with kotlinc):
  *   A  MIGRATION_2_3 again via today's models (the SETS slot's columns using
  *      BrickJson.decodeFromString) and in SetItem `set_number` renamed to
- *      `set_nummer` → red „Set: Nummer, Name, Thema, Jahr“ (the row would count as unreadable)
+ *      `set_nummer` → red “set - number, name, theme, year …” (the row would count as unreadable)
  *   B  in ColumnsVersion2 the fallback `?: "N"` for MERKLISTE removed → red
  *      „Merkposten ohne Zustand“
  *   C  in ColumnsVersion2 `required("set_number")` replaced with `text("set_number") ?: ""`
- *      → red „Set ohne Nummer ist unlesbar“
+ *      → red “unreadable rows give null”
  */
 class ColumnsVersion2Test {
 

@@ -11,6 +11,7 @@ import { createStorageLocations } from './storage';
 import { createInventoryTrash } from './trash';
 import { writePaths } from './writePaths';
 import * as renumber from './repository/renumber';
+import * as missingParts from './repository/missingParts';
 import { access, type InventoryDependencies, type InventoryContext } from './context';
 
 export type { InventoryDependencies, InventoryContext } from './context';
@@ -44,6 +45,7 @@ function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<Invento
         remove: bound(k)(content.removeContent),
         copy: bound(k)(content.copy),
       },
+      missingParts: bindAll(k.db, missingParts),
       manual: {
         ...bindAll(k, content, ['createRow', 'recolorPartRow']),
       },

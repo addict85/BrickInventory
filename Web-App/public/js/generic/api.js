@@ -3,6 +3,7 @@ import { tText } from '../../i18n.js';
 import { emit } from '../core/events.js';
 import { rememberSessionEnd } from './messages.js';
 import { apiRaw } from './api-raw.js';
+import { whenIdle } from '../core/main-thread.js';
 
 export { apiRaw };
 
@@ -69,7 +70,7 @@ function stampStatus(res, data) {
  * @param {M} method
  * @param {P} path
  * @param {FormData | object | null} [body]
- * @param {{ signal?: AbortSignal, cache?: RequestCache, headers?: Record<string, string> }} [o]
+ * @param {{ signal?: AbortSignal, cache?: RequestCache, headers?: Record<string, string>, keepalive?: boolean }} [o]
  * @returns {Promise<import('../../../frontend-types/api').ApiResponse<M, P>>}
  */
 export async function api(method, path, body, o = {}) {
@@ -152,18 +153,24 @@ const ZS = 'bim_api:';
 
 const ZS_PATHS = /^\/v2\/(wanted|sets|stats|parts|minifigs|finance\/|catalog\/sets\?)/;
 
+/** The lists the service worker keeps whole once it controls the page (OFFLINE_LISTS in src/profile/serviceWorker.ts). */
+const WORKER_KEEPS = /^\/v2\/(wanted|sets|stats|parts|minifigs|finance\/[a-z-]+)(\?|$)/;
+const workerKeeps = (/** @type {string} */ path) =>
+  !!globalThis.navigator?.serviceWorker?.controller && WORKER_KEEPS.test(path);
+
 /** @param {string} path @param {unknown} data */
 function inCache(path, data) {
-  if (!ZS_PATHS.test(path)) return;
-  // Serialising a long list takes a while: not in the task that draws the answer.
-  setTimeout(() => {
+  if (!ZS_PATHS.test(path) || workerKeeps(path)) return;
+  // Serialising and storing a long list takes a while (a page of 500 valued sets on a phone some 45 ms): once
+  // the page has drawn and nobody waits for the main thread.
+  whenIdle(5000).then(() => {
     try {
       const s = JSON.stringify(data);
       if (s.length < 400_000) tabStored.set(ZS + path, s);
     } catch (_) {
       /* full or blocked: then without */
     }
-  }, 0);
+  });
 }
 
 /** @param {string} path */

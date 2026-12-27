@@ -1,0 +1,16 @@
+Counter-check F of Web-App/test/parts/build-list-from-set-browser.test.js
+Breaks: the own stock is not filled in for a foreign set
+Red: a set nobody here owns starts with the own stock
+
+diff --git a/Web-App/public/js/views/partslist/build-list-set.js b/Web-App/public/js/views/partslist/build-list-set.js
+index 5a1ed8b1..646dee0a 100644
+--- a/Web-App/public/js/views/partslist/build-list-set.js
++++ b/Web-App/public/js/views/partslist/build-list-set.js
+@@ -216,7 +216,6 @@ async function settleTable(stored, run) {
+     return;
+   }
+   if (setView.owned) settleUnknown(stored);
+-  else await plFillStock();
+   if (run !== setView.run) return;
+   byId('pl-set-bar').hidden = false;
+   countMissing();

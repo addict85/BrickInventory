@@ -1,0 +1,19 @@
+Counter-check G of Web-App/test/ops/loadtest-script-db.test.js
+Breaks: environmentOf() hands the measured process the superuser's address
+Red: the load script runs through without errors
+
+diff --git a/Web-App/scripts/ops/loadtest-db.js b/Web-App/scripts/ops/loadtest-db.js
+index c6057cc3..a70ee1ad 100644
+--- a/Web-App/scripts/ops/loadtest-db.js
++++ b/Web-App/scripts/ops/loadtest-db.js
+@@ -82,8 +82,8 @@ async function dropRoles(url, roles) {
+ /** The environment of a web process (`app`, `systemweb`) or of the jobs service (`jobs`, `systemjobs`).
+  * @param {string} url @param {Roles} roles @param {'web' | 'jobs'} process */
+ function environmentOf(url, roles, process) {
+-  const [role, system] = process === 'web' ? [roles.app, roles.systemweb] : [roles.jobs, roles.systemjobs];
+-  return { DATABASE_URL: asRole(url, role), PGSYSTEM_USER: system.name, PGSYSTEM_PASSWORD: system.password };
++  const system = roles.systemweb;
++  return { DATABASE_URL: url, PGSYSTEM_USER: system.name, PGSYSTEM_PASSWORD: system.password };
+ }
+ 
+ module.exports = { rolesFor, asRole, applyRoles, dropRoles, environmentOf };

@@ -97,7 +97,7 @@ Benötigte Hosts — hinter einem restriktiven Proxy müssen diese erreichbar se
 - **Offline** – Bestand verschlüsselt auf dem Gerät, Änderungen im Ausgang, nachgeholt mit Netz
 - **Merkliste und Preisalarme** – Wunschsets mit Marktpreis, Benachrichtigung beim Zielpreis
 - **Katalog und Anleitungen** – Sets nachschlagen, Bauanleitungen als PDF
-- **Bauliste** – welche Teile für ein Set noch fehlen
+- **Bauliste** – welche Teile für ein Set noch fehlen; aus dem Set-Detail geöffnet beim Set gespeichert, als BrickLink-XML exportierbar
 - **Finanzen** – Portfolio-Wert mit BrickLink-Preisen, Kaufpreise, Gutscheine
 - **Freigaben** – die eigene Sammlung zum Ansehen teilen und geteilte Sammlungen öffnen
 - **Konto** – Passwort, zweiter Faktor, Passkeys (auch auf dem Gerät anlegen), Geräte, Haushalt; Widget mit Sammlungswert

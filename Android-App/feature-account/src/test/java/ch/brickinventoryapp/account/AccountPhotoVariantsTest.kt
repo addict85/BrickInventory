@@ -13,12 +13,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.account.ui.CsvUploadUiState
 import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.TrashUiState
+import ch.brickinventoryapp.account.ui.screens.AccountDeletionRoute
+import ch.brickinventoryapp.account.ui.screens.AccountDevicesRoute
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
+import ch.brickinventoryapp.account.ui.screens.AccountSecurityRoute
 import ch.brickinventoryapp.account.ui.screens.CsvImportCard
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataCard
@@ -63,6 +67,8 @@ import java.util.Locale
  * account with devices and second factor, price alerts, each with empty and error state where
  * there is one, and the mandatory forms at 200 %.
  *
+ * Counter-check:
+ *   A  AccountDevicesRoute without its card → red “accountDevicesLight” (nothing to scroll to).
  * Counter-check: a colour changed in Theme.kt → verifyRoborazziDebug red (measured on LoginPhotoGridTest).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -211,8 +217,6 @@ class AccountPhotoVariantsTest {
             AccountRoute(
                 snackbarHostState = remember { SnackbarHostState() },
                 profile = account.profile,
-                devices = account.devices,
-                secondFactor = account.secondFactor,
                 passkeys = account.passkeys,
                 onBack = {}
             )
@@ -356,26 +360,30 @@ class AccountPhotoVariantsTest {
     @Test fun settingsEnglish() = settingsPhoto("settings-en", false, "phone", language = ENGLISH)
 
     /**
-     * Account, scrolled to [section]. With [nextCard], to the title of the card below instead:
+     * One of the account's [page]s, scrolled to [section]. With [nextCard], to the title of the card below instead:
      * scrolling to a label inside a card stops at the label's own lower edge, so the button
      * frame and the card's padding below it fell off the photo.
      */
-    private fun accountSectionPhoto(name: String, section: Int, dark: Boolean, font: Float, nextCard: Int? = null) {
+    private fun accountSectionPhoto(
+        name: String,
+        page: AccountTarget,
+        section: Int,
+        dark: Boolean,
+        font: Float,
+        nextCard: Int? = null,
+    ) {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         accountResponses()
         val account = world.account()
         val full = level(name, font)
         studio.show(full, dark = dark, font = font) {
-            AccountRoute(
-                snackbarHostState = remember { SnackbarHostState() },
-                profile = account.profile,
-                devices = account.devices,
-                secondFactor = account.secondFactor,
-                passkeys = account.passkeys,
-                dataDeletion = { DeleteAllDataCard(running = false) {} },
-                onBack = {}
-            )
+            val bar = remember { SnackbarHostState() }
+            when (page) {
+                AccountTarget.AccountDevices -> AccountDevicesRoute(bar, account.devices) {}
+                AccountTarget.AccountSecurity -> AccountSecurityRoute(bar, account.secondFactor, account.passkeys) {}
+                else -> AccountDeletionRoute(bar, account.profile, { DeleteAllDataCard(running = false) {} }) {}
+            }
         }
         compose.onNodeWithText(ctx.getString(section)).performScrollTo()
         // The section title is drawn in capitals.
@@ -384,57 +392,52 @@ class AccountPhotoVariantsTest {
         studio.photo(full, dark = dark)
     }
 
-    @Test fun accountDevicesLight() = accountSectionPhoto("account-devices", R.string.tokens_reload, false, 1f, R.string.data_delete_title)
+    @Test fun accountDevicesLight() =
+        accountSectionPhoto("account-devices", AccountTarget.AccountDevices, R.string.tokens_reload, false, 1f)
 
-    @Test fun accountDevicesDark() = accountSectionPhoto("account-devices", R.string.tokens_reload, true, 1f, R.string.data_delete_title)
+    @Test fun accountDevicesDark() =
+        accountSectionPhoto("account-devices", AccountTarget.AccountDevices, R.string.tokens_reload, true, 1f)
 
-    @Test fun accountDevicesFont200() = accountSectionPhoto(
-        "account-devices",
-        R.string.tokens_reload,
-        false,
-        2f,
-        R.string.data_delete_title
-    )
+    @Test fun accountDevicesFont200() =
+        accountSectionPhoto("account-devices", AccountTarget.AccountDevices, R.string.tokens_reload, false, 2f)
 
-    @Test fun accountSecondFactorLight() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 1f)
+    @Test fun accountSecondFactorLight() =
+        accountSectionPhoto("account-second-factor", AccountTarget.AccountSecurity, R.string.zf_title, false, 1f)
 
-    @Test fun accountSecondFactorDark() = accountSectionPhoto("account-second-factor", R.string.zf_title, true, 1f)
+    @Test fun accountSecondFactorDark() =
+        accountSectionPhoto("account-second-factor", AccountTarget.AccountSecurity, R.string.zf_title, true, 1f)
 
-    @Test fun accountSecondFactorFont200() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 2f)
+    @Test fun accountSecondFactorFont200() =
+        accountSectionPhoto("account-second-factor", AccountTarget.AccountSecurity, R.string.zf_title, false, 2f)
 
-    @Test fun accountPasskeysLight() = accountSectionPhoto(
-        "account-passkeys",
-        R.string.passkeys_add_in_web,
-        false,
-        1f,
-        R.string.tokens_title
-    )
+    @Test fun accountPasskeysLight() =
+        accountSectionPhoto("account-passkeys", AccountTarget.AccountSecurity, R.string.passkeys_add_in_web, false, 1f)
 
-    @Test fun accountPasskeysDark() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, true, 1f, R.string.tokens_title)
+    @Test fun accountPasskeysDark() =
+        accountSectionPhoto("account-passkeys", AccountTarget.AccountSecurity, R.string.passkeys_add_in_web, true, 1f)
 
-    @Test fun accountPasskeysFont200() = accountSectionPhoto(
-        "account-passkeys",
-        R.string.passkeys_add_in_web,
-        false,
-        2f,
-        R.string.tokens_title
-    )
+    @Test fun accountPasskeysFont200() =
+        accountSectionPhoto("account-passkeys", AccountTarget.AccountSecurity, R.string.passkeys_add_in_web, false, 2f)
 
-    @Test fun accountDangerZoneLight() = accountSectionPhoto(
-        "account-danger-zone",
-        R.string.data_delete_button,
-        false,
-        1f,
-        R.string.account_delete_title
-    )
+    @Test fun accountDangerZoneLight() =
+        accountSectionPhoto(
+            "account-danger-zone",
+            AccountTarget.AccountDeletion,
+            R.string.data_delete_button,
+            false,
+            1f,
+            R.string.account_delete_title
+        )
 
-    @Test fun accountDangerZoneFont200() = accountSectionPhoto(
-        "account-danger-zone",
-        R.string.data_delete_button,
-        false,
-        2f,
-        R.string.account_delete_title
-    )
+    @Test fun accountDangerZoneFont200() =
+        accountSectionPhoto(
+            "account-danger-zone",
+            AccountTarget.AccountDeletion,
+            R.string.data_delete_button,
+            false,
+            2f,
+            R.string.account_delete_title
+        )
 
     private fun locationsEmptyPhoto(dark: Boolean, font: Float) {
         val name = level("storage-locations-empty", font)
@@ -510,8 +513,6 @@ class AccountPhotoVariantsTest {
             AccountRoute(
                 snackbarHostState = remember { SnackbarHostState() },
                 profile = account.profile,
-                devices = account.devices,
-                secondFactor = account.secondFactor,
                 passkeys = account.passkeys,
                 onBack = {}
             )

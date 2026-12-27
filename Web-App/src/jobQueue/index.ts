@@ -1,5 +1,5 @@
 /** The public face of the area: others import only from here, the cut below stays free. */
-export { JobInterrupted, JobMove, checkAbort, textPart } from './jobs';
+export { JobInterrupted, JobMove, checkAbort, progressWithout, textPart } from './jobs';
 export type { JobContext, JobRun, JobRow } from './jobs';
 export { type ImportResult, buildJobStatus } from './tracking';
 export { nextTimeOfDay, receiptId, publicStartState } from './state';

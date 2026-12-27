@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/jobs/jobs-fairness-db.test.js
+Breaks: no place stays free
+Red: the last place stays free for an interactive job
+
+diff --git a/Web-App/jobs/jobClaim.ts b/Web-App/jobs/jobClaim.ts
+index d8f4726b..043bc3a2 100644
+--- a/Web-App/jobs/jobClaim.ts
++++ b/Web-App/jobs/jobClaim.ts
+@@ -25,7 +25,7 @@ export interface Claimer {
+ function claimableKinds(c: Claimer): string[] {
+   if (c.parallel < 2 || !c.interactive.length) return c.kinds;
+   const others = [...c.running.values()].filter(l => !c.interactive.includes(l.a.type)).length;
+-  return others >= c.parallel - 1 ? c.interactive : c.kinds;
++  return others >= c.parallel ? c.interactive : c.kinds;
+ }
+ 
+ /** Claims the next due row and starts its run; a row claimed while the worker ends goes straight back. */

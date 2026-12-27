@@ -1,0 +1,16 @@
+Counter-check E of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/PartialWriteTest.kt
+Breaks: an edit of one entry reads and rewrites the whole list
+Red: an edit of one part reads and writes that part alone, a new one goes to the front
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/AreaLists.kt
+@@ -47,7 +47,7 @@
+     }
+ 
+     private suspend fun <T : Any> applyChangeTo(domain: Domain<T>, b: String, w: OfflineStore.Effect) {
+-        val reach = domain.reach(w)
++        val reach = domain.reach(w).takeIf { false }
+         if (reach == null) {
+             val old = decode(domain, stock.read(b, domain.kind))
+             stock.syncRows(b, domain.kind, encode(domain, domain.apply(old.list, w)))

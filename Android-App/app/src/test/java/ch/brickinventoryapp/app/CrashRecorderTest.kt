@@ -30,7 +30,7 @@ import java.io.File
  *   the handler back on stackTraceToString()           → red “no exception message reaches the report”
  *   record() without withoutAddresses()                → red “no server address reaches the report” (seen red 13.12.2026)
  *   takeExitReasons() without ownFramesOnly()          → red “an ANR keeps only thread headers and the app's own
- *                                                        frames” (20.12.2026, not yet run; the build fingerprint and
+ *                                                        frames” (not measured; the build fingerprint and
  *                                                        android.os frames stay)
  *   ownFramesOnly() dropping thread headers without own frames → red there too (the "Signal Catcher" header missing)
  *   recordFailure() on stackTraceToString() instead of traceWithoutMessages() → red “a survived failure is kept …”

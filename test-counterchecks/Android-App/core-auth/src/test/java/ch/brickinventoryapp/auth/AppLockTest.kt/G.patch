@@ -1,0 +1,16 @@
+Counter-check G of Android-App/core-auth/src/test/java/ch/brickinventoryapp/auth/AppLockTest.kt
+Breaks: a start without a background time never locks
+Red: a process that ended in front locks
+
+diff --git a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppLock.kt b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppLock.kt
+--- a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppLock.kt
++++ b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppLock.kt
+@@ -73,7 +73,7 @@
+         val deadline = _minutes.value * MINUTE_MS
+         if (since == null) {
+             // Neither is there on a fresh install or after an update from an older version: nothing to lock for.
+-            if (coldStart && start != null && deadline > 0) set(true)
++            
+             return
+         }
+         val now = clock()

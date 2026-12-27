@@ -9,10 +9,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.intl.LocaleList
+import ch.brickinventoryapp.model.words.GermanPartNames
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.uistate.GermanCategoryNames
 import ch.brickinventoryapp.uistate.GermanColorNames
-import ch.brickinventoryapp.uistate.GermanPartNames
 
 /** Is the UI in German? Only German has its own colour and category words. */
 @Composable
@@ -46,8 +46,8 @@ public fun catalogName(name: String): AnnotatedString =
 
 /**
  * A part name in German word by word ([GermanPartNames], „Stein 2 x 4 mit Loch“), elsewhere like [catalogName].
- * The card shows the part number beside it, which is what BrickLink is searched by; the detail keeps the
- * English name as its title.
+ * The card shows the part number beside it, which is what BrickLink is searched by; the detail adds the
+ * English name ([CatalogNameHint]).
  */
 @Composable
 public fun partName(name: String): AnnotatedString =
@@ -61,13 +61,14 @@ public fun partNameTranslator(): (String) -> String =
 /**
  * „Name auf Englisch“ under a catalog name in every UI but English: otherwise an English name among
  * German, French or Italian labels (and German colour words) reads like a missing translation.
- * TalkBack hears it via [catalogName].
+ * TalkBack hears it via [catalogName]. Above a [part] whose name reads translated, the English one itself stands here.
  */
 @Composable
-public fun CatalogNameHint(modifier: Modifier = Modifier) {
+public fun CatalogNameHint(modifier: Modifier = Modifier, part: String? = null) {
     if (!foreignToCatalog()) return
+    val original = part?.takeIf { partNameTranslator()(it) != it }
     Text(
-        stringResource(R.string.catalog_name_english),
+        original?.let { stringResource(R.string.catalog_name_original, it) } ?: stringResource(R.string.catalog_name_english),
         modifier,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant

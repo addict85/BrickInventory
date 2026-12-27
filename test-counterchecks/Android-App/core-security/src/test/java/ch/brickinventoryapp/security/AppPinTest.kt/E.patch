@@ -1,0 +1,15 @@
+Counter-check E of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/AppPinTest.kt
+Breaks: the tenth wrong try no longer closes the PIN for good
+Red: after the tenth wrong try no PIN opens
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+@@ -58,7 +58,6 @@
+     @Synchronized
+     public fun unlock(pin: String): PinOutcome {
+         if (!enabled()) return PinOutcome.Ok
+-        if (exhausted()) return PinOutcome.Exhausted
+         attempts.waitSeconds()?.let { return PinOutcome.Wait(it) }
+         val derived = check(file.readText(), pin) ?: return attempts.failed()
+         attempts.clear()

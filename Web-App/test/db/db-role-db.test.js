@@ -95,6 +95,7 @@
  *      (GRANT ON ALL TABLES gives INSERT/UPDATE/DELETE back)
  *   AJ admin_log_cleanup() as SECURITY INVOKER → red: both (the system role
  *      may not delete itself, the cleanup fails)
+ *   AM (26.12.2026) in app-role.sql the REVOKE on schema_migrations deleted → red: “… and after every run …”
  *   AK in app-role.sh the REVOKE on admin_log only for the runtime role → red:
  *      “… and after every run …” (the system role deletes log lines)
  *
@@ -435,10 +436,11 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       [ROLE, 'app'],
       [SYS, 'sys'],
     ]) {
-      for (const table of ['users', 'global_settings', 'admin_log'])
+      for (const table of ['users', 'global_settings', 'admin_log', 'app_logs', 'schema_migrations'])
         for (const type of ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'])
           actual[`${short} ${table} ${type}`] = await question(role, `public.${table}`, type);
       actual[`${short} aufraeumen EXECUTE`] = await question(role, 'public.admin_log_cleanup()', 'EXECUTE', true);
+      actual[`${short} log cleanup EXECUTE`] = await question(role, 'public.app_logs_cleanup()', 'EXECUTE', true);
     }
     /** @type {Record<string, boolean>} */
     const want = {};
@@ -449,6 +451,10 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     for (const t of ['users', 'global_settings'])
       for (const a of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) want[`sys ${t} ${a}`] = true;
     for (const k of ['sys admin_log SELECT', 'sys admin_log INSERT', 'sys aufraeumen EXECUTE']) want[k] = true;
+    // Injected SQL may neither make an update skip a migration nor erase its traces (migration 0293).
+    for (const short of ['app', 'sys'])
+      for (const k of ['app_logs SELECT', 'app_logs INSERT', 'schema_migrations SELECT']) want[`${short} ${k}`] = true;
+    want['sys log cleanup EXECUTE'] = true;
     assert.deepEqual(actual, want);
     const columns = (
       await as(db, null, null, c =>
@@ -474,6 +480,9 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         "UPDATE admin_log SET action = 'x' WHERE target_id = $1",
         "INSERT INTO global_settings (key, value) VALUES ('registration_enabled', $1::text)",
         'SELECT admin_log_cleanup() WHERE $1::int > 0',
+        'DELETE FROM app_logs WHERE id = $1',
+        "INSERT INTO schema_migrations (name) VALUES ('9999-' || $1::text)",
+        'DELETE FROM schema_migrations WHERE length(name) > $1',
       ])
         await assert.rejects(app.query(sql, [account]), /permission denied/, `Laufzeitrolle: ${sql}`);
       // The name only on the own account (0121): without an account no row, with an account the own one.
@@ -495,6 +504,10 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       ])
         await assert.rejects(sys.query(sql, [account]), /permission denied/, `System role: ${sql}`);
       assert.ok((await sys.query('SELECT admin_log_cleanup() AS n')).rows[0].n >= 1);
+      await sys.query(
+        "INSERT INTO app_logs (level, message, logged_at) VALUES ('info', 'old', now() - interval '3 days')",
+      );
+      assert.ok((await sys.query('SELECT app_logs_cleanup() AS n')).rows[0].n >= 1);
       assert.deepEqual(
         (await sys.query('SELECT action FROM admin_log WHERE target_id = $1 ORDER BY action', [account])).rows,
         [{ action: 'probe' }],
@@ -687,9 +700,11 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         const { id: row } = (
           await app.query(`INSERT INTO app_logs (level, message) VALUES ('info', 'laufzeitprobe') RETURNING id`)
         ).rows[0];
-        await app.query(`UPDATE app_logs SET message = 'L' WHERE id = $1`, [row]);
-        assert.equal((await app.query('SELECT message FROM app_logs WHERE id = $1', [row])).rows[0].message, 'L');
-        await app.query('DELETE FROM app_logs WHERE id = $1', [row]);
+        assert.ok(row, 'the sequence advances');
+        await app.query(`INSERT INTO run_state (key, value) VALUES ('probe', 'a')`);
+        await app.query(`UPDATE run_state SET value = 'L' WHERE key = 'probe'`);
+        assert.equal((await app.query(`SELECT value FROM run_state WHERE key = 'probe'`)).rows[0].value, 'L');
+        await app.query(`DELETE FROM run_state WHERE key = 'probe'`);
         if (user === ROLE) await assert.rejects(app.query('CREATE TEMP TABLE probe (x int)'), /permission denied/);
         else await app.query('CREATE TEMP TABLE probe (x int)');
       });

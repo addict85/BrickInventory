@@ -1,0 +1,16 @@
+Counter-check K of Web-App/test/finances/finance-curve-pieces-db.test.js
+Breaks: tableRows() returns the valuation's rows as they are
+Red: the overview carries the valued pieces
+
+diff --git a/Web-App/src/finances/overview.ts b/Web-App/src/finances/overview.ts
+index d24a10bb..c6a0aa2c 100644
+--- a/Web-App/src/finances/overview.ts
++++ b/Web-App/src/finances/overview.ts
+@@ -120,6 +120,7 @@ function picker<S extends z.ZodObject>(schema: S) {
+   return (row: object): Record<string, unknown> => {
+     const r = row as Record<string, unknown>;
+     const out: Record<string, unknown> = {};
++    Object.assign(out, r);
+     for (const f of fields) if (!f.optional || r[f.name] != null) out[f.name] = r[f.name] ?? null;
+     return out;
+   };

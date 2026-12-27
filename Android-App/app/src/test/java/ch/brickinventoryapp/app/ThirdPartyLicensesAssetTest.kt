@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  `assets.directories.add("src/…/assets")` removed from Distribution.kt → red "the report of this distribution is in the app"
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the play asset copied over the foss one → red "Google's libraries are in play only" (run with -Pdistribution=foss)
  */
 @RunWith(RobolectricTestRunner::class)

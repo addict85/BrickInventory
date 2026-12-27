@@ -3,15 +3,14 @@ Breaks: TabItem reports the chosen destination instead of its own
 Red: the bottom bar reports the tapped destination
 
 diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt
-index 513ea747..c7c043c0 100644
 --- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt
 +++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt
-@@ -187,7 +187,7 @@ public fun TabBar(
+@@ -188,7 +188,7 @@
          }
          NavigationBar(containerColor = colors.bar, windowInsets = insets) {
              targets.forEach { (screen, icon, name) ->
--                TabItem(chosen(screen), name, style.fontSize * scale, colors, { onChoice(screen) }) { icon() }
-+                TabItem(chosen(screen), name, style.fontSize * scale, colors, { onChoice(targets.first { chosen(it.target) }.target) }) { icon() }
+-                TabItem(chosen(screen), name, style.scaled(scale), colors, { onChoice(screen) }) { icon() }
++                TabItem(chosen(screen), name, style.scaled(scale), colors, { onChoice(targets.first { chosen(it.target) }.target) }) { icon() }
              }
          }
      }

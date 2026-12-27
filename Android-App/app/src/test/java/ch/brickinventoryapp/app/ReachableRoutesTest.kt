@@ -40,6 +40,7 @@ import org.robolectric.RobolectricTestRunner
  * by hand; the graph is the same the NavHost builds ([allTargets]).
  *
  * Counter-checks (measurable only in CI, Robolectric):
+ *   A  composable<AccountTarget.AccountDevices> missing in the graph → red “every destination is in the app's graph“
  *   target-not-registered   composable<AccountTarget.Konto> missing in the graph
  *                            → red “every destination is in the app's graph“
  *   target-without-way            the entry „CSV-Import“ missing on “More”
@@ -123,7 +124,12 @@ class ReachableRoutesTest {
         assertFalse("the server switch belongs in the settings, not on “More”", LoginTarget.Setup in ofMore)
 
         // The account page opens from the settings; MorePageTest walks that way in the real app.
-        val ofSettings = listOf(AccountTarget.Account)
+        val ofSettings = listOf(
+            AccountTarget.Account,
+            AccountTarget.AccountSecurity,
+            AccountTarget.AccountDevices,
+            AccountTarget.AccountDeletion
+        )
         val reached = (
             ofMore + ofSettings + bar.map { it.target } + COLLECTION_TARGETS +
                 StartTarget.entries.map(::startRoute)

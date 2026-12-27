@@ -3,15 +3,14 @@ Breaks: adding a set skips checks.submit()
 Red: Hinzufuegen stays tappable, the focus goes into the set number and nothing is added
 
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryRecord.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryRecord.kt
-index b4f31e67..b740cef4 100644
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryRecord.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryRecord.kt
-@@ -154,7 +154,7 @@ public fun AddSetDialog(
+@@ -130,7 +130,7 @@
      val numberField = setNumberField(checks, setNumber, byName)
  
      fun submit() {
 -        if (!checks.submit() || numberError(setNumber, byName) != null) return
 +        if (numberError(setNumber, byName) != null) return
-         if (!NumericInput.priceInvalid(purchasePrice)) {
-             // On an unreadable price the dialog stays open; the fields show the error.
-             val price = NumericInput.readMoney(purchasePrice)
+         form.request(setNumber)?.let(onAdd)
+     }
+ 

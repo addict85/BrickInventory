@@ -31,7 +31,9 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -144,9 +146,12 @@ internal class HouseholdRepositoryImpl @Inject constructor(
 
     /**
      * If the server sends the set's new sum along, the store takes it over, and the
-     * tile follows without a new list; otherwise the caller must fetch the state.
+     * tile follows without a new list; otherwise the caller must fetch the state. Like caughtUp not cancelled:
+     * a price typed and left at once must still arrive.
      */
-    private suspend fun withSummary(call: suspend () -> retrofit2.Response<GenericResponse>): Outcome<PurchaseChange> =
+    private suspend fun withSummary(call: suspend () -> retrofit2.Response<GenericResponse>): Outcome<PurchaseChange> = withContext(
+        NonCancellable
+    ) {
         safeCall(call).promised({ it.success }) { it }.let { r ->
             when (r) {
                 is Outcome.Failure -> r
@@ -157,6 +162,7 @@ internal class HouseholdRepositoryImpl @Inject constructor(
                 }
             }
         }
+    }
 }
 
 private fun AcquisitionsResponse.asPurchases() = PurchasesView(acquisitions.map { it.asView() }, totals.asView())

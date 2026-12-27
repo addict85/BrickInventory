@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ReconcileAfterDeathTest.kt
+Breaks: accepting an item and moving its followers are two steps
+Red: an accept that dies before its followers move is sent again with its key, not held as a conflict
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+@@ -225,7 +225,7 @@
+ 
+     override suspend fun any(): Boolean = dao.any() || db.held().any()
+ 
+-    override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) = db.withTransaction {
++    override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) = run {
+         dao.remove(id)
+         created?.let { remember(area, CREATED_SETS, it.id, json.encodeToString(CreatedSetRow.serializer(), CreatedSetRow.of(it))) }
+         if (follow != null) {

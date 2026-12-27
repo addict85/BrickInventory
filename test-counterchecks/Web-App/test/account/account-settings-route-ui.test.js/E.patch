@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/account/account-settings-route-ui.test.js
+Breaks: app-shell.js takes only de and en from the account
+Red: the account's language wins, French too
+
+diff --git a/Web-App/public/js/components/app-shell.js b/Web-App/public/js/components/app-shell.js
+--- a/Web-App/public/js/components/app-shell.js
++++ b/Web-App/public/js/components/app-shell.js
+@@ -52,7 +52,7 @@
+       // The server's language wins (explicit choice); update localStorage too
+       const srvLang = d.settings.language;
+       // Also a language not loaded yet: applyLang loads it.
+-      if (srvLang && LANGUAGES.includes(srvLang)) {
++      if (srvLang === 'de' || srvLang === 'en') {
+         if (srvLang !== LANG) applyLang(srvLang, false);
+         stored.set('bim_lang', srvLang);
+       }

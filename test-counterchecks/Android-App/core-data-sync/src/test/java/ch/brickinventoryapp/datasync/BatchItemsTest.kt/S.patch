@@ -1,0 +1,16 @@
+Counter-check S of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/BatchItemsTest.kt
+Breaks: a missing-parts list of a set that is gone counts as refused
+Red: the answer is judged as the single response would be
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
+@@ -72,7 +72,7 @@ internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): Send
+     val outcome = outcomeOf(status, obj)
+     val sent = when (this) {
+         // A set that is gone (or a server without the route) has nothing to keep the list with.
+-        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> deleteClassify(outcome)
++        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure -> deleteClassify(outcome)
+         else -> classify(outcome)
+     }
+     if (sent !is SendOutcome.Accepted || obj == null) return sent

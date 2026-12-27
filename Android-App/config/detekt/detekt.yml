@@ -159,11 +159,11 @@ brickinventory:
     includes: ['**/core-data-api/src/main/**']
   RepositoryArea:
     # Each repository sees one area of the server interface (XRepositoryImpl: XApi). The sets area
-    # also serves the wanted list, alarms, set files and the catalog view of a set; DeviceApi the step binding.
+    # also serves the wanted list, alarms, set files, missing parts and the catalog view of a set; DeviceApi the step binding.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**']
     areas: ['StepBindingImpl:DeviceApi', 'SetCatalogRepositoryImpl:SetsApi', 'WantedRepositoryImpl:SetsApi',
-      'SetFilesRepositoryImpl:SetsApi', 'AlarmRepositoryImpl:SetsApi']
+      'SetFilesRepositoryImpl:SetsApi', 'AlarmRepositoryImpl:SetsApi', 'MissingPartsRepositoryImpl:SetsApi']
   RunCatchingSuspend:
     # runCatching swallows a coroutine's cancellation; catchUnlessCancelled lets it through. Tests may
     # catch on purpose, to look at what was thrown.
@@ -332,7 +332,7 @@ brickinventory:
     maxLines: 5
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/contract/Contract*.kt',
       '**/dataremote/api/*Api.kt', '**/model/api/ApiAddresses.kt', '**/model/util/PasswordRule.kt',
-      '**/uistate/ColorWords.kt', '**/uistate/CategoryWords.kt', '**/uistate/PartWords.kt',
+      '**/uistate/ColorWords.kt', '**/uistate/CategoryWords.kt', '**/model/words/PartWords.kt',
       '**/ui/theme/DesignTokens.kt', '**/ui/theme/DarkTokens.kt']
 
 formatting:

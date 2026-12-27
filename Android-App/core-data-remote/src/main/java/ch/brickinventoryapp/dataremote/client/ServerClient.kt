@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.di.RotationReason
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.network.util.VersionsHint
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
@@ -33,11 +34,12 @@ import javax.inject.Inject
 public fun serverConnectionSpecs(development: Boolean = NetworkPolicy.development): List<ConnectionSpec> =
     listOf(ConnectionSpec.RESTRICTED_TLS) + if (development) listOf(ConnectionSpec.CLEARTEXT) else emptyList()
 
-/** Token, trust and the request key together: the server clients need these, nothing else from the stores. */
+/** Token, trust, the request key and the origin it signs together: the server clients need these, nothing else from the stores. */
 public class NetworkStores @Inject constructor(
     public val token: TokenMirror,
     public val trust: NetworkTrust,
     public val requestKey: RequestKeyStore,
+    public val proofOrigin: ProofOrigin,
 )
 
 /** API, image and SSE client: the same guard (ServerGuard.kt), own timeouts. */
@@ -91,7 +93,7 @@ public fun buildInterceptorClient(
                     }
                 }, rotation = rotation, rightsRevoked = { rights?.report() },
                 passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() },
-                signer = prefs.requestKey,
+                signer = prefs.requestKey, proofOrigin = prefs.proofOrigin,
             )
         )
         .build()

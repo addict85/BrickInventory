@@ -5,6 +5,7 @@
  * price from the history (DISTINCT ON and one window instead of two array_agg(… ORDER BY)).
  *
  * Counter-checks (intended, each alone):
+ *   K  (26.12.2026) tableRows() returns the valuation's rows as they are → red: “the overview carries the valued pieces”
  *   A  `pieces` left out of financeOverview()'s answer → red: “the overview carries the valued pieces”
  *   B  financeOverview() ignoring `reuseBasis` (always a fresh snapshot) → red: “a period change reads
  *      the last snapshot” (part_acquisitions is read again)
@@ -97,8 +98,24 @@ test('one valuation for the finance tab, the curve from its snapshot', { concurr
     const figs = await get('/api/v2/finance/minifigs-valuation');
     assert.equal(withPieces.success, true, JSON.stringify(withPieces));
     assert.ok(parts.parts.length === 1 && figs.figs.length === 1, 'the test data has one part and one figure');
-    assert.deepEqual(withPieces.pieces.parts, parts.parts, 'the overview carries the valued pieces (parts)');
-    assert.deepEqual(withPieces.pieces.figs, figs.figs, 'the overview carries the valued pieces (figures)');
+    // The valuation's numbers, without what the table does not draw.
+    for (const [kind, rows, whole] of [
+      ['parts', withPieces.pieces.parts, parts.parts],
+      ['figures', withPieces.pieces.figs, figs.figs],
+    ]) {
+      assert.equal(rows.length, whole.length);
+      const [row] = rows;
+      assert.ok(row.purchase_total > 0 && row.acquisitions.length > 0, JSON.stringify(row));
+      const { acquisitions, ...fields } = row;
+      const picked = Object.fromEntries(Object.keys(fields).map(f => [f, whole[0][f]]));
+      assert.deepEqual(fields, picked, `the overview carries the valued pieces (${kind})`);
+      const purchase = Object.fromEntries(Object.keys(acquisitions[0]).map(f => [f, whole[0].acquisitions[0][f]]));
+      assert.deepEqual(acquisitions[0], purchase, `the overview carries the valued pieces (${kind}, purchase)`);
+      assert.ok(
+        !('total_value' in row || 'conditions' in row || 'pnl_pct' in acquisitions[0]),
+        `the overview carries the valued pieces (${kind}): ${JSON.stringify(row)}`,
+      );
+    }
     const plain = await get('/api/v2/finance/overview?period=week');
     assert.equal(plain.pieces, undefined, 'without pieces=1 the answer stays as before');
   });

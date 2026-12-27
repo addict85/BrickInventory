@@ -1,0 +1,16 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/AreaFlowsTest.kt
+Breaks: one piece goes along whatever was counted
+Red: adding after the scan
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/EntryFields.kt
+@@ -75,7 +75,7 @@
+         val amount = NumericInput.readMoney(price)
+         return EntryRequest(
+             setNumber = setNumber,
+-            quantity = quantity,
++            quantity = 1,
+             purchasePrice = amount,
+             condition = condition,
+             // Without a household, send nothing at all: the server then stays on one's own account.

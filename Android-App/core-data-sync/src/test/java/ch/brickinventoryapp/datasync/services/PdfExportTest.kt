@@ -17,6 +17,7 @@ import ch.brickinventoryapp.datasync.services.service.PdfExportManager
 import ch.brickinventoryapp.datasync.services.service.PdfExportState
 import ch.brickinventoryapp.datasync.services.service.PdfExportWorker
 import ch.brickinventoryapp.datasync.services.service.ServiceExport
+import ch.brickinventoryapp.datasync.services.service.SessionWorkers
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.time.Clock
@@ -44,6 +45,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The PDF export end to end against a test server: ServiceExport starts the job, the worker waits for it in
@@ -52,6 +54,7 @@ import org.robolectric.annotation.Config
  *
  * Counter-checks (seen red):
  *   A  pdf-no-cleaner     follow() without PartListsCleaner.scheduleWork → red „the cleaner is scheduled …“
+ *   B  stop() leaving current as it is → red „a sign-out during the download …“
  *   pdf-ready-silent      AndroidPdfNotifier.ready() posts nothing → red „the tap notification …“
  *   pdf-job-error-lost    applyChange drops the server's sentence (Job(null)) → red „the server's sentence …“
  *   pdf-no-polling        questionAbUntilDone gives up at once (Timeout) → red „without a stream …“
@@ -68,6 +71,8 @@ class PdfExportTest {
     private var streamEvents: String? = event("done")
     private var startStatus = 200
     private var polled = 0
+    private val downloads = AtomicInteger()
+    private var atDownload: () -> Unit = {}
 
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
@@ -83,7 +88,10 @@ class PdfExportTest {
                         polled++
                         json(state("done"))
                     }
-                    path.contains("/download/") -> MockResponse().setBody(okio.Buffer().write(pdf))
+                    path.contains("/download/") -> MockResponse().also {
+                        downloads.incrementAndGet()
+                        atDownload()
+                    }.setBody(okio.Buffer().write(pdf))
                     else -> MockResponse().setResponseCode(500)
                 }
             }
@@ -190,6 +198,25 @@ class PdfExportTest {
         assertTrue(first is ExportResult.FileEntry)
         assertEquals("an older worker after a newer job ends quietly", PdfExportState.Idle, manager.follow("older"))
         assertEquals("a replaced job leaves the newer state", done, manager.state.value)
+    }
+
+    @Test
+    fun `a sign-out during the download leaves no file, no notification and no job behind`() {
+        val session = SessionWorkers(manager, harness.ctx, Scopes(area, Dispatchers.IO, Dispatchers.Unconfined))
+        atDownload = { runBlocking { withTimeout(10_000) { session.stop() } } }
+        runBlocking {
+            manager.commission(job)
+            withTimeout(10_000) { while (harness.work(WORK) == null) kotlinx.coroutines.delay(10) }
+        }
+        val info = harness.runToEnd(WORK)
+        // The download answered after the sign-out; whatever the worker still does with it happens now.
+        assertEquals("the download was under way", 1, downloads.get())
+        assertEquals(WorkInfo.State.CANCELLED, info.state)
+        assertEquals("the late download is not followed any more", PdfExportState.Idle, runBlocking { manager.follow("j1") })
+        assertNull("the signed-out account's parts list came back", vault.read(harness.ctx.filesDir))
+        assertNull("nothing announces it", harness.notification(DONE_ID))
+        assertNull("nor would it be put later", manager.ifCurrent("j1") { "put" })
+        assertEquals(PdfExportState.Idle, manager.state.value)
     }
 
     @Test

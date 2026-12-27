@@ -1,0 +1,16 @@
+Counter-check B of Android-App/app/src/test/java/ch/brickinventoryapp/app/OutboxEntriesTest.kt
+Breaks: a conflict counts as a lack of permission
+Red: only a refusal for lack of permission is final
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/OutboxEntries.kt
+@@ -17,7 +17,7 @@
+ )
+ 
+ /** The status of a refusal for lack of permission; sending again does not change it. */
+-private const val HTTP_FORBIDDEN = 403
++private const val HTTP_FORBIDDEN = 409
+ 
+ private fun OutboxState.WaitingChange.Kind.shown(): ChangeKind = when (this) {
+     OutboxState.WaitingChange.Kind.SET_ADDED -> ChangeKind.SET_ADDED

@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-ui-state/src/test/java/ch/brickinventoryapp/uistate/ScrollStorageTest.kt
+Breaks: a filter change in one list forgets the position of all
+Red: a filter change forgets only its own list
+
+diff --git a/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/ScrollMemory.kt b/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/ScrollMemory.kt
+--- a/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/ScrollMemory.kt
++++ b/Android-App/core-ui-state/src/main/java/ch/brickinventoryapp/uistate/ScrollMemory.kt
+@@ -28,6 +28,6 @@ public class ScrollStorage : ScrollMemory {
+     }
+ 
+     override fun forgetNow(key: String) {
+-        positions.remove(key)
++        positions.clear()
+     }
+ }

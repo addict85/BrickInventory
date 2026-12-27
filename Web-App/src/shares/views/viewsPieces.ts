@@ -99,6 +99,7 @@ const setsOf = (rows: UsingRow[]) =>
 export async function guestParts(k: SharesContext, g: Guest, q: Query<'GET /api/v2/share/parts'>) {
   const r = await k.parts.readParts([g.owner], {
     search: q.search,
+    search_also: q.search_also,
     color: q.color,
     category: q.category,
     spare: q.spare,
@@ -186,8 +187,12 @@ function guestPiece(r: PieceRow, g: Guest) {
 }
 
 export async function guestManualParts(k: SharesContext, g: Guest, q: Query<'GET /api/v2/share/parts/manual'>) {
-  const all = await k.parts.readManualParts([g.owner], g.owner, { search: q.search ?? '' });
-  const { entries, ...page } = pageFrom(all, q);
+  const { entries, ...page } = await k.parts.readManualParts([g.owner], g.owner, {
+    search: q.search,
+    searchAlso: q.search_also,
+    page: q.page,
+    page_size: q.page_size,
+  });
   return {
     ...page,
     parts: entries.map(p => {

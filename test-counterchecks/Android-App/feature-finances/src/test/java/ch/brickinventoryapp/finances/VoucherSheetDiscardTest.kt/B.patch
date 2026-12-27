@@ -1,0 +1,16 @@
+Counter-check B of Android-App/feature-finances/src/test/java/ch/brickinventoryapp/finances/VoucherSheetDiscardTest.kt
+Breaks: after a rotation the form counts as untouched
+Red: the saved state holds neither number nor PIN
+
+diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
+--- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
++++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
+@@ -115,7 +115,7 @@
+         saver = Saver(
+             save = { opened: List<String> -> opened != now },
+             // An empty list equals no fields: what was changed before stays changed.
+-            restore = { changed -> if (changed) emptyList() else now },
++            restore = { changed -> if (changed) now else now },
+         ),
+     ) { fields }
+     return fields != opened

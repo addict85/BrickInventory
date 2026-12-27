@@ -5,36 +5,27 @@ import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.AlarmInput
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.outcome.Outcome
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import ch.brickinventoryapp.state.ui.viewmodel.PendingInput
 
 /** The condition an alert is shown for on open — the more common case. */
 internal val ALARM_STATE_DEFAULT = Condition.NEW
 
 /**
  * A price alert's threshold, saved debounced — used jointly by the set detail and the watchlist-item detail.
- * The job runs in the ViewModel's scope, so it survives leaving the screen: whoever types and goes back right
- * away shouldn't lose their input.
+ * [input] sends what waits when the screen is left: whoever types and goes back right away shouldn't lose it.
  */
 internal class PriceAlarmInput(
-    private val scope: CoroutineScope,
+    private val input: PendingInput,
     private val alerts: AlarmRepository,
     /** Message for the message channel; null means: nothing to say. */
     private val report: (String?) -> Unit,
     private val describe: (Outcome.Failure) -> String?,
     /** After saving: reload the set's alerts, notify the overview. */
     private val saved: (setNumber: String) -> Unit,
-    private val rest: Long = AlarmInput.QUIET_MS,
 ) {
-    private var job: Job? = null
-
     /** An empty or unreadable input deletes this condition's alert. */
     fun set(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) {
-        job?.cancel()
-        job = scope.launch {
-            delay(rest)
+        input.set(setNumber to condition) {
             val threshold = AlarmInput.number(raw)
             val r = if (threshold == null) {
                 alerts.deletePriceAlert(setNumber, condition)

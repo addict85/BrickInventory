@@ -13,7 +13,8 @@ maintainer sets a tag.
 | Android app | `android-v…` | Bundle in Google Play; GitHub release, with `BrickInventory-foss-<version>.apk` if the free version is set up |
 
 A build of `main` still publishes `edge` and `sha-<commit>`; from now on `latest` means
-“newest release” (`Web-App/docs/ops/UPGRADE.md`, “`latest` is the newest release”).
+“newest release” (`Web-App/docs/ops/UPGRADE.md`, “`latest` is the newest release”). GitHub’s “Latest”
+badge follows it: only the newest web app release carries it, never an Android release.
 
 ## One-time setup
 

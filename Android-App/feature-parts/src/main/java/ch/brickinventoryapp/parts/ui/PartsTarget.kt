@@ -16,7 +16,11 @@ public sealed interface PartsTarget {
         override val rollKey: String get() = "minifigs"
     }
 
-    @Serializable public data object PartsList : PartsTarget
+    /**
+     * The build list; with a [setNumber] the one of this set, opened from its detail. A destination of its own then:
+     * the list composed by hand stays with the page without a set.
+     */
+    @Serializable public data class PartsList(val setNumber: String? = null) : PartsTarget
 
     /** Detail of a manually entered part or figure. */
     @Serializable public data class ManualItemDetail(

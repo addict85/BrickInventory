@@ -1,0 +1,16 @@
+Counter-check A of Android-App/feature-parts/src/test/java/ch/brickinventoryapp/parts/PartsOrderTest.kt
+Breaks: the list is arranged again at every emission
+Red: an unchanged list is not arranged again, a changed one or another order is
+
+diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/PartsOrder.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/PartsOrder.kt
+--- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/PartsOrder.kt
++++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/PartsOrder.kt
+@@ -49,7 +49,7 @@
+     private var last: Triple<List<T>, O, List<T>>? = null
+ 
+     operator fun invoke(list: List<T>, order: O): List<T> {
+-        last?.let { (l, o, result) -> if (o == order && l == list) return result }
++        last?.let { (l, o, result) -> if (o == order && l === list) return result }
+         return arrange(list, order).also { last = Triple(list, order, it) }
+     }
+ }

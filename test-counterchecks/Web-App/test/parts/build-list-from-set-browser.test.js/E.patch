@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/parts/build-list-from-set-browser.test.js
+Breaks: a reload forgets that the entry below is the detail
+Red: a reload keeps the set
+
+diff --git a/Web-App/public/js/generic/router.js b/Web-App/public/js/generic/router.js
+index 974caefe..e4323622 100644
+--- a/Web-App/public/js/generic/router.js
++++ b/Web-App/public/js/generic/router.js
+@@ -359,7 +359,7 @@ export function routeOnStart() {
+   }
+   const rejected = applyOn(target, []);
+   // A reload keeps the entries below, so also the way back to the detail.
+-  const fromDetail = !!history.state?.fromDetail;
++  const fromDetail = false;
+   history.replaceState({ brick: 1, view: routerState.view, dlg: [], fromDetail }, '', address());
+   if (rejected) {
+     sayRedirect('admin');

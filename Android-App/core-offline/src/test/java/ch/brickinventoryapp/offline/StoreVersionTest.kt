@@ -117,7 +117,7 @@ class StoreVersionTest {
     @Test
     fun `every field of every compartment survives the store`() {
         // The filler values are readable timestamps: a null would outlive every store.
-        listOf(figure.asView().setAddedAt, purchase.asView().createdAt, voucher.asView().balanceCheckedAt, alarm.asView().lastlyAt)
+        listOf(figure.asView().setAddedAt, purchase.asView().createdAt, voucher.asView().balanceCheckedAt, alarm.asView().lastAt)
             .forEach { assertNotNull(it) }
         assertEquals(figure.asView(), round(Slots.FIGURES, figure.asView()))
         assertEquals(part.asView(), round(Slots.MANUAL_PARTS, part.asView()))

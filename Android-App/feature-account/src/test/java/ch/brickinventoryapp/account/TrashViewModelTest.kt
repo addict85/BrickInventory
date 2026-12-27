@@ -41,10 +41,10 @@ import org.junit.Test
  * Counter-checks for the step-up of the bulk deletions (run locally):
  *   empty() sending StepUpProof() instead of the proof → red "emptying asks for the password …"
  *     (the second request carries no password)
- *   bulk() resetting clear on a step-up refusal too → red "emptying asks for the password …" (not running)
+ *   bulk() resetting clear on a step-up refusal too → red "emptying asks for the password …" (not measured)
  *   stepUpCancel() without resetting clear → red "a cancelled proof frees the page …"
  *   deleteOwnInventory() sending StepUpProof() instead of the proof → red "deleting everything asks for the code …"
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  deleteFinally() calling deleteFromTrash(id, StepUpProof()) instead of the proof → red "deleting one entry
  *      asks for the password …" (the second request carries no password)
  *   B  deleteFinally() showing the step-up refusal as a message and freeing the row → red "deleting one entry

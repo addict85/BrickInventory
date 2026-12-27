@@ -192,7 +192,8 @@ jobs:
 
   # Latency budgets on a large collection (5,000 sets, 100,000 set parts, price history): p95 of the
   # gallery (also sorted by value), profit and loss, the finance overview and the data export against
-  # Web-App/scripts/ops/latency-budget.json. The cost per request (statements, connections) is checked
+  # Web-App/scripts/ops/latency-budget.json, as the app's own database role (row security applies; the
+  # superuser of the service only seeds). The cost per request (statements, connections) is checked
   # by the suite (test/ops/loadtest-script-db.test.js); this job measures time.
   perf-budget:
     needs: changes
@@ -214,7 +215,6 @@ jobs:
     env:
       # The script empties the schema of this database; the service exists for this job only.
       TEST_DATABASE_URL: postgres://tester:tester@localhost:5432/lasttest
-      DB_ALLOW_SUPERUSER: '1'
       SESSION_SECRET: ci-secret-only-for-the-latency-run-long-enough
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -247,7 +247,6 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       TEST_DATABASE_URL: postgres://tester:tester@localhost:5432/lasttest
-      DB_ALLOW_SUPERUSER: '1'
       SESSION_SECRET: ci-secret-only-for-the-load-run-long-enough
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

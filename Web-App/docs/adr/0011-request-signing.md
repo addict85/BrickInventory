@@ -24,3 +24,18 @@ proves that the key was created in the device.
 
 Version 1 (without content type) stays until `request-proof-v1` in `compat.json` (sunset 2027-12-31);
 as soon as `API_MIN_APP` reaches 3, the server itself rejects it. More: `docs/SECURITY-DESIGN.md`.
+
+## Version 3: the server's origin
+
+Versions 1 and 2 do not say which server a request is meant for. Version 3 signs the origin from `APP_BASE_URL`
+as well. The server takes it from its own setting and not from the request: behind a proxy `Host` may be
+anything, and a machine that passes requests on would send its own.
+
+It is an offer, not a requirement, because an app may rightly reach the server under an address the server
+does not know (a LAN address, a second name, no `APP_BASE_URL`). The server announces its origin to a signed-in
+app (`token_info.request_proof_origin`), and the app signs version 3 only while that equals the address it uses.
+After `request_proof_invalid` it falls back to version 2, so a changed `APP_BASE_URL` locks nobody out.
+
+**Residual risk:** as long as version 2 is accepted, a machine in between can withhold the announcement and
+pass on version 2. Version 3 protects a relayed proof only once the server refuses the older versions, and that
+needs an answer for the addresses above. Until then the pinned server key is what keeps such a machine out.

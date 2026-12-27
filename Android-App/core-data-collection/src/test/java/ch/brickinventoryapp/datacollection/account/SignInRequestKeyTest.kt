@@ -3,6 +3,7 @@ package ch.brickinventoryapp.datacollection.account
 import ch.brickinventoryapp.dataremote.account.SignInBinding
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.network.util.ProofOrigin
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
@@ -36,7 +37,7 @@ class SignInRequestKeyTest {
         }
     }
 
-    private fun repository(binding: Binding) = AccountRepositoryImpl(TestApi.forTarget(server), BrickJson, binding)
+    private fun repository(binding: Binding) = AccountRepositoryImpl(TestApi.forTarget(server), BrickJson, binding, ProofOrigin())
 
     @After
     fun tearDown() = server.shutdown()

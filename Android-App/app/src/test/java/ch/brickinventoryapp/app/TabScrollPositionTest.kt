@@ -19,6 +19,7 @@ import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.parts.ui.PlPart
+import ch.brickinventoryapp.parts.ui.ResolvedSet
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
@@ -64,7 +65,7 @@ class TabScrollPositionTest {
     val rules: RuleChain = RuleChain.outerRule(RegisterHiltTestActivity()).around(compose)
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val app = TestApp(partLists = { nr -> "Set $nr" to (0 until COUNT).map { part(it) } })
+    private val app = TestApp(partLists = { nr -> ResolvedSet("Set $nr", (0 until COUNT).map { part(it) }) })
 
     @After fun tearDown() = app.close()
 
