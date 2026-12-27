@@ -261,6 +261,8 @@ export const routes = {
     access: 'login',
     conditional: true,
     response: SetsResponse,
+    // compat: unpaged-lists
+    legacy: { entry: 'unpaged-lists', unpaged: true },
     query: query({
       accounts: queryField.accounts,
       search: queryField.text(),

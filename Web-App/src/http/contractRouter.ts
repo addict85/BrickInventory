@@ -9,8 +9,9 @@ import { sendError } from './httpResponse';
 import { bodyProofHolds } from './bodyDigest';
 import { answerConditionally } from './conditionalList';
 import { revalidates, REVALIDATE } from './cachePolicy';
-import { legacyHeaders } from '../contract/legacy';
+import { legacyHeaders, type Legacy } from '../contract/legacy';
 import { appApiLevel } from './apiVersion';
+import { signedInByCookie } from './userId';
 import { log } from '../infra/log';
 import { reportDeviation } from './contractResponses';
 export { checkContract, sampleContract } from './contractResponses';
@@ -252,6 +253,24 @@ class WrongMounted extends Error {
   }
 }
 
+/** The page a browser gets that asked for none: its own code always names one. */
+const BROWSER_PAGE = 500;
+
+/** The end of a legacy form in the answer's headers. A whole list costs megabytes; a browser comes with the
+ * code of this server, so nobody there still needs one, and it gets the first page. */
+function announceLegacy(legacy: Legacy, req: Request, res: Response): void {
+  const q = (req as unknown as { queryArgs: { page_size?: number; cursor?: string } }).queryArgs;
+  if (legacy.unpaged) {
+    if (q.page_size || typeof q.cursor === 'string') return;
+    if (signedInByCookie(req)) {
+      q.page_size = BROWSER_PAGE;
+      return;
+    }
+  }
+  const sunset = legacyHeaders(legacy, appApiLevel(req));
+  if (sunset) res.set(sunset);
+}
+
 /** A `stepUp` route that answers success without deciding forgot its guard: 500 instead. */
 function refuseUndecidedStepUp(key: string, res: Response): void {
   res.locals.stepUp = null;
@@ -329,8 +348,7 @@ export function contractRouter<P extends string>(
           // The last line for the request proof: by now every body the route reads has been read.
           if (bodyProofHolds(req) !== true) return sendError(req, res, 'not_signed_in', 'request_proof_invalid');
           cacheHeaders(req, res, key, route);
-          const sunset = legacy && legacyHeaders(legacy, appApiLevel(req));
-          if (sunset) res.set(sunset);
+          if (legacy) announceLegacy(legacy, req, res);
           const r = await handler(req, res);
           if (r === undefined || r === res || res.headersSent) return;
           res.json({ success: true, ...(r as object) });

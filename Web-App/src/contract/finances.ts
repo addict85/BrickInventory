@@ -314,22 +314,30 @@ export const routes = {
     access: 'login',
     response: PartsValuationResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    // compat: unpaged-lists
+    legacy: { entry: 'unpaged-lists', unpaged: true },
   },
   'GET /api/v2/finance/minifigs-valuation': {
     access: 'login',
     response: FigsValuationResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    // compat: unpaged-lists
+    legacy: { entry: 'unpaged-lists', unpaged: true },
   },
   'GET /api/v2/finance/pnl': {
     access: 'login',
     clients: CALLERS.appOwnRead,
     response: PnlResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    // compat: unpaged-lists
+    legacy: { entry: 'unpaged-lists', unpaged: true },
   },
   'GET /api/v2/finance/valuation': {
     access: 'login',
     response: ValuationResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    // compat: unpaged-lists
+    legacy: { entry: 'unpaged-lists', unpaged: true },
   },
   'GET /api/v2/finance/overview': {
     access: 'login',

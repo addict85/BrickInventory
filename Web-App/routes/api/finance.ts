@@ -24,7 +24,7 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'acce
   const queue = pageQueue('finances');
 
   router.endpoint('GET /api/v2/finance/valuation', queue, async req => {
-    const data = await d.finances.valueSets(req.apiUser.user_id, viewOf(req));
+    const data = await d.finances.valueSets(req.apiUser.user_id, viewOf(req), req.queryArgs.cursor);
     // No `rate_limit` in the response: it cost three queries per call and
     // is shown in the monitoring.
     const { entries: sets, ...page } = pageByCursor(translated(data.sets, req), req.queryArgs, rowIdentity);

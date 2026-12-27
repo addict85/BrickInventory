@@ -634,7 +634,9 @@ contract (`legacy`). Their responses carry `Deprecation` (RFC 9745, day of marki
 and `Sunset` (RFC 8594, from `sunset`); a response that only an older app receives (`appBelow`)
 carries them only for that app. Today: `GET /api/v2/catalog/bricklink` (all callers) and
 `GET /api/v2/trash` (apps below `X-App-Api` 3) and `DELETE /api/v2/trash/:id` (apps below `X-App-Api` 4,
-which may delete the entry without step-up until 2027-02-01). The other entries are fields or read paths
+which may delete the entry without step-up until 2027-02-01), and `GET /api/v2/sets` and the lists under
+`/api/v2/finance/` when a caller asks for neither `page_size` nor `cursor` (`unpaged-lists`: the whole list in one
+answer, until 2027-12-31; a browser session already gets the first 500). The other entries are fields or read paths
 without a route of their own; their end is only in `compat.json` and in the OpenAPI contract (`deprecated`).
 
 ## Fallback names and their end

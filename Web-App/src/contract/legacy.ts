@@ -3,10 +3,12 @@
  * holds against the version and the calendar. */
 import compat from '../../compat.json';
 
-/** A route or answer kept for old clients; `appBelow`: only for an app sending a lower X-App-Api. */
+/** A route or answer kept for old clients; `appBelow`: only for an app sending a lower X-App-Api; `unpaged`: only
+ * the whole list in one answer, asked for without page_size and cursor. A browser no longer gets that one. */
 export interface Legacy {
   entry: string;
   appBelow?: number;
+  unpaged?: true;
 }
 
 interface Entry {

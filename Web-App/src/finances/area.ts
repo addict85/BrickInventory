@@ -4,7 +4,7 @@ import { Compartments } from '../infra/cache';
 import * as marketPrice from './marketPrice';
 import * as overview from './overview';
 import * as priceHistory from './priceHistory';
-import * as valuationService from './calculation/valuation';
+import * as pagedValuation from './calculation/pagedValuation';
 import * as pieceValuation from './calculation/pieceValuation';
 import * as gainLossService from './calculation/profitLoss';
 import * as prices from './calculation/prices';
@@ -53,7 +53,7 @@ function createFinancesCore(deps: FinancesDependencies, inspect?: Inspect<Financ
       // The valuations read a dozen tables: in one transaction (one connection, one proof) per request.
       financeOverview: bound(k)(readsTogether(overview.financeOverview)),
       ...bindAll(k, priceHistory),
-      valueSets: bound(k)(readsTogether(valuationService.valueSets)),
+      valueSets: bound(k)(readsTogether(pagedValuation.valueSets)),
       valueMinifigs: bound(k)(readsTogether(pieceValuation.valueMinifigs)),
       valueParts: bound(k)(readsTogether(pieceValuation.valueParts)),
       gainAndLoss: bound(k)(readsTogether(gainLossService.gainAndLoss)),
