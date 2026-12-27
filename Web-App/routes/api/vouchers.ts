@@ -4,7 +4,7 @@ import { FORM_LIMITS } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
-import { accessGuards, accountGate, bookedUpload, requireRevealRelease } from '../../src/account/http';
+import { accessGuards, accountGate, bookedUpload, requireRevealApproval } from '../../src/account/http';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -107,7 +107,7 @@ async function postVouchersExportPdfGrant(
   req: ContractRequest<'POST /api/v2/vouchers/export/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/export/pdf-grant'>,
 ) {
-  await requireRevealRelease(d, req, res);
+  await requireRevealApproval(d, req, res);
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, null), valid_seconds: TICKET_SEC };
 }
 
@@ -150,7 +150,7 @@ async function postVouchersPlaintext(
   req: ContractRequest<'POST /api/v2/vouchers/:id/plaintext'>,
   res: Reply<'POST /api/v2/vouchers/:id/plaintext'>,
 ) {
-  await requireRevealRelease(d, req, res);
+  await requireRevealApproval(d, req, res);
   const id = req.pathArgs.id;
   const row = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
   return { id: row.id, number: row.number, pin: row.pin };
@@ -161,7 +161,7 @@ async function postVouchersPdfGrant(
   req: ContractRequest<'POST /api/v2/vouchers/:id/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/:id/pdf-grant'>,
 ) {
-  await requireRevealRelease(d, req, res);
+  await requireRevealApproval(d, req, res);
   const id = req.pathArgs.id;
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, id), valid_seconds: TICKET_SEC };
 }

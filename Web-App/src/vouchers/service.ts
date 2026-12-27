@@ -270,7 +270,7 @@ export async function voucherPlaintext(k: VoucherContext, uid: number, id: numbe
 }
 
 /** The PDFs carry number and PIN: log first, then a ticket for exactly one fetch. Without
- * `id` the ticket is for the export of all cards (as pdfRelease in the app). */
+ * `id` the ticket is for the export of all cards (as pdfTicket in the app). */
 export async function releasePdf(k: VoucherContext, uid: number, id: number | null): Promise<string> {
   if (id === null) {
     const n = (await voucherList(k, uid)).length;

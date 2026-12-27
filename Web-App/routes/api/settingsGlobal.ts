@@ -6,7 +6,7 @@ import {
   accountGate,
   isAdmin,
   userName,
-  released,
+  approved,
   asAdmin,
   requireAdminStepUp,
   stepUpNotNeeded,
@@ -27,9 +27,9 @@ export function buildSettingsGlobalRouter(
 
   router.endpoint('POST /api/v2/settings', async (req, res) => {
     const uid = req.apiUser.user_id;
-    // An administrator's global values need the device release (app) and a fresh proof; personal values do not.
+    // An administrator's global values need the device approval (app) and a fresh proof; personal values do not.
     const admin = isAdmin(req) && hasGlobalValues(req.input);
-    if (admin && !(await released(d, req, res, 'admin'))) return;
+    if (admin && !(await approved(d, req, res, 'admin'))) return;
     if (admin) await requireAdminStepUp(d, req, res);
     else stepUpNotNeeded(res);
     await d.instanceSetup.saveSettings(req.input, { uid, admin, name: userName(req) ?? '' });
@@ -82,7 +82,7 @@ export function buildSettingsGlobalRouter(
       if (!req.file) failDomain('invalid', 'no_file');
       // As administrator the import writes global values and reschedules the jobs.
       const admin = isAdmin(req);
-      if (admin && !(await released(d, req, res, 'admin'))) return;
+      if (admin && !(await approved(d, req, res, 'admin'))) return;
       return await d.management.importConfig(req.apiUser.user_id, admin, req.file.buffer);
     },
   );

@@ -11,7 +11,7 @@ import type { Route } from '../../contract/base';
 import type { Viewer } from '../../household';
 import type { AccountEdge } from '../area';
 import { sessionOrTokenForFiles, requestUserId, sendTokenRejection, secondFactorRequired } from './login';
-import { requireRelease } from './stepGuard';
+import { requireApproval } from './stepGuard';
 import { proofRefusal } from './requestProof';
 
 /** Who is asking and which accounts they chose; the service resolves the scope. */
@@ -146,7 +146,7 @@ function accessGuardsFor(d: AccountEdge) {
         if (e) return next(e);
         if (!req.apiUser?.is_admin) return next(new DomainError('forbidden', 'admins_only'));
         // Here instead of in a path list: this way no administrator route gets past the device lock.
-        requireRelease(d, req, res, next, 'admin');
+        requireApproval(d, req, res, next, 'admin');
       });
     }),
   };

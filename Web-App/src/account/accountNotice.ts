@@ -29,7 +29,7 @@ type Details = {
   until?: string | undefined;
   resolved?: ResetSideEffects | undefined;
   cancelToken?: string | undefined;
-  releaseToken?: string | undefined;
+  loginApprovalToken?: string | undefined;
   address?: string | undefined;
 };
 
@@ -68,7 +68,7 @@ async function reportAccountChangeFor(
     until: details.until,
     resolved: details.resolved,
     cancelToken: details.cancelToken,
-    releaseToken: details.releaseToken,
+    loginApprovalToken: details.loginApprovalToken,
     lockToken: LOCK_LINK.has(kind) ? lockToken(kx, uid) : undefined,
     address: details.address,
   });

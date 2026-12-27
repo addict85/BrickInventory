@@ -362,7 +362,7 @@ sets both the same way.
   - Revealing vouchers (number and PIN, PDF, export of all PDFs: `POST /vouchers/:id/plaintext`,
     `/vouchers/:id/pdf-grant`, `/vouchers/export/pdf-grant`; owner's decision of 8 Dec 2026):
     one proof, then a **release window** for this access, 5 minutes without a voucher step,
-    at most 30 minutes (`src/account/http/revealRelease.ts`). In the browser the window lives in
+    at most 30 minutes (`src/account/http/revealApproval.ts`). In the browser the window lives in
     the server-side session and ends with sign-out; an app access with a device key
     opens it with the signed release (fingerprint or screen lock), one without a key
     with the same proof as in the browser. Here a passkey with user verification counts as proof even
@@ -536,7 +536,7 @@ sets both the same way.
   If an app access has no device key, the step protection lets the
   voucher steps through to the route; there, revealing requires a step-up proof
   (password, code or passkey) and thereby opens the same window as the signed
-  release (`openProvenRelease`), deleting works without. A stolen app token without a
+  release (`openProvenApproval`), deleting works without. A stolen app token without a
   key therefore no longer reads a PIN (until 8 Dec 2026 the app's screen lock was
   enough). An access with a key still needs the release; administration and the second
   factor stay closed without a key (`device_key_missing`) — `step-protection-db`.

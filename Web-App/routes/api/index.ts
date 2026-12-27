@@ -87,7 +87,7 @@ export function buildApiRouter(
   router.attachOne(buildWantedRouter(d)); // /wanted — wanted list (own table, see 0021)
   router.attachOne(buildVouchersRouter(d)); // /vouchers — vouchers (own table, see 0026)
   router.attachOne(buildTrashRouter(d)); // /trash — deleted items (see 0041)
-  router.attachOne(buildDeviceRouter(d)); // /device — the app's device key and step release (see 0103)
+  router.attachOne(buildDeviceRouter(d)); // /device — the app's device key and step approval (see 0103)
   router.attachOne(buildSharesRouter(d)); // /shares — the owner's read-only shares
   router.attachOne(buildShareGuestRouter(d)); // /share — the guest of a share (access 'guest')
   // /outbox/batch — the app's waiting edits in one request, each through the handler its own route uses.

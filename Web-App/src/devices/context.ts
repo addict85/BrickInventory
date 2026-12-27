@@ -30,8 +30,8 @@ export const access = (db: Database) => ({
     takeNonce: asSystem(db, WITHOUT_ACCOUNT, deviceKey.takeNonce),
     createChallenge: asSystem(db, WITHOUT_ACCOUNT, deviceKey.createChallenge),
     takeChallenge: asSystem(db, WITHOUT_ACCOUNT, deviceKey.takeChallenge),
-    openRelease: asSystem(db, WITHOUT_ACCOUNT, deviceKey.openRelease),
-    useRelease: asSystem(db, WITHOUT_ACCOUNT, deviceKey.useRelease),
+    openApproval: asSystem(db, WITHOUT_ACCOUNT, deviceKey.openApproval),
+    useApproval: asSystem(db, WITHOUT_ACCOUNT, deviceKey.useApproval),
   },
   requestKeys: {
     familyRequestKey: asSystem(db, WITHOUT_ACCOUNT, requestKey.familyRequestKey),

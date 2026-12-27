@@ -10,8 +10,8 @@ index 5e8f13f1..8d2ea62a 100644
        accesses: true,
      });
      if (req.session?.userId) req.session.sessionVersion = version;
--    releaseAfterNewFactor(d, req);
-+    if (!req.session) releaseAfterNewFactor(d, req);
+-    approveAfterNewFactor(d, req);
++    if (!req.session) approveAfterNewFactor(d, req);
      d.account.hintInBackground(uid, 'second_factor_enabled');
      return { codes };
    });

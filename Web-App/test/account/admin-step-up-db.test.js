@@ -14,7 +14,7 @@
  *      “global values without proof refused”
  *   D  requireAdminStepUp() without the window check → red: “one proof covers the next steps”
  *   E  the window check without `now <= until` → red: “after the idle time the window is closed”
- *   F  releaseAfterNewFactor() not called in routes/auth/secondFactor.ts → red: “confirming the own new …”
+ *   F  approveAfterNewFactor() not called in routes/auth/secondFactor.ts → red: “confirming the own new …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

@@ -31,7 +31,7 @@ const _entered = (name: string) => singleValue(name).toLowerCase();
 const _key = (ip: string, name: string) => `login|${addressDigest(ip)}|${namedDigest(_entered(name))}`;
 const _addressKey = (ip: string) => `login-adresse|${addressDigest(ip)}`;
 const _nameKey = (name: string) => `login-name|${singleValue(name).toLowerCase()}`;
-/** The release link counts for an address; the reading role reads the table, so only its HMAC. */
+/** The approval link counts for an address; the reading role reads the table, so only its HMAC. */
 function addressDigest(ip: string): string {
   // German on purpose: HKDF purpose of stored values; a new one forgets them
   return searchValue('anmeldeadresse', throttleAddress(ip));
@@ -143,36 +143,36 @@ export async function loginFailed(
 }
 
 /** A known device bypasses the account throttle, but at most 480 guesses a day; above that the password
- * needs a second factor (passkey and reset stay open). Known devices and released addresses count
+ * needs a second factor (passkey and reset stay open). Known devices and approved addresses count
  * apart, so a stranger cannot lock the owner out of their own devices. */
 const MAX_PER_ACCOUNT_DAY = 50;
 async function _tagKey(k: AccountContext, ip: string, key: string, device?: string | null): Promise<string> {
   if (device && (await knownDevice(k, device, key))) return `login-tag|${key}|d:${deviceDigest(device)}`;
-  const released = !!(await k.throttle.counterState(_releaseKey(key, addressDigest(ip)), ACCOUNT_WINDOW_MIN));
-  return released ? `login-tag|${key}|${addressDigest(ip)}` : `login-tag|${key}`;
+  const approved = !!(await k.throttle.counterState(_approvalKey(key, addressDigest(ip)), ACCOUNT_WINDOW_MIN));
+  return approved ? `login-tag|${key}|${addressDigest(ip)}` : `login-tag|${key}`;
 }
 
 /** Above the daily limit a stranger would lock the owner out at every new place: a signed, single-use
  * link lets the address of the locked login count like a known one for a day. */
-const _releaseKey = (key: string, fingerprint: string) => `login-freigabe|${key}|${fingerprint}`;
-const releaseSignature = (uid: number, fingerprint: string, until: number) =>
+const _approvalKey = (key: string, fingerprint: string) => `login-freigabe|${key}|${fingerprint}`;
+const approvalSignature = (uid: number, fingerprint: string, until: number) =>
   // German on purpose: HKDF purpose of links already sent
   searchValue('anmeldefreigabe', `${uid}|${fingerprint}|${until}`);
-export function releaseToken(k: AccountContext, ip: string, uid: number): string {
+export function loginApprovalToken(k: AccountContext, ip: string, uid: number): string {
   const fingerprint = addressDigest(ip);
   const until = Math.floor(k.clock.now() / 1000) + ACCOUNT_WINDOW_MIN * 60;
-  return `${uid}.${fingerprint}.${until}.${releaseSignature(uid, fingerprint, until)}`;
+  return `${uid}.${fingerprint}.${until}.${approvalSignature(uid, fingerprint, until)}`;
 }
 export async function approveLogin(k: AccountContext, token: string): Promise<void> {
   const [u, fingerprint = '', b, sig = ''] = String(token).split('.');
   const uid = Number(u),
     until = Number(b);
-  const expected = Number.isInteger(uid) && Number.isInteger(until) ? releaseSignature(uid, fingerprint, until) : '';
+  const expected = Number.isInteger(uid) && Number.isInteger(until) ? approvalSignature(uid, fingerprint, until) : '';
   const real = sameSignature(expected, sig);
   if (!real || until * 1000 <= k.clock.now()) failDomain('conflict', 'approval_link_invalid');
   if ((await k.throttle.countAttempt(`login-freigabe-benutzt|${sig}`, ACCOUNT_WINDOW_MIN)) > 1)
     failDomain('conflict', 'approval_link_invalid');
-  await k.throttle.countAttempt(_releaseKey(`konto:${uid}`, fingerprint), ACCOUNT_WINDOW_MIN);
+  await k.throttle.countAttempt(_approvalKey(`konto:${uid}`, fingerprint), ACCOUNT_WINDOW_MIN);
 }
 export async function dailyLimitReached(
   k: AccountContext,

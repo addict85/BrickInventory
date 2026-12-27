@@ -4,7 +4,7 @@ import {
   accessGuards,
   signedInUserId,
   accessOf,
-  releaseAfterNewFactor,
+  approveAfterNewFactor,
   secondFactorRequired,
   requireStepUp,
 } from '../../src/account/http';
@@ -44,7 +44,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' | 
       accesses: true,
     });
     if (req.session?.userId) req.session.sessionVersion = version;
-    releaseAfterNewFactor(d, req);
+    approveAfterNewFactor(d, req);
     d.account.hintInBackground(uid, 'second_factor_enabled');
     return { codes };
   });

@@ -13,7 +13,7 @@ const KEY = ['smtp_host', 'smtp_user', 'fallback_language'];
 
 /** The notice details a faked mailAccountNotice receives, as far as tests read them.
  * @typedef {{ passkey?: string, account?: string, actor?: string, cancelToken?: string,
- *   releaseToken?: string, lockToken?: string, what?: string, until?: string, address?: string }} NoticeDetails */
+ *   loginApprovalToken?: string, lockToken?: string, what?: string, until?: string, address?: string }} NoticeDetails */
 
 /** @returns {SentMail[]} */
 function mailFake() {

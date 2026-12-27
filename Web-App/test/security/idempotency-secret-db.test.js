@@ -117,7 +117,7 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
     });
     assert.equal(fresh.status, 200, JSON.stringify(fresh.body));
     const path = `/vouchers/${fresh.body.voucher.id}/plaintext`;
-    // A fresh session per request, so no reveal window: the proof goes along (revealRelease.ts).
+    // A fresh session per request, so no reveal window: the proof goes along (revealApproval.ts).
     const erst = await post(path, 'k-1', { password: PASS });
     assert.deepEqual([erst.status, erst.body.pin], [200, '4321'], JSON.stringify(erst.body));
     assert.deepEqual(await row('k-1'), { status: 200, response: null });

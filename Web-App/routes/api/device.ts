@@ -1,4 +1,4 @@
-/** The app's device key and the release of sensitive steps; only with an
+/** The app's device key and the approval of sensitive steps; only with an
  * app token, a browser session confirms with password and second factor. */
 import { accessGuards, isAppToken } from '../../src/account/http';
 import { familyFrom } from '../../src/devices';

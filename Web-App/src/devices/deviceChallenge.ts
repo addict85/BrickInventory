@@ -23,9 +23,9 @@ const CHALLENGE_DEADLINE_S = 2 * 60;
 const CHALLENGES_OPEN = 5;
 const NONCES_OPEN = 3;
 /** Admin stays open in the app until it goes to the background;
- * the window therefore slides along, but ends after RELEASE_AT_MOST_S at the latest. */
-export const RELEASE_IDLE_S = 5 * 60;
-export const RELEASE_AT_MOST_S = 30 * 60;
+ * the window therefore slides along, but ends after APPROVAL_AT_MOST_S at the latest. */
+export const APPROVAL_IDLE_S = 5 * 60;
+export const APPROVAL_AT_MOST_S = 30 * 60;
 
 /** What the app signs. The action is part of it so that a challenge is never good for another one. */
 export const message = (action: StepAction, challenge: string) => `BrickInventory-Schritt/1\n${action}\n${challenge}`;
@@ -193,19 +193,19 @@ export async function resolveOne(
   if (!fits) return null;
   return {
     action,
-    validUntil: await kx.deviceKeys.openRelease(f, action, RELEASE_IDLE_S, RELEASE_AT_MOST_S),
+    validUntil: await kx.deviceKeys.openApproval(f, action, APPROVAL_IDLE_S, APPROVAL_AT_MOST_S),
   };
 }
 
-export type Check = 'released' | 'no_key' | 'approval_needed';
+export type Check = 'approved' | 'no_key' | 'approval_needed';
 
 export async function checkApproval(k: DevicesContext, f: Family, action: StepAction): Promise<Check> {
-  if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'released';
+  if (await k.deviceKeys.useApproval(f, action, APPROVAL_IDLE_S)) return 'approved';
   if (await k.deviceKeys.familyKey(f, k.config.deviceKeyLegacyUntil)) return 'approval_needed';
   return 'no_key';
 }
 
 /** A fresh step-up proof stands in for the missing device key: it opens the same window as a signed challenge. */
-export async function openProvenRelease(k: DevicesContext, f: Family, action: StepAction): Promise<Date> {
-  return k.deviceKeys.openRelease(f, action, RELEASE_IDLE_S, RELEASE_AT_MOST_S);
+export async function openProvenApproval(k: DevicesContext, f: Family, action: StepAction): Promise<Date> {
+  return k.deviceKeys.openApproval(f, action, APPROVAL_IDLE_S, APPROVAL_AT_MOST_S);
 }

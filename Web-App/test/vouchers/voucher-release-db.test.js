@@ -1,13 +1,13 @@
 /**
  * Revealing vouchers in the browser (PIN, PDF, export): a proof once, then a window of 5 minutes
- * idle and 30 at most for this sign-in (src/account/http/revealRelease.ts). Without a second factor
+ * idle and 30 at most for this sign-in (src/account/http/revealApproval.ts). Without a second factor
  * a passkey counts as well as the password; with one, the factor. The first reveal per access
  * mails the owner. The app-token side runs in step-protection-db.
  *
  * Counter-checks (measured 08.12.2026, each alone):
  *   B  sessionWindowOpen() always false → red: “the window carries the next reveal …” and “… slides”
  *   C  in sessionWindowOpen() `Math.min(…, w.max)` dropped → red: “… but never past 30 minutes”
- *   D  requireRevealRelease() with `passkeyAlone: false` → red: “without a factor a passkey unlocks …”
+ *   D  requireRevealApproval() with `passkeyAlone: false` → red: “without a factor a passkey unlocks …”
  *   E  noticeFirstReveal() not called → red: “the first reveal per sign-in mails the owner …”
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -31,7 +31,7 @@ const { until } = require('../helpers/time');
 const db = testData();
 const zf = _req('src/factors/secondFactor.js');
 const { decrypt } = _req('src/infra/secret.js');
-const { requireRevealRelease } = _req('src/account/http/revealRelease.js');
+const { requireRevealApproval } = _req('src/account/http/revealApproval.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const PASS = 'Gutschein-Passwort-1';
 const P = process.pid;
@@ -111,7 +111,7 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
       const res = { locals: {} };
       const req = { session: sess, headers: {}, input: {} };
       try {
-        await requireRevealRelease(/** @type {any} */ ({ clock: { now: () => 0 } }), req, res, realNow + offset);
+        await requireRevealApproval(/** @type {any} */ ({ clock: { now: () => 0 } }), req, res, realNow + offset);
         return 'open';
       } catch {
         return 'closed';

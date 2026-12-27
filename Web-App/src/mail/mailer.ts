@@ -61,7 +61,7 @@ type NoticeDetails = {
   until?: string | undefined;
   /** Plain text of a link (cancelling an announcement, releasing a sign-in); only to the target. */
   cancelToken?: string | undefined;
-  releaseToken?: string | undefined;
+  loginApprovalToken?: string | undefined;
   /** "This wasn't me": locks the account (src/account/accountLock.ts). */
   lockToken?: string | undefined;
   address?: string | undefined;
@@ -105,9 +105,9 @@ function noticeLink(base: string | null, o: NoticeDetails, L: MailTexts): { url:
   if (base && o.cancelToken)
     // German on purpose: page address (routes/pages.ts) in mails already sent
     return { url: `${base}/uebernahme-abbrechen#token=${o.cancelToken}`, button: L.noticeMail.cancelButton };
-  if (base && o.releaseToken)
+  if (base && o.loginApprovalToken)
     // German on purpose: page address (routes/pages.ts)
-    return { url: `${base}/anmeldung-freigeben#token=${o.releaseToken}`, button: L.noticeMail.releaseButton };
+    return { url: `${base}/anmeldung-freigeben#token=${o.loginApprovalToken}`, button: L.noticeMail.releaseButton };
   if (base && o.lockToken) return { url: `${base}/konto-sperren#token=${o.lockToken}`, button: L.lockButton };
   return null;
 }

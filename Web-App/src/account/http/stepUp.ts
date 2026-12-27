@@ -34,7 +34,7 @@ export async function requireStepUp(
     throw new DomainError(kind, code, vars, { step_up: stepUp, ...(passkey ? { passkey: true } : {}) });
   }
   // Any fresh proof of an administrator's browser session also covers the next administrator steps.
-  if (req.session?.userId && req.session.isAdmin) openAdminRelease(req, d.account.clock.now());
+  if (req.session?.userId && req.session.isAdmin) openAdminApproval(req, d.account.clock.now());
   res.locals.stepUp = 'checked';
 }
 
@@ -43,11 +43,11 @@ const ADMIN_AT_MOST_MS = 15 * 60_000;
 
 /** The code that confirms a new second factor follows a step-up and is itself a fresh proof: the
  * administrator's next step need not wait for the authenticator's next code, as a used one is refused. */
-export function releaseAfterNewFactor(d: AccountEdge, req: Request): void {
-  if (req.session?.userId && req.session.isAdmin) openAdminRelease(req, d.account.clock.now());
+export function approveAfterNewFactor(d: AccountEdge, req: Request): void {
+  if (req.session?.userId && req.session.isAdmin) openAdminApproval(req, d.account.clock.now());
 }
 
-function openAdminRelease(req: Request, now: number): void {
+function openAdminApproval(req: Request, now: number): void {
   req.session.adminRelease = { until: now + ADMIN_IDLE_MS, max: now + ADMIN_AT_MOST_MS };
 }
 
@@ -64,7 +64,7 @@ export async function requireAdminStepUp(d: AccountEdge, req: Request, res: Resp
     return;
   }
   await requireStepUp(d, req, res);
-  if (req.session?.userId) openAdminRelease(req, now);
+  if (req.session?.userId) openAdminApproval(req, now);
 }
 
 export function stepUpNotNeeded(res: Response): void {

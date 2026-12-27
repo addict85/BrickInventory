@@ -19,7 +19,7 @@ import {
   dailyLimitReached,
   countThrottledAttempt,
   releaseThrottledSlots,
-  releaseToken,
+  loginApprovalToken,
   countRequest,
   MAX_ATTEMPTS,
   type LoginEvent,
@@ -314,7 +314,7 @@ async function overDailyLimit(
   if (factorProof || !(await dailyLimitReached(k, ip, name, at.device))) return false;
   reportLoginEvent('login_daily_limit', { ip, account: account ?? null });
   // Not awaited: its queries run only for an existing account and would show in the answer's time.
-  if (account !== undefined) void offerRelease(k, ip, account).catch(logAndContinue('login:offer-release'));
+  if (account !== undefined) void offerLoginApproval(k, ip, account).catch(logAndContinue('login:offer-release'));
   return true;
 }
 
@@ -356,11 +356,14 @@ async function lockedRefusal(
 
 /** Without a second factor the owner would only have "forgot password" at a new place: one link per
  * address and hour, at most ten a day, so a stranger does not flood the mailbox. */
-async function offerRelease(k: AccountContext, ip: string, account: number): Promise<void> {
+async function offerLoginApproval(k: AccountContext, ip: string, account: number): Promise<void> {
   if (await k.factors.isActive(account)) return;
   if ((await countRequest(k, `freigabe-mail|konto:${account}`, ip, 3_600_000)).count > 1) return;
   if (await accountThrottled(k, 'freigabe-mail', account, 10, TAG_MS)) return;
-  hintInBackground(k, account, 'login_release', undefined, { releaseToken: releaseToken(k, ip, account), address: ip });
+  hintInBackground(k, account, 'login_release', undefined, {
+    loginApprovalToken: loginApprovalToken(k, ip, account),
+    address: ip,
+  });
 }
 
 /** When the account lock is reached, the owner learns about it, at most once a day:
@@ -376,7 +379,7 @@ async function failedAttempt(
   const { n, dailyLimit } = await loginFailed(k, at.ip, name, at.device);
   if (account === undefined) return;
   if (dailyLimit) hintInBackground(k, account, 'login_daily_limit');
-  // Not awaited, as offerRelease: only an existing account reaches this query.
+  // Not awaited, as offerLoginApproval: only an existing account reaches this query.
   else if (n === MAX_ATTEMPTS) void throttledHint(k, account).catch(logAndContinue('login:throttled-hint'));
 }
 

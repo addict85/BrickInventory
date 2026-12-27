@@ -2,14 +2,14 @@
  * with PIN are cash, so a stolen cookie or keyless app token alone must not read them, yet asking at
  * every card would train people to type their password into any dialog (docs/SECURITY-DESIGN.md, "Sign-in and session"). */
 import type { Request, Response } from 'express';
-import { familyFrom, RELEASE_AT_MOST_S, RELEASE_IDLE_S } from '../../devices';
+import { familyFrom, APPROVAL_AT_MOST_S, APPROVAL_IDLE_S } from '../../devices';
 import { DomainError } from '../../infra/errorTexts';
 import { accessOf, signedInUserId } from './login';
 import { isAppToken } from './stepGuard';
 import type { AccountEdge } from '../area';
 
-const IDLE_MS = RELEASE_IDLE_S * 1000;
-const AT_MOST_MS = RELEASE_AT_MOST_S * 1000;
+const IDLE_MS = APPROVAL_IDLE_S * 1000;
+const AT_MOST_MS = APPROVAL_AT_MOST_S * 1000;
 /** One notice per access and month: the first reveal is what an intruder cannot avoid. */
 const NOTICE_WINDOW_MS = 30 * 86_400_000;
 
@@ -24,15 +24,15 @@ function sessionWindowOpen(req: Request, now: number): boolean {
 }
 
 /** Only for routes with `stepUp` and `step: 'voucher'`; the step guard at the inbox ran before. */
-export async function requireRevealRelease(
+export async function requireRevealApproval(
   d: AccountEdge,
   req: Request,
   res: Response,
   now = d.account.clock.now(),
 ): Promise<void> {
   const app = isAppToken(req);
-  // For an app token the guard already slid a key-signed or proven window (stepRelease).
-  if (app ? res.locals.stepRelease === 'released' : sessionWindowOpen(req, now)) {
+  // For an app token the guard already slid a key-signed or proven window (stepApproval).
+  if (app ? res.locals.stepApproval === 'approved' : sessionWindowOpen(req, now)) {
     res.locals.stepUp = 'checked';
     return;
   }
@@ -48,7 +48,7 @@ export async function requireRevealRelease(
     throw new DomainError(kind, code, vars, { step_up: stepUp, ...(passkey ? { passkey: true } : {}) });
   }
   const f = familyFrom(req.apiUser);
-  if (app && f) await d.login.openProvenRelease(f, 'voucher');
+  if (app && f) await d.login.openProvenApproval(f, 'voucher');
   else if (req.session?.userId) req.session.voucherRelease = { until: now + IDLE_MS, max: now + AT_MOST_MS };
   await noticeFirstReveal(d, req, uid);
   res.locals.stepUp = 'checked';

@@ -26,7 +26,7 @@
  *      password …” (counter of the known address stayed)
  *
  * Counter-checks for the unlock link (measured 16.11.2026, each on its own):
- *   G  in overDailyLimit() offerRelease() deleted → red: “at an unknown
+ *   G  in overDailyLimit() offerLoginApproval() deleted → red: “at an unknown
  *      address an unlock link comes …” (no mail)
  *   H  in _tagKey() the unlock not respected → red: the same check (429 after the link)
  *   I  in approveLogin() the one-time check deleted → red: the same check (the link

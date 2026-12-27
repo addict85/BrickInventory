@@ -3,12 +3,12 @@
  * only gets to voucher PIN and administration with a signature of the
  * device key over a one-time challenge. The browser session stays
  * with the password. An access without a device key reaches the voucher
- * steps with a step-up proof instead, which opens the same window (revealRelease.ts).
+ * steps with a step-up proof instead, which opens the same window (revealApproval.ts).
  *
  * Counter-checks (measured 09.11.2026):
  *   A  in server.ts `app.use('/api/v2', stepProtectionAtInbox)` deleted →
  *      red: “without a device key …” (plain text 200 instead of 403)
- *   B  in requireAdmin again `next()` instead of requireRelease() → red:
+ *   B  in requireAdmin again `next()` instead of requireApproval() → red:
  *      “administrator routes …” (/admin/cache-ttl 200 without approval)
  *   C  in resolveOne() the signature not checked (`passt = true`) → red:
  *      “a foreign signature …”
@@ -40,8 +40,8 @@
  *      deleted → red: “without a device key an app token reveals vouchers only with
  *      a proof …” (403 device_key_missing instead of the step-up refusal); the pass
  *      for every action → red in the same test (second factor no longer 403); in
- *      requireRevealRelease() the proof skipped → red in the same test (PIN 200
- *      without proof); openProvenRelease() not called → red: “… then stays open”.
+ *      requireRevealApproval() the proof skipped → red in the same test (PIN 200
+ *      without proof); openProvenApproval() not called → red: “… then stays open”.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

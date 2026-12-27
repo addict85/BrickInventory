@@ -21,7 +21,7 @@ export {
   loginAllowed,
   loginFailed,
   loginSucceeded,
-  releaseToken,
+  loginApprovalToken,
   reportLogin,
   reportLoginEvent,
   type LoginEvent,

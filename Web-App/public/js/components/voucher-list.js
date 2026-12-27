@@ -42,7 +42,7 @@ export async function fetchPlaintext(id) {
 }
 
 /**
- * The server asks for a proof once per window (src/account/http/revealRelease.ts); inside it the call goes through.
+ * The server asks for a proof once per window (src/account/http/revealApproval.ts); inside it the call goes through.
  * @template T @param {(proof: Record<string, unknown>) => Promise<T>} call @returns {Promise<T | null>} null when cancelled
  */
 export function revealing(call) {
