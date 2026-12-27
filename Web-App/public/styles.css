@@ -824,6 +824,12 @@
 @media (forced-colors: active){#app-scrollbar{display:none !important}}
 /* The main button only has a fill colour; in forced-colors mode it would disappear and with it every button edge. */
 @media (forced-colors: active){.btn.btn-primary{border:1px solid ButtonText}}
+/* What is chosen differs only by surface or text colour, which the system replaces: its own marking takes over. */
+@media (forced-colors: active){
+  .ntab[aria-current="page"],.vb.active,.period-btn.active,.lvbtn.active,
+  :is(.collection-choice,.settings-nav,.account-nav) [aria-current]{forced-color-adjust:none;background:Highlight !important;color:HighlightText !important}
+  .ntab[aria-current="page"] *,.vb.active *{color:HighlightText !important}
+}
 /* Focus never below the header or the bottom bar (WCAG 2.4.11); js/mobile.js measures the heights. */
 html{scroll-padding-top:calc(var(--bar-top,0px) + .5rem);scroll-padding-bottom:calc(var(--bar-bottom,0px) + .5rem)}
 
@@ -996,7 +1002,6 @@ main:not(#login-screen){padding-bottom:calc(24px + 44px + var(--sp-6))}
 .gap-8{gap:8px}
 .gap-10{gap:10px}
 .col-05{display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
-.grid-160{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10em),1fr));gap:10px;align-items:end}
 .filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:1.5rem}
 .spread{justify-content:space-between}
 .justify-center{justify-content:center}
@@ -1274,12 +1279,14 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .suggest-item[aria-selected="true"]{background:var(--b50,var(--s100));outline:2px solid var(--b600);outline-offset:-2px}
 @media (hover:hover){.suggest-item:hover{background:var(--s100)}}
 .suggest-nr{font-variant-numeric:tabular-nums;color:var(--b600);white-space:nowrap}
+.suggest-none{padding:8px 10px;color:var(--mut);font-size:var(--fs-2);text-align:start}
 .suggest-name{flex:1;min-width:0}
 .suggest-year{font-size:var(--fs-2)}
 .capture-grid .fg select,.capture-grid .fg input{width:100%}
 .capture-grid .row > select{flex:1 1 auto;min-width:0}
 .capture-grid .price-with-currency input{width:auto;flex:1 1 8em}
 .capture-grid .price-with-currency select{width:5.75em;flex:0 0 auto}
+.capture-wide{grid-column:1 / -1}
 .capture-footer{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .field-title{font-size:var(--fs-1);font-weight:600;color:var(--s600)}
 
@@ -1879,7 +1886,10 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .overline{font-size:var(--fs-1);font-weight:700;color:var(--mut);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.5px}
 .framed-box{border:1px solid var(--bdr);border-radius:8px;padding:.6rem}
 /* Text in --b700, not --b600: classic light reached only 4.24:1 on --b100; --b700 passes 4.5:1 in every theme, light and dark. */
-.info-note{margin-top:.8rem;padding:.6rem .8rem;border-radius:8px;background:var(--b100);color:var(--b700)}
+.warn-note{background:var(--a100);color:var(--a-text)}
+#mon-backup{margin:0 0 .8rem}
+.info-note:not(.warn-note){background:var(--b100);color:var(--b700)}
+.info-note{margin-top:.8rem;padding:.6rem .8rem;border-radius:8px}
 .list-note{text-align:center;padding:1rem}
 .icon-block{width:1em;height:1em;display:block}
 .icon-inline{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.18em}
@@ -1925,6 +1935,8 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-set-bar{position:sticky;bottom:1rem;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem .75rem;
   border:1px solid var(--bdr);border-radius:var(--rad);background:var(--sur);box-shadow:var(--sh1)}
 .pl-set-bar[hidden]{display:none}
+/* Room for the button «Nach oben» below the last row, whose own button it covered. */
+#tab-partslist{padding-bottom:4.5rem}
 /* What floats at the bottom stays clear of the bar, and a focused field scrolls above it. */
 :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])){--pl-bar-top:calc(1rem + 3.7rem);scroll-padding-bottom:calc(var(--pl-bar-top) + .5rem)}
 :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) :is(.to-top,#toasts){bottom:calc(var(--pl-bar-top) + 12px)}

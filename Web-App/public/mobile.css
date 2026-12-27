@@ -146,7 +146,7 @@
   .user-new > .fg { flex-basis: 100%; max-width: none; }
   .user-new > .user-role { margin-top: 0; }
   /* In grids the column sets the width, not the min width of .fg */
-  [style*="display:grid"] > .fg, .grid-160 > .fg { min-width: 0; }
+  [style*="display:grid"] > .fg { min-width: 0; }
 
   /* Rows without wrapping (inline styles of the templates) may wrap instead of widening the page. Except what
      stays single-line on purpose, and labels: there the text slid below its checkbox. */
@@ -505,11 +505,11 @@
   /* Plain text with a dot between, no surface: as a pill the number looked like a second switch. */
   .bstat, [data-theme="brick"] .bstat { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: .35em;
     flex: 0 0 auto; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none; background: none; color: var(--mut); }
-  /* The dot stands after a key figure, not before the next: otherwise a wrapped line starts with an orphaned
-     "·". order:-2 puts it at the end in the reversed row (the fourth figure is hidden on the phone). */
-  .bstat:not(:last-child):not(:nth-child(3))::after { content: "·"; margin: 0 0 0 .5em; color: var(--mut); order: -2; }
-  /* The dot does not raise the line: with its full line height the figure without a dot stood 2 px higher. */
-  .bstat::after { line-height: 1; }
+  /* Every figure carries its dot in front, and the strip cuts off its first 1.1em: so the figure that begins a
+     line, wherever the lines break, shows none. */
+  .brick-stats { margin-left: -1.1em; clip-path: inset(0 0 0 1.1em); }
+  .bstat, [data-theme="brick"] .bstat { position: relative; padding-left: 1.1em; }
+  .bstat::after { content: "·"; position: absolute; left: .4em; color: var(--mut); }
   .bstat .bstat-v, [data-theme="brick"] .bstat .bstat-v { font-size: var(--fs-4); margin: 0; line-height: 1.3; }
   .bstat .bstat-l, [data-theme="brick"] .bstat .bstat-l { text-transform: none; letter-spacing: 0; font-size: var(--fs-2); }
   .bstat .bstat-s { display: none; }
@@ -648,8 +648,11 @@
   .capture-bar .btn.btn-primary.button-floating { flex: none; }
   /* Catalog expanded: both years side by side, they belong together. */
   #tab-catalog .filter-bar.open > :is(#cat-year-from, #cat-year-to) { flex: 1 1 40%; width: auto; }
-  /* Add set: price and currency need the width of the whole row; in half a column nothing was left for the example. */
-  .capture-grid > .fg:has(> .price-with-currency) { grid-column: 1 / -1; }
+  /* Add set: price and currency need the width of the whole row; in half a column nothing was left for the example.
+     The set number likewise: its suggestions need the width for a name. */
+  .capture-grid > .fg:has(> :is(.price-with-currency, .suggest-anchor)),
+  /* A colour's name was cut off beside its dot in half a column. */
+  .capture-grid > .fg:has(:is(#ap-num-inline, #ap-color-select)) { grid-column: 1 / -1; }
   /* Build list: the field for several set numbers across the full width, "Add" below. */
   .pl-setnr { flex-basis: 100%; }
   /* Its rows: the name below the number, or the field for what is there ran out of the screen. */
@@ -672,7 +675,7 @@
 
   /* Key figures wrap: with five-digit numbers the line no longer fit and widened the page. */
   .brick-stats { flex-wrap: wrap; gap: .35rem; margin-bottom: var(--sp-3); }
-  .brick-stats .bstat { padding: 0; max-width: 100%; min-width: 0; }
+  .brick-stats .bstat { padding: 0 0 0 1.1em; max-width: 100%; min-width: 0; }
   .brick-stats .bstat:nth-child(4) { display: none; }
   .bstat .bstat-v, [data-theme="brick"] .bstat .bstat-v { font-size: var(--fs-3); }
   .bstat .bstat-l, [data-theme="brick"] .bstat .bstat-l { font-size: var(--fs-1); }
