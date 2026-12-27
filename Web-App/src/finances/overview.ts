@@ -167,11 +167,7 @@ async function lastBasis(k: FinancesContext, viewerId: number, idsChoice: Viewer
 }
 
 /** Everything of the overview but its chart; `daily` is the curve the day change comes from. */
-function snapshotView(
-  snap: Snapshot,
-  basis: ReturnType<typeof basisOf>,
-  daily: { points: { date: string; value: number }[] },
-) {
+function snapshotView(snap: Snapshot, basis: ReturnType<typeof basisOf>, daily: { date: string; value: number }[]) {
   const t = snap.totals;
   const oldest = basis.rows
     .map(p => p.trace.pricedAt)
@@ -199,7 +195,7 @@ function snapshotView(
       figs: { purchase: Number(snap.sections.figs.purchase), value: Number(snap.sections.figs.value) },
     },
     price_range: basis.rows.length ? priceRange(basis.rows) : null,
-    day_change: dayChange(daily.points),
+    day_change: dayChange(daily),
   };
 }
 
@@ -229,10 +225,7 @@ export async function financeOverview(
   const basis = basisOf(snap.positions);
   const marketValue = cardsOf(basis, snap.totals).market_value;
   const curve = await valueCurve(k, snap.currency, basis.rows, period, marketValue);
-  // A chart by month has no yesterday; the day change always comes from the daily curve.
-  const daily =
-    curve.resolution === 'day' ? curve : await valueCurve(k, snap.currency, basis.rows, 'week', marketValue);
-  const view = snapshotView(snap, basis, daily);
+  const view = snapshotView(snap, basis, curve.daily);
   curveBases(k).set(basisKey(viewerId, snap.uids, snap.currency, snap.version), { rows: basis.rows, view });
   return {
     as_of: new Date(k.clock.now()).toISOString(),

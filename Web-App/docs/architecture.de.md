@@ -120,7 +120,9 @@ ein abgebildeter Typ verlöre.
 - **Preisverlauf:** eine Zeile je Artikel, Zustand, Währung und UTC-Tag (der eindeutige Index
   `idx_*_price_history_day` bedient jede Abfrage). Die tägliche Bereinigung (`src/finances/priceHistory.ts`) dünnt
   alles, was älter als 90 Tage ist, auf einen Preis pro Woche aus. Der letzte Preis eines Monats und der erste eines
-  Artikels bleiben immer: Den einen liest die Wertkurve, am anderen misst sich ein Artikel ohne Kaufpreis.
+  Artikels bleiben immer: Den einen liest die Wertkurve, am anderen misst sich ein Artikel ohne Kaufpreis. Was eine
+  Kurve von jedem Verlauf braucht (erster Preis, letzter Preis je Monat, die letzten 35 Tage), steht in `price_curves`
+  bereit, eine Zeile je Artikel; Trigger auf den Verläufen halten es nach (Migration 0314), kein Code schreibt es.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
   nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
 

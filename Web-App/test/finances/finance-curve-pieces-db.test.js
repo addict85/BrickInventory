@@ -2,7 +2,7 @@
  * The finance tab values once: the overview with `pieces=1` carries the valued parts and figures of its
  * own snapshot, and a period change (/finance/curve) draws only the chart from the basis of the last
  * overview — the same chart the overview of that period gives. The curve takes a bucket's first and last
- * price from the history, one index lookup per item and month.
+ * price from the kept points of the history (price_curves, price-curves-db.test.js).
  *
  * Counter-checks (intended, each alone):
  *   K  (26.12.2026) tableRows() returns the valuation's rows as they are → red: “the overview carries the valued pieces”
@@ -10,12 +10,12 @@
  *   B  financeOverview() ignoring `reuseBasis` (always a fresh snapshot) → red: “a period change reads
  *      the last snapshot” (part_acquisitions is read again)
  *   C  the version left out of basisKey() → red: “a moved price values again”
- *   D  the month's lookup in monthsSql() ordered ascending → red: “a bucket's first and last price” (the
- *      last month shows 115 instead of 120)
- *   E  `IS NOT NULL` taken out of perHistory() → red: same place (rows without a price begin and end the curve)
- *   F  the upper end of the month left out of monthsSql() → red: same place (a month shows the newest price)
- *   G  priceAt() starting at 0 for an item without a price in any bucket drawn → red: “a history that begins
- *      today …” (the curve jumps by 40 at its end)
+ *   D  a month keeping its first price when a later one is appended (migration 0314) → red: “a bucket's first and
+ *      last price” (the last month shows 115 instead of 120)
+ *   E  price_of() taking a row without a price for one → red: same place (they begin and end the curve)
+ *   F  pricesPerBucket() taking the first bucket's last price → red: same place (the curve begins at 105)
+ *   G  pricesPerBucket() starting at 0 for an item without a price in any bucket drawn → red: “a history that
+ *      begins today …” (the curve jumps by 40 at its end)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

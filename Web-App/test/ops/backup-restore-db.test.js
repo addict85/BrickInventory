@@ -31,6 +31,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { testName, cleanRemainder } = require('../helpers/test-names');
 const { execFileSync, spawnSync } = require('node:child_process');
 
@@ -736,7 +737,7 @@ esac
     assert.equal(a.status, 0, a.stderr);
     const dump = backUp(alt, path.join(tmp, 'alt.sql'));
     assert.match(
-      execFileSync('gunzip', ['-c', dump], { encoding: 'utf8' }),
+      zlib.gunzipSync(fs.readFileSync(dump)).toString('utf8'),
       new RegExp(`OWNER TO ${suUser};`),
       'Vorbedingung',
     );

@@ -1,16 +1,16 @@
 Counter-check D of Web-App/test/finances/finance-curve-pieces-db.test.js
-Breaks: the month's lookup takes the first price of the month
+Breaks: a month stands at its first price
 Red: a bucket's first and last price
 
-diff --git a/Web-App/src/finances/repository/portfolioCurve.ts b/Web-App/src/finances/repository/portfolioCurve.ts
---- a/Web-App/src/finances/repository/portfolioCurve.ts
-+++ b/Web-App/src/finances/repository/portfolioCurve.ts
-@@ -83,7 +83,7 @@
-       SELECT h.recorded_at, ${PRICE} AS price %rows% ${since(days)}
-          AND ${UTC_DAY} BETWEEN ${utcDay('m.month')} AND ${utcDay("m.month + interval '1 month'")}
-          AND h.recorded_at >= m.month AND h.recorded_at < m.month + interval '1 month'
--       ORDER BY ${UTC_DAY} DESC LIMIT 1) l) p`,
-+       ORDER BY ${UTC_DAY} LIMIT 1) l) p`,
-   );
- 
- /** Every row of the window, gathered per item: the planner expects next to nothing in the window, and as a
+diff --git a/Web-App/db/migrations/0314-price-curves.sql b/Web-App/db/migrations/0314-price-curves.sql
+--- a/Web-App/db/migrations/0314-price-curves.sql
++++ b/Web-App/db/migrations/0314-price-curves.sql
+@@ -96,7 +96,7 @@
+     EXECUTE format($q$
+       UPDATE public.price_curves c
+          SET (month_at, month_price, recent_at, recent_price) = (
+-               SELECT c.month_at[:k.kept] || t.at, c.month_price[:k.kept] || t.price,
++               SELECT c.month_at[:k.kept] || t.at, c.month_price[:k.kept] || COALESCE(c.month_price[k.kept + 1], t.price),
+                       c.recent_at[k.aged + 1:] || t.at, c.recent_price[k.aged + 1:] || t.price
+                  FROM (SELECT cardinality(c.month_at) - (date_trunc('month', c.month_at[cardinality(c.month_at)])
+                                                          = date_trunc('month', t.at))::int AS kept,

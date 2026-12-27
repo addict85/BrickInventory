@@ -122,7 +122,9 @@ a mapped type would lose.
 - **Price history:** one row per item, condition, currency and UTC day (the unique index `idx_*_price_history_day`
   serves every read). The daily cleanup (`src/finances/priceHistory.ts`) thins everything older than 90 days to one
   price a week. The last price of a month and the first one of an item always stay: the value curve reads the former,
-  an item without a purchase price is measured against the latter.
+  an item without a purchase price is measured against the latter. What a curve needs of each history (first price,
+  last price per month, the last 35 days) stands ready in `price_curves`, one row per item; triggers on the
+  histories keep it (migration 0314), so no code writes it.
 - **Settings:** `src/settings/registry.ts` holds per key the area, default and rule; readers
   use `settings.globalSetting(key)` instead of their own defaults.
 

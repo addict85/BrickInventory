@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/finances/price-curves-db.test.js
+Breaks: an insert only appends, nothing is read again
+Red: every kind of write
+
+diff --git a/Web-App/db/migrations/0314-price-curves.sql b/Web-App/db/migrations/0314-price-curves.sql
+--- a/Web-App/db/migrations/0314-price-curves.sql
++++ b/Web-App/db/migrations/0314-price-curves.sql
+@@ -106,7 +106,7 @@
+     -- What that did not cover: an item's first price, several at once, one older than the last.
+     touched := format($q$SELECT t.number, t.color_id, t.estimated, t.condition, t.currency_code
+                            FROM %s LEFT JOIN public.price_curves c ON %s
+-                          WHERE t.n > 1 OR c.month_at[cardinality(c.month_at)] IS DISTINCT FROM t.at$q$, added, same_row);
++                          WHERE false$q$, added, same_row);
+   ELSIF TG_OP = 'DELETE' THEN
+     -- Thinning (src/finances/priceHistory.ts) deletes rows of every item, but none that stands here.
+     touched := format($q$SELECT DISTINCT t.number, t.color_id, t.estimated, t.condition, t.currency_code

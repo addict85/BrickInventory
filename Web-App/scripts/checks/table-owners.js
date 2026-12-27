@@ -65,6 +65,7 @@ const OWNERS = {
     'part_price_history',
     'price_alerts',
     'price_cache',
+    'price_curves',
     'price_history',
     'exchange_rates',
     'valuation_version_user',

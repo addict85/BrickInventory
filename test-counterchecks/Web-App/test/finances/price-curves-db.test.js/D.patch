@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/finances/price-curves-db.test.js
+Breaks: a changed price leaves the stored curve
+Red: every kind of write
+
+diff --git a/Web-App/db/migrations/0314-price-curves.sql b/Web-App/db/migrations/0314-price-curves.sql
+--- a/Web-App/db/migrations/0314-price-curves.sql
++++ b/Web-App/db/migrations/0314-price-curves.sql
+@@ -114,8 +114,7 @@
+                                                                         currency_code, at)
+                            JOIN public.price_curves c ON %s
+                           WHERE t.at = c.first_at OR t.at = ANY (c.month_at || c.recent_at)$q$, item, same_row);
+-  ELSE
+-    touched := format('SELECT DISTINCT %s FROM (SELECT * FROM alt UNION ALL SELECT * FROM neu) r', item);
++
+   END IF;
+   IF touched IS NOT NULL THEN
+     EXECUTE public.price_curves_items(touched) INTO i;

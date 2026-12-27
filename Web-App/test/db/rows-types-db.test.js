@@ -44,6 +44,9 @@ const PROBE = {
   'character varying': "'x'",
   'character varying(10)': "'x'",
   'text[]': "ARRAY['x']",
+  'double precision': '1.5::float8',
+  'double precision[]': 'ARRAY[1.5::float8]',
+  'timestamp with time zone[]': 'ARRAY[now()]',
 };
 
 /** @param {unknown} v @returns {string} */
