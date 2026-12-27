@@ -39,8 +39,6 @@ const COLLECTION = ['gallery', 'parts', 'minifigs'];
 
 /** Pages reached through "More" (besides the VIEWS): while one is open, "More" stays marked in the bar. */
 const MORE_TABS = ['more', 'partslist', 'settings', 'monitor'];
-/** Views only the user menu offers; "More" is not marked current for them. */
-const MENU_VIEWS = new Set(['profile', 'household', 'shares', 'app']);
 
 /** @param {string | null | undefined} tab */
 function markGroup(tab) {
@@ -49,7 +47,7 @@ function markGroup(tab) {
   collection?.classList.toggle('group-active', !!tab && COLLECTION.includes(tab));
   document
     .querySelector('.ntab[data-tab="more"]')
-    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || (VIEWS.has(tab) && !MENU_VIEWS.has(tab))));
+    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || VIEWS.has(tab)));
   // The three buttons switch the view; the open one is the current page.
   queryAll('.collection-choice [data-arg]').forEach(b => {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');

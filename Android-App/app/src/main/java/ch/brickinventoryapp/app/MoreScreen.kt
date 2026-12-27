@@ -91,7 +91,7 @@ internal data class MoreSection(val id: String, val title: Int, val entries: Lis
  * (shared/more-menu.json, checked by MorePageTest). One group, one kind of page.
  */
 internal val MORE_SECTIONS = listOf(
-    // The most used first: price alerts, then the trash.
+    // Within a group the most used first: price alerts, the build list.
     MoreSection(
         "prices",
         R.string.nav_group_prices,
@@ -105,10 +105,10 @@ internal val MORE_SECTIONS = listOf(
         "stock",
         R.string.nav_group_manage,
         listOf(
-            MoreEntry("trash", R.string.trash_title, Icons.Outlined.Delete, AccountTarget.Trash),
+            MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList()),
             MoreEntry("locations", R.string.storage_manage, Icons.Outlined.Inventory2, AccountTarget.StorageLocations),
             MoreEntry("data", R.string.csv_upload_title, Icons.Outlined.UploadFile, AccountTarget.CsvImport),
-            MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList()),
+            MoreEntry("trash", R.string.trash_title, Icons.Outlined.Delete, AccountTarget.Trash),
         )
     ),
     MoreSection(

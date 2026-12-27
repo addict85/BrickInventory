@@ -10,8 +10,7 @@
  *   C  in navigation.js the modifier check removed → red: “Ctrl click is left to the browser”
  *   D  in markGroup the `x.setAttribute('aria-current', 'page')` removed → red:
  *      “a plain click switches in place”
- *   E  (15.12.2026) `!MENU_VIEWS.has(tab)` dropped in markGroup → red: “a page of the user menu marks
- *      no tab …”
+ *   E  VIEWS left out in markGroup → red: “every page behind "More" marks it …”
  *   F  (15.12.2026) clearHits() not called in reportView → red: “a view change empties …”
  *   G  (15.12.2026) localizeLinks() returns at once → red: “in English the links show the English paths”
  *   H  (16.12.2026) localizeLinks() back to `LANG !== 'en'` → red: “in French and Italian …” (#/sammlung)
@@ -85,7 +84,7 @@ test('Ctrl click is left to the browser', async () => {
   assert.equal(d.getElementById('tab-catalog').classList.contains('active'), false, 'Ctrl click switched in place');
 });
 
-test('a page of the user menu marks no tab, a page behind "More" marks "More"', async () => {
+test('every page behind "More" marks it, also one opened from the user menu', async () => {
   const { d, w } = await ui();
   const marked = () => [...d.querySelectorAll('nav .ntab[aria-current="page"]')].map(t => t.dataset.tab);
   d.querySelector('.more-item[data-arg="alerts"]').dispatchEvent(
@@ -98,7 +97,7 @@ test('a page of the user menu marks no tab, a page behind "More" marks "More"', 
   );
   await tick(50);
   assert.ok(d.getElementById('tab-profile').classList.contains('active'), 'account not shown');
-  assert.deepEqual(marked(), [], '"More" claims to be the account page');
+  assert.deepEqual(marked(), ['more'], 'the account stands on "More" too');
 });
 
 test('a view change empties the result announcement of the previous view', async () => {
