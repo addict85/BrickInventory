@@ -5,6 +5,8 @@
  *
  * Counter-check (measured 10.12.2026): the `PROMPTS.has(e?.code)` branch in httpResponse.ts deleted →
  * red: “a prompt is a note” (warn instead of info).
+ * Counter-check B: the `missed` branch deleted → red: “a value only the database refused …”
+ * (one line without a stack).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,4 +49,19 @@ test('a prompt is a note, a real rejection a warning', () => {
     const r = answer(new DomainError('not_signed_in', code));
     assert.match(r.warn.join(), /route-warning/, code);
   }
+});
+
+test('a value only the database refused is logged with its stack, without the row', () => {
+  const error = Object.assign(new Error('invalid input syntax for type integer: "1\n[fake] line"'), {
+    code: '22P02',
+    table: 'sets',
+    detail: 'Failing row contains (geheim)',
+  });
+  const said = answer(error).warn.join();
+  assert.match(said, /route-contract-gap.*auth\/login 400: 22P02 \(sets\)/);
+  assert.match(said, /(⏎|\n)\s+at .*route-prompt-log/, 'the stack names the place');
+  assert.doesNotMatch(said, /^\[fake\]/m, 'the input cannot start a log line');
+  assert.doesNotMatch(said, /geheim/);
+  // An already existing row is an everyday race: one line.
+  assert.match(answer(Object.assign(new Error('duplicate key'), { code: '23505' })).warn.join(), /route-warning/);
 });

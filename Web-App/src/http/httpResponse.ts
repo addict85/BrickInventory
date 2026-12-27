@@ -71,10 +71,13 @@ const PROMPTS: ReadonlySet<unknown> = new Set([
 /** A 4xx is an answer, not a server error: with a stack every wrong input would fill the log
  * and hide the real errors. Only the path says which route it was: one place often serves several. */
 function logRouteError(code: number, e: Thrown | null | undefined, error: unknown, req?: ErrorSource): void {
+  const missed = missedByContract(error);
   const where = req?.originalUrl || req?.url;
   // Without line breaks: a path or text with a line break would otherwise fake a second log line.
   const request = where ? `${req?.method || '?'} ${String(where).split('?')[0]} `.replace(/\n|\r/g, '') : '';
   if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
+  // The caller gets a 400, but the cause is a gap in the contract or a wrong statement: only the stack finds it.
+  else if (missed) log.error('[route-contract-gap] %s%d:', request, code, missed);
   else if (PROMPTS.has(e?.code)) log.info('[route-prompt] %s%d: %s', request, code, e?.code);
   else log.warn('[route-warning] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
 }
@@ -128,6 +131,23 @@ const DB_RULES: Record<string, [ErrorCode, ErrorKind]> = {
   '23505': ['already_exists', 'conflict'], // unique_violation
   '23503': ['reference_missing', 'conflict'], // foreign_key_violation
 };
+
+/** Of a rejected value the stack and the violated rule, or null. An already existing or missing row (23505, 23503) is
+ * an everyday race and stays a line. Never `detail`: PostgreSQL puts the row's values into it. */
+function missedByContract(error: unknown): string | null {
+  const e = error as {
+    code?: unknown;
+    stack?: unknown;
+    table?: unknown;
+    column?: unknown;
+    constraint?: unknown;
+  } | null;
+  if (typeof e?.code !== 'string' || !Object.hasOwn(DB_RULES, e.code) || DB_RULES[e.code]![1] !== 'invalid')
+    return null;
+  const rule = [e.table, e.column, e.constraint].filter(Boolean).join(' ');
+  // The message quotes the rejected input; the logger writes its line breaks as ⏎, so it cannot fake a line.
+  return `${e.code}${rule ? ` (${rule})` : ''} ${String(e.stack ?? errorMessage(error))}`;
+}
 
 /** Without a status a file that is too large would look like a server error; here it
  * becomes 413 or 400 with a code. */
