@@ -7,8 +7,13 @@
 # Runs in Android-App with write access, so it uses no tool from the repository.
 set -euo pipefail
 META=app/build/outputs/apk/release/output-metadata.json
-# The certificate devices see after Play's re-signing; the server's key attestation expects it.
-CERT=$(grep -Eo '^[0-9a-f]{64}' tools/release-certificate.sha256 | head -1)
+# The certificate devices see after Play's re-signing; the server's key attestation expects it. The file also
+# lists former keys, so the marked line counts and not the position.
+CERT=$(sed -nE 's/^([0-9a-f]{64})[[:space:]]+# play$/\1/p' tools/release-certificate.sha256)
+if ! printf '%s' "$CERT" | grep -Exq '[0-9a-f]{64}'; then
+  echo "::error::tools/release-certificate.sha256 marks no single line with # play. Nothing is published."
+  exit 1
+fi
 V_CODE=$(jq -r '.elements[0].versionCode' "$META")
 V_NAME=$(jq -r '.elements[0].versionName' "$META")
 if ! printf '%s' "$V_CODE" | grep -Eq '^[0-9]+$' || [ -z "$V_NAME" ] || [ "$V_NAME" = null ]; then

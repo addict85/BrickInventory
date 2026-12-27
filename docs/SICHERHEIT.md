@@ -1244,8 +1244,8 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
      Gerätesperre, App-Paket und Signatur, gesperrter Bootloader und verifizierter
      Start aus RootOfTrust, keine widerrufene Kette, auf Wunsch Mindest-Patchstand;
      siehe „Anmeldung und Sitzung“). Die geprüfte Signatur ist die des App-Signaturschlüssels;
-     darum muss Play mit dem bisherigen Schlüssel signieren (PEPK), nicht mit einem von
-     Google erzeugten. Play-Lizenzprüfung („aus Play installiert“) schützt keine Daten.
+     Play signiert mit dem von Google erzeugten, `PASSKEY_ANDROID_CERTIFICATES` muss ihn
+     also annehmen. Play-Lizenzprüfung („aus Play installiert“) schützt keine Daten.
   Heikle Schritte (Verwaltung, zweiter Faktor, Gutschein-PIN eines Zugangs mit Schlüssel)
   gehen damit nur von einem unveränderten Gerät mit echter App; Gutscheine eines Zugangs
   ohne Schlüssel nur mit einem Step-up-Beweis (siehe oben).

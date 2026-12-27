@@ -24,7 +24,7 @@
 | Paketname | `ch.brickinventoryapp` — **nach der ersten Veröffentlichung unveränderlich** |
 | Auslöser | automatisch nach einem grünen Baulauf zu einem Etikett `android-v…`, oder von Hand (Actions → *Android-Release* → Run workflow, Eingabe das Etikett) |
 | Spur/Status | über die Repository-Variablen `PLAY_TRACK` (Vorgabe `internal`) und `PLAY_STATUS` (Vorgabe `completed`: die Fassung wird direkt eingereicht; `draft` legt sie nur als Entwurf ab) |
-| App-Signatur | Play App Signing mit dem bisherigen App-Schlüssel (PEPK); du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 6) |
+| App-Signatur | Play App Signing mit einem von Google erzeugten Schlüssel (seit 23.11.2026; unten, Schritt 2); du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 6) |
 
 ---
 

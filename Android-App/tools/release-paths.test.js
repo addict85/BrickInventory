@@ -53,7 +53,7 @@ case "$1 $2" in
   *) echo "unknown: $*" >&2; exit 9 ;;
 esac`,
   });
-  write(dir, 'work/tools/release-certificate.sha256', `${'f'.repeat(64)}\n`);
+  write(dir, 'work/tools/release-certificate.sha256', `${'f'.repeat(64)} # play\n`);
   write(dir, 'work/app/build/outputs/apk/release/output-metadata.json', meta(6));
   write(dir, 'foss/BrickInventory-foss-1.6.apk', 'free apk');
   const fossSum = crypto.createHash('sha256').update('free apk').digest('hex');

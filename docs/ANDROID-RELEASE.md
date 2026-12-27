@@ -459,9 +459,9 @@ the file with the checksum that the signing job produced.
 
 The app on the devices is — after Play App Signing — signed with the certificate
 
-    SHA-256 a51ff2f425d94b6f31a06b7805013cc801791b28e58404dc26c7c8298380af06
+    SHA-256 a9ae57703d66cd7760f9691132fce467ff5bb899b1b832e5463bd61cc0ddfd0f
 
-(`Android-App/tools/release-certificate.sha256`; the same value is in the text of every
+(`Android-App/tools/release-certificate.sha256`, the line marked `# play`; the same value is in the text of every
 release entry). It is the reference for the key attestation on the server and for the check
 *Bundle und APK prüfen*: the delivered bundle must **not** carry this certificate
 (`tools/release-check.py bundle`), otherwise the app key would be in the CI. Checking on a
@@ -490,7 +490,7 @@ data of the built commit, without keys:
   only exactly this bundle is signed (attested by the job *Übergabe an das Signieren*).
 - **Key rotation:** the app signing key lies with Play; a rotation goes through the
   Play Console (*Upgrade your app signing key*) and afterwards needs a new entry in
-  `tools/release-certificate.sha256` as well as the new signature in the key attestation check
+  `tools/release-certificate.sha256` (move the mark `# play` to it) as well as the new signature in the key attestation check
   on the server.
 
 **Residual risk:** the upload key and the Play service account lie as environment secrets with
