@@ -6,7 +6,7 @@ import { forSet } from './priceComparison';
 import { newestInventory } from './rbInventory';
 import { withVersion } from '../contract/setNumber';
 import { Cache } from '../infra/cache';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { failDomain, notFound } from '../infra/errorTexts';
 import { reportError } from '../infra/error';
 import { keysetRequest, nextCursor } from '../infra/keyset';
@@ -197,14 +197,14 @@ export async function catalogSet(k: CatalogContext, userId: number, raw: string)
   let bricklink = await resolveSingle(k, set.set_number);
   // If the check fails, the link stays marked as unverified (resolved: false).
   if (!bricklink.resolved) {
-    const r = await attempts('catalog:bricklink', resolveViaInterface(k, set.set_number));
+    const r = await attempt('catalog:bricklink', resolveViaInterface(k, set.set_number));
     if (r.ok) bricklink = r.value;
   }
   let image_local = await imageIfPresent(set.image_local ?? `/images/sets/${fileMaster(set.set_number)}.jpg`);
   // Now store permanently; the preview and the entry in set_catalog are done by the image job.
   if (!image_local && set.image_url) {
     // Without a file the page shows image_url; the image job fetches it later.
-    const r = await attempts('catalog:download-set-image', k.images.loadSetImage(set.image_url, set.set_number));
+    const r = await attempt('catalog:download-set-image', k.images.loadSetImage(set.image_url, set.set_number));
     image_local = r.ok ? r.value : null;
     if (image_local) k.images.rememberUsed(String(set.image_url || ''), set.set_number);
   }

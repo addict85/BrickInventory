@@ -3,7 +3,7 @@ import { logAndContinue, reportError } from '../infra/error';
 import { NO_COLOR } from '../contract/input';
 import * as enrich from './partsEnrichment';
 import { JobInterrupted, type JobContext, textPart } from '../jobQueue';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { imagesForFollowUp } from './imageState';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
@@ -45,7 +45,7 @@ async function imageFollowUp(kx: CatalogSyncContext, k: JobContext): Promise<voi
   }
   for (const p of manualParts) {
     // An error leaves the part without an image; the next follow-up run tries again.
-    const r = await attempts(
+    const r = await attempt(
       'image-followup:download-image',
       enrich.downloadImage(kx, p.image_url, p.part_number, p.color_id ?? NO_COLOR, 'part'),
     );
@@ -61,7 +61,7 @@ async function imageFollowUp(kx: CatalogSyncContext, k: JobContext): Promise<voi
     await tick();
   }
   for (const f of figsToFetch) {
-    const r = await attempts(
+    const r = await attempt(
       'image-followup:download-image',
       enrich.downloadImage(kx, f.image_url, f.fig_number, 0, 'minifig'),
     );

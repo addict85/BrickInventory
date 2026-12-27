@@ -41,7 +41,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
       throw new Error('Network during capture');
     },
   });
-  const { lockUntilToEnd } = _req('db/txLock.js');
+  const { lockForTransaction } = _req('db/txLock.js');
   const { LOCKS } = _req('src/infra/lockNamespaces.js');
   /** @type {() => void} */
   let letGo = () => {};
@@ -52,7 +52,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
     await /** @type {Promise<void>} */ (
       new Promise(held => {
         end = db.transaction(async (/** @type {any} */ tx) => {
-          await lockUntilToEnd(tx, LOCKS.SET_ADD, sn);
+          await lockForTransaction(tx, LOCKS.SET_ADD, sn);
           await new Promise(r => {
             letGo = () => r(undefined);
             held(undefined);

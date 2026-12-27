@@ -179,7 +179,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   const mainId = await inSystemContext('household join', () =>
     k.transact(async t => {
       await lockHouseholdCurrency(t.db);
-      const main = await t.repository.receiptsInvitation(th, subId);
+      const main = await t.repository.claimInvitation(th, subId);
       if (main !== inviter) return failDomain('conflict', 'invite_code_expired');
       const [curMain, curSub] = await Promise.all([
         t.settings.foreignUserValue(main, 'currency'),

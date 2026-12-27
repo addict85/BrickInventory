@@ -30,10 +30,10 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   let lastRound = Number.NEGATIVE_INFINITY;
 
   const claimer = createClaimer(d, editor, { parallel, deadlineSec, running, isEnded: () => ended });
-  const receiptsAndStart = () => claimAndStart(claimer);
+  const claimNext = () => claimAndStart(claimer);
 
   async function processOne(): Promise<boolean> {
-    const l = await receiptsAndStart();
+    const l = await claimNext();
     if (!l) return false;
     await l.done;
     return true;
@@ -54,7 +54,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   async function round(): Promise<void> {
     try {
       while (!ended && running.size < parallel) {
-        const l = await receiptsAndStart();
+        const l = await claimNext();
         if (!l) break;
         void l.done.finally(() => {
           void pump();

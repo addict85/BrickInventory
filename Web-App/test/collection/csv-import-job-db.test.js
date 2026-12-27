@@ -55,7 +55,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
       throw new Error('Network during capture');
     },
   });
-  const { lockUntilToEnd } = _req('db/txLock.js');
+  const { lockForTransaction } = _req('db/txLock.js');
   const { LOCKS } = _req('src/infra/lockNamespaces.js');
   /** The lock acquireSet() takes per set number; held until letGo(). */
   const lock = { done: Promise.resolve() };
@@ -63,7 +63,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
     /** @type {Promise<void>} */ (
       new Promise(held => {
         lock.done = db.transaction(async (/** @type {any} */ tx) => {
-          await lockUntilToEnd(tx, LOCKS.SET_ADD, sn);
+          await lockForTransaction(tx, LOCKS.SET_ADD, sn);
           await new Promise(r => {
             letGo = () => r(undefined);
             held(undefined);

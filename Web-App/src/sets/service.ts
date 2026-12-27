@@ -8,7 +8,7 @@ import { failDomain } from '../infra/errorTexts';
 import { inventoryQuantity, conditionOf } from '../contract/input';
 import * as repo from './repository/sets';
 import type { Input } from '../contract';
-import { attempts, valueOr, Degradations } from '../infra/result';
+import { attempt, valueOr, Degradations } from '../infra/result';
 import { normalizeLocation } from '../inventory';
 import { normalizeSetNumber } from '../contract/setNumber';
 import * as detailRepo from './repository/setDetail';
@@ -23,25 +23,25 @@ import { DEFAULT_CURRENCY } from '../contract/currencies';
  * src/inventory/purchasePriceBackfill.ts fills it in later. */
 async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: string) {
   // Via the scope: with a bare ID the main account would not find the sub-account's set.
-  const scope = valueOr(await attempts('sets:purchase-price-view', sk.household.scopeIds(userId)), [userId]);
+  const scope = valueOr(await attempt('sets:purchase-price-view', sk.household.scopeIds(userId)), [userId]);
   const cond = await sk.finances.setState(scope, setNumber);
   // The ACCOUNT's currency: the price is looked up and stored in it.
   const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   const cached = valueOr(
-    await attempts('set-service:cached', sk.finances.marketPriceFromCache(setNumber, currency, cond)),
+    await attempt('set-service:cached', sk.finances.marketPriceFromCache(setNumber, currency, cond)),
     null,
   );
   let pp = cached?.market_price || null;
   if (!pp)
     pp = valueOr(
-      await attempts('set-service:current-market-price', sk.finances.currentMarketPrice(setNumber, userId, cond)),
+      await attempt('set-service:current-market-price', sk.finances.currentMarketPrice(setNumber, userId, cond)),
       null,
     );
   if (!pp) {
     // The history fills the gap when cache and BrickLink quota come up empty during CSV import; otherwise
     // the acquisition would be created without a purchase price.
     const hist = valueOr(
-      await attempts('set-service:hist', sk.finances.marketPriceFromHistory(setNumber, currency, cond)),
+      await attempt('set-service:hist', sk.finances.marketPriceFromHistory(setNumber, currency, cond)),
       null,
     );
     pp = hist?.market_price || null;

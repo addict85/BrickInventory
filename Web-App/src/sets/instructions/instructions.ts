@@ -9,7 +9,7 @@ import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber'
 import { failDomain, notFound } from '../../infra/errorTexts';
 import { inSystemContext } from '../../infra/accountContext';
 import * as repo from '../repository/setDetail';
-import { attempts, valueOr } from '../../infra/result';
+import { attempt, valueOr } from '../../infra/result';
 import type { SetsContext } from '../context';
 
 /** @param bytes the file's size: the row books it for the upload quota (migration 0252). */
@@ -61,7 +61,7 @@ export async function deleteInstruction(sk: SetsContext, uid: number, id: number
   // account's row is hidden by row security; that is why the question is asked in the system frame.
   const filePath = instr.local_path;
   const rest = valueOr(
-    await attempts(
+    await attempt(
       'sets:instruction-still-used',
       inSystemContext('shared instruction file', () => repo.instructionFileUsed(sk.db, filePath)),
     ),

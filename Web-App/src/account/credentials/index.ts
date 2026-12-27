@@ -1,5 +1,5 @@
 /** Credentials inside the account area: password hashing (bcrypt and argon2) with its worker pool,
- * the password rule, the start password and the brakes on sign-in and mail targets. The rest of the
+ * the password rule, the start password and the throttles on sign-in and mail targets. The rest of the
  * area reaches them only through here, so the hashing can change without touching the flows. */
 export { HashOverload, sizeBcrypt } from './hashLimit';
 export { DUMMY_HASH, hashPassword, hashPasswordImmediately, needsNewHash, passwordFitsEvenly } from './passwordHash';
@@ -8,15 +8,15 @@ export { moveLegacyStartPassword, removeStartPassword, writeStartPassword } from
 export {
   MAX_ATTEMPTS,
   approveLogin,
-  brakedAttempt,
+  countThrottledAttempt,
   cleanLoginCounterOn,
   countRequest,
   dailyLimitReached,
   deleteDailyLimit,
   factorCodeLocked,
   factorCodeWrong,
-  giveBrakedSpaceFree,
-  giveLoginSpaceFree,
+  releaseThrottledSlots,
+  releaseLoginSlots,
   knownLogin,
   loginAllowed,
   loginFailed,

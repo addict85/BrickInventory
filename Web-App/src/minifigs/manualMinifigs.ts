@@ -2,7 +2,7 @@
  * import share one price rule and one storage rule. */
 import type { Viewer } from '../household';
 import { publicError, speaking } from '../infra/error';
-import { Degradations, attempts } from '../infra/result';
+import { Degradations, attempt } from '../infra/result';
 import { csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 import { amountReader, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
@@ -143,7 +143,7 @@ async function minifigDescription(
   // still proves there's nothing left to fetch.
   if (!fig_name || !(image_url || local?.hasImage)) {
     // Without Rebrickable, the minifig is entered with whatever the catalog already knows.
-    const fetch = await attempts('figs:get-minifig-info', k.externalSources.sources.getMinifigInfo(num));
+    const fetch = await attempt('figs:get-minifig-info', k.externalSources.sources.getMinifigInfo(num));
     found = fetch.ok ? fetch.value : null;
     // `||`: what the catalog already knew stays.
     if (found) fig_name = fig_name || found.fig_name;
@@ -268,7 +268,7 @@ type FigImportResult = { fig_number: string; action: string; fig_name?: string |
 /** Without Rebrickable, the minifig is entered without a name; the image job won't fetch it later. */
 async function minifigInfo(k: MinifigsContext, figNumber: string, typedName: string | null) {
   if (typedName) return { figName: typedName, imageUrl: null };
-  const fetch = await attempts('figs:import-info', k.externalSources.sources.getMinifigInfo(figNumber));
+  const fetch = await attempt('figs:import-info', k.externalSources.sources.getMinifigInfo(figNumber));
   const info = fetch.ok ? fetch.value : null;
   return { figName: info ? info.fig_name : null, imageUrl: info ? info.image_url : null };
 }

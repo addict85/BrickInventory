@@ -1,4 +1,4 @@
-/** Checking credentials: password, account state, second factor, brake. */
+/** Checking credentials: password, account state, second factor, throttle. */
 import {
   PASSWORD_MIN_CHARS,
   passwordToShort,
@@ -9,7 +9,7 @@ import {
   DUMMY_HASH,
   loginAllowed,
   knownLogin,
-  giveLoginSpaceFree,
+  releaseLoginSlots,
   loginFailed,
   loginSucceeded,
   reportLoginEvent,
@@ -17,8 +17,8 @@ import {
   factorCodeLocked,
   factorCodeWrong,
   dailyLimitReached,
-  brakedAttempt,
-  giveBrakedSpaceFree,
+  countThrottledAttempt,
+  releaseThrottledSlots,
   releaseToken,
   countRequest,
   MAX_ATTEMPTS,
@@ -122,7 +122,7 @@ export interface Origin {
   device?: string | null;
 }
 
-/** Where an attempt comes from: the address for the brakes on it, the device for "known". */
+/** Where an attempt comes from: the address for the throttles on it, the device for "known". */
 type At = { ip: string; device: string | null };
 
 function refusal(
@@ -245,7 +245,7 @@ async function hashCompared(
     return await passwordFitsEvenly(password, user?.password_hash || DUMMY_HASH, await legacyHashCost(k), priority);
   } catch (e) {
     if (!(e instanceof HashOverload)) throw e;
-    await giveLoginSpaceFree(k, at.ip, name);
+    await releaseLoginSlots(k, at.ip, name);
     return refusal('unavailable', 'server_busy');
   }
 }
@@ -332,7 +332,7 @@ async function asWrongCode(
   return codeRefusal(k, 'credentials_or_code_invalid');
 }
 
-/** A lock the requester caused answers 429. The account's own brake answers like a failed login
+/** A lock the requester caused answers 429. The account's own throttle answers like a failed login
  * (askForCode's rules): a 429 would hold for every name of the account and so link them. The hash runs
  * for the time; only the requester's own counters count. */
 async function lockedRefusal(
@@ -342,15 +342,15 @@ async function lockedRefusal(
 ): Promise<LoginResult> {
   const { ip, name } = a;
   reportLoginEvent('login_locked', { ip, account: (await k.accesses.accountToLogin(name))?.id ?? null });
-  if (locked !== 'braked') return refusal('too_many', locked.code, locked.vars);
+  if (locked !== 'throttled') return refusal('too_many', locked.code, locked.vars);
   try {
     await passwordFitsEvenly(a.password, DUMMY_HASH, await legacyHashCost(k), false);
   } catch (e) {
     if (!(e instanceof HashOverload)) throw e;
-    await giveBrakedSpaceFree(k, ip, name);
+    await releaseThrottledSlots(k, ip, name);
     return refusal('unavailable', 'server_busy');
   }
-  await brakedAttempt(k, ip, name);
+  await countThrottledAttempt(k, ip, name);
   return codeRefusal(k, a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
 }
 

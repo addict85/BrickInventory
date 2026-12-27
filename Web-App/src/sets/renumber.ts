@@ -7,7 +7,7 @@ import { rebrickableSetImage } from '../images';
 import { log } from '../infra/log';
 import { withVersion } from '../contract/setNumber';
 import * as repo from './repository/setNumbers';
-import { addLockSet } from './repository/sets';
+import { lockSetForAdd } from './repository/sets';
 import { rebrickableNumber, rememberResolution, type Resolution } from './setNumbers';
 import type { SetsContext } from './context';
 
@@ -73,7 +73,7 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
   const moved = await sk.transact(async t => {
     const accounts = o.accounts ?? (await repo.accountsWithNumber(t.db, t.readContract, from));
     for (const uid of [...accounts].sort((a, b) => a - b)) {
-      for (const sn of [from, to].sort()) await addLockSet(t.db, sn, uid);
+      for (const sn of [from, to].sort()) await lockSetForAdd(t.db, sn, uid);
     }
     await rememberResolution(t, r);
     await t.catalog.rememberCatalogPlaceholder(to, rebrickableSetImage(to));

@@ -10,7 +10,7 @@ import {
   ALL_ACCOUNTS,
   INSTANCE_WIDE,
   queueForPage,
-  receiptsAccountSpace,
+  claimAccountSlot,
   type Gate,
   type HeavyRead,
 } from '../../http/accountLimit';
@@ -81,11 +81,11 @@ export function accountGate(kind: Gate) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const uid = userId(req);
     if (uid === null) return next();
-    const own = await receiptsAccountSpace(kind, uid);
+    const own = await claimAccountSlot(kind, uid);
     if (!own)
       failDomain('too_many', BUSY_CODE[kind], BUSY_CODE[kind] === 'too_many_requests' ? { minutes: 1 } : undefined);
     const wide = INSTANCE_WIDE[kind];
-    const all = wide ? await receiptsAccountSpace(kind, ALL_ACCOUNTS, wide) : () => {};
+    const all = wide ? await claimAccountSlot(kind, ALL_ACCOUNTS, wide) : () => {};
     if (!all) {
       own();
       res.setHeader('Retry-After', '60');

@@ -1,5 +1,5 @@
 import { reportError } from '../infra/error';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { ImagesContext } from './context';
 
 /** Remembered ONCE, for all processes; after a week the question is asked again. */
@@ -53,7 +53,7 @@ export function isKnownMissing(k: ImagesContext, key: string): boolean {
 
 async function refresh(k: ImagesContext): Promise<void> {
   // Not readable: the previous state in memory stays until the next reconciliation succeeds.
-  const r = await attempts('image-miss:rows', k.imageFailures.freshFailures(String(AGAIN_CHECK_MS)));
+  const r = await attempt('image-miss:rows', k.imageFailures.freshFailures(String(AGAIN_CHECK_MS)));
   if (!r.ok) return;
   const rows = r.value;
   const { front: _front, reasons: _reasons } = state(k);

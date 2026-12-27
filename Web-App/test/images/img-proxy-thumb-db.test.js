@@ -10,8 +10,8 @@
  *   C  imgUrl() without '&thumb=1' for thumb → red “the UI asks for the preview” (public/js/generic/images.js)
  *   D  THUMB_MAX_PARALLEL 4 → red “one preview at a time …” (several running)
  *   E  THUMB_MAX_QUEUE removed from queueThumb → red the same test (more than 40 waiting)
- *   F  attemptsLock with pg_advisory_lock (waiting) → red “another process holds the lock …” (it waits)
- *   G  giveLockFree no longer called → red the same test (the lock stays with the preview connection)
+ *   F  trySessionLock with pg_advisory_lock (waiting) → red “another process holds the lock …” (it waits)
+ *   G  releaseSessionLock no longer called → red the same test (the lock stays with the preview connection)
  *   H  createMay without `gen !== '0'` → red “gen=0 creates nothing”
  *   I  the catalog tile asks with imgUrl(…, true) instead of 'only' → red “the UI asks for the preview”
  */

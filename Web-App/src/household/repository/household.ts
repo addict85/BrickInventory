@@ -88,7 +88,7 @@ export async function insertInvitation(
 }
 
 /** Claim a valid invitation for `sub`; returns the inviting account or null. */
-export async function receiptsInvitation(db: DbInterface, tokenHash: string, sub: number): Promise<number | null> {
+export async function claimInvitation(db: DbInterface, tokenHash: string, sub: number): Promise<number | null> {
   const r = await db.get<{ main: number | null }>('SELECT sys_household_invite_redeem($1, $2) AS main', [
     tokenHash,
     sub,

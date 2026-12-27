@@ -3,7 +3,7 @@ import { storages, quantitySumSql, acquisitionDaySql, setsTable, setAcquisitions
 import type { DbInterface, Row } from '../../../db/database';
 import { setMasterJoin, SET, setCatalogTable } from '../../catalog/readPort';
 import { LOCKS } from '../../infra/lockNamespaces';
-import { lockUntilToEnd } from '../../../db/txLock';
+import { lockForTransaction } from '../../../db/txLock';
 import { sharedInstructionsTable } from '../../instructions/readPort';
 export {
   SET_KEY_LENGTH,
@@ -63,9 +63,9 @@ export function setRowOfAccount(db: DbInterface, userId: number, setNumber: stri
 }
 
 /** Per set number, then like every other change of this inventory (db/txLock.ts); until the end of the transaction. */
-export async function addLockSet(tx: DbInterface, setNumber: string, owner: number) {
-  await lockUntilToEnd(tx, LOCKS.SET_ADD, setNumber);
-  await lockUntilToEnd(tx, LOCKS.INVENTORY, `${owner}|${setNumber}`);
+export async function lockSetForAdd(tx: DbInterface, setNumber: string, owner: number) {
+  await lockForTransaction(tx, LOCKS.SET_ADD, setNumber);
+  await lockForTransaction(tx, LOCKS.INVENTORY, `${owner}|${setNumber}`);
 }
 
 export function entriesWithoutPriceForSet(db: DbInterface, userId: number, setNumber: string) {

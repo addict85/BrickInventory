@@ -6,7 +6,7 @@ import path from 'node:path';
 import { previewFrom } from './thumbs';
 import { imageSize } from './imageGuard';
 import { IMG_PROXY_CACHE_DIR } from '../infra/appPaths';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { withoutMissingFile } from '../infra/error';
 import type { ImagesContext } from './context';
 
@@ -50,7 +50,7 @@ export async function fitTailoredPreviews(
     if (++checked % 10 === 0) await pause();
     if (!(await cropped(file, preview))) continue;
     await fs.promises.rm(preview, { force: true });
-    if ((await attempts('preview:fit', previewFrom(web))).ok) replaced++;
+    if ((await attempt('preview:fit', previewFrom(web))).ok) replaced++;
   }
   const names = await fs.promises
     .readdir(proxyFolder)

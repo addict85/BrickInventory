@@ -12,7 +12,7 @@
  *      account with a factor”
  *   C  checkSecondFactor() answering second_factor_wrong again → red: “with a code, a wrong password
  *      and a wrong code answer alike”
- *   D  askForCode() releasing the slot (giveLoginSpaceFree) when the password fits → red: “the lock
+ *   D  askForCode() releasing the slot (releaseLoginSlots) when the password fits → red: “the lock
  *      does not tell a right password from a wrong one”
  *   E  the code checked (and consumed) before the password → red: “a wrong password does not use up
  *      the code” and “the owner still gets in …”

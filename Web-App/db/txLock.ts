@@ -11,7 +11,7 @@ import type { HoldingLock } from '../src/infra/access';
  * Inventory locks are taken by k.transact(…, { locks }) (src/infra/area.ts). The class
  * LOCKS.INVENTORY instead of the account id as first value: otherwise account 42 would lock the
  * image download (LOCKS.IMAGE_DOWNLOAD = 42) of the same set. */
-async function lockUntilToEnd(tx: DbInterface, kind: number, key: string): Promise<void> {
+async function lockForTransaction(tx: DbInterface, kind: number, key: string): Promise<void> {
   await tx.run('SELECT pg_advisory_xact_lock($1, hashtext($2))', [kind, key]);
 }
 
@@ -20,7 +20,7 @@ async function lockInventories(tx: DbInterface, lock: readonly HoldingLock[]): P
   const key = [...new Set(lock.map(s => `${s.account}|${s.key}`))];
   const account = (x: string) => Number(x.slice(0, x.indexOf('|')));
   key.sort((x, y) => account(x) - account(y) || (x < y ? -1 : x > y ? 1 : 0));
-  for (const s of key) await lockUntilToEnd(tx, LOCKS.INVENTORY, s);
+  for (const s of key) await lockForTransaction(tx, LOCKS.INVENTORY, s);
 }
 
 /**
@@ -71,7 +71,7 @@ async function withSessionLock<T>(
  * Take a session lock for a whole lifetime.
  * @returns release, or null if another process holds it
  */
-async function receiptsSessionLock(access: { pool: Pool }, key: number): Promise<(() => Promise<void>) | null> {
+async function claimSessionLock(access: { pool: Pool }, key: number): Promise<(() => Promise<void>) | null> {
   const client = await access.pool.connect();
   try {
     const { rows } = await client.query('SELECT pg_try_advisory_lock($1, 0) AS ok', [key]);
@@ -96,7 +96,7 @@ async function receiptsSessionLock(access: { pool: Pool }, key: number): Promise
 type Querier = Pick<import('pg').ClientBase, 'query'>;
 
 /** Session lock without waiting; the second value is hashtext(key). */
-async function attemptsKeyLock(c: Querier, namespace: number, key: string): Promise<boolean> {
+async function tryKeyLock(c: Querier, namespace: number, key: string): Promise<boolean> {
   const { rows } = await c.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1, hashtext($2)) AS ok', [
     namespace,
     key,
@@ -104,7 +104,7 @@ async function attemptsKeyLock(c: Querier, namespace: number, key: string): Prom
   return !!rows[0]?.ok;
 }
 
-async function giveKeyLockFree(c: Querier, namespace: number, key: string): Promise<void> {
+async function releaseKeyLock(c: Querier, namespace: number, key: string): Promise<void> {
   await c.query('SELECT pg_advisory_unlock($1, hashtext($2))', [namespace, key]);
 }
 
@@ -113,8 +113,8 @@ export {
   inventoryKey,
   lockHouseholdCurrency,
   withSessionLock,
-  receiptsSessionLock,
-  attemptsKeyLock,
-  giveKeyLockFree,
-  lockUntilToEnd,
+  claimSessionLock,
+  tryKeyLock,
+  releaseKeyLock,
+  lockForTransaction,
 };

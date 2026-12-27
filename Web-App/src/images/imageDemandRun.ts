@@ -18,7 +18,7 @@ import {
   stopImageDemand,
   takeImageRequests,
 } from './imageDemand';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { ImagesContext } from './context';
 
 /** Store images requested via the proxy locally in the BACKGROUND, including
@@ -63,7 +63,7 @@ async function pauseBeforeWork(k: ImagesContext): Promise<void> {
 async function createPreview(k: ImagesContext, relPath: string, key: string): Promise<boolean> {
   if (isKnownMissing(k, 'thumb:' + key)) return false;
   // An error is remembered as well: the file would otherwise come back on every pass.
-  const r = await attempts('image-job:create-preview', () => k.imageWorker.createPreview(relPath));
+  const r = await attempt('image-job:create-preview', () => k.imageWorker.createPreview(relPath));
   const ok = r.ok && !!r.value;
   if (!ok) rememberMissing(k, 'thumb:' + key, 'preview could not be created');
   return ok;
@@ -236,7 +236,7 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
   st.work++;
   const info: { status?: number } = {};
   // An error counts like a futile fetch; afterFailure() decides about the retry.
-  const fetch = await attempts('image-job:download-set-image', k.imageWorker.loadSetImage(r.url, r.set_number, info));
+  const fetch = await attempt('image-job:download-set-image', k.imageWorker.loadSetImage(r.url, r.set_number, info));
   const local = fetch.ok ? fetch.value : null;
   if (!local) return (await afterFailure(k, r.set_number, info, st)) ? 'stop' : 'next';
   // The preview is NOT created in downloadSetImage(); without this call it would stay at the large

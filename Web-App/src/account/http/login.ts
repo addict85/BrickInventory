@@ -9,7 +9,7 @@ import { DomainError } from '../../infra/errorTexts';
 import { log } from '../../infra/log';
 import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 import type { AccountEdge } from '../area';
 import { deviceSecret, sentDeviceSecret } from './deviceCookie';
 import type { AppConfig } from '../../infra/config';
@@ -62,7 +62,7 @@ export async function establishSession(
   await saveNewSession(d, req, data);
   if (!req.sessionID) return;
   // A failure keeps the notice: a mail too many rather than a sign-in unreported.
-  await attempts('login:known-device', d.login.confirmDevice(req.sessionID, deviceSecret(req, config)));
+  await attempt('login:known-device', d.login.confirmDevice(req.sessionID, deviceSecret(req, config)));
 }
 
 async function saveNewSession(
@@ -89,7 +89,7 @@ async function saveNewSession(
       req.session.save((e2?: Error) =>
         e2
           ? reject(e2)
-          : attempts('login:limit-sessions', d.accesses.limit(data.userId, req.sessionID)).then(() =>
+          : attempt('login:limit-sessions', d.accesses.limit(data.userId, req.sessionID)).then(() =>
               resolve(undefined),
             ),
       );
@@ -186,7 +186,7 @@ export function ipThrottle(d: AccountEdge, bucket: string, max: number, windowMs
   };
 }
 
-/** Brake key of the access: the session (hashed, the id is a secret)
+/** Throttle key of the access: the session (hashed, the id is a secret)
  * or the token family; every successor inherits `created_at` on the swap. */
 export function accessOf(req: Request): string {
   if (req.session?.userId)

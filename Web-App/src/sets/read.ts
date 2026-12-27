@@ -14,7 +14,7 @@ import { changesCursorOf } from '../infra/changeCursor';
 // Read queries; condition from the acquisitions.
 
 import type { Query } from '../contract';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { SetsContext } from './context';
 
 type TileValue = typeof NO_TILE;
@@ -292,7 +292,7 @@ export async function withSetAggregate<T extends object>(
   payload: T,
 ) {
   const uids = asIds(userId);
-  const agg = await attempts('sets-handler:zustandsAggregat', conditionAggregate(sk, uids, setNumber));
+  const agg = await attempt('sets-handler:zustandsAggregat', conditionAggregate(sk, uids, setNumber));
   return agg.ok ? { ...payload, set: { set_number: setNumber, ...agg.value } } : payload;
 }
 

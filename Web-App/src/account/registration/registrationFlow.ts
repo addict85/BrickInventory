@@ -12,7 +12,7 @@ import type { AccountContext } from '../context';
 
 const HOUR_MS = 60 * 60 * 1000;
 /** A taken name is the one answer of the registration that tells a stranger something about other accounts.
- * The brakes per sender and target address do not stop many addresses and mailboxes together; on a home
+ * The throttles per sender and target address do not stop many addresses and mailboxes together; on a home
  * server real collisions are rare, so a small server-wide budget costs the owner nothing. */
 const NAME_TAKEN_MAILS_PER_HOUR = 10;
 const RESET_VALID_MIN = 60,

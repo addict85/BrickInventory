@@ -34,7 +34,7 @@ export const access = (db: Database, l: JobsReadContract) => ({
     claimJob: asSystem(db, QUEUE, jobs.claimJob),
     rememberExclusive: asSystem(db, QUEUE, jobs.rememberExclusive),
     heartbeat: asSystem(db, QUEUE, jobs.heartbeat),
-    belongsStill: asSystem(db, QUEUE, jobs.belongsStill),
+    stillClaimed: asSystem(db, QUEUE, jobs.stillClaimed),
     writeProgress: asSystem(db, QUEUE, jobs.writeProgress),
     setDone: asSystem(db, QUEUE, jobs.setDone),
     deleteDone: asSystem(db, QUEUE, jobs.deleteDone),

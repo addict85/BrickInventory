@@ -27,7 +27,7 @@ export const access = (db: Database, l: HouseholdReadContract) => ({
     parentNames: asSystem(db, 'Notice mail: the recipient need not be the request’s account', repository.parentNames),
     cleanInvitationsOn: asSystem(db, 'Expired invitations of all accounts', repository.cleanInvitationsOn),
     createInvitation: bound(db)(repository.insertInvitation),
-    receiptsInvitation: asSystem(db, FOREIGN_INVITATION, repository.receiptsInvitation),
+    claimInvitation: asSystem(db, FOREIGN_INVITATION, repository.claimInvitation),
     inviterToCode: asSystem(db, FOREIGN_INVITATION, repository.inviterToCode),
     link: asSystem(db, 'Joining: the main account is not yet in the redeemer’s scope', repository.link),
     separate: bound(db)(repository.separate),

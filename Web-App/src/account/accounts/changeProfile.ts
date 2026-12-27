@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { mailBasisUrl } from '../../infra/baseUrl';
 import { failDomain } from '../../infra/errorTexts';
-import { attempts, valueOr } from '../../infra/result';
+import { attempt, valueOr } from '../../infra/result';
 import { tokenDigest } from '../deviceAuth';
 import { accountThrottled } from '../credentials';
 import { withAccessEnd } from '../accesses';
@@ -108,7 +108,7 @@ async function addressMails(
 ): Promise<boolean> {
   // Also that of the owner of an address, another account: through the owner's function (0224).
   const language = async (uid: number) =>
-    valueOr(await attempts('login:language', k.settings.foreignAccountLanguage(uid)), undefined);
+    valueOr(await attempt('login:language', k.settings.foreignAccountLanguage(uid)), undefined);
   const lang = await language(user.id);
   const basis = mailBasisUrl(k.config.appBaseUrl);
   let sent = false;
@@ -116,7 +116,7 @@ async function addressMails(
   if (holder && holder.id !== user.id) {
     if (basis)
       sent = valueOr(
-        await attempts(
+        await attempt(
           'login:attempt-mail',
           k.mail.mailRegistrationAttempt(holder.email, await language(holder.id), 'address'),
         ),
@@ -124,13 +124,13 @@ async function addressMails(
       ).success;
   } else if (basis) {
     sent = valueOr(
-      await attempts('login:confirmation-mail', k.mail.mailVerification(email, token, basis, lang, 'address')),
+      await attempt('login:confirmation-mail', k.mail.mailVerification(email, token, basis, lang, 'address')),
       { success: false },
     ).success;
   }
   // The old address learns about it — if it was not the owner, they notice that way.
   if (user.email)
-    await attempts(
+    await attempt(
       'login:notice-old-address',
       k.mail.mailEmailChanged(
         user.email,

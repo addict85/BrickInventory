@@ -2,7 +2,7 @@
  * failed import of parts or figures is retried. The
  * enrichments afterwards report their error without making the job fail. */
 import { checkAbort, progressWithout, type JobRun } from '../jobQueue';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { setSupplement, type ReworkKind } from './addSet';
 import { importMinifigs, importParts } from './setContentImport';
 import { settleCapturedNumber } from './renumber';
@@ -37,7 +37,7 @@ async function pullAfter(
   // A failed step does not hold up the others, but it is recorded in the job's state.
   const missing: { code: string; word: string }[] = [];
   const step = async (code: keyof typeof STEP_WORDS, work: () => Promise<unknown>) => {
-    if (!(await attempts(`rework:${code} ${setNumber}`, work)).ok) missing.push({ code, word: STEP_WORDS[code] });
+    if (!(await attempt(`rework:${code} ${setNumber}`, work)).ok) missing.push({ code, word: STEP_WORDS[code] });
   };
   // The figures in every branch: the import keeps the storage location of existing
   // figures, and that way a second capture catches up on what failed the first time.

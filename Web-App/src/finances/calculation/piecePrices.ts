@@ -4,7 +4,7 @@ import type { CachedPriceRow } from '../repository/priceCache';
 import { hasPrice } from '../../catalog';
 import { logAndContinue } from '../../infra/error';
 import { failDomain } from '../../infra/errorTexts';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 import type { FinancesContext } from '../context';
 import { type PriceData, type PriceLeader, type PriceSource, fetchPriceWithFallback, numberFrom } from './prices';
 import {
@@ -71,7 +71,7 @@ async function questionPriceGuide(
   const qp = { guide_type: 'sold', new_or_used: condition, currency_code: currency, vat: 'N', ...extra };
   const g = await k.externalSources.sources.bricklinkRequest('GET', path, qp);
   if (hasPrice(g)) return g;
-  const previous = await attempts(
+  const previous = await attempt(
     'prices:old',
     k.externalSources.sources.bricklinkRequest('GET', path, { ...qp, guide_type: 'stock' }),
   );

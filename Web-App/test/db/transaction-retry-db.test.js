@@ -82,7 +82,7 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     await db.run(`UPDATE ${TABLE_NAME} SET n = 0`);
     const k = cross(WITH);
     await Promise.all([k.lauf(1, 2), k.lauf(2, 1)]);
-    assert.equal(k.attempts(), 3, 'exactly one opponent was aborted and ran again');
+    assert.equal(k.attempt(), 3, 'exactly one opponent was aborted and ran again');
     // Every transaction has increased both rows once; the aborted attempt does not count.
     assert.deepEqual(
       (await db.all(`SELECT n FROM ${TABLE_NAME} ORDER BY id`)).map(row => row.n),
@@ -97,7 +97,7 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     const rejected = r.filter(e => e.status === 'rejected');
     assert.equal(rejected.length, 1);
     assert.equal(rejected[0].reason.code, '40P01');
-    assert.equal(k.attempts(), 2);
+    assert.equal(k.attempt(), 2);
   });
 
   await t.test('serialization failure is retried, exactly twice', async () => {

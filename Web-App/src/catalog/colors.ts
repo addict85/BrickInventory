@@ -2,7 +2,7 @@
  * (9999), never 0, otherwise "not specified" turns into a black part. */
 
 import { NO_COLOR } from '../contract/input';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { CatalogContext } from './context';
 
 export { NO_COLOR };
@@ -34,7 +34,7 @@ export async function colorList(k: CatalogContext): Promise<Color[]> {
   const loaded = await k.catalogMaster.loadedColors();
   if (loaded.length) return loaded;
   // Without Rebrickable the built-in emergency list remains; as such it is short.
-  const fetched = await attempts('colors:rebrickable', k.externalSources.sources.getBrickColors());
+  const fetched = await attempt('colors:rebrickable', k.externalSources.sources.getBrickColors());
   if (fetched.ok && fetched.value.length) return fetched.value;
   return FALLBACK_LIST;
 }

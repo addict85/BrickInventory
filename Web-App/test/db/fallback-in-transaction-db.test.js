@@ -54,7 +54,7 @@ test('no substitute value in a transaction', { concurrency: 1 }, async t => {
       withCode('22012'),
     );
     await assert.rejects(
-      db.transaction(async tx => attempts('probe', tx.get('SELECT 1/0 AS x'))),
+      db.transaction(async tx => attempt('probe', tx.get('SELECT 1/0 AS x'))),
       withCode('22012'),
     );
   });

@@ -8,7 +8,7 @@ import { checkAbort, type JobRun, type Payload } from '../jobQueue';
 import { imagePdfInThread } from './pdf/pdfDrawing';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import { pathSegment } from '../infra/foreignAddresses';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { InstructionsContext } from './context';
 import { apiUserAgent } from '../infra/appVersion';
 import { log } from '../infra/log';
@@ -163,7 +163,7 @@ async function instructionSources(k: InstructionsContext, n: string) {
     primaryFailed = true;
   }
   if (!instrList.length) {
-    const bs = await attempts('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
+    const bs = await attempt('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
     instrList = bs.ok ? bs.value.instructions || [] : [];
     // usesFallback false means quota exhausted. An error is not an answer —
     // both stay in the queue.

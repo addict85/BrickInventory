@@ -19,7 +19,7 @@ import { tlsState } from '../../infra/tlsRoot';
 import { leafFingerprint } from '../../infra/tlsLeaf';
 import { failDomain } from '../../infra/errorTexts';
 import { passwordLack } from '../credentials';
-import { attempts, valueOr } from '../../infra/result';
+import { attempt, valueOr } from '../../infra/result';
 import type { AccountContext } from '../context';
 
 export type SignedIn = { id: number | string; username: string; is_admin: boolean; must_change_password?: boolean };
@@ -44,7 +44,7 @@ export async function loginResponse(
   if (withToken) {
     const permanent = wish.never_expires === true;
     // A token the database never saw would run into a 401 in the SSE channel.
-    const fresh = await attempts(
+    const fresh = await attempt(
       'login:token',
       createToken(k, uid, tokenLabel(wish.label, 'webapp-session'), permanent, null, {
         scope: tokenScope(wish.scope),

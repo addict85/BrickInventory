@@ -1,7 +1,7 @@
 import type { Database, DbInterface } from '../../../db/database';
 import type { PoolClient } from 'pg';
 import { LOCKS } from '../../infra/lockNamespaces';
-import { attemptsKeyLock, giveKeyLockFree } from '../../../db/txLock';
+import { tryKeyLock, releaseKeyLock } from '../../../db/txLock';
 import {
   partColorCatalogTable,
   minifigsCatalogTable,
@@ -108,19 +108,19 @@ export function lockConnection(db: Database): Promise<PoolClient> {
   return db.pool.connect();
 }
 
-export async function attemptsImageLock(c: PoolClient, setNumber: string): Promise<boolean> {
-  return attemptsKeyLock(c, LOCKS.IMAGE_DOWNLOAD, setNumber);
+export async function tryImageLock(c: PoolClient, setNumber: string): Promise<boolean> {
+  return tryKeyLock(c, LOCKS.IMAGE_DOWNLOAD, setNumber);
 }
 
-export async function giveImageLockFree(c: PoolClient, setNumber: string): Promise<void> {
-  await giveKeyLockFree(c, LOCKS.IMAGE_DOWNLOAD, setNumber);
+export async function releaseImageLock(c: PoolClient, setNumber: string): Promise<void> {
+  await releaseKeyLock(c, LOCKS.IMAGE_DOWNLOAD, setNumber);
 }
 
-export async function attemptsFollowUpLock(c: PoolClient): Promise<boolean> {
+export async function tryFollowUpLock(c: PoolClient): Promise<boolean> {
   const { rows } = await c.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1, 0) AS ok', [LOCKS.IMAGES_FOLLOW_UP]);
   return !!rows[0]?.ok;
 }
 
-export async function giveFollowUpLockFree(c: PoolClient): Promise<void> {
+export async function releaseFollowUpLock(c: PoolClient): Promise<void> {
   await c.query('SELECT pg_advisory_unlock($1, 0)', [LOCKS.IMAGES_FOLLOW_UP]);
 }

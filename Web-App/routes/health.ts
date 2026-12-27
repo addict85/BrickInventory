@@ -1,7 +1,7 @@
 /** Startup state and health: without login (compose.yaml) and mounted before the
  * other /api/v2 routes; asked already during startup. They answer without the `success` envelope
  * (their contract shapes have none): docker, monitoring and the start skeleton read them as they are. */
-import { attempts, valueOr } from '../src/infra/result';
+import { attempt, valueOr } from '../src/infra/result';
 import { DomainError } from '../src/infra/errorTexts';
 import { requestUserId, isAdmin, accessGuards } from '../src/account/http';
 import { publicStartState } from '../src/jobQueue';
@@ -16,7 +16,7 @@ export function buildHealthRouter(d: Pick<Services, 'jobState' | 'account' | 'lo
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.set('Pragma', 'no-cache');
     res.set('Expires', '0');
-    const signedIn = !!valueOr(await attempts('startup-status:login', requestUserId(d, req)), null);
+    const signedIn = !!valueOr(await attempt('startup-status:login', requestUserId(d, req)), null);
     res.json(publicStartState(await d.jobState.currentStartState(), signedIn));
   });
 
@@ -33,7 +33,7 @@ export function buildHealthRouter(d: Pick<Services, 'jobState' | 'account' | 'lo
   // administrators: anonymously it would tell an attacker which known flaws to try. Deliberately without
   // step guard: a monitoring asks with a token without a device key.
   router.endpoint('GET /api/v2/health', async (req, res) => {
-    const admin = !!valueOr(await attempts('health:login', requestUserId(d, req)), null) && isAdmin(req);
+    const admin = !!valueOr(await attempt('health:login', requestUserId(d, req)), null) && isAdmin(req);
     res.json({ ...(await d.management.healthReport(admin)), ...(admin ? { release: appRelease() } : {}) });
   });
   return router;

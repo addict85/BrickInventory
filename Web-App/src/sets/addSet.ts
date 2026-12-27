@@ -5,7 +5,7 @@ import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import * as repo from './repository/sets';
 import { journalBooking } from './repository/importJournal';
-import { attempts, valueOr } from '../infra/result';
+import { attempt, valueOr } from '../infra/result';
 import { aliasTarget } from './setNumbers';
 import { boundedMissing, missingFromText } from './missing';
 import type { SetsContext } from './context';
@@ -142,7 +142,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
   };
 
   return sk.transact(async t => {
-    await repo.addLockSet(t.db, sn, owner);
+    await repo.lockSetForAdd(t.db, sn, owner);
     const step: Capture = { t, e, sn, owner, acquisition, location };
     if (e.ifPresent === 'aufstocken' && (await repo.setRowOfAccount(t.db, owner, sn))) return topUp(step);
     if (e.ifPresent !== 'aufstocken') {
@@ -217,7 +217,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
     minifigs: number | null = null,
     imageUrl: string | null = null,
     themeId: number | null = null;
-  const rbResult = await attempts('set-service:setAngaben', sk.catalog.setInfo(sn));
+  const rbResult = await attempt('set-service:setAngaben', sk.catalog.setInfo(sn));
   const rb = valueOr(rbResult, null);
   if (rb) {
     name = rb.name;
@@ -229,7 +229,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   }
   if (withBrickset) {
     const bs = valueOr(
-      await attempts('set-create:brickset-info', sk.externalSources.sources.brickset.setDetails(sn)),
+      await attempt('set-create:brickset-info', sk.externalSources.sources.brickset.setDetails(sn)),
       null,
     );
     if (bs) {
@@ -246,9 +246,9 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   imageUrl ??= rebrickableSetImage(sn);
   if (sendProgress) sendProgress({ step: 'image', set: sn });
   const deadline = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Image timeout')), 15000).unref());
-  const image = await attempts('set-create:load-image', Promise.race([sk.images.loadSetImage(imageUrl, sn), deadline]));
+  const image = await attempt('set-create:load-image', Promise.race([sk.images.loadSetImage(imageUrl, sn), deadline]));
   const local = valueOr(image, null);
-  if (local) void attempts('set-create:preview', sk.images.createPreview(local));
+  if (local) void attempt('set-create:preview', sk.images.createPreview(local));
   // No catch: the catalog is the only place with name, year and image.
   await sk.catalog.rememberSetCatalog(sn, name, year, theme || null, pieces, minifigs, imageUrl, local, themeId);
   return { name, disrupted: !rbResult.ok, image: !!local };

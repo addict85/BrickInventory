@@ -1,5 +1,5 @@
 /** Which row a worker claims next, and the start of its run. */
-import { receiptId } from '../src/jobQueue';
+import { newLockHolderId } from '../src/jobQueue';
 import type { JobsServices, JobKind } from '../src/jobQueue';
 import { logAndContinue } from '../src/infra/error';
 import { backToTable } from './jobLease';
@@ -34,7 +34,7 @@ export async function claimAndStart(c: Claimer): Promise<Run | null> {
   const a = await c.d.claimJob(
     claimableKinds(c),
     c.deadlineSec,
-    receiptId(),
+    newLockHolderId(),
     c.exclusive,
     [...c.running.keys()],
     c.interactive,

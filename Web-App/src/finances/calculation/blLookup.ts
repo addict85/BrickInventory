@@ -1,7 +1,7 @@
 /** BrickLink numbers for Rebrickable parts and colours, cached for minutes: a price run asks
  * for the same few thousand again and again. */
 import { NO_COLOR } from '../../contract/input';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 import type { FinancesContext } from '../context';
 import type { Clock } from '../../infra/clock';
 
@@ -87,7 +87,7 @@ export async function resolveBlColorId(k: FinancesContext, rbColorId: number): P
 /** The chart read once for a whole valuation: an empty chart is not remembered across requests (see
  * colorChart), so asking per part would read the table once per part. */
 export async function blColorResolver(k: FinancesContext): Promise<(rbColorId: number) => number | null> {
-  const memo = await attempts('prices:color-map', colorChart(k));
+  const memo = await attempt('prices:color-map', colorChart(k));
   return rbColorId => {
     if (rbColorId == null || rbColorId === NO_COLOR) return 0;
     if (!memo.ok) return null;

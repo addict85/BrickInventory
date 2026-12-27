@@ -1,5 +1,5 @@
 import { setEstimatedPrice } from './acquisitions';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { InventoryContext } from './context';
 import { log } from '../infra/log';
@@ -71,7 +71,7 @@ async function run(k: InventoryContext) {
   ];
   const without: string[] = [];
   for (const [name, step] of steps)
-    if (!(await attempts(`purchase-price-backfill:${name}`, step)).ok) without.push(name);
+    if (!(await attempt(`purchase-price-backfill:${name}`, step)).ok) without.push(name);
   if (without.length) throw new Error(`purchase price backfill failed: ${without.join(', ')}`);
   report('Migration finished.');
 }

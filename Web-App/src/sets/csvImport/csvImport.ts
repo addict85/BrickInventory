@@ -11,7 +11,7 @@ import * as repo from '../repository/setDetail';
 import { setQuantity } from '../repository/sets';
 import { forgetJournal, journalOfRun, type JournalRow } from '../repository/importJournal';
 import { deleteSetRows } from '../delete';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 import type { SetsContext } from '../context';
 import { lockInventories } from '../../../db/txLock';
 
@@ -168,7 +168,7 @@ export async function startSetCsvImport(
   try {
     await sk.jobQueue.enqueue('csv_import', { user_id: userId, run: run, rows }, { userId, maxAttempts: 3 });
   } catch (e) {
-    await attempts(
+    await attempt(
       'csv-import:fehler vermerken',
       sk.jobTracking.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
     );

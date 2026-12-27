@@ -10,7 +10,7 @@ export type Entry = {
 
 /** An entry whose first request is still unfinished after `orphanedAfterS`
  * gets claimed again. @returns whether it was claimed */
-export async function receipts(
+export async function claimKey(
   db: DbInterface,
   uid: number,
   key: string,

@@ -8,7 +8,7 @@ import type { ClientsAccess } from './access';
 import { errorMessage, reportError } from '../src/infra/error';
 import { asFetchError } from './fetchError';
 import { withVersion } from '../src/contract/setNumber';
-import { attempts } from '../src/infra/result';
+import { attempt } from '../src/infra/result';
 import { log } from '../src/infra/log';
 
 const BASE = 'https://brickset.com/api/v3.asmx';
@@ -101,14 +101,14 @@ function checkStatus(status: number, body: string, label: string) {
 /** Queue for resubmission; false if the set was already queued too often (then the
  * fallback source applies). `soon` for 5xx of the remote side: they do not depend on the daily quota. */
 async function enqueueRetry(client: ClientsAccess, setNumber: string, errorMsg: string | null = null, soon = false) {
-  const r = await attempts('brickset:enqueue', client.bricksetReserve(setNumber, errorMsg || 'Quota exceeded', soon));
+  const r = await attempt('brickset:enqueue', client.bricksetReserve(setNumber, errorMsg || 'Quota exceeded', soon));
   if (!r.ok) return false;
-  const { attempt, queued, atMost } = r.value;
+  const { attempt: count, queued, atMost } = r.value;
   if (!queued) {
     log.info(`[brickset] ${setNumber}: ${atMost} quota retries exceeded — removed from queue, using fallback`);
     return false;
   }
-  log.info(`[brickset] ${setNumber} queued (attempt ${attempt}/${atMost}): ${errorMsg || 'Quota exceeded'}`);
+  log.info(`[brickset] ${setNumber} queued (attempt ${count}/${atMost}): ${errorMsg || 'Quota exceeded'}`);
   return true;
 }
 
@@ -134,7 +134,7 @@ async function fromRetryQueue(client: ClientsAccess, setNumber: string) {
 
 // Remove from queue when a non-quota error occurs — no point retrying
 async function removeFromQueue(client: ClientsAccess, setNumber: string) {
-  await attempts('brickset:resubmission', fromRetryQueue(client, setNumber));
+  await attempt('brickset:resubmission', fromRetryQueue(client, setNumber));
   log.info(`[brickset] ${setNumber}: non-quota error — removed from retry queue, using fallback`);
 }
 
@@ -176,7 +176,7 @@ async function setDetails(client: ClientsAccess, setNumber: string) {
     if (!checkStatus(status, body, n)) return null;
     const s = parseResponse(body, BsSets).sets?.[0];
     if (!s) return null;
-    await attempts('brickset:resubmission', fromRetryQueue(client, n));
+    await attempt('brickset:resubmission', fromRetryQueue(client, n));
     return detailsOf(s);
   } catch (e) {
     const f = asFetchError(e);

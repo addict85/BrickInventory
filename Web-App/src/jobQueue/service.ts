@@ -182,7 +182,7 @@ export function checkMembership(
 ): void {
   for (const { a, ac } of runs) {
     if (ac.signal.aborted || (key !== undefined && key !== (a.dedupe_key ?? a.id))) continue;
-    void k.jobs.belongsStill(a).then(
+    void k.jobs.stillClaimed(a).then(
       yes => {
         if (!yes && !ac.signal.aborted) ac.abort(new JobLost());
       },

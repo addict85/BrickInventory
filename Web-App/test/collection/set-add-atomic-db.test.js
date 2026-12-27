@@ -3,7 +3,7 @@
  * request; catalog, image and market price are fetched by the job „nacharbeit/ergaenzen“.
  *
  * Counter-checks (measured 09.11.2026, each on its own):
- *   A  the call repo.addLockSet() removed in acquireSet() → red:
+ *   A  the call repo.lockSetForAdd() removed in acquireSet() → red:
  *      “added concurrently, created exactly once” (8 instead of 1 'added')
  *   B  in acquireSet() `await setAngaben(sn)` inserted before creating → red:
  *      “the request asks no network …” (network calls 1 instead of 0)

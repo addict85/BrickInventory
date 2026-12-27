@@ -4,7 +4,7 @@
 import type { z } from 'zod';
 import { RbSet, rbPage } from '../externalSources';
 import { log } from '../infra/log';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import * as repo from './repository/setNumbers';
 import type { SetsContext } from './context';
@@ -45,7 +45,7 @@ async function rebrickableKnows(sk: SetsContext, sn: string): Promise<Knows> {
   if (await sk.catalog.rebrickableListed(sn)) return { state: 'known', rb: null };
   const sources = sk.externalSources.sources;
   if (!(await sources.getRbKey())) return { state: 'disrupted' };
-  const r = await attempts(`sets:rebrickable-number ${sn}`, sources.fetchSet(sn));
+  const r = await attempt(`sets:rebrickable-number ${sn}`, sources.fetchSet(sn));
   if (!r.ok) return { state: 'disrupted' };
   return r.value ? { state: 'known', rb: r.value } : { state: 'unknown' };
 }

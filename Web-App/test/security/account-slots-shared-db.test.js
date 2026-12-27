@@ -4,7 +4,7 @@
  * other process.
  *
  * Counter-checks (20.12.2026, not yet run; each alone):
- *   A  receiptsAccountSpace() without the pg_try_advisory_lock call (local set only) → red: “slots another process
+ *   A  claimAccountSlot() without the pg_try_advisory_lock call (local set only) → red: “slots another process
  *      holds count here too” (a release instead of null)
  *   B  the release without pg_advisory_unlock → red: “a released slot is free for the other process” (the other
  *      session does not get the lock)
@@ -21,7 +21,7 @@ const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'));
-const { receiptsAccountSpace, shareAccountSlots, closeAccountSlots, CONCURRENT } = _req('src/http/accountLimit.js');
+const { claimAccountSlot, shareAccountSlots, closeAccountSlots, CONCURRENT } = _req('src/http/accountLimit.js');
 const { LOCKS } = _req('src/infra/lockNamespaces.js');
 
 const ACCOUNT = 900_000_000 + (process.pid % 1_000_000);
@@ -44,20 +44,20 @@ test('account slots across processes', { concurrency: 1 }, async t => {
   await t.test('slots another process holds count here too', async () => {
     for (let slot = 0; slot < CONCURRENT.upload; slot++)
       await other.query('SELECT pg_advisory_lock($1, $2)', [key(slot), ACCOUNT]);
-    assert.equal(await receiptsAccountSpace('upload', ACCOUNT), null);
+    assert.equal(await claimAccountSlot('upload', ACCOUNT), null);
   });
 
   await t.test('another account is not affected', async () => {
-    const free = await receiptsAccountSpace('upload', ACCOUNT + 1);
+    const free = await claimAccountSlot('upload', ACCOUNT + 1);
     assert.ok(free);
     free();
   });
 
   await t.test('a slot the other process gives up is free here', async () => {
     await other.query('SELECT pg_advisory_unlock($1, $2)', [key(0), ACCOUNT]);
-    const free = await receiptsAccountSpace('upload', ACCOUNT);
+    const free = await claimAccountSlot('upload', ACCOUNT);
     assert.ok(free);
-    assert.equal(await receiptsAccountSpace('upload', ACCOUNT), null, 'the second slot is still the other one’s');
+    assert.equal(await claimAccountSlot('upload', ACCOUNT), null, 'the second slot is still the other one’s');
     free();
   });
 

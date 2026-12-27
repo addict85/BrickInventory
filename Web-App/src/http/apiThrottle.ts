@@ -99,7 +99,7 @@ export async function claimMore(store: BudgetStore, clock: Clock, uid: number, r
 }
 
 /** Behind loginAtInbox: without an account there is nothing to limit, and
- * login has its own brakes (src/account/credentials/loginLimiter.ts). A database error goes to the error
+ * login has its own throttles (src/account/credentials/loginLimiter.ts). A database error goes to the error
  * path: without the database the request could not be served anyway. */
 export function apiThrottle(store: BudgetStore, clock: Clock) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {

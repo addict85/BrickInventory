@@ -4,13 +4,13 @@
  * own account was protected: both still saw the other as administrator.
  *
  * Counter-checks (measured on 07.11.2026, each alone):
- *   A  the lock (pg_advisory_xact_lock) removed in belowAdminLock() →
+ *   A  the lock (pg_advisory_xact_lock) removed in underAdminLock() →
  *      red: “concurrent revocation of the role”, “concurrent deactivation”,
  *      “concurrent deletion”, “revocation against deactivation” (both calls get through)
  *   B  the condition ANDERER_VERWALTER removed from the UPDATE in setAdmin()
  *      → red: “the last admin keeps the role and the account active” and the
  *      concurrent revocation
- *   C  (13.11.2026) in belowAdminLock() the check inTransaction() deleted
+ *   C  (13.11.2026) in underAdminLock() the check inTransaction() deleted
  *      → red: “the last admin keeps the role and the account active” (deleteAccount without transaction got through)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

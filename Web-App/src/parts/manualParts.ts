@@ -2,7 +2,7 @@
  * storage rule, so the web app, the app and an import book the same way. */
 import type { Viewer } from '../household';
 import { publicError, speaking } from '../infra/error';
-import { Degradations, attempts } from '../infra/result';
+import { Degradations, attempt } from '../infra/result';
 import { csvRowsFromRequest, csvFirst, csvAny, type CsvRow } from '../contract/csvFormat';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 import { amountReader, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
@@ -134,7 +134,7 @@ async function partDescription(
   // still proves the fetch has nothing more to get.
   if (!part_name || !(image_url || local?.hasImage)) {
     // Without Rebrickable, the part gets logged with whatever the catalog already knows.
-    const fetch = await attempts(
+    const fetch = await attempt(
       'parts:lookupPart',
       k.externalSources.sources.lookupPart(part_number, hasColor ? color_id : null),
     );
@@ -296,7 +296,7 @@ type PartImportResult = { part_number: string; action: string; error?: string };
 
 async function partInfo(k: PartsContext, partNumber: string, colorId: number, typedName: string | null) {
   if (typedName) return { partName: typedName, imageUrl: null, categoryName: null };
-  const fetch = await attempts(
+  const fetch = await attempt(
     'parts:import-lookupPart',
     k.externalSources.sources.lookupPart(partNumber, colorId === NO_COLOR ? null : colorId),
   );

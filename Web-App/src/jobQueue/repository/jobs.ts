@@ -2,7 +2,7 @@ import type { DbInterface } from '../../../db/database';
 import type { JobsReadContract } from '../readContract';
 import { randomUUID } from 'node:crypto';
 import { LOCKS } from '../../infra/lockNamespaces';
-import { attemptsKeyLock, giveKeyLockFree } from '../../../db/txLock';
+import { tryKeyLock, releaseKeyLock } from '../../../db/txLock';
 import type { JobKind, Enqueue, JobRow, Claim, Progress, Pause, JobStatus } from '../jobs';
 import type { Columns } from '../../../db/rows';
 import { requestSecret } from '../../infra/accountContext';
@@ -151,7 +151,7 @@ export async function heartbeat(db: DbInterface, a: Claim, deadlineSec: number):
   return (r?.changes ?? 0) > 0;
 }
 /** Read only: a status change wakes every run; none of them should write while doing so. */
-export async function belongsStill(db: DbInterface, a: Claim): Promise<boolean> {
+export async function stillClaimed(db: DbInterface, a: Claim): Promise<boolean> {
   return !!(await db.get<{ yes: number }>(
     `SELECT 1 AS yes FROM jobs WHERE id = $1 AND locked_by = $2 AND status = 'running'`,
     [a.id, a.locked_by],
@@ -235,7 +235,7 @@ export async function giveOrphanedBack(c: Querier, process: string): Promise<num
   );
   let n = 0;
   for (const { p } of rows) {
-    if (!(await attemptsKeyLock(c, LOCKS.JOB_PROCESS, p))) continue;
+    if (!(await tryKeyLock(c, LOCKS.JOB_PROCESS, p))) continue;
     try {
       const back = () =>
         c.query(
@@ -246,7 +246,7 @@ export async function giveOrphanedBack(c: Querier, process: string): Promise<num
         );
       n += (await againAtTwin(back)).rowCount ?? 0;
     } finally {
-      await giveKeyLockFree(c, LOCKS.JOB_PROCESS, p);
+      await releaseKeyLock(c, LOCKS.JOB_PROCESS, p);
     }
   }
   return n;

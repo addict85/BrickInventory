@@ -133,7 +133,7 @@ a mapped type would lose.
 - A refusal is a `DomainError` with an `ErrorKind` (`failDomain()`, `notFound()`). Only
   `src/http/errorKind.ts` chooses the status, only `errorResponse` writes the response (with `request_id`).
   Services do not return a refusal as a result.
-- Read paths with parts that may fail use `attempts()` or `Degradations` and name
+- Read paths with parts that may fail use `attempt()` or `Degradations` and name
   them in `degraded`.
 - `logAndContinue('label')` only for side effects without consequences for the result; silent catches
   are forbidden by `biome/silent-catch.grit`. Signals are error classes, not strings.

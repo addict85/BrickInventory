@@ -108,7 +108,7 @@ async function fetchImageLock(
   const deadline = k.clock.now() + 180000; // wait at most 3 min for another worker
   while (true) {
     try {
-      haveXlock = await repo.attemptsImageLock(lockClient, n);
+      haveXlock = await repo.tryImageLock(lockClient, n);
     } catch (_) {
       haveXlock = false;
     }
@@ -192,7 +192,7 @@ async function downloadSetImages(k: CatalogSyncContext, setNumber: string, waitI
     const _rest = _pendingAdded - _flushed;
     if (_rest > 0) await imageLoadCounter(k, -_rest);
     if (lockClient) {
-      if (haveXlock) await repo.giveImageLockFree(lockClient, n).catch(logAndContinue('parts-enrich:hashtext'));
+      if (haveXlock) await repo.releaseImageLock(lockClient, n).catch(logAndContinue('parts-enrich:hashtext'));
       lockClient.release();
     }
     resolveLock();

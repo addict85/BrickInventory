@@ -12,7 +12,7 @@ export const succeeded = <T>(value: T): Result<T, never> => ({ ok: true, value }
 export const failed = <F>(error: F): Result<never, F> => ({ ok: false, error });
 
 /** Reports the error to the log and passes it on as a result; the caller has to decide. */
-export async function attempts<T>(context: string, work: Promise<T> | (() => Promise<T>)): Promise<Result<T>> {
+export async function attempt<T>(context: string, work: Promise<T> | (() => Promise<T>)): Promise<Result<T>> {
   try {
     return succeeded(await (typeof work === 'function' ? work() : work));
   } catch (e) {
@@ -27,7 +27,7 @@ export async function attempts<T>(context: string, work: Promise<T> | (() => Pro
 export class Degradations {
   readonly parts: string[] = [];
   async orElse<T, E>(part: string, work: Promise<T> | (() => Promise<T>), spare: E): Promise<T | E> {
-    const r = await attempts(part, work);
+    const r = await attempt(part, work);
     if (!r.ok && !this.parts.includes(part)) this.parts.push(part);
     return r.ok ? r.value : spare;
   }

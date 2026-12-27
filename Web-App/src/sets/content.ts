@@ -7,7 +7,7 @@ import { withVersion, withoutVersion } from '../contract/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import * as repo from './repository/setDetail';
 import type { CatalogPart, ListedPart, SetMaster } from './rows';
-import { attempts, valueOr } from '../infra/result';
+import { attempt, valueOr } from '../infra/result';
 import { importParts } from './setContentImport';
 import { aliasTarget } from './setNumbers';
 import type { SetsContext } from './context';
@@ -40,9 +40,9 @@ const SOURCE_DISRUPTED = 'quelle_gestoert';
 
 /** If Rebrickable is disrupted, the response says so; an empty list would mean "the set has no parts". */
 async function partsFromRebrickable(sk: SetsContext, n: string, bare: string) {
-  const fetched = await attempts('sets:all-parts-of-set', sk.catalog.allSetParts(n));
+  const fetched = await attempt('sets:all-parts-of-set', sk.catalog.allSetParts(n));
   const rb =
-    fetched.ok && fetched.value ? fetched : await attempts('sets:all-parts-of-set', sk.catalog.allSetParts(bare));
+    fetched.ok && fetched.value ? fetched : await attempt('sets:all-parts-of-set', sk.catalog.allSetParts(bare));
   if (!rb.ok) return rb;
   const parts: ListedPart[] = (rb.value || []).map((r: RbSetPart) => ({
     part_number: r.part.part_num,
@@ -130,12 +130,12 @@ async function partListForSet(sk: SetsContext, setNum: string, enrich: (sn: stri
   };
   remember(await catalogForSet(sk, setNum));
   if (parts.some(p => !catalog.has(`${p.part_number}|${p.color_id}`))) {
-    await attempts('sets:enrichSetParts', enrich(setNum));
+    await attempt('sets:enrichSetParts', enrich(setNum));
     remember(await catalogForSet(sk, setNum));
   }
 
   const rows = mergedRows(parts, catalog);
-  await attempts(
+  await attempt(
     `sets:bilder einstellen ${setNum}`,
     sk.jobQueue.enqueue('images', { set_number: setNum }, { key: `images:${n}`, maxAttempts: 3 }),
   );
@@ -173,17 +173,17 @@ export async function minifigListForSet(sk: SetsContext, setNum: string) {
     figs = await repo.inventoryMinifigsForSet(sk.db, invId);
   }
   if (!figs.length) {
-    const fetched = await attempts('sets:getSetMinifigs', sk.externalSources.sources.getSetMinifigs(n));
+    const fetched = await attempt('sets:getSetMinifigs', sk.externalSources.sources.getSetMinifigs(n));
     const rb =
       fetched.ok && fetched.value
         ? fetched
-        : await attempts('sets:getSetMinifigs', sk.externalSources.sources.getSetMinifigs(bare));
+        : await attempt('sets:getSetMinifigs', sk.externalSources.sources.getSetMinifigs(bare));
     if (!rb.ok) return { figs: [], source: SOURCE_DISRUPTED, error: rb.error.reason };
     figs = rb.value || [];
   }
   if (!figs.length) return { figs: [], source: 'not_found' };
   setImmediate(() => {
-    void attempts('sets:store-minifig-catalog', storeSetMinifigs(sk, n, figs));
+    void attempt('sets:store-minifig-catalog', storeSetMinifigs(sk, n, figs));
   });
   return { figs: figs.map(output), source: 'csv_cache' };
 }
@@ -195,7 +195,7 @@ async function storeSetMinifigs(
 ) {
   const imageOf = async (f: (typeof figs)[number]) =>
     f.image_url ||
-    valueOr(await attempts('sets:minifig-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
+    valueOr(await attempt('sets:minifig-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
       ?.image_url ||
     null;
   const images = await mapLimited(figs, MINIFIG_INFO_PARALLEL, imageOf);

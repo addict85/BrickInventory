@@ -74,7 +74,7 @@ function lockConnection(s: ReturnType<typeof slots>): Promise<SlotConnection> | 
 const lockKey = (kind: Gate, slot: number) => LOCKS.ACCOUNT_SLOT + GATES.indexOf(kind) * 100 + slot;
 
 /** @returns the release (callable several times), or null if the account is already at the limit. */
-export async function receiptsAccountSpace(
+export async function claimAccountSlot(
   kind: Gate,
   account: number,
   limit: number = CONCURRENT[kind],

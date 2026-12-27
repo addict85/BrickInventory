@@ -20,7 +20,7 @@ import {
 import type { AccountContext } from '../context';
 import { reportError } from '../../infra/error';
 import { failDomain } from '../../infra/errorTexts';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 
 export type { TokenScope, TokenUser };
 
@@ -314,7 +314,7 @@ export async function revokeAllTokens(k: AccountContext, userId: number): Promis
 export async function tokensCleanup(k: AccountContext) {
   const without: string[] = [];
   const step = async (what: string, work: () => Promise<number>) => {
-    const r = await attempts(`tokens:${what}`, work);
+    const r = await attempt(`tokens:${what}`, work);
     if (!r.ok) without.push(what);
     return r.ok ? r.value : 0;
   };

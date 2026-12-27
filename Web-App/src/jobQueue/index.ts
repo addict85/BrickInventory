@@ -2,7 +2,7 @@
 export { JobInterrupted, JobMove, checkAbort, progressWithout, textPart } from './jobs';
 export type { JobContext, JobRun, JobRow } from './jobs';
 export { type ImportResult, buildJobStatus } from './tracking';
-export { nextTimeOfDay, receiptId, publicStartState } from './state';
+export { nextTimeOfDay, newLockHolderId, publicStartState } from './state';
 export { JobLost } from './jobs';
 export type { JobKind, JobPayloads, Progress, Payload, PayloadInput, TextPart } from './jobs';
 export { PayloadInvalid, jobKind } from './kinds';

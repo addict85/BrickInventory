@@ -6,7 +6,7 @@ import type { CsvImportReport } from '../../contract/csvFormat';
 import * as repo from '../repository/setDetail';
 import { setEntryMetrics } from '../repository/sets';
 import { marketMinusPurchase } from '../../contract/money';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 import type { SetsContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
@@ -20,7 +20,7 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
   const currency = await currencyOf(sk, uid);
   const guideType = String(await sk.settings.userValue(uid, 'price_guide_type', 'sold'));
   const ttlHours = await sk.settings.globalSetting('price_cache_ttl');
-  const price = await attempts('sets:price', async () =>
+  const price = await attempt('sets:price', async () =>
     sk.finances.fetchPrice(sn, await sk.finances.setState(scope, sn), guideType, currency, ttlHours, null),
   );
   if (!price.ok)

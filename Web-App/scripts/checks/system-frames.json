@@ -206,7 +206,7 @@
         "asSystem: repository.inviterName",
         "asSystem: repository.parentNames",
         "asSystem: repository.cleanInvitationsOn",
-        "asSystem: repository.receiptsInvitation",
+        "asSystem: repository.claimInvitation",
         "asSystem: repository.inviterToCode",
         "asSystem: repository.link",
         "asSystem: repository.resolveSubAccountAndInvitations"
@@ -313,7 +313,7 @@
         "asSystem: jobs.claimJob",
         "asSystem: jobs.rememberExclusive",
         "asSystem: jobs.heartbeat",
-        "asSystem: jobs.belongsStill",
+        "asSystem: jobs.stillClaimed",
         "asSystem: jobs.writeProgress",
         "asSystem: jobs.setDone",
         "asSystem: jobs.deleteDone",

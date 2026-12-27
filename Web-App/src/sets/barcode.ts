@@ -6,7 +6,7 @@ import { RbSet, RbSetMinifig, rbPage } from '../externalSources';
 import { withVersion, normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/setDetail';
 import * as numbersRepo from './repository/setNumbers';
-import { attempts, valueOr } from '../infra/result';
+import { attempt, valueOr } from '../infra/result';
 import { reportError } from '../infra/error';
 import { failDomain } from '../infra/errorTexts';
 import { aliasTarget, rebrickableNumber, rememberResolution, type BricksetIdentity } from './setNumbers';
@@ -34,7 +34,7 @@ async function rememberFound(
   rbData: NonNullable<Awaited<ReturnType<typeof rebrickableFill>>['rbData']>,
   minifigs: number | null,
 ): Promise<void> {
-  await attempts(
+  await attempt(
     'sets:katalog schreiben',
     sk.catalog.rememberSetCatalog(
       setNumber,
@@ -169,14 +169,14 @@ async function resolveBarcode(sk: SetsContext, barcode: string): Promise<Barcode
   const hit = /^\d{5,8}$/.test(barcode) ? await fromItemNumber(sk, barcode) : await fromEan(sk, barcode);
   // A guess is not kept: the human confirms it, and a later scan may find the checked answer.
   if (hit && !isGuess(hit.source))
-    await attempts('sets:remember-barcode', numbersRepo.rememberBarcode(sk.db, key, hit.set_number, hit.source));
+    await attempt('sets:remember-barcode', numbersRepo.rememberBarcode(sk.db, key, hit.set_number, hit.source));
   return hit;
 }
 
 async function fromEan(sk: SetsContext, barcode: string): Promise<BarcodeHits | null> {
   const ean13 = barcode.length === 12 ? '0' + barcode : barcode;
   // Brickset is not behind Rebrickable's throttle: asked at once, its answer waits for Rebrickable's.
-  const bricksetEan = attempts('sets:brickset-ean', sk.externalSources.sources.getSetByEan(ean13));
+  const bricksetEan = attempt('sets:brickset-ean', sk.externalSources.sources.getSetByEan(ean13));
   const rb = await rebrickableEan(sk, ean13, barcode);
   if (rb) return rb;
   const bsEan = valueOr(await bricksetEan, null);

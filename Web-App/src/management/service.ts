@@ -5,7 +5,7 @@ import { DAILY_JOBS } from './timesOfDay';
 import path from 'node:path';
 import { DATA_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import { errorMessage, reportError, withoutMissingFile } from '../infra/error';
-import { Degradations, attempts } from '../infra/result';
+import { Degradations, attempt } from '../infra/result';
 import { requestsPerMinute } from '../images';
 import { asFetchError } from '../externalSources';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
@@ -102,7 +102,7 @@ export async function clearCaches(k: ManagementContext, all: boolean) {
 export async function bricksetLimitSet(k: ManagementContext, previous: number, fresh: number) {
   if (!(fresh > previous)) return;
   // The new limit is saved; without a counter state the queue waits for the next run.
-  const rl = await attempts('management:quota-overview', k.externalSources.quotaStatus('brickset'));
+  const rl = await attempt('management:quota-overview', k.externalSources.quotaStatus('brickset'));
   if (!rl.ok) return;
   const rest = Math.max(0, fresh - (rl.value.count || 0));
   if (rest <= 0) return;

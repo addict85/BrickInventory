@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DESIGNS } from '../settings';
 import { stampAssetsCached } from '../infra/assetStamp';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { ProfileContext } from './context';
 import { processWide } from '../infra/processWide';
 
@@ -98,7 +98,7 @@ async function currentTheme(k: ProfileContext, userId?: number): Promise<string>
   }
   if (Z.theme !== null && k.clock.now() - Z.themeAt < THEME_TTL_MS) return Z.theme;
   // The start page still loads with a disrupted database, then classic and uncached.
-  const read = await attempts('index-html:theme', k.settings.globalValue('app_theme'));
+  const read = await attempt('index-html:theme', k.settings.globalValue('app_theme'));
   if (!read.ok) return 'classic';
   const stored = read.value;
   const chosen: string = stored && DESIGNS.includes(stored) ? stored : 'classic';

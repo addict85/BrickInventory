@@ -131,7 +131,7 @@ ein abgebildeter Typ verlöre.
 - Eine Absage ist ein `DomainError` mit `ErrorKind` (`failDomain()`, `notFound()`). Den Status wählt
   nur `src/http/errorKind.ts`, die Antwort schreibt nur `errorResponse` (mit `request_id`).
   Dienste geben keine Absage als Ergebnis zurück.
-- Lesepfade mit Teilen, die ausfallen dürfen, nehmen `attempts()` oder `Degradations` und nennen
+- Lesepfade mit Teilen, die ausfallen dürfen, nehmen `attempt()` oder `Degradations` und nennen
   sie in `degraded`.
 - `logAndContinue('kennwort')` nur für Nebenwirkungen ohne Folgen fürs Ergebnis; stumme Fänge
   verbietet `biome/silent-catch.grit`. Signale sind Fehlerklassen, keine Zeichenketten.

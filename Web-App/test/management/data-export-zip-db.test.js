@@ -104,12 +104,12 @@ test('data exports wait for each other: one per account, two on the instance', {
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
   });
-  const { receiptsAccountSpace, ALL_ACCOUNTS } = _req('src/http/accountLimit.js');
+  const { claimAccountSlot, ALL_ACCOUNTS } = _req('src/http/accountLimit.js');
   const { base } = testServer(_req, { session: { userId: uid }, t });
   const ask = () => fetch(`${base}/api/v2/settings/export/data`);
 
   await t.test('a second export of the account waits with 429', async () => {
-    const running = await receiptsAccountSpace('dataExport', uid);
+    const running = await claimAccountSlot('dataExport', uid);
     try {
       const r = await ask();
       assert.equal(r.status, 429);
@@ -121,8 +121,8 @@ test('data exports wait for each other: one per account, two on the instance', {
 
   await t.test('above the instance-wide limit answers 503', async () => {
     const others = [
-      await receiptsAccountSpace('dataExport', ALL_ACCOUNTS, 2),
-      await receiptsAccountSpace('dataExport', ALL_ACCOUNTS, 2),
+      await claimAccountSlot('dataExport', ALL_ACCOUNTS, 2),
+      await claimAccountSlot('dataExport', ALL_ACCOUNTS, 2),
     ];
     try {
       const r = await ask();

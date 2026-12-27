@@ -9,7 +9,7 @@ import type { JobsContext } from '../context';
  * connection, and the next start takes over immediately instead of after the deadline. */
 export const PROCESS = randomUUID();
 
-export const receiptId = (): string => `${PROCESS}/${randomUUID()}`;
+export const newLockHolderId = (): string => `${PROCESS}/${randomUUID()}`;
 
 const RETRY_MIN_MS = 500,
   RETRY_MAX_MS = 30_000;

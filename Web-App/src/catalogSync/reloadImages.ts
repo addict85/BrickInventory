@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import type { PoolClient } from 'pg';
 import path from 'node:path';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, SET_IMAGES_DIR, dirReady } from '../infra/appPaths';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
@@ -52,7 +52,7 @@ async function redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
     return { error: errorMessage(e) || 'keine Verbindung' };
   }
   try {
-    if (!(await repo.attemptsFollowUpLock(lockClient))) {
+    if (!(await repo.tryFollowUpLock(lockClient))) {
       lockClient.release();
       return { alreadyRunning: true };
     }
@@ -65,7 +65,7 @@ async function redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
     return await _redownloadMissingImages(k, run);
   } finally {
     run_.running = false;
-    await repo.giveFollowUpLockFree(lockClient).catch(logAndContinue('parts-enrich:pg_advisory_unlock'));
+    await repo.releaseFollowUpLock(lockClient).catch(logAndContinue('parts-enrich:pg_advisory_unlock'));
     lockClient.release();
   }
 }
@@ -154,7 +154,7 @@ async function catchUpPreviews(k: CatalogSyncContext, withoutPreview: string[]):
     cleared: 0,
   });
   for (const web of withoutPreview) {
-    const r = await attempts('parts-enrich:preview', () => k.images.createPreview(web));
+    const r = await attempt('parts-enrich:preview', () => k.images.createPreview(web));
     if (r.ok && r.value) thumbsCreated++;
   }
   log.info(`[img-redl] ${thumbsCreated} missing previews created (of ${withoutPreview.length})`);
@@ -204,7 +204,7 @@ async function reloadImage(k: CatalogSyncContext, m: MissingImage): Promise<bool
     await k.cdnThrottle.acquire();
     try {
       // An error counts like a fruitless fetch; the counter names both.
-      const r = await attempts('parts-enrich:download-file', k.externalSources.sources.downloadFile(m.image_url, m.fp));
+      const r = await attempt('parts-enrich:download-file', k.externalSources.sources.downloadFile(m.image_url, m.fp));
       ok = r.ok && r.value === true;
     } finally {
       k.cdnThrottle.release();

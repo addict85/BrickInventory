@@ -5,7 +5,7 @@ import { newPool, type Pool } from './bcryptPool';
 import { processWide } from '../../infra/processWide';
 
 /** Every password check costs computing time and memory (argon2id, old bcrypt hashes, passwordHash.ts).
- * The brakes per address and account do not help against many addresses; this limit fixes the
+ * The throttles per address and account do not help against many addresses; this limit fixes the
  * number of concurrent runs, and whoever would have to wait too long gets 503. */
 export class HashOverload extends Error {
   status = 503;

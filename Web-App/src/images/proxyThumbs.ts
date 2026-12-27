@@ -76,12 +76,12 @@ async function withPreviewLock<T>(k: ImagesContext, work: () => Promise<T>): Pro
   }
   const client = st.lockClient;
   try {
-    if (!(await lock.attemptsLock(client, THUMB_LOCK_KEY))) return false; // another process is computing right now
+    if (!(await lock.trySessionLock(client, THUMB_LOCK_KEY))) return false; // another process is computing right now
     try {
       return await work();
     } finally {
       // If the lock gets stuck, nobody would compute any more: the connection closes and releases it.
-      await lock.giveLockFree(client, THUMB_LOCK_KEY).catch(e => {
+      await lock.releaseSessionLock(client, THUMB_LOCK_KEY).catch(e => {
         reportError('proxy-preview:pg_advisory_unlock', e);
         st.lockClient = null;
         void client.end().catch(f => reportError('proxy-preview:close-connection', f));
