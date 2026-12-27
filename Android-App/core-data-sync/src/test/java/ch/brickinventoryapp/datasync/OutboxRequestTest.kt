@@ -42,7 +42,7 @@ import java.time.LocalDate
  * request by method, address and body, so any difference turns the repetition of an edit whose first answer was lost
  * into a refusal. The edit is taken from the outbox as the repository left it there, not built by the test.
  *
- * Counter-checks (measured 27.12.2026, each alone):
+ * Counter-checks (patches under test-counterchecks/, E not measured):
  *   A  batchItem() for DeletePart with the query "owner_user_id" → red “… DeletePart” (address)
  *   B  batchItem() for EditFigure without If-Match → red “… EditFigure”
  *   C  batchItem() for RecordSet as PUT → red “… RecordSet”

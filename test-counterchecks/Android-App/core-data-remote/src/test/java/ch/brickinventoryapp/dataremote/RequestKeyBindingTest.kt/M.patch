@@ -1,0 +1,16 @@
+Counter-check M of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/RequestKeyBindingTest.kt
+Breaks: an older server's refusal of a single certificate is retried
+Red: an older server that takes no key without attestation is not asked again
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
+@@ -141,7 +141,7 @@ internal class RequestBindingImpl @Inject constructor(
+         var refusal: AttestationRefusal? = null
+         val r = safeCall { api.depositChain(request).also { refusal = refusalIn(it.errorBody()) } }
+         // An older server names no cause; it takes no key without attestation, so trying on would only end in "sign in again".
+-        val cause = refusal?.forGood() ?: BindingState.REFUSED_DEVICE.takeIf { refusal == null && chain.size < 2 }
++        val cause = refusal?.forGood()
+         return withContext(io) {
+             when (r) {
+                 is Outcome.Success -> BindingStep.DONE.also { journal.clear() }
