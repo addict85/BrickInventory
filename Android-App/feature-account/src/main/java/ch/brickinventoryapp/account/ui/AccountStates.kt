@@ -137,6 +137,8 @@ internal data class CsvUploadUiState(
 public data class AlarmOverviewUiState(
     val alerts: List<PriceAlertView> = emptyList(),
     val loaded: Boolean = false,
+    /** Without market prices no alert can fire, so none can be created. */
+    val marketPricesArrive: Boolean = true,
 )
 
 /** The trash page: the list as the server sends it, and which entry is coming back right now. */

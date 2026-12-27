@@ -88,9 +88,10 @@ public class VoucherViewModel @Inject constructor(
         _state,
         listing.onStart {
             emit(Revalidated(Local(emptyList(), null), Load.Loads))
-        }
-    ) { st, l ->
-        st.copy(vouchers = l.local.list, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch)
+        },
+        repo.balanceLookupOff.onStart { emit(false) }
+    ) { st, l, off ->
+        st.copy(vouchers = l.local.list, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch, balanceLookupOff = off)
     }.stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     public fun loadVouchers() {

@@ -78,6 +78,8 @@ public data class VoucherUiState(
     val balanceRun: BalanceRun? = null,
     /** The account's switch „remove empty vouchers“, as the server stored it. */
     val removeEmpty: Boolean = false,
+    /** This server asks LEGO for no balance: then nothing on the page offers or promises it. */
+    val balanceLookupOff: Boolean = false,
 )
 
 /** The sum for a SINGLE currency only (mixed currencies give a plausible wrong number), in BigDecimal. */

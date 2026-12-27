@@ -57,6 +57,8 @@ internal fun VoucherCard(
     /** Number and PIN in plain text, if they have already been fetched for this page. */
     plaintext: PlaintextView?,
     modifier: Modifier = Modifier,
+    /** This server asks LEGO for no balance. */
+    balanceLookupOff: Boolean = false,
 ) {
     var menu by rememberSaveable { mutableStateOf(false) }
     // The whole number only with the PIN revealed; otherwise the server's mask.
@@ -89,7 +91,7 @@ internal fun VoucherCard(
                     DropdownMenu(menu, { menu = false }) {
                         // Balance ONLY with a PIN: LEGO asks for number AND PIN; without a PIN
                         // the entry would be a trap producing the same rejection every time.
-                        if (g.pin != null) {
+                        if (g.pin != null && !balanceLookupOff) {
                             MenuEntry(
                                 stringResource(R.string.vouchers_menu_balance),
                                 stringResource(R.string.vouchers_cd_balance, number),

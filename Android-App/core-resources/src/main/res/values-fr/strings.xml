@@ -1009,6 +1009,8 @@
     <string name="alerts_intro">Crée des alertes ici, modifie leur prix limite et leur sens, ou supprime-les.</string>
     <string name="alerts_empty">Pas encore d’alerte de prix. Crées-en une ci-dessous ou dans la vue détaillée d’un set.</string>
     <string name="alerts_armed">Active</string>
+    <string name="alerts_waiting">Attend les prix du marché</string>
+    <string name="alerts_no_access">Sans accès BrickLink, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher. L’administrateur saisit l’accès dans la web app.</string>
     <string name="alerts_fired">Déclenchée</string>
     <string name="alerts_last">dernière %1$s</string>
     <string name="alerts_bad_value">Le prix limite doit être supérieur à 0.</string>
@@ -1018,6 +1020,7 @@
     <string name="secret_copy_warning">Sur cette version d’Android, le clavier et l’aperçu de copie voient ce que tu copies, y compris le numéro et le PIN. L’app vide le presse-papiers après une minute.</string>
     <string name="vouchers_empty">Pas encore de bons</string>
     <string name="vouchers_empty_hint">Enregistre des cartes-cadeaux LEGO avec numéro et PIN. L’app demande le solde à LEGO, et le total apparaît ensuite ici.</string>
+    <string name="vouchers_empty_hint_no_query">Enregistre des cartes-cadeaux LEGO avec numéro, PIN et montant. Le total apparaît ensuite ici.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Ajouter un bon</string>
     <string name="vouchers_edit">Modifier le bon</string>

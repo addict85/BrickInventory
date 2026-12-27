@@ -3,6 +3,7 @@ package ch.brickinventoryapp.datacollection
 import ch.brickinventoryapp.contract.PriceAlertRequest
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.repository.caughtUp
+import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshPaged
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
@@ -39,11 +40,19 @@ internal class AlarmRepositoryImpl @Inject constructor(
     override fun observeAlerts(setNumber: String?): Flow<Local<PriceAlertView>> =
         store.observe(Slots.PRICE_ALARMS).map { l -> l.copy(list = l.list.filter { setNumber == null || it.setNumber == setNumber }) }
 
+    /** The area whose server said it has no BrickLink access; bound to it, or it would count for the next server too. */
+    @Volatile
+    private var withoutAccessIn: String? = null
+
+    override suspend fun marketPricesArrive(): Boolean = withoutAccessIn.let { it == null || it != store.area() }
+
     /** The overview comes whole, without pages. */
-    override suspend fun refreshAlerts(): Outcome<Unit> =
-        store.refreshPaged(Slots.PRICE_ALARMS, { r -> r.alerts.map { it.asView() } }, { it.alerts.size }, retry) { _ ->
-            safeCall { api.getAllAlerts() }
+    override suspend fun refreshAlerts(): Outcome<Unit> {
+        val area = store.area()
+        return store.refreshPaged(Slots.PRICE_ALARMS, { r -> r.alerts.map { it.asView() } }, { it.alerts.size }, retry) { _ ->
+            safeCall { api.getAllAlerts() }.mapData { r -> r.also { withoutAccessIn = area.takeIf { r.bricklinkAccess == false } } }
         }
+    }
 
     override suspend fun setPriceAlarm(
         setNumber: String,

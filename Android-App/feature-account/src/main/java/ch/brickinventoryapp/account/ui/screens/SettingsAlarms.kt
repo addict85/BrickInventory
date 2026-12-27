@@ -84,9 +84,14 @@ internal fun PriceAlarmsCard(
         }
         for (a in overview.alerts) {
             // No question first: the row leaves at once and the snackbar offers "Undo" (docs/ui-glossary.md, "Löschen").
-            PriceAlarmRow(a, actions, imageLoader, serverUrl, onSetClick) { actions.alarmDeleteReserve(a) }
+            PriceAlarmRow(a, overview.marketPricesArrive, actions, imageLoader, serverUrl, onSetClick) { actions.alarmDeleteReserve(a) }
         }
-        AlarmCreate(actions)
+        if (overview.marketPricesArrive) {
+            AlarmCreate(actions)
+        } else {
+            HorizontalDivider()
+            Text(stringResource(R.string.alerts_no_access), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
@@ -94,6 +99,7 @@ internal fun PriceAlarmsCard(
 @Composable
 private fun PriceAlarmRow(
     a: PriceAlertView,
+    marketPricesArrive: Boolean,
     actions: SettingsActions,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -124,7 +130,7 @@ private fun PriceAlarmRow(
         row.padding(vertical = Spacing.tiny),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
-        AlarmRowHeader(a, imageLoader, serverUrl, onDelete)
+        AlarmRowHeader(a, marketPricesArrive, imageLoader, serverUrl, onDelete)
         // A save model like in the set and watchlist detail: typed text saves on its own
         // after the quiet period (in the ViewModel, so it survives leaving), the
         // row below confirms it. The choice above names the direction; the field is called
@@ -153,7 +159,13 @@ private fun PriceAlarmRow(
 /** Image, name, number and condition, state and last price, and the delete button. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUrl: String, onDelete: () -> Unit) {
+private fun AlarmRowHeader(
+    a: PriceAlertView,
+    marketPricesArrive: Boolean,
+    imageLoader: ImageLoader,
+    serverUrl: String,
+    onDelete: () -> Unit,
+) {
     // Order as in finances and the web app: downloaded
     // copy, own address, catalog. For a set one doesn't own, only
     // the last one is left — and that's the common case for a price alert.
@@ -191,7 +203,7 @@ private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUr
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
             ) {
-                AlarmStateBadge(a.triggered)
+                AlarmStateBadge(a.triggered, marketPricesArrive)
                 a.lastPrice?.let {
                     Text(
                         stringResource(
@@ -348,18 +360,25 @@ private val PHONE_CARD = 420.dp
  * same thing twice. `secondaryContainer` brings every design its own "highlighted, not urgent" look.
  */
 @Composable
-private fun AlarmStateBadge(triggered: Boolean) {
-    val text = stringResource(if (triggered) R.string.alerts_fired else R.string.alerts_armed)
-    // Filled = active, outlined = triggered. The surface is the difference
+private fun AlarmStateBadge(triggered: Boolean, marketPricesArrive: Boolean) {
+    val text = stringResource(
+        when {
+            triggered -> R.string.alerts_fired
+            marketPricesArrive -> R.string.alerts_armed
+            else -> R.string.alerts_waiting
+        }
+    )
+    val quiet = triggered || !marketPricesArrive
+    // Filled = active, outlined = triggered or waiting for prices. The surface is the difference
     // you still see even when the two colors look the same.
     Surface(
         shape = Shapes.chip,
-        color = if (triggered) {
+        color = if (quiet) {
             Color.Transparent
         } else {
             MaterialTheme.colorScheme.secondaryContainer
         },
-        border = if (triggered) {
+        border = if (quiet) {
             BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         } else {
             null
@@ -372,8 +391,8 @@ private fun AlarmStateBadge(triggered: Boolean) {
             style = MaterialTheme.typography.bodySmall,
             // The weight carries it too: an active alert is the state
             // that matters.
-            fontWeight = if (triggered) FontWeight.Normal else FontWeight.SemiBold,
-            color = if (triggered) {
+            fontWeight = if (quiet) FontWeight.Normal else FontWeight.SemiBold,
+            color = if (quiet) {
                 MaterialTheme.colorScheme.onSurfaceVariant
             } else {
                 MaterialTheme.colorScheme.onSecondaryContainer

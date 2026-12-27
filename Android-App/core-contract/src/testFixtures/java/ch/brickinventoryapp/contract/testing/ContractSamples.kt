@@ -4312,7 +4312,7 @@ fun testPriceAlertResponse(
 fun testPriceAlertsResponse(
     success: Boolean = false,
     alerts: List<PriceAlert> = emptyList(),
-    bricklinkAccess: Boolean = false,
+    bricklinkAccess: Boolean? = null,
 ): PriceAlertsResponse = PriceAlertsResponse(
     success = success,
     alerts = alerts,

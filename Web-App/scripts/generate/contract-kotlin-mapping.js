@@ -81,6 +81,8 @@ const CONSTANTS = {
 
 /** Response fields that may be missing and are then null instead of empty. */
 const NULLABLE = new Set([
+  // Missing is an older server: unknown, not “no access”.
+  'PriceAlertsResponse.bricklink_access',
   'QrMessage.pickup',
   'QrMessage.code',
   'QrPickup.username',

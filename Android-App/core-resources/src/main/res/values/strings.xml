@@ -995,6 +995,8 @@
     <string name="alerts_intro">Create alerts here, change their limit price and direction, or remove them.</string>
     <string name="alerts_empty">No price alert yet. Create one below or in the detail view of a set.</string>
     <string name="alerts_armed">Active</string>
+    <string name="alerts_waiting">Waiting for market prices</string>
+    <string name="alerts_no_access">Without BrickLink access no market prices arrive, so a price alert can never go off. The administrator enters the access in the web app.</string>
     <string name="alerts_fired">Triggered</string>
     <string name="alerts_last">last %1$s</string>
     <string name="alerts_bad_value">The limit price must be greater than 0.</string>
@@ -1004,6 +1006,7 @@
     <string name="secret_copy_warning">On this Android version, the keyboard and the copy preview see what you copy, including number and PIN. The app clears the clipboard again after one minute.</string>
     <string name="vouchers_empty">No vouchers yet</string>
     <string name="vouchers_empty_hint">Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.</string>
+    <string name="vouchers_empty_hint_no_query">Store LEGO gift cards with number, PIN and amount. The total then appears here.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Add voucher</string>
     <string name="vouchers_edit">Edit voucher</string>

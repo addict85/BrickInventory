@@ -24,6 +24,9 @@ public interface VouchersRepository {
 
     public suspend fun refreshVouchers(): Outcome<Unit>
 
+    /** Whether this server asks LEGO for no balance, as its last answer said; false until it has said so. */
+    public val balanceLookupOff: Flow<Boolean>
+
     public suspend fun create(info: VoucherInfo): Outcome<VoucherStorage>
 
     public suspend fun edit(id: Int, info: VoucherInfo): Outcome<VoucherStorage>

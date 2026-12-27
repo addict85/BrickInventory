@@ -31,6 +31,7 @@ import ch.brickinventoryapp.offline.Slots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -60,6 +61,11 @@ internal class VouchersRepositoryImpl @Inject constructor(
      */
     private val masks = MutableStateFlow<Pair<String, Map<Int, VoucherView>>?>(null)
 
+    /** The area whose server said it asks LEGO for no balance; bound to it, or it would count for the next server too. */
+    private val lookupOffIn = MutableStateFlow<String?>(null)
+
+    override val balanceLookupOff: Flow<Boolean> = lookupOffIn.map { it != null && it == store.area() }
+
     override fun observeVouchers(): Flow<Local<VoucherView>> =
         combine(store.observe(Slots.VOUCHERS), masks) { local, m ->
             val own = m?.takeIf { it.first == store.area() }?.second.orEmpty()
@@ -73,7 +79,12 @@ internal class VouchersRepositoryImpl @Inject constructor(
             { l: List<VoucherView> -> l.also { keepMasks(area, it) }.map(::withoutSecret) },
             { it.size },
             retry
-        ) { _ -> safeCall { api.getVouchers() }.mapData { l -> l.vouchers.map { it.asView() } } }
+        ) { _ ->
+            safeCall { api.getVouchers() }.mapData { l ->
+                lookupOffIn.value = area.takeIf { l.balanceLookupOff }
+                l.vouchers.map { it.asView() }
+            }
+        }
     }
 
     private fun keepMasks(area: String?, list: List<VoucherView>) {

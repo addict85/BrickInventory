@@ -27,6 +27,12 @@ public interface AlarmRepository {
     /** All alerts of the account from the server into the store. */
     public suspend fun refreshAlerts(): Outcome<Unit>
 
+    /**
+     * False when the server said at the last [refreshAlerts] that it has no BrickLink access: no market price arrives
+     * then, and no alert can fire. True as long as it has not said so (older server, offline).
+     */
+    public suspend fun marketPricesArrive(): Boolean
+
     public suspend fun setPriceAlarm(
         setNumber: String,
         direction: AlarmDirection,

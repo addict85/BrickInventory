@@ -974,6 +974,8 @@
     <string name="alerts_intro">Hier legst du Alarme an, änderst Grenzpreis und Richtung oder entfernst sie.</string>
     <string name="alerts_empty">Noch kein Preisalarm gesetzt. Lege unten einen an oder in der Detailansicht eines Sets.</string>
     <string name="alerts_armed">Aktiv</string>
+    <string name="alerts_waiting">Wartet auf Marktpreise</string>
+    <string name="alerts_no_access">Ohne BrickLink-Zugang kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen. Den Zugang trägt der Administrator in der Web-App ein.</string>
     <string name="alerts_fired">Ausgelöst</string>
     <string name="alerts_last">zuletzt %1$s</string>
     <string name="alerts_bad_value">Der Grenzpreis muss grösser als 0 sein.</string>
@@ -983,6 +985,7 @@
     <string name="secret_copy_warning">Auf dieser Android-Version sehen Tastatur und Kopier-Vorschau, was du kopierst, auch Nummer und PIN. Die App leert die Zwischenablage nach einer Minute wieder.</string>
     <string name="vouchers_empty">Noch keine Gutscheine</string>
     <string name="vouchers_empty_hint">Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.</string>
+    <string name="vouchers_empty_hint_no_query">Lege LEGO-Geschenkkarten mit Nummer, PIN und Betrag ab. Das Total steht dann hier.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Gutschein hinzufügen</string>
     <string name="vouchers_edit">Gutschein ändern</string>

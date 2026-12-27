@@ -132,7 +132,7 @@ public class SettingsViewModel @Inject constructor(
             if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
             val local = alerts.observeAlerts().first()
             if (r is Outcome.Success || local.state != null) {
-                _alarmOverview.value = AlarmOverviewUiState(alerts = local.list, loaded = true)
+                _alarmOverview.value = AlarmOverviewUiState(local.list, loaded = true, alerts.marketPricesArrive())
             }
         }
     }

@@ -116,6 +116,17 @@ class VoucherRemoveEmptyTest {
         assertTrue(vm.state.value.removeEmpty)
     }
 
+    /** Counter-check: the repository does not keep `balance_lookup_off` → red here. */
+    @Test
+    fun `the page learns from the list that this server asks LEGO for no balance`() {
+        vm.shown(server, twoCards.replace(""""vouchers"""", """"balance_lookup_off":true,"vouchers""""))
+        until("switched off") { vm.state.value.balanceLookupOff && vm.state.value.vouchers.size == 2 }
+        // Missing (an older server, or switched on again) is not off.
+        server.enqueue(response(twoCards))
+        vm.loadVouchers()
+        until("on again") { !vm.state.value.balanceLookupOff }
+    }
+
     @Test
     fun `the run names the removed cards in its one message and reloads the list`() {
         vm.shown(server, twoCards)

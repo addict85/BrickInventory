@@ -135,7 +135,7 @@ public fun VouchersCard(
                     )
                 }
                 // Like the web app: under the list, only where there are cards to query.
-                if (uiState.vouchers.isNotEmpty()) {
+                if (uiState.vouchers.isNotEmpty() && !uiState.balanceLookupOff) {
                     BoxRow(
                         stringResource(R.string.vouchers_remove_empty),
                         uiState.removeEmpty,
@@ -192,6 +192,7 @@ private fun GuardedVoucherCard(
         ),
         plaintext = uiState.plaintext[g.id],
         balanceRunning = uiState.balanceRunning == g.id,
+        balanceLookupOff = uiState.balanceLookupOff,
         modifier = modifier,
     )
 }
@@ -268,7 +269,7 @@ private fun EmptyOrError(uiState: VoucherUiState, onAgain: () -> Unit, onAdd: ()
             HintText(
                 Icons.Default.Redeem,
                 stringResource(R.string.vouchers_empty),
-                stringResource(R.string.vouchers_empty_hint)
+                stringResource(if (uiState.balanceLookupOff) R.string.vouchers_empty_hint_no_query else R.string.vouchers_empty_hint)
             )
             // One primary step, worded as on the web page and in the other empty lists.
             Button(onClick = onAdd) { Text(stringResource(R.string.vouchers_add)) }
@@ -304,16 +305,18 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
             IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, description) }
         }
         DropdownMenu(open, { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.vouchers_balance_all)) },
-                leadingIcon = { Icon(Icons.Default.Sync, null) },
-                // A balance can only be queried with a PIN; if a query is already running, it waits.
-                enabled = uiState.balanceRun == null && uiState.vouchers.any { !it.pin.isNullOrBlank() },
-                onClick = {
-                    open = false
-                    onBalanceAll()
-                },
-            )
+            if (!uiState.balanceLookupOff) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.vouchers_balance_all)) },
+                    leadingIcon = { Icon(Icons.Default.Sync, null) },
+                    // A balance can only be queried with a PIN; if a query is already running, it waits.
+                    enabled = uiState.balanceRun == null && uiState.vouchers.any { !it.pin.isNullOrBlank() },
+                    onClick = {
+                        open = false
+                        onBalanceAll()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.vouchers_export)) },
                 leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },

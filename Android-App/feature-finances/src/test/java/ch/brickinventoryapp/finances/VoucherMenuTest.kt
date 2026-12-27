@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.finances
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +19,7 @@ import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uistate.Load
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +41,7 @@ import org.robolectric.annotation.Config
  *   G  the form's onClose without cancelEdit() → red „cancelling an edit …“
  *   H  a missing number saves anyway (the NUMBER branch calls onSave) → red „save marks what is missing …“
  *   I  VouchersCard's onSave without actions.save → red: the same test
+ *   J  the switch for empty cards shown whatever balanceLookupOff says → red “a server that asks LEGO for nothing …”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -119,6 +122,31 @@ class VoucherMenuTest {
         compose.onNodeWithText(text(R.string.common_cancel)).performClick()
         compose.onNodeWithText(text(R.string.vouchers_remove_empty)).performClick()
         assertEquals(listOf("cancel", "remove empty true"), calls)
+    }
+
+    /** The PDF stays, so the menus are really open. */
+    @Test
+    fun `a server that asks LEGO for nothing leaves no balance query, no switch and no promise`() {
+        var state by mutableStateOf(VoucherUiState(vouchers = listOf(voucher(1, "1111222233334444", "1234")), balanceLookupOff = true))
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                Column {
+                    VoucherMenu(state, onBalanceAll = {}, exportOn = {}, guard = { _, next -> next() })
+                    VouchersCard(state, actions, guard = { _, next -> next() })
+                }
+            }
+        }
+        compose.onNodeWithText(text(R.string.vouchers_remove_empty)).assertDoesNotExist()
+        menu(0).performClick()
+        compose.onNodeWithText(text(R.string.vouchers_menu_balance)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.vouchers_menu_pdf)).performClick()
+        compose.onNode(hasContentDescription(text(R.string.vouchers_menu_cd))).performClick()
+        compose.onNodeWithText(text(R.string.vouchers_balance_all)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.vouchers_export)).performClick()
+
+        compose.runOnIdle { state = VoucherUiState(fetch = Load.Data(Unit), balanceLookupOff = true) }
+        compose.onNodeWithText(text(R.string.vouchers_empty_hint_no_query)).assertExists()
+        compose.onNodeWithText(text(R.string.vouchers_empty_hint)).assertDoesNotExist()
     }
 
     @Test
