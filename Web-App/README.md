@@ -433,6 +433,13 @@ emergency: `./scripts/ops/restore.sh <db_….sql.gz> <data_….tar.gz>` on a
 test installation (own directory, own `compose.yaml`), then
 sign in and look through a collection.
 
+**A restore signs everyone out.** The backup still holds app tokens, guest sessions, invitations and announced
+administrator takeovers that were revoked or cancelled since; `restore.sh` ends all of them while loading. Only
+for a plain move to another machine, with nothing happening in between, `--keep-access` as the first argument
+keeps them. Passwords, second factors, passkeys, roles and guest shares are as on the day of the backup, also
+where someone changed or revoked them since; the script lists this at the end. After a break-in, set new
+passwords for all accounts.
+
 Dump and `data/` archive are created one after the other, not at the same moment.
 Whoever uploads an image or instructions during the backup finds after
 restoring at worst a file without an entry or an

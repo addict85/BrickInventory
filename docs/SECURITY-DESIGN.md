@@ -1163,6 +1163,11 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
 - `scripts/ops/restore.sh` loads the dump as the migration role, in one
   transaction; functions and check rules from the dump never run as
   superuser — `backup-restore-db`.
+- The same transaction ends every access the backup would revive (`scripts/ops/revoke-restored-access.sql`):
+  app tokens, device and request keys, step-up approvals, pairing codes, guest sessions and codes, invitations,
+  announced administrator takeovers, reset links and pending address changes; the session version rises. The
+  services stay connected during a restore, so a later step would leave a gap. `--keep-access` skips this
+  for a plain move — `backup-restore-db`.
 - Session secret and all database passwords only as Docker secrets
   (`./secrets/`, folder 700, `scripts/ops/setup-secrets.sh`); no
   service receives them as an environment variable (`docker inspect`) —
@@ -1391,6 +1396,10 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
 
 ## Known residual risks
 
+- **A restore brings back what a backup knows:** passwords, second factors and passkeys changed or removed
+  since, roles, household members and guest shares revoked since (their guests still need a code from the
+  mailbox). Ending these too would lock out the accounts or destroy their settings; `restore.sh` names them at
+  the end, and the operator sets new passwords after a break-in.
 - **Web system role across accounts:** no `BYPASSRLS` (0183), no policy and no table
   with row security (0221–0225): accounts, access, devices, household and jobs only via
   functions of the owner, one account or hash per call, lists only for verified

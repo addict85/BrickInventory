@@ -435,6 +435,13 @@ Ernstfall: `./scripts/ops/restore.sh <db_….sql.gz> <data_….tar.gz>` auf eine
 Testinstallation (eigenes Verzeichnis, eigene `compose.yaml`), danach
 anmelden und eine Sammlung durchsehen.
 
+**Das Wiederherstellen meldet alle ab.** In der Sicherung stehen noch App-Tokens, Gastsitzungen, Einladungen und
+angekündigte Übernahmen durch Verwalter, die seither widerrufen oder abgebrochen wurden; `restore.sh` beendet sie
+alle beim Einspielen. Nur für einen reinen Umzug auf einen anderen Rechner, wenn dazwischen nichts passiert,
+behält `--keep-access` als erstes Argument sie bei. Passwörter, zweite Faktoren, Passkeys, Rollen und Freigaben
+sind wie am Tag der Sicherung, auch wo sie jemand seither geändert oder widerrufen hat; das Skript zählt das am
+Ende auf. Nach einem Einbruch allen Konten neue Passwörter setzen.
+
 Dump und `data/`-Archiv entstehen nacheinander, nicht im selben Augenblick.
 Wer während der Sicherung ein Bild oder eine Anleitung hochlädt, findet nach
 dem Wiederherstellen schlimmstenfalls eine Datei ohne Eintrag oder einen

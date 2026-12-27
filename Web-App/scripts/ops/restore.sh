@@ -3,6 +3,11 @@
 #
 # Usage:
 #   ./scripts/ops/restore.sh backups/db_YYYY-MM-DD_HHMM.sql.gz [backups/data_YYYY-MM-DD_HHMM.tar.gz]
+#   ./scripts/ops/restore.sh --keep-access …     for a move to another machine only
+#
+# A backup brings back what was revoked since: app tokens, device keys, pairing codes, guest sessions,
+# invitations and announced administrator takeovers. They are ended while loading, so everyone signs in
+# again; --keep-access leaves them, right only if nothing happened on the server since the backup.
 #
 # Encrypted backups (*.age, backup.sh with BACKUP_AGE_RECIPIENTS):
 #   BACKUP_AGE_IDENTITY=/path/to/private/key ./scripts/ops/restore.sh backups/db_….sql.gz.age …
@@ -23,11 +28,13 @@ APP_SERVICE="${APP_SERVICE:-app jobs}"
 DB_MIGRATION_USER="${DB_MIGRATION_USER:-brickinventory_migration}"
 DB_NAME="${PGDATABASE:-brickinventory}"
 
+KEEP_ACCESS=no
+if [ "${1:-}" = "--keep-access" ]; then KEEP_ACCESS=yes; shift; fi
 DUMP="${1:-}"
 DATA_TAR="${2:-}"
 
 if [ -z "$DUMP" ] || [ ! -f "$DUMP" ]; then
-  echo "Usage: $0 backups/db_….sql.gz[.age] [backups/data_….tar.gz[.age]]" >&2
+  echo "Usage: $0 [--keep-access] backups/db_….sql.gz[.age] [backups/data_….tar.gz[.age]]" >&2
   exit 1
 fi
 
@@ -61,6 +68,9 @@ case "$DUMP$DATA_TAR" in
     ;;
 esac
 
+if [ "$KEEP_ACCESS" = yes ]; then REVOKE=/dev/null; else REVOKE="$(dirname "$0")/revoke-restored-access.sql"; fi
+[ -r "$REVOKE" ] || { echo "[restore] ERROR: $REVOKE is missing; nothing changed." >&2; exit 1; }
+
 # 1. Check the dump for completeness before anything is overwritten.
 if ! gunzip -c "$DUMP" | tail -n 5 | grep -q 'PostgreSQL database dump complete'; then
   echo "[restore] ERROR: $DUMP is incomplete (end marker missing); aborted, nothing changed." >&2
@@ -87,6 +97,13 @@ if [ -n "$DATA_TAR" ]; then
 fi
 
 # 2. Ask once: this overwrites the current state.
+if [ "$KEEP_ACCESS" = yes ]; then
+  echo "[restore] --keep-access: every app, device, guest and announced takeover of the backup stays valid,"
+  echo "[restore]   also what was revoked or cancelled since. Only for a plain move."
+else
+  echo "[restore] All accounts are signed out: apps, devices, guests, invitations and announced takeovers"
+  echo "[restore]   of the backup end while it is loaded (--keep-access for a plain move)."
+fi
 printf '[restore] Database %s will be OVERWRITTEN with the state from %s. Continue? [yes/N] ' "$DB_NAME" "$DUMP"
 confirmed || { echo "[restore] Aborted."; exit 1; }
 
@@ -99,7 +116,8 @@ echo "[restore] preparing roles …"
 docker compose run --rm "${ROLLEN_SERVICE:-db-roles}"
 echo "[restore] restoring the database …"
 RESTRICT=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
-gunzip -c "$DUMP" | awk -v key="$RESTRICT" '
+# In the same transaction as the dump: the services stay connected and would accept a revived token at once.
+{ gunzip -c "$DUMP" | awk -v key="$RESTRICT" '
   BEGIN { print "\\restrict " key }
   data { if ($0 == "\\.") data = 0; print; next }
   /^COPY .* FROM stdin;$/ { data = 1; print; next }
@@ -107,7 +125,7 @@ gunzip -c "$DUMP" | awk -v key="$RESTRICT" '
   /^ALTER [A-Z ]+ [^\047;]+ OWNER TO [^\047;]+;$/ { next }
   /^DROP EXTENSION IF EXISTS [a-z_"]+;$/ { next }
   /^COMMENT ON EXTENSION [a-z_"]+ IS \047[^\047]*\047;$/ { next }
-  { print }' | docker compose exec -T "$DB_SERVICE" \
+  { print }'; cat "$REVOKE"; } | docker compose exec -T "$DB_SERVICE" \
   psql -X -v ON_ERROR_STOP=1 -q -1 -U "$DB_MIGRATION_USER" "$DB_NAME"
 echo "[restore] database restored."
 
@@ -148,3 +166,9 @@ echo "[restore] restarting app and jobs …"
 # shellcheck disable=SC2086 # several services, split at spaces
 docker compose restart $APP_SERVICE
 echo "[restore] done."
+echo "[restore] Everything about the accounts is as on the day of the backup. Valid again are:"
+echo "[restore]   - passwords, second factors and passkeys from then, also ones changed or removed since"
+echo "[restore]   - roles, deactivated accounts and household members from then"
+echo "[restore]   - guest shares revoked since; their guests still need a new code from their mailbox"
+echo "[restore] After a break-in set new passwords for all accounts, or have everyone do it, and check passkeys,"
+echo "[restore]   members and shares."
