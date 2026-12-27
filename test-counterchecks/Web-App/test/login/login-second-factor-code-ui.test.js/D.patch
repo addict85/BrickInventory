@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/login/login-second-factor-code-ui.test.js
+Breaks: the refused sign-in puts the cursor back into the password instead of the code field
+Red: without a code the refusal names both causes, and the cursor goes to the code field first
+
+diff --git a/Web-App/public/js/views/login/login-form.js b/Web-App/public/js/views/login/login-form.js
+index 0b84ea81..16f59433 100644
+--- a/Web-App/public/js/views/login/login-form.js
++++ b/Web-App/public/js/views/login/login-form.js
+@@ -98,7 +98,7 @@ function askSecondFactor(d, code) {
+   byId('lc-passkey').hidden = !d.passkey;
+   showCodeRow(true);
+   if (code) formError(byId('lerr'), d.error || tText('login.refused'), ['lp', 'lc']);
+-  else formError(byId('lerr'), tText('login.code_maybe'), [opened ? 'lc' : 'lp']);
++  else formError(byId('lerr'), tText('login.code_maybe'), [opened ? 'lp' : 'lp']);
+ }
+ 
+ /** "All accounts" before showApp(), so the selects are created with the reset value.

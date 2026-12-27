@@ -13,7 +13,7 @@
  * Counter-checks (measured, patches under test-counterchecks/):
  *   D  in public/js/components/start-box.js the deviceOffline() branch of showPollFailure() removed → red:
  *      “offline, a reload shows …” (generic title „Server nicht erreichbar“ only after six seconds)
- *   E  `vouchers` added to OFFLINE_LISTS in serviceWorker.ts → red: “only the lists pass …”
+ *   E  the vouchers added to the worker's LISTS in serviceWorker.ts → red: “only the lists pass …”
  *   F  listFirstFromNetwork() without the X-Offline-Copy header → red: “offline the last seen list …”
  *   G  clearOfflineData() not called in the logout handler (session.js) → red: “logging out drops the copy”
  *

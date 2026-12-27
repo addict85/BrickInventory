@@ -1,0 +1,17 @@
+Counter-check F of Web-App/test/account/admin-step-up-db.test.js
+Breaks: confirming a new second factor no longer opens the administrator window
+Red: confirming the own new second factor covers the next administrator step
+
+diff --git a/Web-App/routes/auth/secondFactor.ts b/Web-App/routes/auth/secondFactor.ts
+index 5e8f13f1..8d2ea62a 100644
+--- a/Web-App/routes/auth/secondFactor.ts
++++ b/Web-App/routes/auth/secondFactor.ts
+@@ -37,7 +37,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' |
+       accesses: true,
+     });
+     if (req.session?.userId) req.session.sessionVersion = version;
+-    releaseAfterNewFactor(d, req);
++    if (!req.session) releaseAfterNewFactor(d, req);
+     d.account.hintInBackground(uid, 'second_factor_enabled');
+     return { codes };
+   });
