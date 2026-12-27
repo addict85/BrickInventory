@@ -43,6 +43,8 @@ export const GLOBAL_SETTINGS = [
   'default_price_condition',
   'default_currency',
   'voucher_country',
+  'gift_card_balance_lookup',
+  'brickinstructions_scans',
 ] as const;
 export const ACCOUNT_SETTINGS = ['currency', 'language', 'user_default_condition', 'remove_empty_vouchers'] as const;
 type Setting = (typeof GLOBAL_SETTINGS)[number] | (typeof ACCOUNT_SETTINGS)[number];

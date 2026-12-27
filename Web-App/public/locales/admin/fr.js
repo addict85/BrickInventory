@@ -168,6 +168,12 @@ export default {
     'L’exception « ne pas vérifier le certificat » n’existe plus. Pour un certificat auto-signé, saisis ici le certificat (PEM) ou son empreinte SHA-256, sinon l’envoi échoue.',
   'settings.smtp.tls_fp': 'Empreinte SHA-256 du certificat du serveur (facultatif)',
   'settings.smtp.tls_ca': 'Propre certificat ou propre CA en PEM (pour certificats auto-signés)',
+  'settings.lookups': 'Requêtes à des sites sans interface',
+  'settings.lookups_hint':
+    'Ces sites ne proposent pas d’interface pour ces requêtes et peuvent les bloquer à tout moment. Vérifie leurs conditions avant de les activer.',
+  'settings.lookup_balance': 'Consulter chez LEGO le solde des cartes-cadeaux LEGO',
+  'settings.lookup_scans': 'Charger les notices numérisées de brickinstructions.com quand aucune autre source n’en a',
+  'settings.lookup_saved': 'Enregistré',
   'settings.smtp.from_unusable':
     'Aucun e-mail ne part avec cet expéditeur. Saisis une adresse, avec ou sans nom devant : BrickInventory <noreply@example.org>',
   'settings.smtp.from': 'Expéditeur (From)',

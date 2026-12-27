@@ -152,6 +152,8 @@ const GLOBAL_IMPORT = [
   'registration_enabled',
   'default_price_condition',
   'voucher_country',
+  'gift_card_balance_lookup',
+  'brickinstructions_scans',
   ...DAILY_JOBS.map(j => `job_time_${j.name}`),
 ].filter(k => !isSensitive(k));
 const ACCOUNT_IMPORT = ['currency', 'user_default_condition'];

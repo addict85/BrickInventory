@@ -94,6 +94,7 @@ export const WRITING_ACTIONS = new Set([
   'saveJobTime',
   'saveManualFigBl',
   'saveRegEnabled',
+  'saveThirdPartyLookup',
   'toggleLocationDefault',
   'setLangFromEl',
   'setOwnDesign',

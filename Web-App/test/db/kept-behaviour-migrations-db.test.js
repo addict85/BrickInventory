@@ -1,10 +1,11 @@
 /**
- * Defaults that changed for new installations only (migration 0321: the language of an account that chose none):
+ * Defaults that changed for new installations only (migration 0321: the language of an account that chose none, 0322: lookups at
+ * sites without an interface):
  * an installation with accounts keeps what it had, an empty one takes the new default, and a value already
  * chosen stays. Runs on copies of the tables in a schema of its own (search_path).
  *
  * Counter-checks (seen red, each alone):
- *   A  WHERE EXISTS (…) left out of 0321 → red: “an empty installation takes the new defaults”
+ *   A  WHERE EXISTS (…) left out of 0321 or 0322 → red: “an empty installation takes the new defaults”
  *   B  0321 without its INSERT → red: “an installation with accounts keeps …”
  */
 const test = require('node:test');
@@ -18,8 +19,10 @@ const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 const SCHEMA = `kept_${process.pid}`;
 const DIR = path.join(__dirname, '..', '..', 'db/migrations');
-const MIGRATIONS = ['0321-fallback-language.sql'].map(f => fs.readFileSync(path.join(DIR, f), 'utf8'));
-const KEPT = { fallback_language: 'de' };
+const MIGRATIONS = ['0321-fallback-language.sql', '0322-third-party-lookups.sql'].map(f =>
+  fs.readFileSync(path.join(DIR, f), 'utf8'),
+);
+const KEPT = { brickinstructions_scans: '1', fallback_language: 'de', gift_card_balance_lookup: '1' };
 
 test('changed defaults', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;

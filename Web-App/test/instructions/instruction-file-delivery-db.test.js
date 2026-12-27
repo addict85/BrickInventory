@@ -37,6 +37,10 @@ const PDF = `%PDF-1.4\n${'x'.repeat(4000)}\n%%EOF\n`;
 
 test('instruction files under /data/instructions', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
+  // Off on a new installation (migration 0322).
+  await db.run(
+    `INSERT INTO global_settings (key, value) VALUES ('brickinstructions_scans', '1') ON CONFLICT DO NOTHING`,
+  );
   await db.run('DELETE FROM users WHERE username = $1', [NAME]);
   const uid = (
     await db.get(

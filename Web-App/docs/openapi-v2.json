@@ -14155,6 +14155,22 @@
                       "null"
                     ]
                   },
+                  "gift_card_balance_lookup": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "brickinstructions_scans": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
                   "currency": {
                     "type": [
                       "string",

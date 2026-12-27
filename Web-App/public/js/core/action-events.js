@@ -31,6 +31,7 @@ export const ACTION_EVENTS = {
     'saveJobMinutes',
     'saveJobTime',
     'saveRegEnabled',
+    'saveThirdPartyLookup',
     'setCatFilter',
     'setColorFilter',
     'jumpInParts',

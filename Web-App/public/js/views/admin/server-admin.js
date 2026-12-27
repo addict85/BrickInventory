@@ -18,6 +18,7 @@ import { loadMonitor, loadSchedules, stopMonitor } from '../../components/monito
 import { registerView } from '../../core/view-hooks.js';
 import { frameEmpty } from '../../components/view-frame.js';
 import { loadSmtpSettings, saveRegEnabled, saveSmtp } from './smtp-settings.js';
+import { loadThirdPartyLookups } from './third-party-lookups.js';
 
 /** The global settings are for administrators. Anyone else who gets here (the dispatcher loads every
  * part as its last resort) sees a sentence instead of an empty page; the server refuses them anyway. */
@@ -54,6 +55,7 @@ function applyServerSettings(s) {
     });
     emit('usersChanged');
     loadSmtpSettings(s);
+    loadThirdPartyLookups(s);
   }
   if (loggedInAccount?.isAdmin) loadRateLimitStats();
 }

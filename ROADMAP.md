@@ -51,9 +51,6 @@ These are known and documented; changing them is welcome but needs a design disc
 - The first pairing of the own CA in a browser relies on comparing the fingerprint by hand.
 - The Android app does not check revocation under a private certificate pin; without the strict
   lock the app lock only covers the UI.
-- Instructions from brickinstructions.com (scans of LEGO's instructions) are fetched as a fallback
-  and are not covered by `LEGO_COM_REQUESTS`; whether to keep them, or put them behind a switch of
-  their own, is open ([THIRD-PARTY-DATA.md](docs/THIRD-PARTY-DATA.md)).
 - Of nine sketched designs, Werkbank, Farbfächer, Noppe and Hochglanz are built; whether Papier, Kontrast,
   Vitrine, Blaupause or Mosaik follows is open. The sketches are in git: `git show f978e749:.design-mockups/README.md`.
 - Full list with compensating controls: [`docs/SECURITY-DESIGN.md` → Known residual risks](docs/SECURITY-DESIGN.md#bekannte-restrisiken)

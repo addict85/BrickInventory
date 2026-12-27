@@ -10,6 +10,7 @@ import { withVersion, withoutVersion } from '../contract/setNumber';
 import { pathSegment } from '../infra/foreignAddresses';
 import { attempts } from '../infra/result';
 import type { InstructionsContext } from './context';
+import { apiUserAgent } from '../infra/appVersion';
 import { log } from '../infra/log';
 
 const PDF_START = Buffer.from('%PDF-');
@@ -50,13 +51,14 @@ export async function deleteInstructions(k: InstructionsContext, setNumber: stri
 }
 
 const brickinstructionsHeaders = (pageUrl: string) => ({
-  'User-Agent': 'Mozilla/5.0 (compatible; BrickManager/3.0)',
+  'User-Agent': apiUserAgent(),
   Referer: pageUrl,
 });
 const pageImageUrl = (baseUrl: string, page: number) => `${baseUrl}/${String(page).padStart(3, '0')}.jpg`;
 
 // One find for creating and searching.
 async function brickinstructionsFund(k: InstructionsContext, n: string) {
+  if (!(await k.externalSources.instructionScansOn())) return null;
   const baseNum = pathSegment(withoutVersion(n));
   const folder = String(Math.floor(parseInt(baseNum, 10) / 1000) * 1000).padStart(5, '0');
   const baseUrl = `https://lego.brickinstructions.com/instructions/${folder}/${baseNum}`;
@@ -287,6 +289,8 @@ export async function buildInstructionPdf(
   n: Payload<'instruction_pdf'>,
   run?: JobRun,
 ): Promise<void> {
+  // Queued before the switch went off: the link stays, no page is fetched.
+  if (!(await k.externalSources.instructionScansOn())) return;
   const { pdfDest, relPath } = brickinstructionsTarget(n.set_number);
   await dirReady(INSTRUCTIONS_DIR);
   const work = `${pdfDest}.${crypto.randomBytes(4).toString('hex')}`;

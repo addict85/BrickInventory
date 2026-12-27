@@ -112,7 +112,7 @@ async function scrapeInstructions(rb: RebrickableClient, setNumber: string) {
   const { status, body } = await httpsGetRobust(
     rb,
     `https://rebrickable.com/sets/${pathSegment(n)}/`,
-    { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' },
+    { Accept: 'text/html' },
     8000,
   );
   if (status !== 200) return [];

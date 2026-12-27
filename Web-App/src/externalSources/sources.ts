@@ -7,7 +7,7 @@ import { downloadFile, createRebrickable } from '../../clients/rebrickable';
 import { productTitle } from '../../clients/upcitemdb';
 import { revocationListFetch } from '../../clients/googleAttestation';
 import { loadCatalogCsv } from '../../clients/rebrickableCsv';
-import { openImage, fetchImage } from '../../clients/imageCdn';
+import { openImage, fetchImage, IMAGE_HEADERS, type ImageFetch } from '../../clients/imageCdn';
 import { ecbFetch } from '../../clients/ecb';
 import { legoFetch, type LegoFetch } from '../../clients/legoBalance';
 import { hostAllowed } from '../infra/foreignAddresses';
@@ -36,15 +36,26 @@ const legoComOff = async (): Promise<never> => {
 
 /** The clients of an access as one flat object, so callers name a function, not a provider;
  * `setDetails` is the one from Brickset, `brickset` the whole group for the instructions (getInstructions). */
-export function buildSources(clients: ClientsAccess, legoCom: () => boolean = () => true) {
+export function buildSources(
+  clients: ClientsAccess,
+  legoCom: () => boolean = () => true,
+  imageAgent: () => string | null = () => null,
+) {
   // The transport stays in the client: domain code asks typed questions, the retry lives in one place.
   const { httpsGetRobust, ...rb } = createRebrickable(clients);
   const bs = createBrickset(clients);
   const bl = createBricklink(clients);
   // Asked per call: the operator's switch (LEGO_COM_REQUESTS) covers every way to LEGO's hosts.
   const gatedLegoFetch: LegoFetch = (url, init) => (legoCom() ? legoFetch(url, init) : legoComOff());
-  const gatedDownload: typeof downloadFile = (url, ...rest) =>
-    legoCom() || !hostAllowed(url, LEGO_HOSTS) ? downloadFile(url, ...rest) : Promise.resolve(false);
+  const gatedDownload = (url: string, target: string, maxBytes?: number, start?: Buffer) =>
+    legoCom() || !hostAllowed(url, LEGO_HOSTS)
+      ? downloadFile(url, target, maxBytes, start, imageAgent() ?? undefined)
+      : Promise.resolve(false);
+  /** The operator's IMG_USER_AGENT for every image, whoever asks: proxy, image job or catalogue sync. */
+  const asOperatorSays = (o: ImageFetch): ImageFetch => {
+    const own = imageAgent();
+    return own ? { ...o, headers: { ...(o.headers ?? IMAGE_HEADERS), 'User-Agent': own } } : o;
+  };
   return {
     ...rb,
     ...bl,
@@ -66,8 +77,8 @@ export function buildSources(clients: ClientsAccess, legoCom: () => boolean = ()
       const { status, buffer } = await httpsGetRobust(url, headers, timeoutMs);
       return { status, buffer };
     },
-    openImage,
-    fetchImage,
+    openImage: (url: string, o: ImageFetch) => openImage(url, asOperatorSays(o)),
+    fetchImage: (url: string, o: ImageFetch) => fetchImage(url, asOperatorSays(o)),
     ecbFetch,
   };
 }

@@ -156,6 +156,10 @@
       <div class="fg"><label for="mon-default-currency" data-i18n="settings.default_currency">Standardwährung für neue Konten</label>
         <select id="mon-default-currency" data-change="saveDefaultCurrency" data-currencies="long" aria-describedby="mon-default-currency-hint"></select>
         <p class="text-small text-mut" id="mon-default-currency-hint" data-i18n="settings.default_currency_hint">Gilt für Konten, die noch keine eigene Währung gewählt haben.</p></div>
+      <h3 class="ctitle" data-i18n="settings.lookups">Abfragen bei Seiten ohne Schnittstelle</h3>
+      <p class="text-small text-mut" id="lookups-hint" data-i18n="settings.lookups_hint">Diese Seiten bieten für solche Abfragen keine Schnittstelle an und können sie jederzeit sperren. Prüfe ihre Bedingungen, bevor du sie einschaltest.</p>
+      <label class="registration-toggle"><input class="w-auto" type="checkbox" id="lookup-balance" data-change="saveThirdPartyLookup" data-arg="gift_card_balance_lookup" aria-describedby="lookups-hint" /> <span data-i18n="settings.lookup_balance">Guthaben von LEGO-Geschenkkarten bei LEGO abfragen</span></label>
+      <label class="registration-toggle"><input class="w-auto" type="checkbox" id="lookup-scans" data-change="saveThirdPartyLookup" data-arg="brickinstructions_scans" aria-describedby="lookups-hint" /> <span data-i18n="settings.lookup_scans">Eingescannte Anleitungen von brickinstructions.com laden, wenn keine andere Quelle eine hat</span></label>
       <h3 class="ctitle" data-i18n="settings.schedules">Zeitpläne der Dienste</h3>
       <div id="settings-schedules"></div>
     </div>

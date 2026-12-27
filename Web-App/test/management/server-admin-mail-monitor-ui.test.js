@@ -8,6 +8,7 @@
  *   A  in the smtp-test handler `d.mode === 'console'` swapped → red: “the mail test …”
  *   C  in registrationMailHint() `hint.hidden = !none` → `= true` → red: “registration says …”
  *   K  the `smtp-from-unusable` line dropped from loadSmtpSettings() → red: “an unusable stored sender …”
+ *   L  saveThirdPartyLookup() without `box.checked = !want` → red: “a switch for a third-party lookup …”
  *
  * Counter-checks (19.12.2026, intended):
  *   B  saveSmtp() always answers “unchanged” → red: “a changed mail setting is saved first”
@@ -112,6 +113,32 @@ test('an unusable stored sender is named next to its field until a save replaces
     o.d.getElementById('smtp-from').value = 'bim@example.org';
     o.d.getElementById('btn-sav-smtp').click();
     assert.ok(await waitFor(() => hint.hidden), 'gone after the save');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('a switch for a third-party lookup shows the stored state and follows the server', async () => {
+  let refuse = true;
+  const o = await settings({
+    '/v2/settings/raw': { ...RAW, settings: { ...RAW.settings, brickinstructions_scans: '1' } },
+    '/v2/settings': () =>
+      refuse ? { $status: 400, success: false, error: 'Abgelehnt', code: 'invalid' } : { success: true },
+  });
+  try {
+    const box = o.d.getElementById('lookup-balance');
+    assert.deepEqual([box.checked, o.d.getElementById('lookup-scans').checked], [false, true]);
+    const tick = () => {
+      box.checked = true;
+      box.dispatchEvent(new o.w.Event('change', { bubbles: true }));
+    };
+    tick();
+    assert.ok(await waitFor(() => toasts(o.d).includes('Abgelehnt')));
+    assert.equal(box.checked, false, 'a refusal keeps the old state');
+    refuse = false;
+    tick();
+    assert.ok(await waitFor(() => box.checked));
+    assert.equal(posts(o.calls, '/v2/settings').at(-1).gift_card_balance_lookup, '1');
   } finally {
     o.w.close();
   }

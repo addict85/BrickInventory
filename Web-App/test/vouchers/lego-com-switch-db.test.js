@@ -5,7 +5,7 @@
  * Switched back on, the button queries LEGO again. LEGO is replaced at the wiring (testSources).
  *
  * Counter-checks (measured 22.12.2026, each alone):
- *   A  the legoComRequests() check removed from checkBalance() (src/vouchers/service.ts) → red:
+ *   A  the balanceLookupOn() check removed from checkBalance() (src/vouchers/service.ts) → red:
  *      “switched off: the balance button refuses …” (200 and a lookup at LEGO)
  * Counter-checks (planned, verify in test phase):
  *   B  the early return removed from nightlyBalances() (src/vouchers/nightlyBalances.ts) → red:
@@ -15,6 +15,7 @@
  *   D  gatedLegoFetch replaced by legoFetch → red: “switched off: the LEGO client itself refuses”
  *   E  `legoComRequests: () => config.legoComRequests` dropped from startup/wiring.ts → red:
  *      “switched off: the balance button refuses …” (the services default to on)
+ *   F  balanceLookupOn() without the setting (src/externalSources/area.ts) → red: “the administrator’s switch …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -84,6 +85,10 @@ const clients = {
 
 test('LEGO_COM_REQUESTS switches every request to LEGO off', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
+  // Off on a new installation (migration 0322).
+  await db.run(
+    `INSERT INTO global_settings (key, value) VALUES ('gift_card_balance_lookup', '1') ON CONFLICT DO NOTHING`,
+  );
   const name = `lego-off-${process.pid}`;
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   const uid = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name])).id;
@@ -136,6 +141,26 @@ test('LEGO_COM_REQUESTS switches every request to LEGO off', { concurrency: 1 },
     assert.equal(d.voucher.amount, 12.5);
     assert.ok(calls.length > 0);
   });
+
+  await t.test(
+    'the administrator’s switch alone also stops the button and the nightly run; a new installation is off',
+    async () => {
+      const { nightlyBalances } = _req('src/vouchers/nightlyBalances.js');
+      const nightly = () =>
+        testServices().jobQueue.runAsJobAccount({ type: 'voucher_balances', user_id: null }, () =>
+          nightlyBalances(testContext('vouchers'), undefined, async () => {}),
+        );
+      for (const row of [`UPDATE global_settings SET value = '0'`, 'DELETE FROM global_settings']) {
+        await db.run(`${row} WHERE key = 'gift_card_balance_lookup'`);
+        await throttleFree();
+        calls.length = 0;
+        const { status, d } = await query();
+        assert.deepEqual([status, d.code], [400, 'balance_lookup_off'], row);
+        assert.equal((await nightly()).checked, 0, row);
+        assert.deepEqual(calls, [], row);
+      }
+    },
+  );
 
   await t.test('switched off: a LEGO-hosted file is not fetched, other hosts are', async () => {
     const { buildSources } = _req('src/externalSources/sources.js');

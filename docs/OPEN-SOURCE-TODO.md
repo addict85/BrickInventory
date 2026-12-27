@@ -29,7 +29,8 @@ legal judgement. State of 27 Dec 2026; tick them off in a pull request that edit
       attribution in the interface (web: "More" page and login footer, keys `footer.data_sources` /
       `footer.trademark`; Android: `about_data_sources` / `about_trademark`). Then replace the "Unverified" note in
       [THIRD-PARTY-DATA.md](THIRD-PARTY-DATA.md).
-- [ ] **lego.com and brickinstructions.com:** decide on the defaults of these fetches, in the light of LEGO's terms.
+- [ ] **User agent for images:** ask Rebrickable whether its image server accepts `BrickInventory/<version>` (try it with
+      `IMG_USER_AGENT`), then make that the default.
 
 ## People
 

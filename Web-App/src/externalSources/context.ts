@@ -18,6 +18,8 @@ export interface ForeignSourcesDependencies {
   /** False: no request to LEGO's hosts (config legoComRequests); omitted means on. Asked per call,
    * so a test can switch it on a running set of services. */
   legoComRequests?: (() => boolean) | undefined;
+  /** The operator's own user agent for image requests (config imageUserAgent). */
+  imageUserAgent?: (() => string | null) | undefined;
   /** What a test provides instead of the real clients; read at call time (area.ts). */
   spare?: Partial<Sources> | undefined;
 }

@@ -168,6 +168,13 @@ export default {
     'Die Ausnahme «Zertifikat nicht prüfen» gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.',
   'settings.smtp.tls_fp': 'SHA-256-Fingerabdruck des Serverzertifikats (optional)',
   'settings.smtp.tls_ca': 'Eigenes Zertifikat oder eigene CA als PEM (für selbst signierte Zertifikate)',
+  'settings.lookups': 'Abfragen bei Seiten ohne Schnittstelle',
+  'settings.lookups_hint':
+    'Diese Seiten bieten für solche Abfragen keine Schnittstelle an und können sie jederzeit sperren. Prüfe ihre Bedingungen, bevor du sie einschaltest.',
+  'settings.lookup_balance': 'Guthaben von LEGO-Geschenkkarten bei LEGO abfragen',
+  'settings.lookup_scans':
+    'Eingescannte Anleitungen von brickinstructions.com laden, wenn keine andere Quelle eine hat',
+  'settings.lookup_saved': 'Gespeichert',
   'settings.smtp.from_unusable':
     'Mit diesem Absender geht keine Mail hinaus. Bitte eine Adresse eintragen, mit oder ohne Namen davor: BrickInventory <noreply@example.org>',
   'settings.smtp.from': 'Absender (Von)',

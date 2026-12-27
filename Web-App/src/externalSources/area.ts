@@ -39,9 +39,14 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   };
   const services = {
     /** The clients of this access; a test replaces individual ones via `spare`. */
-    sources: withFallback(buildSources(clients, legoOn), a.spare),
-    /** Callers refuse before they queue or throttle anything: the sources would refuse anyway. */
-    legoComRequests: legoOn,
+    sources: withFallback(
+      buildSources(clients, legoOn, () => a.imageUserAgent?.() ?? null),
+      a.spare,
+    ),
+    /** The operator's switch (.env) and the administrator's: callers refuse before they queue or throttle anything. */
+    balanceLookupOn: async () => legoOn() && (await k.settings.globalSetting('gift_card_balance_lookup')),
+    /** Scans of brickinstructions.com; not one of LEGO's hosts, so only the administrator's switch counts. */
+    instructionScansOn: () => k.settings.globalSetting('brickinstructions_scans'),
     throttle,
     quotaStatus: quota.quotaStatus,
     quotaFree: quota.quotaFree,

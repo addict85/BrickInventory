@@ -3,19 +3,21 @@
 import { openHttps, fetchHttps, type FetchStream, type FetchResponse } from '../src/infra/fetch';
 import { ALLOWED_IMAGE_HOSTS } from '../src/infra/foreignAddresses';
 
-const BROWSER =
+/** Only for the image CDNs, which answer an identifier of our own with 403; the API and the pages get
+ * apiUserAgent(). The operator can name another one (IMG_USER_AGENT). */
+export const CDN_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const IMAGE_ASSUMPTION = 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8';
 
 /** Without a browser identifier and referer the Rebrickable CDN rejects image requests. */
 export const IMAGE_HEADERS: Readonly<Record<string, string>> = {
-  'User-Agent': BROWSER,
+  'User-Agent': CDN_USER_AGENT,
   Referer: 'https://rebrickable.com/',
   Accept: IMAGE_ASSUMPTION,
 };
 /** The second set without referer: the hotlink protection answers an unsuitable one with 404. */
 export const IMAGE_HEADERS_WITHOUT_REFERER: Readonly<Record<string, string>> = {
-  'User-Agent': BROWSER,
+  'User-Agent': CDN_USER_AGENT,
   Accept: IMAGE_ASSUMPTION,
 };
 

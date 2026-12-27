@@ -47,6 +47,8 @@ export const GLOBAL_RULES = {
   registration_enabled: YES_NO_VALUE,
   smtp_secure: YES_NO_VALUE,
   einrichtung_erledigt: YES_NO_VALUE,
+  gift_card_balance_lookup: YES_NO_VALUE,
+  brickinstructions_scans: YES_NO_VALUE,
   smtp_host: text(253),
   smtp_port: value(v => v === '' || (/^\d{1,5}$/.test(v) && +v >= 1 && +v <= 65_535), {
     type: ['integer', 'string'],

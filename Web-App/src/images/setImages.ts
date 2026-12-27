@@ -1,5 +1,4 @@
 import { log } from '../infra/log';
-import type { AppConfig } from '../infra/config';
 import path from 'node:path';
 import fs from 'node:fs';
 import { FetchError } from '../infra/fetch';
@@ -18,12 +17,6 @@ export type ImageWorkerContext = Pick<ImagesContext, 'config' | 'externalSources
 
 // As in the image proxy; with 5 MB large set images would stay without a local file.
 export const SET_IMG_MAX_BYTES = 20 * 1024 * 1024;
-
-/** The same browser identifier as the image proxy: the CDN rejects an own one with 403,
- * and the image job would then pause endlessly. IMG_USER_AGENT stays as a way out. */
-function imageUserAgent(k: Pick<AppConfig, 'imageUserAgent'>): string {
-  return k.imageUserAgent || String(IMAGE_HEADERS['User-Agent']);
-}
 
 /** Only Rebrickable images are stored by the proxy including preview under images/sets. */
 export function rebrickableSetImage(setNumber: string): string {
@@ -57,7 +50,6 @@ export async function downloadSetImage(
   setNumber: string,
   info?: { status?: number },
 ) {
-  const userAgent = imageUserAgent(k.config);
   if (!url) return null;
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
   const localPath = path.join(SET_IMAGES_DIR, `${safe}.jpg`);
@@ -68,7 +60,7 @@ export async function downloadSetImage(
     .fetchImage(url, {
       maxBytes: SET_IMG_MAX_BYTES,
       timeoutMs: 30_000,
-      headers: { ...IMAGE_HEADERS, 'User-Agent': userAgent },
+      headers: IMAGE_HEADERS,
     })
     .then(
       r => {
