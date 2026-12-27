@@ -47,12 +47,13 @@
 
 /* ── Header as a floating blue brick tile ── */
 [data-theme="brick"] header{
-  position:static;background:var(--b600);color:#fff;
+  position:static;background:var(--header-fill);color:#fff;
   border-radius:16px;border-bottom:none;overflow:visible;
   padding:14px 20px;margin-bottom:14px;box-shadow:var(--sh1);
 }
 /* In dark mode --b600 is light (text on it dark); the header stays a dark blue so the white text stays readable. */
-[data-theme="brick"][data-dark] header{background:var(--b200)}
+[data-theme="brick"]{--header-fill:var(--b600)}
+[data-theme="brick"][data-dark]{--header-fill:var(--b200)}
 [data-theme="brick"] header .logo .brand,
 [data-theme="brick"] header .logo .brand span{color:#fff}
 [data-theme="brick"] header .logo svg{
@@ -238,3 +239,5 @@
 
 /* Focus ring on the blue header: white (the ring #2F4763 sat at 1.35:1). */
 [data-theme="brick"]{--focus-header:#fff}
+/* For the page name drawn on the header (mobile.css): its colour, and the logo's width with its plate. */
+[data-theme="brick"]{--header-text:#fff;--logo-w:40px}
