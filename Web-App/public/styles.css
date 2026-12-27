@@ -1659,7 +1659,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .hint-band .hint-close{flex:none}
 
 /* An icon from data-ico otherwise sticks to the text where the container sets no gap. */
-[data-ico]:not(.btn):not(.stit) > .ico + .ico-text{margin-left:.35em}
+[data-ico]:not(.btn):not(.stit):not(.import-entry) > .ico + .ico-text{margin-left:.35em}
 /* Error state: the server's raw text only on request, for reporting to the admin. */
 .error-details{margin:-.5rem auto 1rem;max-width:42ch;font-size:var(--fs-2);color:var(--mut)}
 .error-details summary{cursor:pointer;min-height:24px}

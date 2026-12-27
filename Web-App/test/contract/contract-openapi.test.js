@@ -226,7 +226,8 @@ test('response fields are required where the server always delivers them: option
     // +1 each: SetsResponse.changes_cursor (only with `changes=1`), +1 nullable the changes feed's cursor.
     // +1 free: SetItem.missing_parts, sent in the detail only and missing from servers before it.
     // +1 free: `ignored` of a changed quantity, sent only when a sent field was not written.
-    sets: { free: 45, nullable: 68 },
+    // +1 free: PriceAlertsResponse.bricklink_access, sent in the overview only and missing from servers before it.
+    sets: { free: 46, nullable: 68 },
     // +1 each: PartsResponse.next_cursor, sent only for a keyset page and null on the last one.
     parts: { free: 10, nullable: 21 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.

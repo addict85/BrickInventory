@@ -1,6 +1,7 @@
 /**
- * Offline the UI locks exactly the buttons whose action changes server state
- * (WRITING_ACTIONS in connection.js); reading stays free.
+ * Offline the UI locks exactly the buttons whose action changes server state (WRITING_ACTIONS in
+ * connection.js) and the searches and filters only the server answers (QUERYING_ACTIONS and
+ * data-server-search); reading what is loaded stays free.
  * Every registered action is classified exactly once, otherwise red. In jsdom on the
  * bundle from main.js, which additionally exposes registry and classification.
  *
@@ -40,7 +41,8 @@ function buildBundle() {
         "import './main.js';\nimport { actionNames } from './core/registry.js';\n" +
         "import { WRITING_ACTIONS, READING_ACTIONS } from './generic/connection.js';\n" +
         "import { loadAllParts } from './core/on-demand.js';\n" +
-        'window.__rating = { actionNames, WRITING_ACTIONS, READING_ACTIONS, loadAllParts };\n',
+        "import { QUERYING_ACTIONS } from './generic/action-kinds.js';\n" +
+        'window.__rating = { actionNames, WRITING_ACTIONS, READING_ACTIONS, QUERYING_ACTIONS, loadAllParts };\n',
       resolveDir: JS,
       loader: 'js',
       sourcefile: 'einstufung-einstieg.js',
@@ -164,11 +166,12 @@ test('every registered action is classified exactly once', async () => {
   }
 });
 
-test('one button per action: exactly the writing ones are locked offline', async () => {
+test('one button per action: exactly the writing and querying ones are locked offline', async () => {
   const { w, d } = await openUi();
   try {
     await w.__rating.loadAllParts();
-    const { actionNames, WRITING_ACTIONS: s } = w.__rating;
+    const { actionNames, WRITING_ACTIONS: s, QUERYING_ACTIONS: q } = w.__rating;
+    const needs = (/** @type {string} */ n) => s.has(n) || q.has(n);
     const box = d.createElement('div');
     for (const n of actionNames()) {
       const k = d.createElement('button');
@@ -178,7 +181,7 @@ test('one button per action: exactly the writing ones are locked offline', async
     d.getElementById('app').appendChild(box);
     await offline(w);
     const wrong = [...box.children]
-      .filter(k => locked(k) !== s.has(k.getAttribute('data-click')))
+      .filter(k => locked(k) !== needs(k.getAttribute('data-click')))
       .map(k => `${k.getAttribute('data-click')}: ${locked(k) ? 'gesperrt' : 'free'}`);
     assert.deepEqual(wrong, []);
     // The actions the old name rule missed, and reading that must stay free.
@@ -209,10 +212,11 @@ test('one button per action: exactly the writing ones are locked offline', async
   }
 });
 
-test('index.html and templates: exactly the writing ones locked offline', async () => {
+test('index.html and templates: exactly the writing and querying ones locked offline', async () => {
   const { w, d, calls, settle } = await openUi(DATA);
   try {
-    const { WRITING_ACTIONS: s } = w.__rating;
+    const { WRITING_ACTIONS: s, QUERYING_ACTIONS: q } = w.__rating;
+    const needs = (/** @type {string} */ n) => s.has(n) || q.has(n);
     await waitFor(() => d.querySelector('#gallery .sc'));
     await switchTab(w, 'wanted');
     await waitFor(() => d.querySelector('.mk-row'));
@@ -258,7 +262,8 @@ test('index.html and templates: exactly the writing ones locked offline', async 
     assert.ok([...names].filter(n => !s.has(n)).length > 40, 'too few reading buttons marked');
     // A field that saves on change counts like a writing button, whatever its data-click does.
     const writes = (/** @type {Element} */ k) =>
-      ['data-click', 'data-change', 'data-input'].some(a => s.has(k.getAttribute(a)));
+      k.matches('[data-server-search]') ||
+      ['data-click', 'data-change', 'data-input'].some(a => needs(k.getAttribute(a) ?? ''));
     const wrong = buttonList
       .filter(k => locked(k) !== writes(k))
       .map(k => `${k.getAttribute('data-click')}${k.id ? '#' + k.id : ''}: ${locked(k) ? 'gesperrt' : 'free'}`);
@@ -267,7 +272,7 @@ test('index.html and templates: exactly the writing ones locked offline', async 
     const fields = [
       ...d.querySelectorAll('input:not([type=file])[data-change], select[data-change], input[data-input]'),
     ].filter(k => !prior.has(k) && !k.closest('#login-screen'));
-    const writers = fields.filter(k => s.has(k.getAttribute('data-change') || k.getAttribute('data-input')));
+    const writers = fields.filter(writes);
     assert.ok(writers.length > 0, 'no saving field marked');
     assert.deepEqual(
       fields

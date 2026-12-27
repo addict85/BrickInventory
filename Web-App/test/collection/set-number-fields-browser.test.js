@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
-const { patternHousehold } = require('../helpers/inventory');
+const { bricklinkAccess, patternHousehold } = require('../helpers/inventory');
 
 const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open')); return true; })()`;
@@ -40,7 +40,14 @@ async function setNumberFields(_t, a) {
 }
 
 test('set number fields', { concurrency: 1, timeout: 300_000 }, async t => {
-  const a = await startApp(t, { name: `r20_pruefer_${process.pid}`, holding: patternHousehold });
+  const a = await startApp(t, {
+    name: `r20_pruefer_${process.pid}`,
+    holding: async (db, uid) => {
+      await patternHousehold(db, uid);
+      // Without BrickLink access the alarm page shows no fields.
+      await bricklinkAccess();
+    },
+  });
   if (a.reason) {
     t.skip(a.reason);
     return;
