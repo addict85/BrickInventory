@@ -87,18 +87,26 @@ im Leistungsbudget auffällt.
 Bis zu diesem Tag schrieb das Skript seine Preise in EUR, die Konten rechnen aber in CHF: Jede Finanzzahl davor ist die
 einer Sammlung **ohne** Marktpreise und Verlauf. Nun schreibt es die Währung der Konten, 900 Tage Verlauf und einen
 Haushalt aus drei Konten und prüft das. PostgreSQL 16, vier geteilte Kerne mit Last um 20 (daneben andere Läufe), p95
-aus 20 Aufrufen, beide Spalten mit den neuen Daten:
+aus 20 Aufrufen, alle Spalten mit den neuen Daten:
 
-| Endpunkt | Budget | vorher | nachher | nachher, Last um 10 |
+| Endpunkt | Budget | vorher | Anweisungen überarbeitet | mit `price_curves` |
 |---|---:|---:|---:|---:|
-| GuV | 1500 | 934 | 1183 | 1090 |
-| Finanzübersicht | 4500 (2000) | 6792 | 3702 | 3245 |
-| Finanzübersicht mit Teilen und Figuren | 4500 (2000) | 8577 | 3967 | 3702 |
-| Wertkurve | 2500 (500) | 56 804 | 2167 | 1634 |
+| GuV | 1500 | 934 | 1090–1183 | 867–890 |
+| Finanzübersicht | 2000 | 6792 | 3245–3702 | 1105–1362 |
+| Finanzübersicht mit Teilen und Figuren | 2000 | 8577 | 3702–3967 | 1470–1477 |
+| Wertkurve | 1000 | 56 804 | 1634–2167 | 466–575 |
 
-In Klammern das Budget aus der Zeit ohne Preise. Die neuen liegen über diesen Messungen und unter dem Stand davor;
-sie sinken, sobald Läufe der CI den Spielraum zeigen. Die Wertkurve lief in das Zeitlimit der Anweisung und seine
-Wiederholung. Die Anweisungen allein, auf 1,7 Millionen Set-, 400 000 Teile- und 120 000 Figurenpreisen:
+Die letzte Spalte stammt aus zwei Läufen bei einer Last von 7 und 17. Die Budgets lassen darüber mindestens ein Drittel Luft: Sie
+halten auf einem beschäftigten Runner und werden trotzdem lange vor dem Stand der Spalte daneben rot. Mit 3000 Sets
+braucht eine einzelne Übersicht bestenfalls 0,6–0,8 s und im Median 0,7–1,0 s, mit Teilen und Figuren 0,8–1,1 und
+1,0–1,6 s; auf einer Maschine ohne andere Läufe wurde nicht gemessen. Der Rest ist die Bewertung von 18 000 losen
+Teilen, davon rund 0,55 s in Node.
+
+**Wo die Zeit blieb (3000 Sets, eine Anfrage, 2,2 s):** der letzte Preis jedes Monats 1,2 s, die letzte Woche für die
+Veränderung zum Vortag 0,3 s, lose Teile mit Käufen und Preisen 0,2 s, Node 0,5 s. `price_curves` (Migration 0314) hält
+bereit, was eine Kurve von jedem Verlauf braucht, nachgeführt von Triggern: Aus beiden Abfragen wurde eine von 0,1 s.
+
+Die ersten zwei Spalten nach Anweisungen, auf 1,7 Millionen Set-, 400 000 Teile- und 120 000 Figurenpreisen:
 
 | Anweisung | vorher | nachher |
 |---|---:|---:|
@@ -107,13 +115,13 @@ Wiederholung. Die Anweisungen allein, auf 1,7 Millionen Set-, 400 000 Teile- und
 | Erster erfasster Preis von 5000 Sets | 1,6–2,7 s | 0,2–0,4 s |
 | Teileliste eines Haushalts (145 000 Zeilen der Zusammenfassung), Seite und Anzahl | 450 ms | 130 ms |
 
-Mit `--concurrent` liegt die Grenze für das p95 der Listen seit diesem Tag bei 250 statt 150 ms: Die Aufrufe daneben
-rechnen nun mit Preisen, und die Liste eines Haushalts fasst drei Konten zusammen. Das ist geschätzt, nicht gemessen; die
-Läufe der CI zeigen, ob sie sinken kann.
+Mit `--concurrent` (50 Nutzer, Haushalt aus drei Konten mit 800 Sets, zwei Läufe, Last 11 bis 19) lag das p95 der Listen
+bei 96–210 ms: die Teileliste, die drei Konten zusammenfasst, bei 176 und 210 ms, jede andere bei höchstens 167 ms. Darum
+liegt die Grenze bei 250 ms, vor dem Haushalt und seinen Preisen bei 150. Während des Katalogimports waren es bis 230 ms.
 
-Die Zeit hängt nicht mehr von der Länge des Verlaufs ab: Jeder Monat ist ein Schritt in den eindeutigen Index. Alte
-und neue Anweisung lieferten auf diesen Daten dieselben Zeilen, nach Tagen und nach Monaten, in zwei Zeitzonen, und
-für die Teileliste in jeder Reihenfolge, mit jedem Filter und mit Cursor.
+Die Zeit hängt kaum noch von der Länge des Verlaufs ab. Alter und neuer Code gaben auf diesen Daten dieselben Antworten,
+für jeden Zeitraum der Übersicht mit Teilen und Figuren und für die Teileliste in jeder Reihenfolge, mit jedem Filter
+und mit Cursor.
 
 ### Messung 26.12.2026 (mit der Rolle der App)
 

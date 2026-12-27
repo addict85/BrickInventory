@@ -87,18 +87,25 @@ to stand out in the performance budget.
 Until this day the seed wrote its prices in EUR while accounts count in CHF: every finance number before it is that
 of a collection **without** market prices and history. The seed now writes the accounts' currency, 900 days of
 history and a household of three, and the script checks it. PostgreSQL 16, four shared cores with a load average
-around 20 (other runs beside it), p95 of 20 calls, both columns with the new seed:
+around 20 (other runs beside it), p95 of 20 calls, all columns with the new seed:
 
-| Endpoint | Budget | before | after | after, load around 10 |
+| Endpoint | Budget | before | statements reworked | with `price_curves` |
 |---|---:|---:|---:|---:|
-| Profit and loss | 1500 | 934 | 1183 | 1090 |
-| Finance overview | 4500 (2000) | 6792 | 3702 | 3245 |
-| Finance overview with parts and figures | 4500 (2000) | 8577 | 3967 | 3702 |
-| Value curve | 2500 (500) | 56,804 | 2167 | 1634 |
+| Profit and loss | 1500 | 934 | 1090–1183 | 867–890 |
+| Finance overview | 2000 | 6792 | 3245–3702 | 1105–1362 |
+| Finance overview with parts and figures | 2000 | 8577 | 3702–3967 | 1470–1477 |
+| Value curve | 1000 | 56,804 | 1634–2167 | 466–575 |
 
-In brackets the budget from the time without prices. The new ones lie above these measurements and below the state
-before; they go down once runs in the CI show the room. The value curve ran into the statement timeout and its repeat.
-The statements alone, on 1.7 million set prices, 400,000 part prices and 120,000 figure prices:
+The last column is from two runs at a load average of 7 and 17. The budgets leave at least a third above it, so they hold on a
+busy runner and still turn red long before the state of the column beside it. With 3000 sets a single overview takes
+0.6–0.8 s at best and 0.7–1.0 s in the median, with parts and figures 0.8–1.1 and 1.0–1.6 s; nobody measured on an idle
+machine. The rest is spent on valuing 18,000 loose parts, about 0.55 s of it in Node.
+
+**Where the time went (3000 sets, one request, 2.2 s):** looking up the last price of each month 1.2 s, the last week for
+the change since the day before 0.3 s, loose parts with their purchases and prices 0.2 s, Node 0.5 s. `price_curves`
+(migration 0314) holds what a curve needs of each history, kept by triggers: both lookups became one read of 0.1 s.
+
+The first two columns by statement, on 1.7 million set prices, 400,000 part prices and 120,000 figure prices:
 
 | Statement | before | after |
 |---|---:|---:|
@@ -107,13 +114,13 @@ The statements alone, on 1.7 million set prices, 400,000 part prices and 120,000
 | First recorded price of 5000 sets | 1.6–2.7 s | 0.2–0.4 s |
 | Parts list of a household (145,000 summary rows), page and count | 450 ms | 130 ms |
 
-With `--concurrent` the limit for the lists' p95 is 250 ms instead of 150 since this day: the calls beside them now compute
-on prices, and a household's list sums up three accounts. It is an estimate, not a measurement; the runs in the CI show
-whether it can go down.
+With `--concurrent` (50 users, household of three with 800 sets, two runs, load average 11 to 19) the lists' p95 was
+96–210 ms: the parts list, which sums up three accounts, 176 and 210 ms, every other list at most 167 ms. The limit is
+250 ms for that reason, 150 before the household and its prices. While the catalog import ran, up to 230 ms.
 
-The time no longer depends on the length of the history: each month is one step into the unique index. Old and new
-statement gave the same rows on this data, by day and by month, in two time zones, and for the parts list in every
-order, with every filter and with cursors.
+The time hardly depends on the length of the history. Old and new code gave the same answers on this data, for every
+period of the overview with parts and figures, and for the parts list in every order, with every filter and with
+cursors.
 
 ### Measurement of 26 Dec 2026 (as the app's role)
 

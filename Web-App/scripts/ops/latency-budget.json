@@ -10,9 +10,9 @@
     "set-parts": { "p95_ms": 300 },
     "parts-manual": { "p95_ms": 300 },
     "pnl": { "p95_ms": 1500 },
-    "overview": { "p95_ms": 4500 },
-    "overview-pieces": { "p95_ms": 4500 },
-    "curve": { "p95_ms": 2500 },
+    "overview": { "p95_ms": 2000 },
+    "overview-pieces": { "p95_ms": 2000 },
+    "curve": { "p95_ms": 1000 },
     "export": { "p95_ms": 5000, "runs": 10 }
   }
 }

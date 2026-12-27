@@ -5,7 +5,7 @@ import type { CachedPriceRow } from '../repository/priceCache';
 import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
-import { parallelLimit, priceFromStock, partKey, type RowSeen, type Scope, type PriceData } from './prices';
+import { priceFromStock, partKey, type RowSeen, type Scope, type PriceData } from './prices';
 import { blColorResolver, loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
@@ -287,7 +287,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
   );
   const isMissing: Item[] = [];
 
-  const tasks = manualParts.map(part => async () => {
+  const done = manualParts.map(part => {
     const key = `${part.part_number}|${part.color_id ?? NO_COLOR}`;
     const acqs = acqByPart.get(`${part.user_id}|${key}`) || [];
     const stockKey = partKey(numberOf(blNumber(part)), part.color_id ?? NO_COLOR, colorOf);
@@ -318,7 +318,6 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     return { row: { ...partColumns(part, acqs), ...priceData, ...value }, trace };
   });
 
-  const done = await parallelLimit(tasks, 5);
   const results = await k.household.attachOwners(
     uids,
     done.map(d => d.row),

@@ -92,11 +92,11 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 
 - **API latency:** p95 with 5000 sets, 100,000 set parts and 18,000 own parts, CI job `perf-budget`: gallery
   500 ms, by value 700 ms, by purchase price 250 ms, set detail and parts lists 300 ms, profit and loss
-  1500 ms, finance overview 2000 ms, export 5000 ms
+  1500 ms, finance overview 2000 ms, value curve 1000 ms, export 5000 ms
   ([`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json)). Measured with the database roles of
   production, row security included; until 26 Dec 2026 the job connected as superuser, past every policy.
-  On that day locally: gallery 94 ms, own parts 77 ms, profit and loss 683 ms, finance overview 653 ms;
-  26 SQL statements for gallery page 1, 27 for the set valuation
+  Locally on 27 Dec 2026, with market prices: gallery 95 ms, own parts 54 ms, profit and loss 890 ms, finance
+  overview 1362 ms; 26 SQL statements for gallery page 1, 27 for the set valuation
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
 - **Browser:** Lighthouse against the demo (21,000 parts), signed in, all main views: five
   runs per page, each metric judged by its own median: desktop LCP < 1.2 s, CLS < 0.02, TBT < 100 ms; phone
