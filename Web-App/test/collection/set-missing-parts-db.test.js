@@ -212,7 +212,7 @@ test('missing parts of an owned set', { concurrency: 1 }, async t => {
   await t.test('an export brings the list back into an account without the set, not over an own one', async () => {
     const sets = require('../helpers/sources').areaPage('sets');
     const csv = await sets.setsAsCsv(main);
-    const { rows } = await sets.setCsvRows(csv);
+    const { rows } = await _req('src/sets/csvImport/csvImport.js').setCsvRows(csv);
     const row = rows.find((/** @type {{ sn: string }} */ r) => r.sn === SN);
     assert.equal(row.missing, '3001:4*2 3062b:0*1 fig-000123*1', csv);
     /** @param {string} missing */

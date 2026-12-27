@@ -70,7 +70,7 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
   const { setsAsCsv } = require('../helpers/sources').areaPage('sets');
   const { importPartsCsv } = _req('src/parts/manualParts.js');
   const { importMinifigsCsv } = _req('src/minifigs/manualMinifigs.js');
-  const { setCsvRows } = require('../helpers/sources').areaPage('sets');
+  const { setCsvRows } = _req('src/sets/csvImport/csvImport.js');
 
   /** @param {string} table @param {string} number @param {boolean} color
    * @param {unknown} u

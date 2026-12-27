@@ -14,9 +14,9 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildAndRequire, areaPage } = require('../helpers/sources');
-const { amountReader, amountForCsv } = buildAndRequire()('src/contract/csvValues.js');
-const { setCsvRows } = areaPage('sets');
+const _req = require('../helpers/sources').buildAndRequire();
+const { amountReader, amountForCsv } = _req('src/contract/csvValues.js');
+const { setCsvRows } = _req('src/sets/csvImport/csvImport.js');
 
 /** @param {string} text */
 const codes = async text =>

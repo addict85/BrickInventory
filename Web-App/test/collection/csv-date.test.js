@@ -62,7 +62,7 @@ test('empty and unusable inputs yield null', () => {
  */
 test('every CSV import normalizes the date', async () => {
   const _req = require('../helpers/sources').buildAndRequire();
-  const { setCsvRows } = require('../helpers/sources').areaPage('sets');
+  const { setCsvRows } = _req('src/sets/csvImport/csvImport.js');
   const { csvSharedInput, amountReader } = _req('src/contract/csvValues.js');
   const price = amountReader([]);
   const { rows } = await setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n');

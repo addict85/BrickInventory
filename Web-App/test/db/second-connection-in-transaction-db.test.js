@@ -25,6 +25,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 require('../helpers/sources').buildAndRequire();
 const { noDb } = require('../helpers/db');
 const mod = require(path.join(__dirname, '..', '..', 'dist', 'db', 'database.js'));
+const errors = require(path.join(__dirname, '..', '..', 'dist', 'db', 'transaction.js'));
 const { inSystemContext, asRequest } = require(
   path.join(__dirname, '..', '..', 'dist', 'src', 'infra', 'accountContext.js'),
 );
@@ -51,13 +52,13 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
         const owned = (await tx.get(PID)).p;
         await assert.rejects(
           inSystemContext('probe', () => db.get(PID)),
-          e => e instanceof mod.SecondConnectionInTransaction && /before the transaction/.test(String(e)),
+          e => e instanceof errors.SecondConnectionInTransaction && /before the transaction/.test(String(e)),
         );
         await assert.rejects(
           inSystemContext('probe', () =>
             db.transaction((/** @type {import('../helpers/db').TestTx} */ inner) => inner.get(PID)),
           ),
-          mod.SecondConnectionInTransaction,
+          errors.SecondConnectionInTransaction,
         );
         assert.equal((await tx.get(PID)).p, owned, 'the transaction stays usable');
       }),
@@ -69,7 +70,7 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
       db.transaction(async () => {
         await assert.rejects(
           account(() => db.get(PID)),
-          mod.SecondConnectionInTransaction,
+          errors.SecondConnectionInTransaction,
         );
       }),
     );
@@ -79,7 +80,7 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
     await inSystemContext('probe', () =>
       db.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
         const owned = (await tx.get(PID)).p;
-        await assert.rejects(db.get(PID), mod.UnboundQuery);
+        await assert.rejects(db.get(PID), errors.UnboundQuery);
         assert.equal((await tx.get(PID)).p, owned);
       }),
     );

@@ -39,7 +39,7 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
   await emptyQueue(db);
 
   const IQ = _req('src/images/imageDemandRun.js');
-  const { rememberUsed, writeBuffer } = _req('src/images/imageDemand.js');
+  const { rememberUsed, writeBuffer, BATCH } = _req('src/images/imageDemand.js');
   await IQ.setUpImageDemand();
   const PREFIX = `TQ${process.pid}`;
   const route = async () => db.run(`DELETE FROM image_wanted WHERE set_number LIKE $1`, [PREFIX + '%']).catch(() => {});
@@ -65,7 +65,7 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
       // be computed in one go.
       // The batch size stands in the source (: raised from 5 to 20
       // after the CPU causes were fixed). The test reads it …
-      const stack = IQ.BATCH;
+      const stack = BATCH;
       assert.ok(stack > 0, '„STAPEL“ not found');
       const prior = loaded;
       const n1 = (await IQ.processBatch()).total;

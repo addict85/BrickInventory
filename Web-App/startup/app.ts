@@ -256,8 +256,9 @@ function pageFiles(app: express.Express): void {
   app.use((req, res, next) => (/^\/(api|data|images)(\/|$)/.test(req.path) ? next() : files(req, res, next)));
 }
 
-/** Test benches mount the same entries. */
-const ROUTERS = {
+/** Test benches mount the same entries.
+ * @internal only tests read it */
+export const ROUTERS = {
   health: { mount: '/api/v2', build: buildHealthRouter },
   api: { mount: '/api/v2', build: buildApiRouter },
   auth: { mount: '/api/v2/auth', build: buildAuthRouter },

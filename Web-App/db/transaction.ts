@@ -169,7 +169,8 @@ export class UnboundQuery extends Error {
   }
 }
 
-class ConcurrentSavepoint extends Error {
+/** @internal only tests read it */
+export class ConcurrentSavepoint extends Error {
   constructor(open: string) {
     super(
       `inner transaction while ${open} of the same transaction is still running (Promise.all over ` +
