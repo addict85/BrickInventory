@@ -23,7 +23,7 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-## [2.2.0] - 2026-12-26
+## [2.2.0] - 2026-12-27
 
 Migrationen 0290–0311, alle schnell.
 
