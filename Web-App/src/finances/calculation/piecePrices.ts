@@ -61,7 +61,7 @@ export async function preloadMinifigPrices(
 
 /** Sales first, otherwise offers: for parts in rare colors "no sale
  * in six months" is the normal case. */
-async function questionPriceGuide(
+async function queryPriceGuide(
   k: FinancesContext,
   path: string,
   condition: string,
@@ -113,8 +113,7 @@ export async function fetchPartPrice(
   const source: PriceSource = {
     name: `Part price ${partNumber}${number !== partNumber ? ` (bl ${number})` : ''} color ${color} (rb color ${rbColorId})`,
     read: c => (stock ? (stock.get(`${number}|${f}|${c}`) ?? null) : cache.partPriceFresh(number, f, c, currency, ttl)),
-    ask: c =>
-      questionPriceGuide(k, `/items/part/${number}/price`, c, currency, color ? { color_id: String(color) } : {}),
+    ask: c => queryPriceGuide(k, `/items/part/${number}/price`, c, currency, color ? { color_id: String(color) } : {}),
     remember: (c, g) =>
       rememberWithHistory(
         g,
@@ -141,7 +140,7 @@ export async function fetchMinifigPrice(
     name: `Minifig price ${figNumber}`,
     read: c =>
       stock ? (stock.get(`${figNumber}|${c}`) ?? null) : cache.minifigPriceFresh(figNumber, c, currency, ttl),
-    ask: c => questionPriceGuide(k, `/items/minifig/${figNumber}/price`, c, currency),
+    ask: c => queryPriceGuide(k, `/items/minifig/${figNumber}/price`, c, currency),
     remember: (c, g) =>
       rememberWithHistory(
         g,

@@ -141,7 +141,7 @@ export async function moveWantedItem(
     const r = await t.wanted.transferWantedEntry(toId, ofId, sn, c);
     const moved = (r.changes ?? 0) > 0;
     // Only carry the alert along if the item really moved.
-    if (moved) await t.priceAlerts.alarmTransfer(toId, ofId, sn, c);
+    if (moved) await t.priceAlerts.transferAlert(toId, ofId, sn, c);
     return { moved, merged: false };
   });
 }

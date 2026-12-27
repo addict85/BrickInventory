@@ -9,7 +9,7 @@ import { marketPriceFrom } from '../../catalog';
 import { preloadImageLocals, resolveImageLocal, proxyImageUrl } from '../../images';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
 import { withVersion } from '../../contract/setNumber';
-import { DEFAULT_PRICE_CONDITION, setPriceFromStock, type Scope, type PriceData } from './prices';
+import { DEFAULT_PRICE_CONDITION, setPriceFromCachedRows, type Scope, type PriceData } from './prices';
 import { countFlagged } from './queries';
 import { NO_COLOR, conditionOf } from '../../contract/input';
 import { toCents, inTenThousandths, rowValue } from '../../contract/money';
@@ -68,7 +68,7 @@ type SetEntry = repo.SetEntryRow;
 type ValuationState = {
   ttl: number;
   now: number;
-  pre: Parameters<typeof setPriceFromStock>[4];
+  pre: Parameters<typeof setPriceFromCachedRows>[4];
   missing: Item[];
   withoutAccess: string | null;
 };
@@ -83,7 +83,7 @@ function assessSet(set: ValuedSet, acqs: SetEntry[], l: ValuationState) {
   const prices = new Map<ConditionState, PriceData>(
     needed.map(c => [
       c,
-      setPriceFromStock(set.set_number, c, l.ttl, l.now, l.pre, (_row, stale) => stale && due.add(c)),
+      setPriceFromCachedRows(set.set_number, c, l.ttl, l.now, l.pre, (_row, stale) => stale && due.add(c)),
     ]),
   );
   const priceMap = marketPrices(set.set_number, prices, due, l);

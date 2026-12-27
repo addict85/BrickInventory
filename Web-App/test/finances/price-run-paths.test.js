@@ -104,7 +104,7 @@ function context(o = {}) {
     },
     priceRun: {
       writeDailyStatus: o.daily ?? (async () => 3),
-      setsWithAlarm: o.alarms ?? (async () => /** @type {any[]} */ ([])),
+      setsWithAlert: o.alarms ?? (async () => /** @type {any[]} */ ([])),
     },
     jobState: {
       readState: async (/** @type {string} */ key) => seen.state[key] ?? null,
@@ -327,11 +327,11 @@ test('prices from stock: fallback, known empty, pending, and stale rows reported
     catalog: new Map([['9-1', { is_gear: true, bl_type: 'NONE', fetched_at: new Date(NOW) }]]),
     cache: rows,
   };
-  const fb = prices.setPriceFromStock('1-1', 'U', ttl, NOW, pre, note);
+  const fb = prices.setPriceFromCachedRows('1-1', 'U', ttl, NOW, pre, note);
   assert.deepEqual([fb.avg_price, fb.is_fallback, fb.condition_used], [5, true, 'N']);
   assert.deepEqual(seen, [[5, true]]);
-  assert.equal(prices.setPriceFromStock('2-1', 'U', ttl, NOW, pre).no_price, true);
-  assert.deepEqual(prices.setPriceFromStock('3-1', 'N', ttl, NOW, pre), {
+  assert.equal(prices.setPriceFromCachedRows('2-1', 'U', ttl, NOW, pre).no_price, true);
+  assert.deepEqual(prices.setPriceFromCachedRows('3-1', 'N', ttl, NOW, pre), {
     min_price: 0,
     avg_price: 0,
     max_price: 0,
@@ -339,7 +339,7 @@ test('prices from stock: fallback, known empty, pending, and stale rows reported
     from_cache: false,
     pending: true,
   });
-  assert.equal(prices.setPriceFromStock('9-1', 'N', ttl, NOW, pre).bl_unknown, true);
+  assert.equal(prices.setPriceFromCachedRows('9-1', 'N', ttl, NOW, pre).bl_unknown, true);
   assert.equal(prices.cacheUsable({ avg_price: 0 }, ttl, NOW), false);
   assert.equal(prices.cacheUsable({ avg_price: 0, fetched_at: new Date(NOW - 7 * HOUR) }, ttl, NOW), false);
 });

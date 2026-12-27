@@ -53,7 +53,7 @@ async function importRow(k: SetsContext, entry: CsvRow, userId: number, run: str
 /** Without network (acquireSet); the deadline only catches a stuck database. After a
  * timeout the attempt may still book, hence no retry. */
 async function bookRow(k: SetsContext, row: CsvRow, userId: number, run: string): Promise<ImportResult> {
-  let alarm: NodeJS.Timeout | undefined;
+  let timer: NodeJS.Timeout | undefined;
   try {
     const r = await Promise.race([
       acquireSet(k, {
@@ -69,9 +69,9 @@ async function bookRow(k: SetsContext, row: CsvRow, userId: number, run: string)
         importRun: run,
       }),
       new Promise<never>((_, rej) => {
-        alarm = setTimeout(() => rej(new Error('Timeout')), k.config.csvRowDeadlineMs);
+        timer = setTimeout(() => rej(new Error('Timeout')), k.config.csvRowDeadlineMs);
       }),
-    ]).finally(() => clearTimeout(alarm));
+    ]).finally(() => clearTimeout(timer));
     return {
       set_number: row.sn,
       success: true,

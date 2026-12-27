@@ -76,7 +76,7 @@ export function deletePriceAlert(k: SetsContext, uid: number, sn: string, condit
   return k.priceAlerts.deleteAlert(uid, normalizeSetNumber(sn), condition ?? 'N');
 }
 
-export async function startAlarmCsvImport(k: SetsContext, uid: number, text: string) {
+export async function startAlertCsvImport(k: SetsContext, uid: number, text: string) {
   return k.jobTracking.waitForJob<CsvImportReport, 'csv_import'>(
     'csv_import',
     { user_id: uid, source: 'alerts_csv', input: { currency: await currencyOf(k, uid), text } },

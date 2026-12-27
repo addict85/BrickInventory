@@ -192,7 +192,7 @@ async function afterRun(k: FinancesContext, job?: JobContext) {
   const state = await attempt('price-job:daily-state', k.priceRun.writeDailyStatus());
   if (state.ok) report(k, `Daily snapshot: ${state.value} price history entries inserted`);
   const alerts = await attempt('price-job:price-alerts', async () => {
-    const waiting = await k.priceRun.setsWithAlarm();
+    const waiting = await k.priceRun.setsWithAlert();
     const reported = await checkSets(k, waiting, k.mail);
     if (waiting?.length) report(k, `price alert: ${waiting.length} sets checked, ${reported} reported`);
   });

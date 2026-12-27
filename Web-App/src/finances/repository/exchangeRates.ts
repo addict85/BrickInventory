@@ -9,6 +9,6 @@ export function writeRates(db: DbInterface, days: string[], currencies: string[]
   );
 }
 
-export function givesEsRates(db: DbInterface) {
+export function hasRates(db: DbInterface) {
   return db.get<Hit>('SELECT 1 AS hit FROM exchange_rates LIMIT 1');
 }

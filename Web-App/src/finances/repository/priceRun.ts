@@ -18,7 +18,7 @@ export async function writeDailyStatus(db: DbInterface): Promise<number> {
   return r.changes ?? 0;
 }
 
-export async function setsWithAlarm(db: DbInterface): Promise<string[]> {
+export async function setsWithAlert(db: DbInterface): Promise<string[]> {
   const rows = await db.all<{ set_number: string }>('SELECT DISTINCT set_number FROM price_alerts');
   return rows.map(r => String(r.set_number));
 }

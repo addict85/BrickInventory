@@ -5,7 +5,7 @@ import type { CachedPriceRow } from '../repository/priceCache';
 import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
-import { priceFromStock, partKey, type RowSeen, type Scope, type PriceData } from './prices';
+import { priceFromCachedRows, partKey, type RowSeen, type Scope, type PriceData } from './prices';
 import { blColorResolver, loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
@@ -119,7 +119,7 @@ type FigSources = {
  * estimate from its parts (the job computes it); what is missing is reported for the job. */
 function figPrice(fig: repo.ManualMinifig, cond: ConditionState, q: FigSources): MinifigPrice {
   if (fig.bl_fig_number) {
-    const p = priceFromStock(c => q.stock.get(`${fig.bl_fig_number}|${c}`), cond, q.ttl, q.now, q.seen);
+    const p = priceFromCachedRows(c => q.stock.get(`${fig.bl_fig_number}|${c}`), cond, q.ttl, q.now, q.seen);
     if (p.pending) q.isMissing.push({ kind: 'minifig', number: fig.bl_fig_number, condition: cond });
     return p;
   }
@@ -293,7 +293,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     const stockKey = partKey(numberOf(blNumber(part)), part.color_id ?? NO_COLOR, colorOf);
     const tracker = rowTracker();
     const { priceMap, priceData } = pricesPerState(key, conditionsOf(acqs), cond => {
-      const p = priceFromStock(c => partStock.get(`${stockKey}|${c}`), cond, ttl, k.clock.now(), tracker.seen);
+      const p = priceFromCachedRows(c => partStock.get(`${stockKey}|${c}`), cond, ttl, k.clock.now(), tracker.seen);
       if (p.pending)
         isMissing.push({ kind: 'part', number: blNumber(part), color: part.color_id ?? NO_COLOR, condition: cond });
       return p;

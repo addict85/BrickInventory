@@ -34,7 +34,7 @@ export async function reloadRates(
   download: Fetch = k.externalSources.sources.ecbFetch,
   signal?: AbortSignal,
 ): Promise<{ source: 'history' | 'day'; rates: number }> {
-  const noRatesYet = !(await k.exchangeRates.givesEsRates());
+  const noRatesYet = !(await k.exchangeRates.hasRates());
   const rates = noRatesYet
     ? readHistory(firstZipFile(await download(ECB_HISTORY, signal)).toString('utf8'))
     : readDailyRates((await download(ECB_DAILY_RATES, signal)).toString('utf8'));
