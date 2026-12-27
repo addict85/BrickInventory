@@ -141,7 +141,12 @@ nur als veraltet gemeldet.
 `POSTGRES_IMAGE` aus `.env`, alle als Digest. `sh scripts/ops/check-image.sh`
 prüft mit `cosign verify` die Signaturen gegen `docker-publish.yml` auf `main`,
 trägt erst dann alle drei Digests ein und zieht die Images; scheitert eine
-Prüfung, ändert es nichts. `cosign` muss auf dem Docker-Rechner liegen.
+Prüfung, ändert es nichts. Fehlt `cosign` auf dem Rechner, startet das Skript es als Container
+`ghcr.io/sigstore/cosign/cosign`, per Digest festgelegt (`COSIGN_IMAGE` in der Umgebung nennt einen anderen).
+Ein Image, das älter ist als das installierte, lehnt es ab: Dessen Signatur gilt weiter, ein zurückgesetzter Tag
+käme also sonst durch, und die Datenbank geht nicht mit den Programmen zurück. Mit Absicht, zusammen mit einer
+Sicherung aus jener Fassung: `check-image.sh --allow-downgrade`. Gehören die Dateien im Ordner zu einem anderen
+Release als die Images, sagt es das Skript und nennt den `git checkout` dazu.
 `BRICK_TAG` wählt, welchem Tag es folgt: `latest` (Vorgabe, neuestes Release), eine Fassung
 wie `1.1` oder `1.1.0`, oder `edge` (jeder Bau von `main`).
 Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal`,

@@ -12,7 +12,7 @@ they are upper bounds per container, not measured consumption.
 | CPU | 64-bit, 2 cores (`linux/amd64` or `linux/arm64`) | 4 cores |
 | RAM | 4 GB (the defaults are sized for a Raspberry Pi 4 with 4 GB) | 8 GB for many accounts or large collections |
 | Disk | 30 GB free | 60 GB or more, on an SSD |
-| Software | Docker Engine with the Compose v2 plugin (`docker compose`) | the same, plus `cosign` for `scripts/ops/check-image.sh` |
+| Software | Docker Engine with the Compose v2 plugin (`docker compose`) | the same; `cosign` is optional, `scripts/ops/check-image.sh` otherwise runs it as a container |
 | Network | outbound HTTPS to the data sources ([THIRD-PARTY-DATA.md](../../../docs/THIRD-PARTY-DATA.md)); inbound 443 (and 80 for Let's Encrypt) | |
 
 ## Platforms

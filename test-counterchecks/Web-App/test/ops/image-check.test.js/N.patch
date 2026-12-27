@@ -1,0 +1,17 @@
+Counter-check N of Web-App/test/ops/image-check.test.js
+Breaks: a refusal of the cosign container is ignored
+Red: without cosign its container checks, by digest, and a refusal counts
+
+diff --git a/Web-App/scripts/ops/check-image.sh b/Web-App/scripts/ops/check-image.sh
+index 8dd7601c..0ab3ac88
+--- a/Web-App/scripts/ops/check-image.sh
++++ b/Web-App/scripts/ops/check-image.sh
+@@ -37,7 +37,7 @@ elif command -v docker >/dev/null 2>&1; then
+   echo "[image] cosign is not installed; using its container image, pinned by digest." >&2
+   run_cosign() {
+     docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+-      -e HTTPS_PROXY -e HTTP_PROXY -e NO_PROXY "$COSIGN_IMAGE" "$@"
++      -e HTTPS_PROXY -e HTTP_PROXY -e NO_PROXY "$COSIGN_IMAGE" "$@" || true
+   }
+ else
+   echo "[image] docker and cosign are missing on this machine. Install Docker (https://docs.docker.com/engine/install/)" >&2

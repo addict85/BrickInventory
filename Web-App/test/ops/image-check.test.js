@@ -28,6 +28,11 @@
  *      installation with only ./geheimnisse …” (db_jobs_password lands in an empty ./secrets)
  *   L  (18.12.2026) the call keep_legacy_key_dir deleted → red: “an installation with only ./schluessel
  *      …” (no DATA_KEY_DIR line); its `[ ! -e keys ]` dropped → red: “… with ./keys as well …”
+ *   M  in the script the call `older "$new" "$old"` replaced by `false` → red: “an image older than the
+ *      installed one …”; in older() the comparison of the build time dropped → red: the same test (second case)
+ *   N  in the script the container of cosign started by tag instead of digest, or without its answer being
+ *      checked (`|| true`) → red: “without cosign its container checks …”
+ *   O  the comparison with package.json deleted → red: “files of another release are named”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -45,7 +50,9 @@ const D1 = 'sha256:' + '1'.repeat(64),
  * @param {import('node:test').TestContext} t
  * @param {{ env?: string, cosignResponse?: string, cosignCode?: number, caddyResponse?: string, caddyCode?: number,
  *   postgresResponse?: string, postgresCode?: number, secret?: Record<string, string> | null, secretDir?: string,
- *   keyDirs?: string[] }} [o]
+ *   keyDirs?: string[], versions?: Record<string, [string, string]>, noCosign?: boolean, args?: string[],
+ *   files?: string }} [o]  versions: image → release and build time, for images this machine holds;
+ *   noCosign: only the container answers; files: the version in package.json of the folder
  */
 function run(
   t,
@@ -60,6 +67,10 @@ function run(
     secret = null,
     secretDir = 'secrets',
     keyDirs = [],
+    versions = {},
+    noCosign = false,
+    args = [],
+    files,
   } = {},
 ) {
   const location = fs.mkdtempSync(path.join(os.tmpdir(), 'image-pruefen-'));
@@ -72,8 +83,9 @@ function run(
     fs.mkdirSync(path.join(location, secretDir), { mode: 0o700 });
     for (const [n, w] of Object.entries(secret)) fs.writeFileSync(path.join(location, secretDir, n), w);
   }
+  if (files) fs.writeFileSync(path.join(location, 'package.json'), `{\n  "name": "x",\n  "version": "${files}"\n}\n`);
   fs.writeFileSync(
-    path.join(bin, 'cosign'),
+    noCosign ? path.join(location, 'cosign-container') : path.join(bin, 'cosign'),
     `#!/bin/sh\necho "$*" >> "${location}/cosign.args"
 case "$2" in
   addict85/brickinventory-caddy:*) cat <<'X'\n${caddyResponse}\nX\n    exit ${caddyCode} ;;
@@ -82,13 +94,21 @@ esac
 cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     { mode: 0o755 },
   );
-  fs.writeFileSync(path.join(bin, 'docker'), `#!/bin/sh\necho "docker $*" >> "${location}/docker.log"\n`, {
-    mode: 0o755,
-  });
-  const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'check-image.sh')], {
+  const held = Object.entries(versions).map(
+    ([image, [release, built]]) =>
+      `  *" ${image} "*) [ "$1" != run ] || printf '%s' '${JSON.stringify({ version: 'v', release, built }, null, 2)}' ;;`,
+  );
+  fs.writeFileSync(
+    path.join(bin, 'docker'),
+    `#!/bin/sh\necho "docker $*" >> "${location}/docker.log"
+case "$*" in *sigstore/cosign*@sha256:*" verify "*) while [ "$1" != verify ]; do shift; done; exec "${location}/cosign-container" "$@" ;; esac
+case " $* " in\n${held.join('\n')}\n  *" inspect "*) exit 1 ;;\nesac\n`,
+    { mode: 0o755 },
+  );
+  const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'check-image.sh'), ...args], {
     cwd: location,
     encoding: 'utf8',
-    env: { PATH: `${bin}:/usr/bin:/bin` },
+    env: { PATH: noCosign ? `${bin}:${toolsOnly(location)}` : `${bin}:/usr/bin:/bin` },
   });
   /** @param {string} n */
   const read = n => (fs.existsSync(path.join(location, n)) ? fs.readFileSync(path.join(location, n), 'utf8') : '');
@@ -104,6 +124,16 @@ cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     legacySecret: (/** @type {string} */ n) => read(path.join('geheimnisse', n)),
   };
 }
+/** A PATH folder with the shell tools of the script, so that an installed cosign does not count.
+ * @param {string} location */
+function toolsOnly(location) {
+  const dir = path.join(location, 'tools');
+  fs.mkdirSync(dir);
+  for (const w of ['sh', 'sed', 'tail', 'head', 'dirname', 'grep', 'sort', 'cat', 'rm', 'tr'])
+    fs.symlinkSync(['/bin', '/usr/bin'].map(d => path.join(d, w)).find(f => fs.existsSync(f)) ?? w, path.join(dir, w));
+  return dir;
+}
+
 /** @param {string} d */
 function signature(d) {
   return JSON.stringify([{ critical: { image: { 'docker-manifest-digest': d } } }]);
@@ -171,21 +201,71 @@ test('two different digests or none: abort', t => {
   }
 });
 
-test('without cosign: abort with a hint', t => {
+test('without cosign its container checks, by digest, and a refusal counts', t => {
+  const prior = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\n';
+  const ok = run(t, { env: prior, cosignResponse: signature(D1), noCosign: true });
+  assert.equal(ok.code, 0, ok.log);
+  assert.match(ok.env, new RegExp(`^BRICK_IMAGE=addict85/brickinventory@${D1}$`, 'm'));
+  assert.equal(ok.cosign.trim().split('\n').length, 3, 'all three images checked');
+  const refused = run(t, { env: prior, cosignResponse: signature(D1), postgresCode: 1, noCosign: true });
+  assert.equal(refused.code, 1);
+  assert.equal(refused.env, prior);
+  assert.doesNotMatch(refused.docker, /pull/);
+});
+
+const OLD_IMAGE = 'addict85/brickinventory@sha256:' + '9'.repeat(64);
+const NEW_IMAGE = `addict85/brickinventory@${D1}`;
+
+test('an image older than the installed one is refused, except with --allow-downgrade', t => {
+  const env = `BRICK_HOST=nas.lan\nBRICK_IMAGE=${OLD_IMAGE}\n`;
+  /** @param {[string, string]} installed @param {[string, string]} offered @param {string[]} [args] */
+  const update = (installed, offered, args) =>
+    run(t, {
+      env,
+      cosignResponse: signature(D1),
+      versions: { [OLD_IMAGE]: installed, [NEW_IMAGE]: offered },
+      ...(args ? { args } : {}),
+    });
+  const older = update(['2.10.0', '2026-12-20T10:00:00.000Z'], ['2.9.1', '2026-11-01T10:00:00.000Z']);
+  assert.equal(older.code, 1, older.log);
+  assert.match(older.log, /OLDER than the installed image: 2\.9\.1 .* instead of 2\.10\.0/);
+  assert.equal(older.env, env);
+  const sameRelease = update(['2.2.0', '2026-12-20T10:00:00.000Z'], ['2.2.0', '2026-12-19T10:00:00.000Z']);
+  assert.equal(sameRelease.code, 1, 'an earlier build of the same release');
+  const newer = update(['2.9.1', '2026-11-01T10:00:00.000Z'], ['2.10.0', '2026-12-20T10:00:00.000Z']);
+  assert.equal(newer.code, 0, newer.log);
+  assert.match(newer.env, new RegExp(`^BRICK_IMAGE=${NEW_IMAGE}$`, 'm'));
+  const wanted = update(
+    ['2.2.0', '2026-12-20T10:00:00.000Z'],
+    ['2.1.0', '2026-11-01T10:00:00.000Z'],
+    ['--allow-downgrade'],
+  );
+  assert.equal(wanted.code, 0, wanted.log);
+  assert.match(wanted.log, /OLDER/);
+});
+
+test('files of another release are named', t => {
+  const versions = /** @type {Record<string, [string, string]>} */ ({
+    [NEW_IMAGE]: ['2.3.0', '2026-12-20T10:00:00.000Z'],
+  });
+  const other = run(t, { cosignResponse: signature(D1), versions, files: '2.2.0' });
+  assert.equal(other.code, 0, other.log);
+  assert.match(other.log, /files in this folder are version 2\.2\.0, the images 2\.3\.0[\s\S]*git checkout v2\.3\.0/);
+  const same = run(t, { cosignResponse: signature(D1), versions, files: '2.3.0' });
+  assert.doesNotMatch(same.log, /ATTENTION/);
+});
+
+test('without cosign and docker: abort with a hint', t => {
   const location = fs.mkdtempSync(path.join(os.tmpdir(), 'image-pruefen-'));
   t.after(() => fs.rmSync(location, { recursive: true, force: true }));
-  // Only the tools up to the query, so that an installed cosign does not count.
-  const bin = path.join(location, 'bin');
-  fs.mkdirSync(bin);
-  for (const w of ['sed', 'tail', 'dirname'])
-    fs.symlinkSync(spawnSync('sh', ['-c', `command -v ${w}`], { encoding: 'utf8' }).stdout.trim(), path.join(bin, w));
+  const bin = toolsOnly(location);
   const r = spawnSync('/bin/sh', [path.join(ROOT, 'scripts', 'ops', 'check-image.sh')], {
     cwd: location,
     encoding: 'utf8',
     env: { PATH: bin },
   });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /cosign is missing/);
+  assert.match(r.stderr, /docker and cosign are missing/);
 });
 
 test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start, with digest every service pulls them', t => {

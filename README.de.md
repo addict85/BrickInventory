@@ -122,7 +122,7 @@ echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
 sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
 sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
-sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
+sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull
 docker compose up -d
 docker compose logs migration | grep "First administrator account"   # nennt die Datei mit dem Startpasswort
 ```
@@ -141,8 +141,8 @@ Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 - **Geheimnisse** stehen nicht in `.env`, sondern als Dateien in
   `./secrets/` und gehen als Docker-Secrets in die Container.
 - **Das Image** zieht compose nur als Digest aus `BRICK_IMAGE`; das trägt
-  `scripts/ops/check-image.sh` nach bestandener Signaturprüfung ein (cosign
-  muss installiert sein).
+  `scripts/ops/check-image.sh` nach bestandener Signaturprüfung ein (mit
+  cosign, falls installiert, sonst mit dessen Container-Image).
 - **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal`,
   `CADDY_IMAGE=brickinventory-caddy:lokal` und `POSTGRES_IMAGE=brickinventory-postgres:lokal` in `.env`,
   dann `docker compose up -d --build`.

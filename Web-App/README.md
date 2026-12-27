@@ -21,7 +21,7 @@ echo BRICK_HOST=nas.example.lan >> .env   # name or IP address of the server
 echo UPSTREAM_PROXY=none >> .env         # or the address of a proxy in front (README, “Proxy in front of Caddy”)
 sh scripts/ops/setup-secrets.sh      # session secret and DB passwords into ./secrets/, and the data key
 sudo sh scripts/ops/setup-ca.sh          # own CA that is valid only for BRICK_HOST (see below)
-sh scripts/ops/check-image.sh               # verify signature, image as digest in .env, pull (needs cosign)
+sh scripts/ops/check-image.sh               # verify signature, image as digest in .env, pull
 docker compose up -d
 docker compose exec app cat /app/keys/start-password/admin.txt   # initial password of admin
 ```
@@ -44,7 +44,7 @@ creates and why:
    `data-permissions` and `migration`. `scripts/ops/check-image.sh` verifies with `cosign verify` the
    signature of the tag (`BRICK_TAG`, default `latest`), enters the checked
    digest as `BRICK_IMAGE` into `.env` and pulls it; without `BRICK_IMAGE`
-   compose does not start. cosign must be installed for this ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Likewise it checks `addict85/brickinventory-caddy` and enters
+   compose does not start. It uses cosign if installed, otherwise its container image ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Likewise it checks `addict85/brickinventory-caddy` and enters
    it as `CADDY_IMAGE` ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)), plus `addict85/brickinventory-postgres`
    (PostgreSQL with the role script) as `POSTGRES_IMAGE`. Whoever builds themselves sets
    `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`

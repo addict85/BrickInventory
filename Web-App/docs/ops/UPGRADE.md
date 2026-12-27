@@ -144,7 +144,12 @@ via `CADDY_IMAGE` and `postgres`, `db-roles`, `db-grants` via
 `POSTGRES_IMAGE` from `.env`, all as digests. `sh scripts/ops/check-image.sh`
 verifies the signatures with `cosign verify` against `docker-publish.yml` on `main`,
 only then enters all three digests and pulls the images; if a
-check fails, it changes nothing. `cosign` must be on the Docker machine.
+check fails, it changes nothing. If `cosign` is not on the machine, the script runs it as the container
+`ghcr.io/sigstore/cosign/cosign`, pinned by digest (`COSIGN_IMAGE` in the environment names another one).
+An image older than the installed one is refused: its signature is still valid, so a tag moved back would
+pass otherwise, and the database does not go back with the programs. On purpose, together with a backup from
+that version: `check-image.sh --allow-downgrade`. If the files in the folder belong to another release than the
+images, the script says so and names the `git checkout`.
 `BRICK_TAG` chooses which tag it follows: `latest` (default, newest release), a version
 such as `1.1` or `1.1.0`, or `edge` (every build of `main`).
 Built yourself: `BRICK_IMAGE=brickinventory:lokal`,
