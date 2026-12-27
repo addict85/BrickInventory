@@ -200,7 +200,7 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   // WRITE scope instead of the own ID, otherwise a set of the sub-account would find no row.
   const _wids = await sk.household.writeScope(uid);
   // The OWN row wins, otherwise the table order would decide.
-  const existing = await repo.setRowInWriteField(sk.db, _wids, sn, uid);
+  const existing = await repo.setRowInWriteScope(sk.db, _wids, sn, uid);
   if (!existing) failDomain('not_found', 'set_not_found');
   // From here on the OWNER counts, otherwise acquisitions would arise in the wrong account.
   const ownerId = parseInt(String(existing.user_id), 10);

@@ -1,7 +1,7 @@
 import type { DbInterface } from '../../db/database';
 import { currentAccount } from '../infra/accountContext';
 import * as repo from './repository/apiQuota';
-import type { ForeignSourcesContext } from './context';
+import type { ExternalSourcesContext } from './context';
 import { parseGlobal } from '../settings';
 
 export type ApiName = 'bricklink' | 'rebrickable' | 'brickset';
@@ -17,9 +17,9 @@ const SHARE_PER_ACCOUNT = 0.25;
 const SHARE_ALL_ACCOUNTS = 0.5;
 const ALL_ACCOUNTS = -1;
 
-const today = (k: ForeignSourcesContext) => k.clock.date().toISOString().slice(0, 10);
+const today = (k: ExternalSourcesContext) => k.clock.date().toISOString().slice(0, 10);
 
-export async function sourceLimit(k: ForeignSourcesContext, apiName: ApiName): Promise<number> {
+export async function sourceLimit(k: ExternalSourcesContext, apiName: ApiName): Promise<number> {
   return k.settings.globalSetting(`api_limit_${apiName}`);
 }
 
@@ -28,7 +28,7 @@ const limitAllAccounts = (limit: number) => Math.max(1, Math.ceil(limit * SHARE_
 
 /** Atomic: the upsert only increments below the limit, and if the account's limit
  * fails, the total count falls back as well. */
-export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiName, _default?: number) {
+export async function checkAndCountQuota(k: ExternalSourcesContext, apiName: ApiName, _default?: number) {
   const limit = await sourceLimit(k, apiName);
   const day = today(k);
   const account = currentAccount();
@@ -54,7 +54,7 @@ export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiN
     });
 }
 
-export async function quotaOverview(k: ForeignSourcesContext, apiName: ApiName) {
+export async function quotaOverview(k: ExternalSourcesContext, apiName: ApiName) {
   const day = today(k);
   const [row, limit] = await Promise.all([k.apiQuota.callsToday(day, apiName), sourceLimit(k, apiName)]);
   const count = Number(row?.count || 0);
@@ -63,7 +63,7 @@ export async function quotaOverview(k: ForeignSourcesContext, apiName: ApiName) 
 
 /** Does NOT count: the callers ask beforehand so that an exhausted quota
  * is reported as such instead of as a fetch error. */
-export async function quotaFree(kx: ForeignSourcesContext, apiName: ApiName) {
+export async function quotaFree(kx: ExternalSourcesContext, apiName: ApiName) {
   const s = await quotaOverview(kx, apiName);
   const account = currentAccount();
   if (!account || account.admin || s.remaining <= 0) return { allowed: s.remaining > 0, limit: s.limit };
@@ -75,6 +75,6 @@ export async function quotaFree(kx: ForeignSourcesContext, apiName: ApiName) {
   };
 }
 
-export async function resetQuota(k: ForeignSourcesContext, apiName: ApiName): Promise<void> {
+export async function resetQuota(k: ExternalSourcesContext, apiName: ApiName): Promise<void> {
   await k.apiQuota.resetApiCounter(today(k), apiName);
 }

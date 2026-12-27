@@ -20,7 +20,7 @@ import { createFinances } from '../src/finances';
 import { createAccount } from '../src/account';
 import { createFactors } from '../src/factors';
 import { createProfile } from '../src/profile';
-import { createForeignSources, type Sources } from '../src/externalSources';
+import { createExternalSources, type Sources } from '../src/externalSources';
 import { createSettings } from '../src/settings';
 import { createThrottle } from '../src/throttle';
 import { createDevices } from '../src/devices';
@@ -92,7 +92,7 @@ function buildFoundation(db: Database, { imageWorker, sources, config, clock }: 
   );
   const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));
   const idempotency = createIdempotency({ db, clock }, show('idempotency'));
-  const externalSources = createForeignSources(
+  const externalSources = createExternalSources(
     {
       db,
       clock,

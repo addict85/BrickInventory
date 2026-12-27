@@ -2,13 +2,13 @@ import type { Writer } from '../../household';
 import type { DbInterface } from '../../../db/database';
 import * as repo from '../repository/trash';
 import * as purchase from '../repository/purchaseAcquisitions';
-import type { PaperKind } from '../repository/trash';
+import type { TrashKind } from '../repository/trash';
 import type { InventoryContext } from '../context';
 import type { InventoryReadContract } from '../readContract';
 import { failDomain, notFound } from '../../infra/errorTexts';
 import { ENGLISH_TRASH_KINDS_FROM } from '../../contract/version';
 
-export type Kind = PaperKind;
+export type Kind = TrashKind;
 
 /** The stored kinds stay; only the wire value changes for a client that reads the English one. */
 // compat: trash-kinds-old-app
@@ -123,7 +123,7 @@ export interface TrashEntry {
 }
 
 export async function listTrash(k: InventoryContext, uidsChoice: Writer | number[]): Promise<TrashEntry[]> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   const rows = await k.trash.entries(uids, RETENTION_DAYS);
   return rows.map(r => {
     const acquisitions = r.rows?.[ACQUISITIONS[r.type]] ?? [];
@@ -137,7 +137,7 @@ export type Restoration = { type: Kind; number: string; user_id: number };
 /** If the element exists again in the meantime, a unique index applies — then
  * nothing is changed and the entry stays. */
 export async function restore(k: InventoryContext, uidsChoice: Writer | number[], id: number): Promise<Restoration> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   try {
     return await k.transact(async (t): Promise<Restoration> => {
       const e = await repo.lockTrashEntry(t.db, id, uids);
@@ -161,12 +161,12 @@ export async function restore(k: InventoryContext, uidsChoice: Writer | number[]
 }
 
 export async function deleteFinal(k: InventoryContext, uidsChoice: Writer | number[], id: number): Promise<void> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   if (!(await k.trash.removeEntryOfAccount(id, uids))) notFound();
 }
 
 export async function emptyTrash(k: InventoryContext, uidsChoice: Writer | number[]): Promise<number> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   return k.trash.removeAll(uids);
 }
 

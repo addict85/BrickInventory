@@ -21,6 +21,6 @@ export {
 export type { Fetch, Rate, LegoFetch, Sources, RbSetPart } from './sources';
 export { ConcurrentRateLimiter, REBRICKABLE_DEFAULT_DAILY } from './rateLimiter';
 
-export { createForeignSources } from './area';
+export { createExternalSources } from './area';
 export type { ExternalSourcesServices } from './area';
 export { BRICKSET_TIME_OF_DAY, bricksetJobKind } from './bricksetResubmission';

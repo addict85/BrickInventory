@@ -2,7 +2,7 @@ import { systemClock, type Clock } from '../infra/clock';
 import { reportError } from '../infra/error';
 import { checkAndCountQuota, REBRICKABLE_DEFAULT_DAILY } from './apiQuota';
 import { attempt } from '../infra/result';
-import type { ForeignSourcesContext } from './context';
+import type { ExternalSourcesContext } from './context';
 
 /** Rebrickable allows one call per second on average; a 429 names the
  * waiting time, and exactly that long is held back. */
@@ -89,21 +89,21 @@ function suspendTick({ api, apiTick, disruptedUntil, clock = systemClock }: Tick
 export interface Tick {
   api: string;
   gapMs: number;
-  apiTick: ForeignSourcesContext['apiTick'];
+  apiTick: ExternalSourcesContext['apiTick'];
   /** After a database error one minute without a shared tick: otherwise every call would
    * first run into the connection timeout. The own throttle stays. */
   disruptedUntil: number;
   clock?: Clock;
 }
 
-/** Once per set of services (createForeignSources): foreground and background share the tick. */
+/** Once per set of services (createExternalSources): foreground and background share the tick. */
 export function throttleRebrickable(apiTick: Tick['apiTick'], clock: Clock) {
   const tick: Tick = { api: 'rebrickable', gapMs: 1000, apiTick, disruptedUntil: 0, clock };
   return { foreground: new RateLimiter(1, 1500, tick, clock), background: new RateLimiter(1, 1500, tick, clock) };
 }
 
 // Counted in the database: counted per process, the limit would multiply.
-export async function consumeRebrickableDaily(k: ForeignSourcesContext): Promise<boolean> {
+export async function consumeRebrickableDaily(k: ExternalSourcesContext): Promise<boolean> {
   const rl = await attempt('pace:check-and-count-quota', checkAndCountQuota(k, 'rebrickable'));
   // When in doubt let it through: an exceeded daily quota merely costs
   // calls — the opposite of the login counter, where the fallback locks.

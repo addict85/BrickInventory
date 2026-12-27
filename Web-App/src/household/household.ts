@@ -280,7 +280,7 @@ export async function scopeFrom(k: HouseholdContext, v: Viewer | ScopeInput): Pr
   return typeof v === 'object' && !Array.isArray(v) ? scopeIds(k, v.user, scopeKind(v.accounts)) : asIds(v);
 }
 
-export async function writeAreaFrom(k: HouseholdContext, v: Writer | number[]): Promise<number[]> {
+export async function writeScopeFrom(k: HouseholdContext, v: Writer | number[]): Promise<number[]> {
   return Array.isArray(v) ? v : writeScope(k, v.writer);
 }
 

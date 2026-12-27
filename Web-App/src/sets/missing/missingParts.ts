@@ -15,7 +15,7 @@ const MISSING_ROWS_MAX = 2500;
 
 /** Whose copy: the requester's own, else a sub-account's, by the rule every change to a set follows. */
 async function holderOf(sk: SetsContext, uid: number, sn: string): Promise<number | null> {
-  const row = await repo.setRowInWriteField(sk.db, await sk.household.writeScope(uid), sn, uid);
+  const row = await repo.setRowInWriteScope(sk.db, await sk.household.writeScope(uid), sn, uid);
   return row ? Number(row.user_id) : null;
 }
 

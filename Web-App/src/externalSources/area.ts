@@ -6,9 +6,9 @@ import * as brickset from './bricksetResubmission';
 import * as apiQuotaService from './apiQuota';
 import * as rateLimiter from './rateLimiter';
 import { buildSources, type ClientsAccess, type Sources } from './sources';
-import { access, type ForeignSourcesDependencies, type ForeignSourcesContext } from './context';
+import { access, type ExternalSourcesDependencies, type ExternalSourcesContext } from './context';
 
-export type { ForeignSourcesDependencies, ForeignSourcesContext } from './context';
+export type { ExternalSourcesDependencies, ExternalSourcesContext } from './context';
 
 /** Read at call time, not at construction: a test replaces a client even after
  * the services already exist (test/helpers/sources.js testSources). */
@@ -20,8 +20,8 @@ function withFallback(real: Sources, spare: Partial<Sources> | undefined): Sourc
   return from;
 }
 
-export function createForeignSources(a: ForeignSourcesDependencies, inspect?: Inspect<ForeignSourcesContext>) {
-  const k: ForeignSourcesContext = buildContext(a, access);
+export function createExternalSources(a: ExternalSourcesDependencies, inspect?: Inspect<ExternalSourcesContext>) {
+  const k: ExternalSourcesContext = buildContext(a, access);
   inspect?.(k);
   const throttle = rateLimiter.throttleRebrickable(k.apiTick, k.clock);
   const legoOn = () => a.legoComRequests?.() !== false;
@@ -67,4 +67,4 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   return Object.assign(services, { over: (_db: Database) => services });
 }
 
-export type ExternalSourcesServices = ReturnType<typeof createForeignSources>;
+export type ExternalSourcesServices = ReturnType<typeof createExternalSources>;

@@ -75,7 +75,7 @@ export function entriesWithoutPriceForSet(db: DbInterface, userId: number, setNu
   );
 }
 
-export function setRowInWriteField(db: DbInterface, wids: number[], setNumber: string, uid: number) {
+export function setRowInWriteScope(db: DbInterface, wids: number[], setNumber: string, uid: number) {
   return db.get<{ id: number; user_id: number }>(
     `SELECT id, user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number=$2
       ORDER BY (user_id = $3) DESC, id ASC LIMIT 1`,

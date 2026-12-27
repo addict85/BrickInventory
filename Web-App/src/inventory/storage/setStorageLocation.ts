@@ -16,7 +16,7 @@ export async function setLocation(
   location: string | null,
 ): Promise<number> {
   const key = keyRaw.map(String);
-  const ownerIds = await k.household.writeAreaFrom(ownerIdsChoice);
+  const ownerIds = await k.household.writeScopeFrom(ownerIdsChoice);
   if (location === null) return storages.assignLocation(k.db, kind, ownerIds, null, key);
   // A new name goes into the stock — before the assignment, which finds it via the ID.
   return k.transact(async t => {

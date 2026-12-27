@@ -1,7 +1,7 @@
 import type { DbInterface } from '../../../db/database';
 import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../readPort';
 
-export type EntryInField = {
+export type EntryInScope = {
   id: number;
   user_id: number;
   condition: string | null;
@@ -14,7 +14,7 @@ export type EntryInField = {
 /** Only in the write scope and only under the key from the path: otherwise
  * `/parts/A/1/acquisitions/{acquisition of B}` would change B's row while lock and
  * quantity check ran on A. */
-export function entryInWriteField(
+export function entryInWriteScope(
   tx: DbInterface,
   kind: AcquisitionKind,
   id: number,
@@ -23,7 +23,7 @@ export function entryInWriteField(
 ) {
   const s = SHAPES[kind];
   const columns = s.keys.map((k, i) => ` AND ${k}=$${i + 3}`).join('');
-  return tx.get<EntryInField>(
+  return tx.get<EntryInScope>(
     `SELECT id, user_id, condition, ${s.price} AS price, price_estimated, currency, (${acquisitionDaySql()})::text AS purchase_day
        FROM ${s.table} WHERE id=$1 AND user_id = ANY($2)${columns}`,
     [id, wids, ...key.slice(0, s.keys.length)],

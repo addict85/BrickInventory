@@ -17,7 +17,7 @@ export function missingRows(db: DbInterface, userId: number, setNumber: string) 
 }
 
 /** Counts the list of one copy: `uid`'s own, else the first holder's in `accounts`, in the order in which
- * reading and writing choose it (setRowInWriteField). */
+ * reading and writing choose it (setRowInWriteScope). */
 export async function missingTotal(db: DbInterface, accounts: number[], uid: number, setNumber: string) {
   const r = await db.get<{ n: number }>(
     `SELECT COALESCE(SUM(quantity), 0)::int AS n FROM set_missing_parts

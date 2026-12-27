@@ -9,7 +9,7 @@ import * as apiTick from './repository/apiTick';
 import type { Sources } from './sources';
 import type { Clock } from '../infra/clock';
 
-export interface ForeignSourcesDependencies {
+export interface ExternalSourcesDependencies {
   clock: Clock;
   db: Database;
   settings: SettingsServices;
@@ -32,4 +32,4 @@ export const access = (db: Database) => ({
     ...bindAll(db, apiTick),
   },
 });
-export type ForeignSourcesContext = Context<ForeignSourcesDependencies, ReturnType<typeof access>>;
+export type ExternalSourcesContext = Context<ExternalSourcesDependencies, ReturnType<typeof access>>;

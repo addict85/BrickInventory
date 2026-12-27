@@ -13,7 +13,7 @@ import { DEFAULT_CURRENCY } from '../../contract/currencies';
 /** In the inventory's condition. null: no set in scope. */
 export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer | number[], sn: string) {
   const scope = await sk.household.scopeFrom(scopeChoice);
-  const set = await repo.setInField(sk.db, sn, scope);
+  const set = await repo.setInScope(sk.db, sn, scope);
   if (!set) return null;
   // The currency from the setting: the app sent its local start value before it knew
   // the setting.

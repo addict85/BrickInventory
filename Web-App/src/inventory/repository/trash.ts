@@ -4,10 +4,10 @@ import { partViewJoin, minifigViewJoin, PART, MINIFIG, rbColorsTable, rbSetsTabl
 
 /** An entry holds the deleted rows of all tables of an inventory item as
  * JSON; restoring writes them back column by column. */
-export type PaperKind = 'set' | 'teil' | 'figur';
+export type TrashKind = 'set' | 'teil' | 'figur';
 
 /** The first table is the master row. */
-const TABLES: Record<PaperKind, { table: string; where: string }[]> = {
+const TABLES: Record<TrashKind, { table: string; where: string }[]> = {
   set: [
     { table: 'sets', where: 'user_id = $1 AND set_number = $2' },
     { table: 'parts', where: 'user_id = $1 AND set_number = $2' },
@@ -26,11 +26,11 @@ const TABLES: Record<PaperKind, { table: string; where: string }[]> = {
   ],
 };
 
-export const kindTables = (kind: PaperKind): string[] => TABLES[kind].map(t => t.table);
+export const kindTables = (kind: TrashKind): string[] => TABLES[kind].map(t => t.table);
 
 export async function inventoryRows(
   tx: DbInterface,
-  kind: PaperKind,
+  kind: TrashKind,
   values: unknown[],
 ): Promise<Record<string, unknown[]>> {
   const rows: Record<string, unknown[]> = {};
@@ -44,7 +44,7 @@ export async function inventoryRows(
   return rows;
 }
 
-const LABEL: Record<PaperKind, string> = {
+const LABEL: Record<TrashKind, string> = {
   set: `SELECT name AS b FROM ${rbSetsTable()} rb_sets WHERE set_num = $1 AND $2::int IS NOT NULL`,
   // Without the colour: it is stored in English, the list translates it from color_id.
   teil: `SELECT ${PART.name} AS b
@@ -59,7 +59,7 @@ const LABEL: Record<PaperKind, string> = {
 /** So that the list stays readable even without a catalog row. */
 export async function label(
   tx: DbInterface,
-  kind: PaperKind,
+  kind: TrashKind,
   userId: number,
   number: string,
   colorId: number | null,
@@ -74,7 +74,7 @@ export async function label(
 export async function createEntry(
   tx: DbInterface,
   userId: number,
-  kind: PaperKind,
+  kind: TrashKind,
   number: string,
   colorId: number | null,
   name: string | null,
@@ -92,7 +92,7 @@ export async function createEntry(
 interface TrashRow {
   id: number;
   user_id: number;
-  type: PaperKind;
+  type: TrashKind;
   number: string;
   color_id: number | null;
   label: string | null;
@@ -128,7 +128,7 @@ export function lockTrashEntry(tx: DbInterface, id: number, uids: number[]) {
 /** Tables from TABELLEN, only columns that still exist and are not computed (a deleted one drops out). */
 export async function writeBack(
   tx: DbInterface,
-  kind: PaperKind,
+  kind: TrashKind,
   rows: Record<string, Record<string, unknown>[] | undefined>,
 ): Promise<void> {
   for (const { table } of TABLES[kind]) {
@@ -187,7 +187,7 @@ const rowsPer = (table: string, key: string, where: string) =>
   `SELECT ${key}, jsonb_agg(to_jsonb(t)) AS z FROM ${table} t WHERE t.user_id = $1${where} GROUP BY ${key}`;
 
 /** All entries of one kind in one INSERT; same rows and label as putInTrash() per item. */
-const TRASH_ALL: Record<PaperKind, string> = {
+const TRASH_ALL: Record<TrashKind, string> = {
   set: `
     WITH own AS (${rowsPer('sets', 'set_number', '')}),
          p AS (${rowsPer('parts', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')}),
@@ -227,7 +227,7 @@ const TRASH_ALL: Record<PaperKind, string> = {
 };
 
 /** After the entries, the rows they hold; acquisitions before their master row. */
-const DELETE_ALL: Record<PaperKind, string[]> = {
+const DELETE_ALL: Record<TrashKind, string[]> = {
   set: [
     'DELETE FROM parts p USING sets s WHERE s.user_id = $1 AND p.user_id = $1 AND p.set_number = s.set_number',
     'DELETE FROM minifigs m USING sets s WHERE s.user_id = $1 AND m.user_id = $1 AND m.set_number = s.set_number',
@@ -265,7 +265,7 @@ export async function trashEverything(
     "SELECT count(*) AS n FROM (SELECT 1 FROM minifigs WHERE user_id = $1 AND source = 'manual' FOR UPDATE) l",
     [uid],
   );
-  const trashKind = async (kind: PaperKind) => {
+  const trashKind = async (kind: TrashKind) => {
     const ids = (await tx.all<{ id: number }>(TRASH_ALL[kind], [uid, kind])).map(r => r.id);
     for (const sql of DELETE_ALL[kind]) await tx.run(sql, [uid]);
     return ids;

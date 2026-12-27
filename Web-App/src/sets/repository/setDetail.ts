@@ -106,7 +106,7 @@ export function inventoryMinifigsForSet(db: DbInterface, invId: number) {
   );
 }
 
-export function setInField(db: DbInterface, setNumber: string, scope: number[]) {
+export function setInScope(db: DbInterface, setNumber: string, scope: number[]) {
   return db.get<Hit>(`SELECT 1 AS hit FROM ${setsTable()} sets WHERE set_number = $1 AND user_id = ANY($2) LIMIT 1`, [
     setNumber,
     scope,

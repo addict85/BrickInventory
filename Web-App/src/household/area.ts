@@ -28,7 +28,7 @@ export function createHousehold(a: Omit<HouseholdDependencies, 'compartments'>, 
       ...bindAll(k, household, [
         'scopeIds',
         'scopeFrom',
-        'writeAreaFrom',
+        'writeScopeFrom',
         'seesAccount',
         'writeTarget',
         'writeTargetOrNull',
