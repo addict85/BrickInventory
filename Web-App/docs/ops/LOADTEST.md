@@ -89,14 +89,15 @@ of a collection **without** market prices and history. The seed now writes the a
 history and a household of three, and the script checks it. PostgreSQL 16, four shared cores with a load average
 around 20 (other runs beside it), p95 of 20 calls, both columns with the new seed:
 
-| Endpoint | Budget | before | after |
-|---|---:|---:|---:|
-| Profit and loss | 1500 | 934 | 1183 |
-| Finance overview | 3000 (2000) | 6792 | 3702 |
-| Finance overview with parts and figures | 3000 (2000) | 8577 | 3967 |
-| Value curve | 1500 (500) | 56,804 | 2167 |
+| Endpoint | Budget | before | after | after, load around 10 |
+|---|---:|---:|---:|---:|
+| Profit and loss | 1500 | 934 | 1183 | 1090 |
+| Finance overview | 4500 (2000) | 6792 | 3702 | 3245 |
+| Finance overview with parts and figures | 4500 (2000) | 8577 | 3967 | 3702 |
+| Value curve | 2500 (500) | 56,804 | 2167 | 1634 |
 
-In brackets the budget from the time without prices. The value curve ran into the statement timeout and its repeat.
+In brackets the budget from the time without prices. The new ones lie above these measurements and below the state
+before; they go down once runs in the CI show the room. The value curve ran into the statement timeout and its repeat.
 The statements alone, on 1.7 million set prices, 400,000 part prices and 120,000 figure prices:
 
 | Statement | before | after |

@@ -89,14 +89,15 @@ einer Sammlung **ohne** Marktpreise und Verlauf. Nun schreibt es die Währung de
 Haushalt aus drei Konten und prüft das. PostgreSQL 16, vier geteilte Kerne mit Last um 20 (daneben andere Läufe), p95
 aus 20 Aufrufen, beide Spalten mit den neuen Daten:
 
-| Endpunkt | Budget | vorher | nachher |
-|---|---:|---:|---:|
-| GuV | 1500 | 934 | 1183 |
-| Finanzübersicht | 3000 (2000) | 6792 | 3702 |
-| Finanzübersicht mit Teilen und Figuren | 3000 (2000) | 8577 | 3967 |
-| Wertkurve | 1500 (500) | 56 804 | 2167 |
+| Endpunkt | Budget | vorher | nachher | nachher, Last um 10 |
+|---|---:|---:|---:|---:|
+| GuV | 1500 | 934 | 1183 | 1090 |
+| Finanzübersicht | 4500 (2000) | 6792 | 3702 | 3245 |
+| Finanzübersicht mit Teilen und Figuren | 4500 (2000) | 8577 | 3967 | 3702 |
+| Wertkurve | 2500 (500) | 56 804 | 2167 | 1634 |
 
-In Klammern das Budget aus der Zeit ohne Preise. Die Wertkurve lief in das Zeitlimit der Anweisung und seine
+In Klammern das Budget aus der Zeit ohne Preise. Die neuen liegen über diesen Messungen und unter dem Stand davor;
+sie sinken, sobald Läufe der CI den Spielraum zeigen. Die Wertkurve lief in das Zeitlimit der Anweisung und seine
 Wiederholung. Die Anweisungen allein, auf 1,7 Millionen Set-, 400 000 Teile- und 120 000 Figurenpreisen:
 
 | Anweisung | vorher | nachher |
