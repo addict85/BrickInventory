@@ -176,6 +176,16 @@ export function viewerOf(userIdChoice: Viewer | Scope, uids: number[]): number {
   return typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
 }
 
+function bySetNumber<R extends { set_number: string }>(rows: R[]): Map<string, R[]> {
+  const groups = new Map<string, R[]>();
+  for (const r of rows) {
+    const group = groups.get(r.set_number);
+    if (group) group.push(r);
+    else groups.set(r.set_number, [r]);
+  }
+  return groups;
+}
+
 /** The listed rows as the response carries them: tiles, condition, instructions and owners. The list and its
  * changes (changes/) both answer through here, so a changed row equals the row of the list. */
 export async function setResponses(
@@ -194,19 +204,11 @@ export async function setResponses(
       ])
     : [[], []];
 
-  const sharedBySet = new Map();
-  for (const i of sharedInstrs) {
-    if (!sharedBySet.has(i.set_number)) sharedBySet.set(i.set_number, []);
-    sharedBySet.get(i.set_number).push(i);
-  }
-  const userBySet = new Map();
-  for (const i of userInstrs) {
-    if (!userBySet.has(i.set_number)) userBySet.set(i.set_number, []);
-    userBySet.get(i.set_number).push(i);
-  }
+  const sharedBySet = bySetNumber(sharedInstrs);
+  const ownBySet = bySetNumber(userInstrs);
   const tiles = valued ?? (await sk.finances.setTiles(viewer, uids, pageSetNumbers));
   await preloadImageLocals(sets.map(s => s.image_local));
-  const mapped = sets.map(({ added_key: _key, ...s }) => ({
+  const mapped = sets.map(({ added_key: _key, owner_ids, ...s }) => ({
     ...s,
     ...(tiles.get(s.set_number) ?? NO_TILE),
     purchase_total: s.purchase_total,
@@ -217,8 +219,8 @@ export async function setResponses(
     image_local: resolveImageLocal(s.image_local),
     // Owners only in the household — in a single account "belongs to me" would only be noise.
     // Always there, even empty: array_agg returns NULL if the FILTER excludes everything.
-    ...(uids.length > 1 ? { owner_ids: s.owner_ids ?? [] } : {}),
-    instructions: mergeInstructions(sharedBySet.get(s.set_number) || [], userBySet.get(s.set_number) || []),
+    ...(uids.length > 1 ? { owner_ids: owner_ids ?? [] } : {}),
+    instructions: mergeInstructions(sharedBySet.get(s.set_number) || [], ownBySet.get(s.set_number) || []),
   }));
 
   // One query for the whole page instead of one per row.
@@ -319,10 +321,12 @@ async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumbe
   const tile = (await sk.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
   const bricklink = await sk.bricklink.resolveBlLink(setNumber);
   const { owner_ids, ...withoutIds } = row;
-  const [set] = await sk.household.attachOwners(uids, [uids.length > 1 ? { ...withoutIds, owner_ids } : withoutIds]);
+  const [set] = await sk.household.attachOwners(uids, [
+    uids.length > 1 ? { ...withoutIds, owner_ids: owner_ids ?? [] } : withoutIds,
+  ]);
   await preloadImageLocals([row.image_local]);
   return {
-    ...set,
+    ...(set ?? withoutIds),
     ...agg,
     ...tile,
     // The purchase addresses from the server: one address in four places would be four truths.

@@ -54,7 +54,7 @@ export async function preloadImageLocals(localPaths: Iterable<string | null | un
   );
 }
 
-export function resolveImageLocal(localPath: string | null | undefined) {
+export function resolveImageLocal<T extends string | null | undefined>(localPath: T): string | T {
   if (!localPath) return localPath;
   const t = thumbOf(localPath);
   if (!t) return localPath;

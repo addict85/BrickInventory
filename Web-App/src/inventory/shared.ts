@@ -55,7 +55,7 @@ export async function setManualCondition<R extends Key>(
 ) {
   // asIds(), so that older callers with a bare ID keep working.
   const uids = asIds(userId);
-  if (!rows?.length) return rows;
+  if (!rows.length) return [];
 
   const isPart = kind === 'part';
   const keyOf = (r: Key) => (isPart ? `${r.part_number}|${r.color_id ?? NO_COLOR}` : String(r.fig_number));

@@ -246,6 +246,9 @@ export const PAGE = { page: queryField.number(), page_size: queryField.number() 
 /** Keyset pages: `cursor` empty for the first page, then next_cursor of the previous one; `with_total`
  * counts again instead of carrying the first page's total. Older clients keep paging with PAGE. */
 export const KEYSET = { cursor: queryField.text(2000), with_total: queryField.toggle };
+/** A list that still answers whole to a caller that names neither page_size nor cursor (contractRouter.ts). */
+// compat: unpaged-lists
+export const WHOLE_LIST: Pick<Route, 'legacy'> = { legacy: { entry: 'unpaged-lists', unpaged: true } };
 /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
 export const NEXT_CURSOR = { next_cursor: z.string().nullable().optional() };
 /** What a page says about the whole list (src/infra/page.ts). */

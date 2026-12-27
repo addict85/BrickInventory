@@ -8,17 +8,20 @@ import type { SharesContext } from '../context';
 import type { Guest } from '../guest';
 import { amount, ifPrices, image, isoTime } from './viewsValues';
 
-type Row = Record<string, unknown>;
+type Finances = SharesContext['finances'];
+/** The finances' own row types: a field renamed there fails the build here instead of reading as null for a guest. */
+type ValuedRow =
+  | Awaited<ReturnType<Finances['valueSets']>>['sets'][number]
+  | Awaited<ReturnType<Finances['valueParts']>>['parts'][number]
+  | Awaited<ReturnType<Finances['valueMinifigs']>>['figs'][number];
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
-const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
 /** Market figures always; the purchase rows and every purchase figure only with purchase prices. */
-function valued(r: Row, g: Guest) {
-  const acqs = Array.isArray(r.acquisitions) ? (r.acquisitions as Row[]) : [];
+function valued(r: ValuedRow, g: Guest) {
   return {
-    quantity: Number(r.quantity ?? 0),
+    quantity: r.quantity,
     condition: text(r.condition),
-    conditions: strings(r.conditions),
+    conditions: r.conditions,
     image_url: text(r.image_url),
     image_local: text(r.image_local),
     avg_price: amount(r.avg_price ?? r.qty_avg_price),
@@ -27,9 +30,9 @@ function valued(r: Row, g: Guest) {
     purchase_total: ifPrices(g, amount(r.purchase_total)),
     pnl_percent: ifPrices(g, amount(r.pnl_percent)),
     acquisitions: g.showPurchasePrices
-      ? acqs.map(a => ({
-          condition: String(a.condition ?? 'N'),
-          quantity: Number(a.quantity ?? 0),
+      ? r.acquisitions.map(a => ({
+          condition: a.condition,
+          quantity: a.quantity,
           created_at: isoTime(a.created_at),
           purchase_price: amount(a.purchase_price),
           purchase_total: amount(a.purchase_total),
@@ -63,7 +66,7 @@ const sortable = <T extends { purchase_total: number | null; value_total: number
 
 export async function guestValuationSets(k: SharesContext, g: Guest, q: Valuation) {
   const data = await k.finances.valueSets(g.owner, [g.owner]);
-  const rows = (data.sets as unknown as Row[]).map(s => {
+  const rows = data.sets.map(s => {
     const row = {
       ...valued(s, g),
       set_number: String(s.set_number),
@@ -92,7 +95,7 @@ export async function guestValuationSets(k: SharesContext, g: Guest, q: Valuatio
 
 export async function guestValuationParts(k: SharesContext, g: Guest, q: Valuation) {
   const data = await k.finances.valueParts(g.owner, [g.owner]);
-  const rows = (data.parts as unknown as Row[]).map(p => {
+  const rows = data.parts.map(p => {
     const row = {
       ...valued(p, g),
       part_number: String(p.part_number),
@@ -110,7 +113,7 @@ export async function guestValuationParts(k: SharesContext, g: Guest, q: Valuati
 
 export async function guestValuationMinifigs(k: SharesContext, g: Guest, q: Valuation) {
   const data = await k.finances.valueMinifigs(g.owner, [g.owner]);
-  const rows = (data.figs as unknown as Row[]).map(f => {
+  const rows = data.figs.map(f => {
     const row = {
       ...valued(f, g),
       fig_number: String(f.fig_number),

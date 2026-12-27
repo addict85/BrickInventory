@@ -101,9 +101,20 @@ export function setSortKey(r: { added_key: string; set_number: string }): KeyVal
 /** acq_count and used_count are ::int; NUMERIC arrives as number (db/database.ts). */
 export type SetListRow = {
   set_number: string;
+  name: string | null;
+  year: number | null;
+  theme: string | null;
+  pieces: number | null;
+  minifigs: number | null;
+  quantity: number;
+  image_url: string | null;
+  storage: string | null;
+  added_at: Date | null;
   added_key: string;
+  last_purchase: Date | null;
   acq_count: number;
   used_count: number;
+  max_purchase_price: number | null;
   avg_purchase_price: number | null;
   purchase_total: number | null;
   purchase_price_estimated?: boolean | null;

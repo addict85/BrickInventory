@@ -126,8 +126,16 @@ export function setsCsvBatches(db: DbInterface, uid: number) {
   return cursorBatches<Record<string, unknown>>(db, SETS_CSV_SQL, [uid]);
 }
 
+interface InstructionBase {
+  id: number;
+  set_number: string;
+  url: string;
+  description: string | null;
+  local_path: string | null;
+}
+
 export function sharedInstructions(db: DbInterface, setNumbers: string[], uids: number[]) {
-  return db.all<Row<{ set_number: string }>>(
+  return db.all<InstructionBase & { fetched_at: Date | null }>(
     `SELECT si.* FROM ${sharedInstructionsTable()} si
                 WHERE si.set_number = ANY($1)
                   AND EXISTS (SELECT 1 FROM ${setsTable()} s
@@ -136,11 +144,13 @@ export function sharedInstructions(db: DbInterface, setNumbers: string[], uids: 
   );
 }
 
+type OwnInstruction = InstructionBase & { user_id: number; downloaded_at: Date | null };
+
 /** What a set's answer shows of an own instruction; file_bytes only books the upload quota. */
 const OWN_INSTRUCTION_COLUMNS = 'id, user_id, set_number, url, description, local_path, downloaded_at';
 
 export function ownInstructions(db: DbInterface, uids: number[], setNumbers: string[]) {
-  return db.all<Row<{ set_number: string }>>(
+  return db.all<OwnInstruction>(
     `SELECT ${OWN_INSTRUCTION_COLUMNS} FROM instructions WHERE user_id = ANY($1) AND set_number = ANY($2)`,
     [uids, setNumbers],
   );
@@ -168,7 +178,24 @@ export function setEntryMetrics(db: DbInterface, uids: number[], setNumber: stri
 /** The own row wins. */
 export function setDetailRow(db: DbInterface, uids: number[], setNumber: string, own: number | undefined) {
   return db.get<
-    Row<{ set_number: string; name: string | null; image_local: string | null; owner_ids: number[] | null }>
+    Row<{
+      id: number;
+      user_id: number;
+      set_number: string;
+      added_at: Date | null;
+      updated_at: Date | null;
+      storage_id: number | null;
+      name: string | null;
+      year: number | null;
+      theme: string | null;
+      pieces: number | null;
+      minifigs: number | null;
+      image_url: string | null;
+      image_local: string | null;
+      quantity: number;
+      storage: string | null;
+      owner_ids: number[] | null;
+    }>
   >(
     `SELECT s.id, s.user_id, s.set_number, s.added_at, s.updated_at, s.storage_id,
               -- Both lists written out, no s.*: it would bring a second name column and make the
@@ -201,7 +228,7 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
 }
 
 export function ownInstructionsForSet(db: DbInterface, uids: number[], setNumber: string) {
-  return db.all<Row<{ set_number: string }>>(
+  return db.all<OwnInstruction>(
     `SELECT ${OWN_INSTRUCTION_COLUMNS} FROM instructions WHERE user_id = ANY($1) AND set_number = $2`,
     [uids, setNumber],
   );

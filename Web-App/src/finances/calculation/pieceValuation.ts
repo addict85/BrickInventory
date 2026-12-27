@@ -248,14 +248,14 @@ function noParts(currency: string) {
 }
 
 /** What the list shows of a part besides its value. */
-function partColumns(part: repo.ManualPart, acqs: { unit_price?: unknown }[]) {
+function partColumns(part: repo.ManualPart, acqs: repo.ManualEntry[]) {
   return {
     id: part.id,
     user_id: part.user_id,
     part_number: part.part_number,
     bl_part_number: part.bl_part_number,
     part_name: part.part_name,
-    color_id: part.color_id,
+    color_id: part.color_id ?? NO_COLOR,
     color_name: part.color_name,
     color_hex: part.color_hex,
     quantity: part.quantity || 1,
@@ -318,7 +318,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     return { row: { ...partColumns(part, acqs), ...priceData, ...value }, trace };
   });
 
-  const done: { row: Record<string, unknown>; trace: ItemTrace }[] = await parallelLimit(tasks, 5);
+  const done = await parallelLimit(tasks, 5);
   const results = await k.household.attachOwners(
     uids,
     done.map(d => d.row),

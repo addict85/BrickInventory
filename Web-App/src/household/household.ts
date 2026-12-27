@@ -331,19 +331,26 @@ export async function moveSource(
   return owner;
 }
 
-/** Both forms here, so that name resolution exists only once. */
-// biome-ignore lint/suspicious/noExplicitAny: the callers pass rows of different shapes and need their shape back; the function reads owner_ids and user_id unchecked.
-export async function attachOwners(k: HouseholdContext, uids: number[], rows: any[]) {
-  if (uids.length < 2 || !rows?.length) return rows;
+/** The accounts a row belongs to, as badges; only in a household, alone they would say nothing. */
+export type WithOwners<R> = R & { owners?: { id: number; username: string }[] };
+
+/** A row names its accounts as `owner_ids` (one row for several) or as `user_id`; both forms here, so that
+ * name resolution exists only once. */
+export async function attachOwners<
+  R extends { user_id?: number | string | null; owner_ids?: readonly (number | string)[] | null },
+>(k: HouseholdContext, uids: number[], rows: R[]): Promise<WithOwners<R>[]> {
+  if (uids.length < 2 || !rows.length) return rows;
   const owners = await repo.userNames(k.db, k.readContract, uids);
   const nameById = new Map<number, string>(owners.map(u => [parseInt(String(u.id), 10), u.username]));
-  const disk = (id: number) => ({ id, username: nameById.get(id) || String(id) });
+  const badge = (id: number | string) => {
+    const n = parseInt(String(id), 10);
+    return { id: n, username: nameById.get(n) || String(n) };
+  };
   return rows.map(r => {
     // array_agg returns NULL if the FILTER excludes everything — then an
     // EMPTY badge list, not none.
-    if ('owner_ids' in r)
-      return { ...r, owners: (r.owner_ids || []).map((n: unknown) => disk(parseInt(String(n), 10))) };
-    if (r.user_id != null) return { ...r, owners: [disk(parseInt(String(r.user_id), 10))] };
+    if ('owner_ids' in r) return { ...r, owners: (r.owner_ids ?? []).map(badge) };
+    if (r.user_id != null) return { ...r, owners: [badge(r.user_id)] };
     return r;
   });
 }

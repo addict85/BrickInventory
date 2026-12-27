@@ -284,7 +284,7 @@ export function partKey(blNumber: string, rbColorId: number, colorOf: (rbColorId
 }
 
 export async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number) {
-  const results = new Array(tasks.length);
+  const results = new Array<T>(tasks.length);
   let idx = 0;
   async function worker() {
     while (idx < tasks.length) {

@@ -93,7 +93,23 @@ export async function groupedMinifigs(
       : null;
 
   const figs = await db.all<
-    Row<{ fig_number: string; image_local: string | null; owner_ids: number[] | null; fig_key: string }>
+    Row<{
+      id: number;
+      fig_key: string;
+      owner_ids: number[] | null;
+      fig_number: string;
+      fig_name: string | null;
+      quantity: number;
+      image_url: string | null;
+      image_local: string | null;
+      source: string;
+      unit_price: number | null;
+      set_number: string | null;
+      total_quantity: number;
+      in_sets: string | null;
+      storage: string | null;
+      set_added_at: Date | null;
+    }>
   >(
     `${pageCte}
     SELECT MIN(m.id) AS id,
@@ -174,7 +190,24 @@ export async function manualMinifigsList(
     params.push(page.size, page.offset);
     limit = ` LIMIT $${params.length - 1} OFFSET $${params.length}`;
   }
-  const figs = await db.all<Row<{ fig_number: string; image_local: string | null }>>(
+  const figs = await db.all<{
+    id: number;
+    user_id: number;
+    set_number: string | null;
+    fig_number: string;
+    bl_fig_number: string | null;
+    quantity: number;
+    source: string;
+    storage_id: number | null;
+    unit_price: number | null;
+    purchase_price: number;
+    condition: string;
+    fig_name: string | null;
+    image_url: string | null;
+    image_local: string | null;
+    storage: string | null;
+    version: string;
+  }>(
     // Name and image: verified from the catalog, else the account's own entry.
     `SELECT m.id, m.user_id, m.set_number, m.fig_number,
             -- The BrickLink number from the mapping (migration 0037); used to be
