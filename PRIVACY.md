@@ -2,7 +2,7 @@
 
 *[English version below](#privacy-policy--brickinventory).*
 
-Stand: 17. Dezember 2026
+Stand: 27. Dezember 2026
 
 ## Verantwortlich und Kontakt
 
@@ -13,9 +13,11 @@ Kontakt: **brickinventoryapp@gmail.com** oder über die
 ## Grundsatz
 
 Die Android-App „BrickInventory“ ist der Zugang zu einem **selbst betriebenen
-BrickInventory-Server**. Die App spricht ausschliesslich mit dem Server, dessen Adresse du
-selbst einträgst. Der Betreiber dieses Servers (meist du selbst oder dein Haushalt) ist für die
-dort gespeicherten Daten verantwortlich. Die Entwickler der App erhalten keine Daten.
+BrickInventory-Server**. Die App spricht mit dem Server, dessen Adresse du selbst einträgst.
+Öffnest du den Link einer Freigabe, spricht sie dafür auch mit dem Server, den dieser Link nennt;
+sie zeigt dir den Namen und fragt, bevor sie ihn zum ersten Mal kontaktiert. Der Betreiber eines
+Servers (beim eigenen meist du selbst oder dein Haushalt) ist für die dort gespeicherten Daten
+verantwortlich. Die Entwickler der App erhalten keine Daten.
 
 Die App enthält **keine Werbung, kein Tracking, keine Analyse- und keine Absturzdienste**.
 
@@ -24,8 +26,8 @@ Die App enthält **keine Werbung, kein Tracking, keine Analyse- und keine Abstur
 | Daten | Zweck | Wo gespeichert |
 |---|---|---|
 | Benutzername, Passwort (nur bei der Anmeldung), E-Mail-Adresse (optional) | Anmeldung und Kontoverwaltung | auf deinem Server |
-| Sammlung: Sets, Teile, Figuren, Lagerorte, Kaufpreise, Merkliste, Preisalarme | Inventar und Bewertung | auf deinem Server; eine Kopie zur Offline-Nutzung verschlüsselt auf dem Gerät |
-| Gutscheine (Nummer, PIN, Betrag, PDF) | Gutscheinverwaltung | verschlüsselt auf deinem Server; auf dem Gerät nur kurzzeitig zur Anzeige |
+| Sammlung: Sets, Teile, Figuren, fehlende Teile eines Sets, Lagerorte, Kaufpreise, Merkliste, Preisalarme | Inventar und Bewertung | auf deinem Server; eine Kopie zur Offline-Nutzung verschlüsselt auf dem Gerät |
+| Gutscheine (Nummer, PIN, Betrag, PDF) | Gutscheinverwaltung | verschlüsselt auf deinem Server; auf dem Gerät verschlüsselt Betrag, Währung, die letzten vier Ziffern der Nummer sowie Erfassungs- und Abfragezeit für die Liste ohne Verbindung; ganze Nummer, PIN und PDF nur zur Anzeige |
 | Anmelde-Token, Server-Adresse, Geräteschlüssel | angemeldet bleiben, Gerät freigeben | verschlüsselt im Android-Keystore des Geräts |
 | Passkeys | Anmeldung ohne Passwort | im Passwort-Manager des Geräts (Android/Google) |
 | Freigaben: E-Mail-Adresse und Name der eingeladenen Person, der in der Einladung genannte eigene Name, gewählte Bereiche, Zugriffe (Zeit, Browser oder App, ohne Adresse) | einer Person ohne Konto Teile der Sammlung zum Ansehen zeigen | auf deinem Server; Link, Code und Gastsitzung nur als SHA-256-Wert |
@@ -70,7 +72,17 @@ Links zu BrickLink oder Toppreise in der Oberfläche öffnet dein Browser, nicht
 ## Speicherdauer und Löschung
 
 Daten bleiben auf deinem Server, bis du sie löschst. In der App kannst du dein Konto löschen.
-Beim Abmelden oder Deinstallieren entfernt Android die lokal gespeicherten Daten der App.
+
+Auf dem Gerät:
+
+- **Beim Abmelden** löscht die App das Anmelde-Token, die Kopie der Sammlung, Bilder und Dateien des
+  Kontos. Änderungen, die noch nicht beim Server angekommen sind, verwirft sie, wenn du dich selbst
+  abmeldest oder die App-PIN zu oft falsch eingegeben wurde. Endet die Sitzung sonst (Ablauf, Widerruf, neues Passwort, anderer Server), bleiben sie
+  verschlüsselt auf dem Gerät und gehen bei der nächsten Anmeldung mit demselben Konto hinaus.
+- **Freigaben, die du als Gast erhalten hast,** gehören zu keinem Konto und bleiben nach dem Abmelden,
+  bis du sie entfernst, beim Abmelden mitlöschen lässt oder dein Konto löschst.
+- **Einstellungen des Geräts** (Sprache, Darstellung, Server-Adresse, bestätigtes Zertifikat) bleiben.
+- **Beim Deinstallieren** entfernt Android alle lokal gespeicherten Daten der App.
 
 Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur befristet:
 
@@ -114,7 +126,7 @@ der oben genannten Adresse.
 
 # Privacy Policy – BrickInventory
 
-Last updated: 17 December 2026
+Last updated: 27 December 2026
 
 ## Controller and contact
 
@@ -125,9 +137,10 @@ Contact: **brickinventoryapp@gmail.com** or via
 ## Principle
 
 The Android app "BrickInventory" is a client for a **self-hosted BrickInventory server**. The
-app talks only to the server whose address you enter. The operator of that server (usually you
-or your household) is responsible for the data stored there. The app's developers receive no
-data.
+app talks to the server whose address you enter. If you open the link of a share, it also talks to
+the server named in that link; it shows you the name and asks before contacting it for the first
+time. The operator of a server (for your own usually you or your household) is responsible for the
+data stored there. The app's developers receive no data.
 
 The app contains **no ads, no tracking, no analytics and no crash-reporting services**.
 
@@ -137,7 +150,7 @@ The app contains **no ads, no tracking, no analytics and no crash-reporting serv
 |---|---|---|
 | Username, password (only at sign-in), e-mail address (optional) | sign-in and account management | on your server |
 | Collection: sets, parts, minifigures, missing parts of a set, storage locations, purchase prices, wanted list, price alerts | inventory and valuation | on your server; an encrypted copy on the device for offline use |
-| Vouchers (number, PIN, amount, PDF) | voucher management | encrypted on your server; on the device only briefly for display |
+| Vouchers (number, PIN, amount, PDF) | voucher management | encrypted on your server; on the device, encrypted, the amount, currency, last four digits of the number and the times of entry and balance check for the list without a connection; full number, PIN and PDF only for display |
 | Sign-in token, server address, device key | staying signed in, device approval | encrypted in the device's Android Keystore |
 | Passkeys | password-less sign-in | in the device's password manager (Android/Google) |
 | Shares: e-mail address and name of the invited person, the own name given in the invitation, chosen areas, accesses (time, browser or app, no address) | showing parts of the collection to a person without an account, view only | on your server; link, code and guest session only as SHA-256 values |
@@ -180,8 +193,18 @@ BrickLink or Toppreise in the interface are opened by your browser, not by the s
 
 ## Retention and deletion
 
-Data stays on your server until you delete it. You can delete your account in the app. When you
-sign out or uninstall, Android removes the app's locally stored data.
+Data stays on your server until you delete it. You can delete your account in the app.
+
+On the device:
+
+- **When you sign out**, the app deletes the sign-in token, the copy of the collection, and the
+  account's images and files. Changes that have not reached the server yet are discarded when you
+  sign out yourself or the app PIN was entered wrong too often. If the session ends otherwise (expiry, revocation, new password, another
+  server), they stay encrypted on the device and are sent at the next sign-in with the same account.
+- **Shares you received as a guest** belong to no account and stay after signing out until you remove
+  them, have them deleted while signing out, or delete your account.
+- **Device settings** (language, appearance, server address, confirmed certificate) stay.
+- **When you uninstall**, Android removes all locally stored data of the app.
 
 The server keeps IP-related data only to protect sign-in, and only for a limited time:
 

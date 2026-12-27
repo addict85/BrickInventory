@@ -92,7 +92,7 @@ Diese Einstellungen kann nur ein Administrator des Repositorys setzen. Der Workf
 | 2, 3 | Tag-Ruleset; Bypass-Listen leeren (main: niemand; Etiketten: nur *Repository admin*) | Settings → Rules → Rulesets |
 | 5 | Lesetoken `REGELN_LESETOKEN` für die Bypass-Prüfung | Developer settings, Environment `release` |
 | 6 | Eigenen Upload-Schlüssel erzeugen, bei Google Play registrieren, als `UPLOAD_*` in `release` | lokal, Play Console, Environment `release` |
-| 7 | App in der Play Console, PEPK, Dienstkonto, `PLAY_SERVICE_ACCOUNT_JSON` in `release` | Google Cloud, Play Console, Environment `release` |
+| 7 | App in der Play Console, Play App Signing, Dienstkonto, `PLAY_SERVICE_ACCOUNT_JSON` in `release` | Google Cloud, Play Console, Environment `release` |
 
 ### 0. Schutz der Environments auf einen Blick
 

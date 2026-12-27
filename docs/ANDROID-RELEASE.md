@@ -98,7 +98,7 @@ via the API and does not sign if one is missing.
 | 2, 3 | Tag ruleset; empty the bypass lists (main: nobody; tags: only *Repository admin*) | Settings → Rules → Rulesets |
 | 5 | Read token `REGELN_LESETOKEN` for the bypass check | Developer settings, environment `release` |
 | 6 | Create your own upload key, register it with Google Play, store it as `UPLOAD_*` in `release` | locally, Play Console, environment `release` |
-| 7 | App in the Play Console, PEPK, service account, `PLAY_SERVICE_ACCOUNT_JSON` in `release` | Google Cloud, Play Console, environment `release` |
+| 7 | App in the Play Console, Play App Signing, service account, `PLAY_SERVICE_ACCOUNT_JSON` in `release` | Google Cloud, Play Console, environment `release` |
 
 ### 0. Protection of the environments at a glance
 
