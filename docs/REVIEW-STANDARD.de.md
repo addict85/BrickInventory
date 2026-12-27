@@ -97,9 +97,15 @@ Lizenzen und Bedingungen Dritter · veraltete Zahlen.
 
 ## Messbedingungen
 
-<!-- seed -->
 | | Fester Wert |
 | --- | --- |
+| Web, Alltag | `npm run loadtest -- --latency --sets 5000 --parts-per-set 20` ([LOADTEST.de.md](../Web-App/docs/ops/LOADTEST.de.md)): 5000 Sets, 100 000 Teile aus Sets, 18 000 von Hand erfasste Teile, Jahre Preisverlauf in der Währung des Kontos |
+| Web, grosser Haushalt | dasselbe Skript mit `--sets 3000 --parts-per-set 100 --manual-parts 200 --concurrent`: 300 000 Teile aus Sets, verknüpfte Konten, 50 Nutzer gleichzeitig |
+| Web, Browser | derselbe Haushalt in Chrome bei 390 px, mit der Drosselung aus `lighthouserc*.json` |
+| Android | die Macrobenchmarks (`LargeStockBenchmark`: 20 000 Teile; `StartupBenchmark`; `GalleryScrollBenchmark`) auf einem genannten Gerät oder Emulator |
+| Wiederholungen | Web: 20 Aufrufe nach einem zum Aufwärmen, p95; Browser: 5 Läufe, Median; Android: die Durchgänge des Benchmarks, Median und P90 |
+| **Zuerst prüfen** | Die Finanzseiten zeigen Marktwerte. Ohne Preise ist jede Finanzzahl wertlos; das hat schon einmal einen hohen Befund verdeckt |
+| Befund, wenn | über der Grenze oder mehr als 15 % langsamer als in der letzten Runde bei gleichen Bedingungen |
 | Grenzen | Web: [`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json), [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json), `lighthouserc*.json`; Android: [`benchmark-gate.json`](../Android-App/baselineprofile/benchmark-gate.json) |
 
 Zu jeder Zahl gehören Rechner, Last und Versionen. Eine Zahl aus anderen Bedingungen wird berichtet,

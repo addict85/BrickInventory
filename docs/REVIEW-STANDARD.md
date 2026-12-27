@@ -94,9 +94,15 @@ third-party terms · stale figures.
 
 ## Measurement conditions
 
-<!-- seed -->
 | | Fixed value |
 | --- | --- |
+| Web, daily use | `npm run loadtest -- --latency --sets 5000 --parts-per-set 20` ([LOADTEST.md](../Web-App/docs/ops/LOADTEST.md)): 5,000 sets, 100,000 set parts, 18,000 parts entered by hand, years of price history in the account's own currency |
+| Web, large household | the same script with `--sets 3000 --parts-per-set 100 --manual-parts 200 --concurrent`: 300,000 set parts, linked accounts, 50 users at once |
+| Web, browser | the seeded household in Chrome at 390 px, with the throttling of `lighthouserc*.json` |
+| Android | the macrobenchmarks (`LargeStockBenchmark`: 20,000 parts; `StartupBenchmark`; `GalleryScrollBenchmark`) on one named device or emulator |
+| Repetitions | web: 20 calls after one warm-up, p95; browser: 5 runs, median; Android: the iterations in the benchmark, median and P90 |
+| **Check first** | the finance pages show market values. Without prices every finance number is worthless; that hid a high finding before |
+| Finding if | over the limit, or more than 15 % slower than the last round under the same conditions |
 | Limits | web: [`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json), [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json), `lighthouserc*.json`; Android: [`benchmark-gate.json`](../Android-App/baselineprofile/benchmark-gate.json) |
 
 Name the machine, its load and the versions beside every number. A number from other conditions is
@@ -136,7 +142,7 @@ Given = grade of the reviewer. Standard = calculated by this page.
 | 27.12.2026 ¹ | `a5e7c1b7` | Web security | 0 | 2 | 0 | 5 | 1.9 | 1.4 |
 | | | Web architecture | 0 | 3 | 7 | 9 | 1.7 | 1.7 |
 | | | Web performance | 1 | 4 | 4 | 6 | 2.6 | 2.4 |
-| | | Web UX | 1 | 9 | 10 | 11 | 2.1 | 2.7 |
+| | | Web UX | 1 | 9 | 10 | 12 | 2.1 | 2.7 |
 | | | Android security | 1 | 1 | 1 | 2 | 1.8 | 1.8 |
 | | | Android architecture | 0 | 1 | 4 | 3 | 1.7 | 1.7 ² |
 | | | Android performance | 0 | 2 | 3 | 4 | 1.7 | 1.7 ² |
