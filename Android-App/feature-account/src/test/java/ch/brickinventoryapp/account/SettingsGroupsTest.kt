@@ -47,6 +47,7 @@ import java.lang.reflect.Proxy
  *   the design choice in the device card → red “the design and the way to the account …”
  *   the row to the account without its onClick → red the same check (openAccount not called)
  *   the logout button back at the end → red “signing out is not offered here …”
+ *   D  the privacy text of the store build for every build → red “a build without a store does not name …”
  * Counter-checks for the source link (08.12.2026, run locally):
  *   the button's onClick emptied → red “the source link opens the published code …” (no intent)
  *   openExtern() with http instead of the resource → red the same check (no intent)
@@ -154,6 +155,16 @@ class SettingsGroupsTest {
         compose.onNode(hasText(ctx.getString(R.string.about_updates_yourself, "1.2.3"))).assertExists()
         version = AppVersion("1.2.3", 1)
         compose.onNode(hasText(ctx.getString(R.string.about_updates_yourself, "1.2.3"))).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a build without a store does not name Google services it does not have`() {
+        var version by mutableStateOf(AppVersion("1.2.3", 1, storeUpdates = false))
+        show { version }
+        compose.onNode(hasText(ctx.getString(R.string.privacy_text_no_store))).assertExists()
+        compose.onNode(hasText(ctx.getString(R.string.privacy_text))).assertDoesNotExist()
+        version = AppVersion("1.2.3", 1)
+        compose.onNode(hasText(ctx.getString(R.string.privacy_text))).assertExists()
     }
 
     @Test

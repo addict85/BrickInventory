@@ -1474,6 +1474,7 @@
     <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
+    <string name="privacy_text_no_store">The app talks to:\n• your own server, which stores everything you enter;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nThis version contains no Google services: the app reads barcodes itself on the device, it does not recognise printed numbers, and passkeys need Android 14 or later.\nNo tracking, no advertising, no analytics.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d of %2$d set</item>
         <item quantity="other">%1$d of %2$d sets</item>

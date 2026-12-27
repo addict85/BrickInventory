@@ -14,6 +14,8 @@ Mit wem die App spricht, wie sie das Netz absichert, was sie auf dem Gerät able
   zu `firebaselogging.googleapis.com`), nimmt das App-Manifest heraus; die Prüfung
   des fertigen APK (`tools/manifest-check.py`) ist rot, sobald er wieder drin ist.
   Was die Play-Dienste in ihrem eigenen Prozess senden, regelt Google.
+  Für die freie Fassung ohne Store gilt das nicht: Sie enthält keine Google-Dienste, liest Barcodes mit
+  ZXing und keine aufgedruckten Nummern, und Passkeys gibt es erst ab Android 14; die Datenschutzkarte der App sagt es.
 - **Server einer geteilten Sammlung** — nur wenn du eine Freigabe öffnest
   (`feature-share`, ohne Konto und ohne eigenen Server): Code-Mail anfordern, Code
   bestätigen, dann die freigegebenen Listen und Bilder mit `Authorization: Share …`.

@@ -481,7 +481,9 @@ private fun PrivacyCard() {
     val version = LocalAppVersion.current
     var licenses by rememberSaveable { mutableStateOf(false) }
     SettingsCard(title = stringResource(R.string.privacy_title), icon = Icons.Default.PrivacyTip) {
-        Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium)
+        // The freely distributed build carries no Google services, so the list must not name them.
+        val privacy = if (version.storeUpdates) R.string.privacy_text else R.string.privacy_text_no_store
+        Text(stringResource(privacy), style = MaterialTheme.typography.bodyMedium)
         // Nobody else tells the user of the freely distributed build about a security update.
         if (!version.storeUpdates) {
             Text(stringResource(R.string.about_updates_yourself, version.name), style = MaterialTheme.typography.bodyMedium)

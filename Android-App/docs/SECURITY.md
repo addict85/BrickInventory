@@ -14,6 +14,8 @@ Whom the app talks to, how it secures the network, what it stores on the device 
   to `firebaselogging.googleapis.com`) is removed by the app manifest; the check
   of the finished APK (`tools/manifest-check.py`) is red as soon as it is back.
   What the Play services send in their own process is governed by Google.
+  None of this applies to the free version without a store: it contains no Google services, reads barcodes
+  with ZXing and no printed numbers, and offers passkeys only from Android 14; the app's privacy card says so.
 - **Server of a shared collection** — only when you open a share
   (`feature-share`, without an account and without your own server): request the code mail, confirm the code,
   then the shared lists and images with `Authorization: Share …`.

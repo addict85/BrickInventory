@@ -38,7 +38,9 @@ Die App enthält **keine Werbung, kein Tracking, keine Analyse- und keine Abstur
 - **Internet / Netzwerkstatus:** Verbindung zu deinem Server.
 - **Kamera:** nur zum Scannen von Barcodes und zum Lesen von Setnummern. Die Erkennung läuft
   auf dem Gerät (Google ML Kit); Bilder werden nicht gespeichert und nicht übertragen. Das
-  Erkennungsmodell für Barcodes stellen die Google-Play-Dienste bereit.
+  Erkennungsmodell für Barcodes stellen die Google-Play-Dienste bereit. Die freie Fassung ohne
+  Store enthält weder ML Kit noch die Google-Play-Dienste: Sie liest Barcodes selbst (ZXing),
+  erkennt keine aufgedruckten Nummern, und Passkeys gehen erst ab Android 14.
 - **Biometrie / Gerätesperre:** nur lokal, um sensible Schritte (z. B. Gutscheinnummern) zu
   bestätigen. Biometrische Daten verlassen das Gerät nie und sind der App nicht zugänglich.
 - **Benachrichtigungen:** Fortschritt und Abschluss von CSV-Import und PDF-Export sowie
@@ -161,7 +163,9 @@ The app contains **no ads, no tracking, no analytics and no crash-reporting serv
 - **Internet / network state:** connection to your server.
 - **Camera:** only to scan barcodes and read set numbers. Recognition runs on the device
   (Google ML Kit); images are neither stored nor transmitted. Google Play services provide the
-  barcode recognition model.
+  barcode recognition model. The free version without a store contains neither ML Kit nor Google
+  Play services: it reads barcodes itself (ZXing), does not recognise printed numbers, and passkeys
+  need Android 14 or later.
 - **Biometrics / device lock:** used locally only, to confirm sensitive steps (e.g. voucher
   numbers). Biometric data never leaves the device and is not accessible to the app.
 - **Notifications:** progress and completion of CSV import and PDF export, and price alerts.

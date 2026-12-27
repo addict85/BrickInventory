@@ -1505,6 +1505,7 @@
     <string name="about_trademark">LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questa app.</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">L’app comunica con:\n• il tuo server, che salva tutto ciò che inserisci;\n• i servizi Google Play per la scansione dei codici a barre e le passkey; il riconoscimento del testo (ML Kit) funziona sul dispositivo e l’app ha disattivato il suo canale di statistiche d’uso verso Google;\n• il server di una collezione condivisa, quando apri una condivisione: solo con il tuo accesso ospite, e l’app tiene i dati condivisi solo in memoria;\n• altri siti web (BrickLink, istruzioni) solo quando tocchi un link, nel browser.\nNessun tracciamento, nessuna pubblicità, nessuna analisi.</string>
+    <string name="privacy_text_no_store">L’app comunica con:\n• il tuo server, che salva tutto ciò che inserisci;\n• il server di una collezione condivisa, quando apri una condivisione: solo con il tuo accesso ospite, e l’app tiene i dati condivisi solo in memoria;\n• altri siti web (BrickLink, istruzioni) solo quando tocchi un link, nel browser.\nQuesta versione non contiene servizi Google: l’app legge da sé i codici a barre sul dispositivo, non riconosce i numeri stampati, e le passkey richiedono Android 14 o successivo.\nNessun tracciamento, nessuna pubblicità, nessuna analisi.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d set di %2$d</item>
         <item quantity="many">%1$d set di %2$d</item>
