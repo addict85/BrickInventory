@@ -12,6 +12,8 @@
  *   C  in setImages.ts the console.error for the reason 'too-large' removed → red:
  *      “the local download …”
  *   D  in imageProxy.ts queueThumb(…) moved before the rename → red: “the preview arises from the completely written cache” (the source file does not exist yet)
+ *   E  (27.12.2026) in intoCache() the unlinks in drop() and on 'error' removed → red: “an image above the limit …” (something is in
+ *      the cache)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -162,7 +164,8 @@ test('an image above the limit is discarded, counted and reported', async t => {
     );
   }
   withLength = true;
-  assert.equal(inCache().length, beforeCache, 'something is in the cache');
+  // The count comes first, the half-written file goes once it is closed.
+  assert.ok(await until(() => inCache().length === beforeCache), `something is in the cache: ${inCache().join(', ')}`);
 });
 
 test('the local download discards the same image and reports it', async () => {

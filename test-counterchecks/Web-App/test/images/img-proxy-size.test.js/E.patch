@@ -1,0 +1,24 @@
+Counter-check E of Web-App/test/images/img-proxy-size.test.js
+Breaks: a discarded image leaves its half-written file in the cache
+Red: an image above the limit is discarded, counted and reported
+
+diff --git a/Web-App/src/images/http/imageProxy.ts b/Web-App/src/images/http/imageProxy.ts
+--- a/Web-App/src/images/http/imageProxy.ts
++++ b/Web-App/src/images/http/imageProxy.ts
+@@ -136,7 +136,6 @@ function intoCache(
+   const drop = () => {
+     aborted = true;
+     // Only once the file is closed: an unlink before the open would leave the file behind.
+-    ws.once('close', () => fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink')));
+     ws.destroy();
+   };
+   const discard = (reason: string) => {
+@@ -181,7 +180,7 @@ function intoCache(
+       fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink'));
+     }
+   });
+-  ws.on('error', () => fs.promises.unlink(tmpFile).catch(withoutMissingFile('image-proxy:unlink')));
++  ws.on('error', () => {});
+ }
+ 
+ /** Decompress, even if identity was requested: not every CDN sticks to it.

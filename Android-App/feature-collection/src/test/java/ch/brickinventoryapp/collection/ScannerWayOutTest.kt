@@ -33,8 +33,10 @@ import org.robolectric.annotation.Config
  * The scanner never is a dead end: typing the number is offered the whole time, a scan
  * that finds nothing turns into advice after a while, and a camera that does not open says so.
  *
- * Counter-checks (not locally runnable, to be checked in CI — Robolectric):
- *   A  ScanFrame() without the height limit → red “hint, light, typing and close fit … in landscape”
+ * Counter-check:
+ *   A  ScanFrame() without the height limit → red “hint, light, typing and close fit … in a flat window”
+ *      (on a phone in landscape the width beside the buttons limits the frame before)
+ * Counter-checks (not measured):
  *   the „Nummer eintippen“ button removed from the overlay → red “typing the number …”
  *   scannerHint() letting SLOW win over a running confirmation → red “the slow hint …”
  *   scannerHint() without the camera error first → red “a camera error …”
@@ -71,6 +73,11 @@ class ScannerWayOutTest {
     @Test
     @Config(qualifiers = "de-rCH-w1280dp-h800dp-land-xhdpi")
     fun `hint, light, typing and close fit beside or below the frame on a tablet`() = everythingShows()
+
+    /** Two apps above each other on a tablet: only here the frame's height, not its width, decides. */
+    @Test
+    @Config(qualifiers = "de-rCH-w1280dp-h320dp-land-xhdpi")
+    fun `hint, light, typing and close fit beside or below the frame in a flat window`() = everythingShows()
 
     /** Whole and apart: nothing cut at an edge of the window and nothing on top of the other. */
     private fun everythingShows() {
