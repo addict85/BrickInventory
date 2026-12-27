@@ -54,7 +54,8 @@ api --retry 30 --retry-all-errors --retry-delay 2 "$server/api/v2/health/live" >
 token=$(api -H 'content-type: application/json' \
   -d "{\"username\":\"$user\",\"password\":\"$password\"}" "$server/api/v2/auth/login" | jq -er .token)
 sets=$(api -H "Authorization: Bearer $token" "$server/api/v2/sets" | jq -e '.sets | length')
-if [ "$sets" -lt 1 ]; then echo "::error::the profile account sees no sets"; exit 1; fi
+# Fewer than seeded would let the gallery benchmark scroll a handful of tiles.
+if [ "$sets" -lt "${PROFILE_SETS:-1}" ]; then echo "::error::the profile account sees $sets of ${PROFILE_SETS:-1} sets"; exit 1; fi
 # The benchmark's large stock: a seed that silently failed would let it measure a short list.
 if [ "${PROFILE_PARTS:-0}" -gt 0 ]; then
   started=$(date +%s%3N)

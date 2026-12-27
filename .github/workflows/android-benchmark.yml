@@ -1,10 +1,10 @@
 name: Android benchmark
 
-# The Macrobenchmarks (cold and warm start, frames while scrolling the gallery, start, scrolling, reordering,
-# one change and memory with a stock of 20,000 parts) run on the same emulator and test server as the Baseline
-# Profile, against the release build with its profile: weekly, and on every pull request that touches the store,
+# The Macrobenchmarks (cold and warm start, frames while scrolling a gallery of 600 sets and opening one, start,
+# scrolling, reordering, one change and memory with a stock of 20,000 parts) run on the same emulator and test
+# server as the Baseline Profile, against the release build with its profile: weekly, and on every pull request that touches the store,
 # the UI or the app. A metric more than 15 % worse than the median of the last three passing runs on main turns
-# the run red (benchmark-gate.json); those runs live in the Actions cache.
+# the run red, as does one over its absolute limit (benchmark-gate.json); those runs live in the Actions cache.
 on:
   schedule:
     - cron: '23 3 * * 0'
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
-    # Emulator start 5–10 min, then eight benchmarks of five iterations each.
+    # Emulator start 5–10 min, then nine benchmarks of five iterations each.
     timeout-minutes: 140
     permissions:
       contents: read
@@ -56,17 +56,18 @@ jobs:
       - name: Start the test server
         working-directory: Web-App
         # The large stock lives on the throwaway server, never in an app build (LargeStockBenchmark).
-        env: { DATABASE_URL: 'postgres://profile:profile@localhost:5432/profile', PROFILE_HOST: 10.0.2.2, PROFILE_PARTS: 20000 }
+        env: { DATABASE_URL: 'postgres://profile:profile@localhost:5432/profile', PROFILE_HOST: 10.0.2.2, PROFILE_PARTS: 20000, PROFILE_SETS: 600 }
         run: bash ../.github/scripts/android/profile-server.sh
       - name: Enable KVM
         run: bash .github/scripts/android/kvm.sh
-      # The newest history from main; a pull request reads it but never writes one.
+      # The newest history from main; a pull request reads it but never writes one. The key names the seeded stock:
+      # runs with another one are no reference.
       - name: Fetch the reference runs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/benchmark-history
-          key: benchmark-history-${{ github.run_id }}
-          restore-keys: benchmark-history-
+          key: benchmark-history-sets600-${{ github.run_id }}
+          restore-keys: benchmark-history-sets600-
       - name: Run the benchmarks and compare with the reference runs
         working-directory: Android-App
         env:
@@ -80,7 +81,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/benchmark-history
-          key: benchmark-history-${{ github.run_id }}
+          key: benchmark-history-sets600-${{ github.run_id }}
       - name: Test server log
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true

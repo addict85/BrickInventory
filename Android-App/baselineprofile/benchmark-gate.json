@@ -1,27 +1,70 @@
 {
-  "_why": "The CI emulator renders in software, so fixed millisecond limits either flag noise or miss a regression. Each gated metric may be at most maxRegression worse than the median of the last `reference` passing runs (the history lives in the Actions cache, android-benchmark.yml). `limits` are absolute caps, `ratios` hold one metric against another. Keys: benchmark class.method[parameter] → metric path.",
+  "_why": "The CI emulator renders in software, so tight millisecond limits either flag noise or miss a regression. Each gated metric may be at most maxRegression worse than the median of the last `reference` passing runs (the history lives in the Actions cache, android-benchmark.yml), but always by the unit's `margins`: a frame overrun lies around zero, where a percentage allows nothing. Without a history, `committed` stands in with the wider committedRegression. `limits` are absolute caps, required for every gated metric, `ratios` hold one metric against another. Keys: benchmark class.method[parameter] → metric path.",
   "maxRegression": 0.15,
   "reference": 3,
   "keep": 10,
+  "margins": {
+    "Ms": 10,
+    "Kb": 4096
+  },
+  "committedRegression": 0.5,
+  "committed": {
+    "_why": "Measured on the CI emulator, 2026-12-27. The gallery and the start with a large stock are missing: they have measured 600 sets with images only since then; their limits hold until the history has them.",
+    "StartupBenchmark.startup[COLD] metrics.timeToInitialDisplayMs.median": 2880.7,
+    "StartupBenchmark.startup[WARM] metrics.timeToInitialDisplayMs.median": 1261.7,
+    "LargeStockBenchmark.scrollLargePartsList sampledMetrics.frameDurationCpuMs.P90": 174.6,
+    "LargeStockBenchmark.scrollLargePartsList sampledMetrics.frameOverrunMs.P90": 242.2,
+    "LargeStockBenchmark.changePartsOrder sampledMetrics.frameDurationCpuMs.P90": 245.9,
+    "LargeStockBenchmark.changePartsOrder sampledMetrics.frameOverrunMs.P90": 512.3,
+    "LargeStockBenchmark.changeOnePart sampledMetrics.frameDurationCpuMs.P90": 219.4,
+    "LargeStockBenchmark.changeOnePart sampledMetrics.frameOverrunMs.P90": 333.1,
+    "LargeStockBenchmark.partsListMemory metrics.memoryHeapSizeMaxKb.median": 117884
+  },
   "gated": {
     "StartupBenchmark.startup[COLD]": ["metrics.timeToInitialDisplayMs.median"],
     "StartupBenchmark.startup[WARM]": ["metrics.timeToInitialDisplayMs.median"],
     "GalleryScrollBenchmark.scrollGallery": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
-    "LargeStockBenchmark.startupWithLargeStock": [
-      "metrics.timeToInitialDisplayMs.median",
-      "metrics.timeToFullDisplayMs.median"
-    ],
-    "LargeStockBenchmark.scrollLargePartsList": [
-      "sampledMetrics.frameDurationCpuMs.P90",
-      "sampledMetrics.frameOverrunMs.P90"
-    ],
+    "GalleryScrollBenchmark.openSetDetail": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
+    "LargeStockBenchmark.startupWithLargeStock": ["metrics.timeToInitialDisplayMs.median", "metrics.timeToFullDisplayMs.median"],
+    "LargeStockBenchmark.scrollLargePartsList": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
     "LargeStockBenchmark.changePartsOrder": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
     "LargeStockBenchmark.changeOnePart": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
     "LargeStockBenchmark.partsListMemory": ["metrics.memoryHeapSizeMaxKb.median"]
   },
   "limits": {
+    "_why": "About twice what the CI emulator measured (gallery and detail: more room, not measured with 600 sets yet). Not a goal for a phone, which is many times faster, but the point where something is broken however the history got there.",
+    "StartupBenchmark.startup[COLD]": {
+      "metrics.timeToInitialDisplayMs.median": 6000
+    },
+    "StartupBenchmark.startup[WARM]": {
+      "metrics.timeToInitialDisplayMs.median": 2800
+    },
+    "GalleryScrollBenchmark.scrollGallery": {
+      "sampledMetrics.frameDurationCpuMs.P90": 600,
+      "sampledMetrics.frameOverrunMs.P90": 900
+    },
+    "GalleryScrollBenchmark.openSetDetail": {
+      "sampledMetrics.frameDurationCpuMs.P90": 800,
+      "sampledMetrics.frameOverrunMs.P90": 1600
+    },
+    "LargeStockBenchmark.startupWithLargeStock": {
+      "metrics.timeToInitialDisplayMs.median": 6000,
+      "metrics.timeToFullDisplayMs.median": 12000
+    },
+    "LargeStockBenchmark.scrollLargePartsList": {
+      "sampledMetrics.frameDurationCpuMs.P90": 400,
+      "sampledMetrics.frameOverrunMs.P90": 550
+    },
+    "LargeStockBenchmark.changePartsOrder": {
+      "sampledMetrics.frameDurationCpuMs.P90": 550,
+      "sampledMetrics.frameOverrunMs.P90": 1100
+    },
+    "LargeStockBenchmark.changeOnePart": {
+      "sampledMetrics.frameDurationCpuMs.P90": 500,
+      "sampledMetrics.frameOverrunMs.P90": 750
+    },
     "LargeStockBenchmark.partsListMemory": {
-      "_why": "The heap with 20,000 parts decoded and the list flung: a cap, so the list never grows into the low-memory killer's range on a 2 GB device. To be confirmed by the first runs.",
+      "_why": "The heap with 20,000 parts decoded and the list flung: a cap, so the list never grows into the low-memory killer's range on a 2 GB device. Confirmed: the runs measure about 115 MB of these 192 MB.",
       "metrics.memoryHeapSizeMaxKb.median": 196608
     }
   },

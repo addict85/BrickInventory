@@ -3,13 +3,13 @@
  * The throwaway account the nightly Baseline Profile signs in with (android-baseline-profile.yml):
  * name and password come from the run, the collection from the browser tests' sample stock, so
  * every main tab has rows to render. Needs a built dist/ and an empty database of its own.
- * PROFILE_PARTS (android-benchmark.yml) adds that many manual parts, the large stock the benchmarks measure;
- * the stock lives on this throwaway server, so no build of the app carries a fixture.
+ * PROFILE_PARTS and PROFILE_SETS (android-benchmark.yml) add that many manual parts and sets with images, the
+ * large stock the benchmarks measure; the stock lives on this throwaway server, so no build of the app carries a fixture.
  */
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const { DATABASE_URL, PROFILE_USER, PROFILE_PASSWORD, PROFILE_PARTS } = process.env;
+const { DATABASE_URL, PROFILE_USER, PROFILE_PASSWORD, PROFILE_PARTS, PROFILE_SETS } = process.env;
 
 if (!DATABASE_URL || !PROFILE_USER || !PROFILE_PASSWORD) {
   console.error('DATABASE_URL, PROFILE_USER and PROFILE_PASSWORD are required.');
@@ -48,7 +48,13 @@ async function main() {
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       [k],
     );
-  await require(path.join(ROOT, 'test/helpers/inventory.js')).patternCollection(db, uid);
+  const { patternCollection, largeCollection } = require(path.join(ROOT, 'test/helpers/inventory.js'));
+  await patternCollection(db, uid);
+  const sets = Number(PROFILE_SETS || 0);
+  if (sets > 0) {
+    await largeCollection(db, uid, sets);
+    await db.run('ANALYZE sets, set_acquisitions, rb_sets, set_catalog');
+  }
   const parts = Number(PROFILE_PARTS || 0);
   if (parts > 0) {
     // One statement each: 20,000 single inserts would take minutes of the benchmark's budget.

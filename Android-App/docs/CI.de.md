@@ -130,9 +130,10 @@ erzeugt das Modul `baselineprofile` auf einem Emulator, den Gradle anlegt:
 Reiter Server und Zugang als Argumente mitgeben
 (`-Pandroid.testInstrumentationRunnerArguments.server=https://…`, ebenso `user`, `password`
 und `fingerprint`: der SHA-256 des Wurzelschlüssels in Hex, wenn der Server eine eigene CA
-hat). Ab einem Server bricht der Generator ab, wenn die Anmeldung die Reiter nicht erreicht. `startup-prof.txt` daneben
-enthält nur den Kaltstart mit der Galerie: Sie ordnet den Code im APK, und was die anderen Reiter brauchen, risse den
-Start auseinander.
+hat). Mit Server nimmt der Generator den ersten Start mit Anmeldung, die Hauptreiter, Blättern und Suchen in der
+Galerie, ein Set-Detail und dessen Teileliste auf und bricht ab, wenn ein Schritt seine Seite nicht erreicht.
+`startup-prof.txt` daneben enthält nur den Kaltstart mit der Galerie: Sie ordnet den Code im APK, und was die anderen
+Reiter brauchen, risse den Start auseinander. Der Generator meldet sich deshalb an, bevor er den Start aufnimmt.
 Die eingecheckte Fassung ist von Hand gesetzt (Start, Anmeldung, Hauptreiter), bis ein
 Lauf mit Emulator sie ersetzt. Das macht jede Nacht der Workflow
 `android-baseline-profile.yml`: Er startet im Runner einen eigenen Testserver (Postgres als
@@ -143,19 +144,21 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
 Im selben Modul liegen die Makrobenchmarks: Kalt- und Warmstart (`StartupBenchmark`,
-`StartupTimingMetric`) und Bildzeiten beim Blättern durch die Galerie
-(`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart (erstes Bild und vollständig
+`StartupTimingMetric`) und Bildzeiten beim Blättern durch eine Galerie mit 600 Sets samt Bildern und
+beim Öffnen eines Set-Details (`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart (erstes Bild und vollständig
 gezeichnet, `ReportDrawnWhen` in Galerie und Teilen), Blättern und Wechsel der Sortierung mit grossem
 Bestand, eine einzelne Änderung (`changeOnePart`) und der Speicher der geladenen Liste
 (`partsListMemory`) (`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
-`PROFILE_PARTS=20000` nur auf dem Wegwerf-Server an; kein Build der App trägt dafür eine Vorlage,
-und `profile-server.sh` bricht ab, wenn das Konto weniger Teile sieht. Sie teilen Anmeldung und Gerät mit dem
+`PROFILE_PARTS=20000` und `PROFILE_SETS=600` nur auf dem Wegwerf-Server an; kein Build der App trägt dafür eine Vorlage,
+und `profile-server.sh` bricht ab, wenn das Konto weniger sieht. Sie teilen Anmeldung und Gerät mit dem
 Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den
 Release mit Profil. Der Workflow `android-benchmark.yml` misst sie wöchentlich, auf Abruf und bei
 jedem Pull Request, der `core-offline`, `core-ui`, `core-ui-inventory`, `feature-*` oder `app` ändert, mit demselben
 Testserver. `baselineprofile/benchmark-gate.json` legt fest, was rot ist: eine Kennzahl mehr als 15 %
 über dem Median der letzten drei grünen Läufe auf `main` (Verlauf im Actions-Cache, ein Pull Request
-liest ihn nur), dazu eine feste Speichergrenze für die Teileliste und das Verhältnis Kaltstart mit
+liest ihn nur). Ein kleiner fester Spielraum gilt immer, weil die Bildüberzüge um null liegen, wo ein Prozentsatz
+nichts erlaubt. Ist der Verlauf leer, treten eingecheckte Referenzwerte mit grösserem Spielraum (50 %) an seine
+Stelle, und jede Kennzahl hat eine absolute Grenze, die immer gilt. Dazu kommt das Verhältnis Kaltstart mit
 grossem Bestand zu Kaltstart ohne Bestand (höchstens 1,5). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
 -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
 

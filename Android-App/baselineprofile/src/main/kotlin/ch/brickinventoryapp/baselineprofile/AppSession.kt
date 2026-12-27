@@ -84,6 +84,34 @@ internal fun MacrobenchmarkScope.openTab(label: String) {
     }
 }
 
+/** Opens a set from the gallery by its [name] and waits for its detail (the back arrow, common_back). */
+internal fun MacrobenchmarkScope.openSet(name: Pattern) {
+    repeat(TAP_TRIES) {
+        val tile = checkNotNull(device.wait(Until.findObject(By.text(name)), WAIT_MS)) { "no set tile; on screen: ${screenDump()}" }
+        try {
+            tile.click()
+            if (device.wait(Until.hasObject(By.desc(BACK)), WAIT_MS)) return
+        } catch (_: StaleObjectException) {
+            device.waitForIdle()
+        }
+    }
+    error("the set's detail did not open; on screen: ${screenDump()}")
+}
+
+/** Off the system gesture area at the edges, or a fling turns into back or home. */
+internal fun MacrobenchmarkScope.flingList(times: Int) {
+    val list = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), WAIT_MS)) { "nothing to scroll" }
+    list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_PART)
+    repeat(times) {
+        list.fling(Direction.DOWN)
+        device.waitForIdle()
+    }
+    list.fling(Direction.UP)
+    device.waitForIdle()
+}
+
+private const val GESTURE_MARGIN_PART = 5
+private const val BACK = "Back"
 internal const val EDIT = "android.widget.EditText"
 
 /**
