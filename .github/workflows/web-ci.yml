@@ -227,7 +227,7 @@ jobs:
         id: latency
         run: npm run loadtest -- --sets 5000 --parts-per-set 20 --latency
 
-  # 50 concurrent users (scripts/ops/loadtest-budget.json, `concurrent`): lists under 150 ms at p95, no error,
+  # 50 concurrent users (scripts/ops/loadtest-budget.json, `concurrent`): lists under 250 ms at p95, no error,
   # event-loop delay p99 under 50 ms, also while the catalog import runs beside them. Required via `test`.
   load-concurrent:
     needs: changes
