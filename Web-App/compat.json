@@ -334,7 +334,13 @@
       "id": "import-old-export-names",
       "removeAfter": "3.0.0",
       "sunset": "2027-12-31",
-      "why": "Exports and CSV files from before the English names (gutschein_land, German CSV headers) can still be imported."
+      "why": "Exports and CSV files from before the English names (gutschein_land, German CSV headers, the direction of a price alert) can still be imported."
+    },
+    {
+      "id": "browser-german-storage",
+      "removeAfter": "3.0.0",
+      "sunset": "2027-12-31",
+      "why": "A browser that has not opened the app since the English rename still keeps its settings (dark mode, filters, dismissed hints, order of the parts) under German keys and values; they are moved once. Without it that browser starts with the defaults."
     },
     {
       "id": "ui-old-addresses",

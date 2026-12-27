@@ -286,7 +286,7 @@ byId('parts-spare').addEventListener('change', () => loadPartsData());
 // The order is a preference, not a filter: it stays in the browser.
 const PARTS_ORDER_KEY = 'bim_parts_order';
 const storedOrder = stored.get(PARTS_ORDER_KEY);
-// Values remembered before API v2 named the order in German.
+// Values remembered before API v2 named the order in German (compat: browser-german-storage).
 // German on purpose: sort order stored by earlier versions
 const rememberedOrder = storedOrder === 'farbe' ? 'color' : storedOrder === 'menge' ? 'quantity' : storedOrder;
 if (rememberedOrder && [...byId('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))

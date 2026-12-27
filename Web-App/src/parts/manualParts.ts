@@ -321,7 +321,7 @@ async function importPartRow(
   const part = V0.parsedInput(NewManualPart, {
     part_number: partNumber,
     color_id: csvAny(row, 'color_id', 'Farb-ID'),
-    // German on purpose: CSV headers of earlier exports
+    // German on purpose: CSV headers of earlier exports (compat: import-old-export-names)
     color_name: csvFirst(row, 'color_name', 'Farbe'),
     part_name: csvFirst(row, 'part_name', 'Name'),
     ...csvSharedInput(row, price),

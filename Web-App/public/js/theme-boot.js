@@ -3,6 +3,7 @@
 (() => {
   // Storage keys and values were German until the English renaming; move them once so nobody loses
   // their dark mode, filters or dismissed hints. Runs first because this script reads bim_dark itself.
+  // compat: browser-german-storage
   const RENAMED_PREFIXES = [
     ['bim_lager_', 'bim_location_'],
     ['bim_rb_hinweis_weg:', 'bim_rb_hint_dismissed:'],
