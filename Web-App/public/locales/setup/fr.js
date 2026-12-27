@@ -53,6 +53,7 @@ export default {
     'Dans Firefox ou Chrome, ouvre Paramètres → Vie privée et sécurité → Certificats → Autorités, importe le fichier et autorise « identifier des sites web ».',
   'setup.title': 'Bienvenue — configurer BrickInventory',
   'setup.currency_title': 'Devise',
+  'setup.currency_confirm': 'Enregistrer la devise',
   'setup.currency_hint':
     'Les prix d’achat et les valeurs marchandes sont affichés dans cette devise. Elle vaut pour ton compte et par défaut pour les nouveaux comptes ; tu peux la changer plus tard sous Compte.',
   'setup.step': 'Étape {n} sur {of}',

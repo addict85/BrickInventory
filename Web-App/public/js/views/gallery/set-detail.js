@@ -29,7 +29,7 @@ import { guestHides, isGuest } from '../../core/share-mode.js';
 import { mountView } from '../../generic/templates.js';
 import setDetailTemplate from '../../../../views/gallery/set-detail.html';
 import { frameLoading } from '../../components/view-frame.js';
-import { alertWithoutAccess, detailFailed, setDetailHtml, setDetailState } from './set-detail-parts.js';
+import { alertWithoutAccess, detailFailed, marketFromTile, setDetailHtml, setDetailState } from './set-detail-parts.js';
 
 mountView(setDetailTemplate);
 
@@ -46,7 +46,8 @@ function loadSetFollowups(sn, acqs) {
   // The answer can arrive after closing or after switching sets; then it no longer belongs in the dialog.
   api('GET', `/v2/sets/${sn}/price-history`).then(ph => {
     if (!openSet || openSet.set_number !== sn) return;
-    renderMarketRows(ph);
+    if (ph?.success) renderMarketRows(ph);
+    else marketFromTile(openSet, ph);
     if (ph?.success && ph.bricklink_access === false) alertWithoutAccess();
     const el = byId('m-sparkline-content');
     if (!el) return;

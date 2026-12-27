@@ -51,6 +51,7 @@ export default {
     'In Firefox or Chrome open Settings → Privacy and security → Certificates → Authorities, import the file and allow “identify websites”.',
   'setup.title': 'Welcome — set up BrickInventory',
   'setup.currency_title': 'Currency',
+  'setup.currency_confirm': 'Save currency',
   'setup.currency_hint':
     'Purchase prices and market values are shown in this currency. It applies to your account and as the default for new accounts; you can change it later under Account.',
   'setup.step': 'Step {n} of {of}',

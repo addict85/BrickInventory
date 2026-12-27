@@ -1,15 +1,16 @@
 // The set dialog's markup: detail rows, storage, alert box and the message when a set cannot be shown.
 
+import { alertAccessText } from '../../components/alert-access.js';
 import { viewState } from '../../core/view-state.js';
-import { loggedInAccount, openSet } from '../../core/state.js';
+import { accountCurrency, loggedInAccount, openSet } from '../../core/state.js';
 import { html } from '../../core/escaping.js';
 import { byId, ico, setHtml } from '../../generic/dom.js';
-import { counted, fmtDate } from '../../generic/format.js';
+import { counted, fmtDate, fmtN } from '../../generic/format.js';
 import { toast, discardToasts, showError } from '../../generic/messages.js';
 import { pathFor } from '../../generic/route-names.js';
 import { locationBlock } from '../../components/detail-fields.js';
 import { alertBlock } from '../../components/price-alert-field.js';
-import { detailRow, orStroke, openCapture } from '../../components/components.js';
+import { detailRow, orStroke, openCapture, pnlBadge } from '../../components/components.js';
 import { locale, t, tText } from '../../../i18n.js';
 import { renderAcquisitionSummary } from '../../components/purchase-price-display.js';
 import { quantityBlock } from '../../components/set-quantity.js';
@@ -110,10 +111,7 @@ function storageRow(set, sn) {
 export function alertWithoutAccess() {
   const target = byId('m-alert');
   if (isGuest() || !target) return;
-  const way = loggedInAccount?.isAdmin
-    ? html` <button type="button" class="text-button" data-click="openBricklinkSettings">${tText('finance.no_access_enter')}</button>`
-    : html` ${tText('finance.no_access_ask')}`;
-  setHtml(target, html`<p class="hint-paragraph" id="m-alert-no-access">${tText('detail.alert_no_access')}${way}</p>`);
+  setHtml(target, html`<p class="hint-paragraph" id="m-alert-no-access">${alertAccessText()}</p>`);
   const summary = loggedInAccount?.isAdmin ? 'detail.alert_unavailable' : 'detail.alert_unavailable_ask';
   if (byId('m-alert-summary')) byId('m-alert-summary').textContent = `· ${tText(summary)}`;
 }
@@ -142,4 +140,19 @@ export function detailFailed(d, sn) {
       }
     },
   });
+}
+
+/** Without the price history (offline, a failed answer) the market price the tile already shows stands here
+ * too; without one the row says why it is missing instead of claiming that there is no market price.
+ * @param {import('../../core/state.js').Tile} set @param {{ networkError?: boolean, success?: boolean } | null | undefined} answer */
+export function marketFromTile(set, answer) {
+  const known = !!set.tile_price && set.tile_source === 'market';
+  const pnl = known ? pnlBadge(set.tile_pnl_pct, set.avg_purchase_price ?? set.max_purchase_price) : '';
+  const value = known
+    ? html`<span class="wk-value price">${fmtN(set.tile_price, accountCurrency)}</span>${pnl ? html`<span class="wk-guv">${pnl}</span>` : ''}`
+    : html`<span class="wk-value text-mut">${tText(answer?.networkError ? 'chart.offline' : 'finance.legend.error')}</span>`;
+  setHtml(
+    byId('m-market-rows'),
+    html`<div class="wk-row"><span class="wk-label">${tText('detail.market_price')}</span>${value}</div>`,
+  );
 }

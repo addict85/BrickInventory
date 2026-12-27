@@ -52,6 +52,7 @@ export default {
     'In Firefox oder Chrome: Einstellungen des Browsers → Datenschutz und Sicherheit → Zertifikate → Zertifizierungsstellen; die Datei importieren und «Websites identifizieren» erlauben.',
   'setup.title': 'Willkommen — BrickInventory einrichten',
   'setup.currency_title': 'Währung',
+  'setup.currency_confirm': 'Währung speichern',
   'setup.currency_hint':
     'In dieser Währung stehen Kaufpreise und Marktwerte. Sie gilt für dein Konto und als Vorgabe für neue Konten; ändern lässt sie sich später unter Konto.',
   'setup.step': 'Schritt {n} von {of}',

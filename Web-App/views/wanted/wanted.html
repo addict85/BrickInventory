@@ -22,13 +22,13 @@
       <!-- Search/filter/sorting — the same row as in the gallery, at … -->
       <div class="filter-bar filter-row">
         <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
-        <input type="text" class="si search-field" id="mks" placeholder="Merkliste durchsuchen…" data-i18n="wanted.search" data-i18n-attr="placeholder" data-i18n-aria="wanted.search_aria" aria-label="Merkliste durchsuchen" />
-        <select class="w-auto" id="mkcond" aria-label="Zustand" data-i18n="common.condition" data-i18n-attr="aria-label" data-change="loadWanted">
+        <input type="text" class="si search-field" id="mks" data-server-search placeholder="Merkliste durchsuchen…" data-i18n="wanted.search" data-i18n-attr="placeholder" data-i18n-aria="wanted.search_aria" aria-label="Merkliste durchsuchen" />
+        <select class="w-auto" id="mkcond" data-server-search aria-label="Zustand" data-i18n="common.condition" data-i18n-attr="aria-label" data-change="loadWanted">
           <option value="" data-i18n="filter.condition_all">Alle Zustände</option>
           <option value="N" data-i18n="common.condition_new">Neuware</option>
           <option value="U" data-i18n="common.condition_used">Gebraucht</option>
         </select>
-        <select class="w-auto" id="mksort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label" data-change="loadWanted">
+        <select class="w-auto" id="mksort" data-server-search aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label" data-change="loadWanted">
           <option value="added_desc" data-i18n="gallery.sort.added">Zuletzt hinzugefügt</option>
           <option value="added_asc" data-i18n="gallery.sort.oldest">Zuerst hinzugefügt</option>
           <option value="name_asc" data-i18n="gallery.sort.name">Name A–Z</option>

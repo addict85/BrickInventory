@@ -14,6 +14,7 @@
  *   E  (08.11.) old rule back (bp/bd always, otherwise name regex) → red:
  *      “all writing controls” (enter key locked)
  *   F  band without its "Why?" (views/index.html as before) → red: “offline: adding locked”
+ *   G  needsServer() back to writes() → red: “search and filters the server answers …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -65,6 +66,24 @@ test('offline: writing buttons locked', async t => {
         assert.notEqual(el.getAttribute('aria-disabled'), 'true', sel);
       }
     });
+    await t.test('search and filters the server answers are locked, the finance search is not', () => {
+      const locked = (/** @type {string} */ id) => d.getElementById(id).disabled;
+      for (const id of [
+        'gs',
+        'gtheme',
+        'gsort',
+        'parts-search',
+        'parts-color',
+        'fig-search',
+        'mks',
+        'mksort',
+        'cat-search',
+      ])
+        assert.equal(locked(id), true, id);
+      assert.match(d.getElementById('gs').getAttribute('aria-describedby') || '', /offline-band/);
+      assert.equal(locked('fin-search'), false, 'the finance tables search in the page');
+      assert.match(d.querySelector('#offline-band details').textContent, /Suchen, Filtern und Sortieren .* Server/);
+    });
     await t.test('redrawn buttons too', async () => {
       const div = d.createElement('div');
       div.innerHTML = '<button class="btn btn-primary" data-click="saveAlert">Speichern</button>';
@@ -77,6 +96,7 @@ test('offline: writing buttons locked', async t => {
       w.dispatchEvent(new w.Event('online'));
       await tick(10);
       assert.equal(add.disabled, false);
+      assert.equal(d.getElementById('gs').disabled, false);
       assert.equal(add.hasAttribute('aria-describedby'), false);
       assert.equal(d.querySelector('#tab-gallery .import-menu > summary').hasAttribute('aria-disabled'), false);
       assert.equal(d.getElementById('offline-band').hidden, true);

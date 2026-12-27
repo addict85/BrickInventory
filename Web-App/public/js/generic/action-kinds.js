@@ -266,3 +266,18 @@ export const READING_ACTIONS = new Set([
   'secondFactorRequiredDone',
   'copySecondFactorKey',
 ]);
+
+/** Reading actions that put a new question to the server: search, filter, order and account of a list. Offline
+ * the list would stay as it was under the changed field, so they are locked too (connection.js); fields wired
+ * by id carry data-server-search in the markup. The finance tables search and sort in the page. */
+export const QUERYING_ACTIONS = new Set([
+  'clearPartsFilter',
+  'filterFigs',
+  'jumpInParts',
+  'onScopeChange',
+  'onStorageChange',
+  'resetFilter',
+  'setCatFilter',
+  'setColorFilter',
+  'sortSets',
+]);

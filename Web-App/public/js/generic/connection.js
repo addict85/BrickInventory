@@ -2,7 +2,7 @@ import { tText } from '../../i18n.js';
 import { toast } from './messages.js';
 import { fmtDate } from './format.js';
 import { viewState } from '../core/view-state.js';
-import { WRITING_ACTIONS } from './action-kinds.js';
+import { QUERYING_ACTIONS, WRITING_ACTIONS } from './action-kinds.js';
 import { queryAll } from './dom.js';
 /** @internal the offline test reads both lists from here */
 export { READING_ACTIONS, WRITING_ACTIONS } from './action-kinds.js';
@@ -58,8 +58,10 @@ function offlineSince() {
 }
 
 // Offline the writing controls are locked and name the banner via aria-describedby. Whether a button
-// writes is decided by its action, not its name; autosave fields count too.
-const SERVED = 'button, input[type=file], .import-menu > summary, [data-click], [data-change], [data-input]';
+// writes is decided by its action, not its name; autosave fields count too. So are search and filter fields
+// the server answers: left open, the list below would not follow them.
+const SERVED =
+  'button, [data-server-search], input[type=file], .import-menu > summary, [data-click], [data-change], [data-input]';
 
 // File choice and import menu always lead to an upload; buttons without data-click (wired by id)
 // carry data-writing in the markup. Login needs no lock offline, it shows its own error.
@@ -72,14 +74,21 @@ const NOT_LOCK = '#login-screen, .toast';
 export function writes(k) {
   if (k.closest(NOT_LOCK)) return false;
   if (k.matches(ALWAYS_WRITING)) return true;
-  return ['data-click', 'data-change', 'data-input'].some(a => WRITING_ACTIONS.has(k.getAttribute(a) || ''));
+  return acts(k, WRITING_ACTIONS);
 }
+
+/** @param {Element} k @param {ReadonlySet<string>} actions */
+const acts = (k, actions) =>
+  ['data-click', 'data-change', 'data-input'].some(a => actions.has(k.getAttribute(a) || ''));
+
+/** @param {Element} k */
+const needsServer = k => writes(k) || k.matches('[data-server-search]') || acts(k, QUERYING_ACTIONS);
 
 /** @param {Element|Document} root */
 function lockWithin(root) {
   const self = root instanceof Element && root.matches(SERVED) ? [root] : [];
   /** @type {HTMLElement[]} */ ([...self, ...root.querySelectorAll(SERVED)]).forEach(k => {
-    if ((knowsDisabled(k) && k.disabled) || k.dataset.offlineLocked || !writes(k)) return;
+    if ((knowsDisabled(k) && k.disabled) || k.dataset.offlineLocked || !needsServer(k)) return;
     if (knowsDisabled(k)) k.disabled = true;
     else {
       k.setAttribute('aria-disabled', 'true');
