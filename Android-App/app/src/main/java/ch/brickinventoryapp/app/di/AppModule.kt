@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.glance.appwidget.updateAll
 import ch.brickinventoryapp.app.BrickInventoryApp
 import ch.brickinventoryapp.app.MessageEntryPoint
+import ch.brickinventoryapp.app.appVersion
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.app.widget.WidgetStore
 import ch.brickinventoryapp.auth.StrictDataState
