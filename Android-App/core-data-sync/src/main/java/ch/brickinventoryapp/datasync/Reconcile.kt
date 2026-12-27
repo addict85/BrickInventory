@@ -151,6 +151,8 @@ internal class Reconcile @Inject constructor(
 
     /** [counted]: whether a „later“ counts as one of the items' attempts; the first run of a job does not, its retries do. */
     suspend fun send(counted: Boolean = true): ReconcileOutcome = running.withLock {
+        // The session before the account: were it the other way round, a switch in between would ask in the new one's name.
+        val current = sender.forThisSession()
         val area = store.area() ?: return@withLock ReconcileOutcome.NOT_SIGNED_IN
         store.recoverAttempts()
         val affected = mutableSetOf<StockKind>()
@@ -158,9 +160,9 @@ internal class Reconcile @Inject constructor(
         // matches the server's, whichever list it was.
         lock.withLock { if (outbox.cleanUnreadable(area) > 0) OUTBOX_KINDS.forEach { store.tags.forget(it, area) } }
         // A run that died after an accept left its created sets on disk: their tiles are swapped now.
-        adoptCreated(area)
+        adoptCreated(area, current)
         try {
-            jobRun(area, RunState(counted, sender), affected)
+            jobRun(area, RunState(counted, current), affected)
         } finally {
             lock.withLock { inFlight = emptySet() }
             if (affected.isNotEmpty()) _events.tryEmit(ReconcileEvent.Sent(affected))
@@ -220,8 +222,8 @@ internal class Reconcile @Inject constructor(
         // Only where the row cannot take it over, the list reloads — whole: a refresh since the server booked the
         // edit may have laid it over a list that held it already, and „unchanged“ would keep it counted twice.
         if (e is SendOutcome.Accepted) {
-            if (e.createdSet != null) adoptCreated(area)
-            if (!sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
+            if (e.createdSet != null) adoptCreated(area, run.sender)
+            if (!run.sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
         }
         reportFinished(area, p.editing.kind, affected)
     }
@@ -266,7 +268,7 @@ internal class Reconcile @Inject constructor(
     }
 
     /** Forgotten only once adopted: dying during the fetch leaves it for the next run. */
-    private suspend fun adoptCreated(area: String) {
+    private suspend fun adoptCreated(area: String, sender: EditingSender) {
         for (set in outbox.createdSets(area)) {
             sender.adopt(set, area)
             outbox.adopted(area, set.id)

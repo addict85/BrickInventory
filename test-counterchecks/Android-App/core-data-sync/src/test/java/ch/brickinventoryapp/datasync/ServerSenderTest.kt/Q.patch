@@ -1,0 +1,16 @@
+Counter-check Q of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ServerSenderTest.kt
+Breaks: the row of a new set is asked for outside its session
+Red: the rows fetched after a send ask under the session it was sent in
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+@@ -46,7 +46,7 @@ internal class ServerSender private constructor(
+      * the send takes seconds. Its server row carries name and image at once.
+      */
+     override suspend fun adopt(set: CreatedSet, area: String) {
+-        val row = sets.galleryRow(set.created, session)
++        val row = sets.galleryRow(set.created)
+         // Without the server's row the local assumption stays; then the next refresh fetches the list whole.
+         if (row == null) store.tags.forget(StockKind.SETS, area) else store.adoptGalleryRow(row, area, replaces = set.requested)
+     }

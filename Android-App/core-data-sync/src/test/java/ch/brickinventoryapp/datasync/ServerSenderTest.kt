@@ -26,6 +26,7 @@ import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.SetTotals
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.trust.SessionBound
 import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import kotlinx.coroutines.runBlocking
@@ -49,6 +50,7 @@ import java.lang.reflect.Proxy
  *   conflictOf() without the edit_conflict check → red “only a 409 edit_conflict is a conflict”
  *   text() keeps a blank value → red “an accepted edit carries the new version”
  *   P  send() without the check for a foreign 2xx page (27.12.2026) → red “a page that is not the server's …”
+ *   Q  galleryRow() without the session → red “the rows fetched after a send …”
  *   classifyError: `r.status in 400..499` → `401..499` → red “client errors are final, except those waiting helps”
  *   directWithPrecondition without reload() → red “a direct edit that collides is held and reloads”
  */
@@ -95,6 +97,15 @@ class ServerSenderTest {
             ).copy(unitPrice = 4.0, version = "")
         )
     )
+
+    @Test
+    fun `the rows fetched after a send ask under the session it was sent in`() = runBlocking {
+        answers["getSet"] = Response.error<Any>(503, "".toResponseBody())
+        val bound = sender.forThisSession()
+        bound.adopt(CreatedSet("k", "6000", "6000-1"), "a")
+        bound.adoptAccepted(Editing.SetQuantity("10305-1", 1), SendOutcome.Accepted(), "a")
+        assertEquals(listOf<Any?>(testSession.now().generation, testSession.now().generation), calls.map { (it.second[1] as? SessionBound)?.generation })
+    }
 
     @Test
     fun `client errors are final, except those waiting helps`() {
@@ -208,7 +219,7 @@ class ServerSenderTest {
         val record = Editing.RecordSet(EntryRequest("7820"))
         assertEquals(SendOutcome.Accepted(createdSet = "7820-1"), sender.send(record, "s"))
         sender.adopt(CreatedSet("s", "7820", "7820-1"), "a")
-        assertEquals(listOf("getSet" to listOf("7820-1")), calls.filter { it.first == "getSet" })
+        assertEquals(listOf("getSet" to listOf("7820-1", null)), calls.filter { it.first == "getSet" })
         answers["post"] = ok(testAddSetResponse(success = true, setNumber = ""))
         assertEquals("without a number nothing to adopt", SendOutcome.Accepted(), sender.send(record, "blank"))
     }

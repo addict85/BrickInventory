@@ -152,6 +152,7 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     @GET("api/v2/sets/{setNumber}")
     public suspend fun getSet(
         @Path("setNumber") setNumber: String,
+        @Tag session: SessionBound? = null,
     ): Response<SetResponse>
 
     @POST("api/v2/sets")

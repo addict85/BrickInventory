@@ -7,7 +7,7 @@ index f1a41629..1e8e60ad 100644
 --- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
 +++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
 @@ -139,7 +139,7 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
-         @Path("setNumber") setNumber: String,
+         @Tag session: SessionBound? = null,
      ): Response<SetResponse>
  
 -    @POST("api/v2/sets")

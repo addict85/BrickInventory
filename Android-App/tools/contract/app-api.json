@@ -2559,6 +2559,13 @@
               "in": "path",
               "name": "setNumber",
               "type": "String"
+            },
+            {
+              "in": "tag",
+              "name": "session",
+              "type": "SessionBound?",
+              "import": "ch.brickinventoryapp.model.trust.SessionBound",
+              "default": "null"
             }
           ]
         },

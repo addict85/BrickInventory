@@ -8,9 +8,9 @@ diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datas
 @@ -234,7 +234,7 @@
          // edit may have laid it over a list that held it already, and „unchanged“ would keep it counted twice.
          if (e is SendOutcome.Accepted) {
-             if (e.createdSet != null) adoptCreated(area)
--            if (!sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
-+            if (!sender.adoptAccepted(p.editing, e, area)) affected += p.editing.kind
+             if (e.createdSet != null) adoptCreated(area, run.sender)
+-            if (!run.sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
++            if (!run.sender.adoptAccepted(p.editing, e, area)) affected += p.editing.kind
          }
          reportFinished(area, p.editing.kind, affected)
      }

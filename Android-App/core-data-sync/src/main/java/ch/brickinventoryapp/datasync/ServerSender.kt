@@ -46,7 +46,7 @@ internal class ServerSender private constructor(
      * the send takes seconds. Its server row carries name and image at once.
      */
     override suspend fun adopt(set: CreatedSet, area: String) {
-        val row = sets.galleryRow(set.created)
+        val row = sets.galleryRow(set.created, session)
         // Without the server's row the local assumption stays; then the next refresh fetches the list whole.
         if (row == null) store.tags.forget(StockKind.SETS, area) else store.adoptGalleryRow(row, area, replaces = set.requested)
     }
@@ -67,7 +67,7 @@ internal class ServerSender private constructor(
 
     override suspend fun adoptAccepted(b: Editing, accepted: SendOutcome.Accepted, area: String): Boolean = when (b) {
         // The set's server row carries the quantity's effect on value and totals.
-        is Editing.SetQuantity -> sets.galleryRow(b.setNumber)?.let {
+        is Editing.SetQuantity -> sets.galleryRow(b.setNumber, session)?.let {
             store.adoptGalleryRow(it, area)
             true
         } ?: false

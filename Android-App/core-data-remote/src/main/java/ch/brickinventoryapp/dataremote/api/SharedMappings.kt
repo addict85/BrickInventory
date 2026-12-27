@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.domain.PdfJobStatus
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.trust.SessionBound
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import kotlinx.serialization.json.Json
@@ -51,10 +52,11 @@ public fun PdfJobState.asStatus(): PdfJobStatus = PdfJobStatus(status = status, 
 /**
  * The server's tile of one set. The local row of a new set knows only number and quantity, and
  * reloading the whole gallery takes seconds with a large collection: until then the tile showed
- * neither name nor image. Null when the fetch fails; the full reload still follows.
+ * neither name nor image. Null when the fetch fails; the full reload still follows. With a [session] the request
+ * is refused once that session has ended, so the outbox never asks another account's server for its set.
  */
-public suspend fun SetsApi.galleryRow(setNumber: String): SetView? =
-    when (val r = safeCall { getSet(setNumber) }) {
+public suspend fun SetsApi.galleryRow(setNumber: String, session: SessionBound? = null): SetView? =
+    when (val r = safeCall { getSet(setNumber, session) }) {
         is Outcome.Success -> r.data.set?.asView()
         is Outcome.Failure -> null
     }
