@@ -1,3 +1,4 @@
+import { attachSetSuggest } from '../../components/set-suggest.js';
 import { registerActions } from '../../core/registry.js';
 import { locale, tText } from '../../../i18n.js';
 import { colorName } from '../../core/foreign-words.js';
@@ -69,7 +70,9 @@ async function plAddSet() {
   await plGenerate();
 }
 
-byId('pl-setnr')?.addEventListener('keydown', e => e.key === 'Enter' && plAddSet());
+attachSetSuggest(byId('pl-setnr'), byId('pl-setnr-list'), undefined, undefined, { several: true });
+// Enter on a marked suggestion only takes it over (set-suggest.js).
+byId('pl-setnr').addEventListener('keydown', e => e.key === 'Enter' && !e.defaultPrevented && plAddSet());
 
 export function plRenderSets() {
   const c = byId('pl-sets');

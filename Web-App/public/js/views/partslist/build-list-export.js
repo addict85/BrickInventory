@@ -282,9 +282,10 @@ async function plExportBricklink() {
 
   // BrickLink rejects a file above BL_UPLOAD_MAX_BYTES entirely. One chunk opens in the tab for copying as
   // before; several are downloaded — one tab per chunk would be a popup storm.
-  deliverWantedXml(pieces);
-
-  toast(tText('pl.bl_exported', { n: exportable.length }), 'success');
+  if (exportable.length) {
+    deliverWantedXml(pieces);
+    toast(tText('pl.bl_exported', { n: exportable.length }), 'success');
+  }
   if (pieces.length > 1) toast(tText('pl.bl_split', { n: pieces.length }), 'info');
   // Last and as a message of its own, so that it does not get lost next to the success message: what is missing has to be
   // read.

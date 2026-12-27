@@ -5,6 +5,7 @@ import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
 import { locale, t, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
+import { fmtDate } from '../../generic/format.js';
 import { ico, byId, buttonBusy, setHtml } from '../../generic/dom.js';
 import { applyTheme } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
@@ -158,7 +159,7 @@ async function loadRateLimitStats() {
   }
 }
 /** How old the newest backup is, in days; a week and more says so, none at all names the script.
- * @param {string | null | undefined} at @param {number} [now] */
+ * Both are drawn as a warning. @param {string | null | undefined} at @param {number} [now] */
 function backupAge(at, now = Date.now()) {
   if (!at) return tText('monitor.backup_none');
   const days = Math.max(0, Math.floor((now - Date.parse(at)) / 86_400_000));
@@ -172,7 +173,11 @@ async function loadCacheStats() {
   if (byId('cs-prices')) byId('cs-prices').textContent = String(d.prices || 0);
   if (byId('cs-subsets')) byId('cs-subsets').textContent = String(d.subsets || 0);
   if (byId('cs-catalog')) byId('cs-catalog').textContent = String(d.catalog || 0);
-  if (byId('cs-backup')) byId('cs-backup').textContent = backupAge(d.last_backup_at);
+  if (byId('cs-backup')) {
+    byId('cs-backup').textContent = backupAge(d.last_backup_at);
+    const fresh = d.last_backup_at && Date.now() - Date.parse(d.last_backup_at) < 7 * 86_400_000;
+    byId('mon-backup').classList.toggle('warn-note', !fresh);
+  }
   // After a read error this shows 0; the hint says that it is not a real 0.
   if (d.degraded?.length) toast(tText('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
 }
@@ -182,7 +187,7 @@ async function loadRequestBinding() {
   if (!d.success || typeof d.unbound_families !== 'number' || !byId('cs-unbound')) return;
   const n = d.unbound_families.toLocaleString(locale());
   byId('cs-unbound').textContent = d.required_from
-    ? tText('monitor.unbound_due', { n, day: d.required_from })
+    ? tText('monitor.unbound_due', { n, day: fmtDate(d.required_from) })
     : tText('monitor.unbound_never', { n });
   // Only the operator who allows such devices has a number to look at.
   const row = byId('cs-unattested')?.parentElement;

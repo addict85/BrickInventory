@@ -229,6 +229,7 @@ public data class PriceAlertResponse(
 public data class PriceAlertsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("alerts") val alerts: List<PriceAlert>,
+    @SerialName("bricklink_access") val bricklinkAccess: Boolean = false,
 )
 
 @Serializable

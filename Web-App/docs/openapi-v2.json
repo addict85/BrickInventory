@@ -33027,6 +33027,9 @@
             "items": {
               "$ref": "#/components/schemas/PriceAlert"
             }
+          },
+          "bricklink_access": {
+            "type": "boolean"
           }
         },
         "required": [

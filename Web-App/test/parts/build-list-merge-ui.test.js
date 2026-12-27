@@ -19,6 +19,7 @@
  *   G  in resolveMinifigs() the whole-figure fallback removed → red: “a figure without parts list …”
  *   H  in plExportPdf() the `!startResp.ok` check removed → red: “a refused or unnamed PDF job is reported”
  *   I  plAddSet() without the empty-field check → red: “an empty field says what to enter”
+ *   K  in plExportBricklink() the toast without the `exportable.length` check → red: “only parts without …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -164,6 +165,27 @@ test('a figure without parts list goes whole; more than five parts without colou
     assert.ok(await waitFor(() => / …/.test(toasts(o.d))), toasts(o.d));
     assert.match(toasts(o.d), /991 \(Odd\)/);
     assert.match(toasts(o.d), /990[,)]|990 /);
+  } finally {
+    o.w.close();
+  }
+});
+
+test('only parts without a BrickLink colour: named, and no success is claimed', async () => {
+  const o = await list({
+    '/v2/sets/10294-1/parts-list': { success: true, parts: [part('990', { color_id: 77, color_name: 'Odd' })] },
+    '/v2/sets/10294-1/minifigs-list': { success: true, figs: [] },
+  });
+  try {
+    let opened = 0;
+    o.w.open = () => {
+      opened++;
+      return {};
+    };
+    await add(o, '10294');
+    o.d.getElementById('btn-pl-bl').click();
+    assert.ok(await waitFor(() => /990 \(Odd\)/.test(toasts(o.d))), toasts(o.d));
+    assert.doesNotMatch(toasts(o.d), /exportiert/);
+    assert.equal(opened, 0, 'an empty list is handed out');
   } finally {
     o.w.close();
   }

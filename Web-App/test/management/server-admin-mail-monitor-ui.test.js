@@ -279,7 +279,7 @@ test('section links mark the open section; checking a source shows success or a 
 test('the monitor names the backup age, the quotas and the unbound accesses', async () => {
   const day = 86_400_000;
   const cases = [
-    [null, /keine gefunden/, { unbound_families: 3, required_from: '2027-03-01' }, /Pflicht ab 2027-03-01/],
+    [null, /keine gefunden/, { unbound_families: 3, required_from: '2027-03-01' }, /Pflicht ab 01\.03\.2027/],
     [
       new Date(Date.now() - 1000).toISOString(),
       /heute/,
@@ -318,6 +318,12 @@ test('the monitor names the backup age, the quotas and the unbound accesses', as
         await waitFor(() => /** @type {RegExp} */ (backupText).test(backupEl.textContent)),
         backupEl.textContent,
       );
+      assert.equal(
+        !!backupEl.closest('.warn-note'),
+        !/heute/.test(backupEl.textContent),
+        'a warning without a fresh one',
+      );
+      assert.equal(backupEl.closest('.mon-numbers'), null, 'not among the numbers of the cache');
       assert.ok(
         await waitFor(() => /** @type {RegExp} */ (bindingText).test(o.d.getElementById('cs-unbound').textContent)),
       );

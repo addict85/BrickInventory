@@ -2737,6 +2737,7 @@ export type PriceAlertResponse = {
 export type PriceAlertsResponse = {
   success: boolean;
   alerts: PriceAlert[];
+  bricklink_access?: boolean;
   [field: string]: unknown;
 };
 export type PriceByCondition = {

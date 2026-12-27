@@ -16,6 +16,8 @@
  *      finds a set by name …” (no suggestions)
  *   G  (01.12.2026) the wanted row back to a <div> without data-submit → red: “… and Enter
  *      adds it” (nothing is sent)
+ *   H  searchedPart() always the whole field → red: “the build list searches the part after …”
+ *   I  status.none() and status.found() empty → red: “a name nobody knows says so …”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -36,6 +38,8 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
     name: `suggest_${process.pid}`,
     currency: null,
     holding: async db => {
+      // Without BrickLink access the alarm page shows no fields.
+      await require('../helpers/inventory').bricklinkAccess();
       await db.run(`INSERT INTO rb_themes (id, name) VALUES (158,'Star Wars') ON CONFLICT DO NOTHING`);
       for (const [n, name, year] of [
         ['75192-1', 'Millennium Falcon', 2017],
@@ -113,8 +117,46 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
     assert.equal(s.open, true, 'Escape closes only the list');
   });
 
-  await t.test('the wanted list finds a set by name and Enter adds it', async () => {
+  await t.test('a name nobody knows says so, the number of hits is announced', async () => {
+    const said = `document.querySelector('#add-num-list + [role="status"]').textContent`;
+    const type = async (/** @type {string} */ text) => {
+      await b.evaluate(
+        `document.getElementById('add-num').value = ''; document.getElementById('add-num').focus(); true`,
+      );
+      await b.tab('Input.insertText', { text });
+    };
+    await type('Falcon');
+    await until(`${said} === '2 Vorschläge'`, 'the number of hits', 100);
+    await type('Zzyzx');
+    await until(`${said} === 'Kein Set im Katalog passt dazu.'`, 'no hits', 100);
+    assert.equal((await state()).expanded, 'false');
+    await b.evaluate(`document.activeElement.blur(); true`);
+    await until(`${said} === ''`, 'gone with the focus', 100);
+  });
+
+  await t.test('the build list searches the part after the last comma, the price alarm finds by name', async () => {
     await b.evaluate(`document.querySelector('#add-set-modal [data-dialog-close]').click(); true`);
+    for (const [hash, id, typed, want] of [
+      ['#/bauliste', 'pl-setnr', '75192-1, Galaxy', '75192-1, 10497-1'],
+      ['#/alarme', 'alert-new-set', 'Galaxy', '10497-1'],
+    ]) {
+      await b.evaluate(`location.hash = '${hash}'; true`);
+      await until(`document.getElementById('${id}')?.checkVisibility({ visibilityProperty: true })`, id);
+      await settle();
+      await b.evaluate(`document.getElementById('${id}').focus(); true`);
+      await b.tab('Input.insertText', { text: typed });
+      await until(
+        `document.querySelector('#${id}').parentElement.querySelector('[role="option"]')`,
+        `${id}: a name`,
+        100,
+      );
+      await press(DOWN);
+      await press(ENTER);
+      assert.equal(await b.evaluate(`document.getElementById('${id}').value`), want);
+    }
+  });
+
+  await t.test('the wanted list finds a set by name and Enter adds it', async () => {
     // Should it stay red: what took the focus and what the search answered tells the cause.
     await b.evaluate(`window.trace = []; {
       const note = (...x) => window.trace.push([Math.round(performance.now()), ...x]);

@@ -18,6 +18,7 @@ export function buildSetsStorageRouter(
     | 'storageLocations'
     | 'sets'
     | 'setPrices'
+    | 'settings'
   >,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
@@ -59,7 +60,11 @@ export function buildSetsStorageRouter(
 
   // What is set; triggered ones: /alerts/pending.
   router.endpoint('GET /api/v2/alerts', async req => {
-    return { alerts: await d.priceAlerts.allAlerts(req.apiUser.user_id) };
+    const [alerts, access] = await Promise.all([
+      d.priceAlerts.allAlerts(req.apiUser.user_id),
+      d.settings.globalValue('bricklink_consumer_key'),
+    ]);
+    return { alerts, bricklink_access: !!access };
   });
 
   router.endpoint('POST /api/v2/alerts/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {

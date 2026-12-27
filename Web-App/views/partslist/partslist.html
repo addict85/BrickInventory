@@ -14,9 +14,9 @@
         <div class="pl-bar">
           <div class="pl-field">
             <label for="pl-setnr" data-i18n="pl.field_setnr">Setnummern (mehrere mit Komma trennen)</label>
-            <div class="row items-center gap-05">
-              <input type="text" id="pl-setnr" class="pl-setnr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
-              <button class="btn btn-primary fest" data-click="plAddSet" id="btn-pl-add" data-i18n="adding.button" data-ico="plus">Hinzufügen</button>
+            <div class="row gap-05">
+              <span class="suggest-anchor pl-setnr"><input type="text" id="pl-setnr" class="full-wide" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" /><ul class="suggest-list" id="pl-setnr-list" hidden></ul></span>
+              <button class="btn btn-primary fest top-aligned" data-click="plAddSet" id="btn-pl-add" data-i18n="adding.button" data-ico="plus">Hinzufügen</button>
             </div>
           </div>
           <div class="row items-center gap-05 flex-wrap">

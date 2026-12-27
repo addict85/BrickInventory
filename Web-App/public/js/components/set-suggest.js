@@ -13,13 +13,52 @@ const DELAY_MS = 200;
 /** @typedef {{ set_number: string, name: string | null, year: number | null,
  *              image_url?: string | null, image_local?: string | null }} SuggestItem */
 
+/** Says how many were found, and shows it when nothing was: silence looked like a search still running.
+ * @param {HTMLElement} list */
+function statusLine(list) {
+  const el = document.createElement('span');
+  el.setAttribute('role', 'status');
+  el.className = 'vh';
+  list.after(el);
+  const say = (/** @type {string} */ text, name = 'vh') => {
+    el.className = name;
+    el.textContent = text;
+  };
+  return {
+    clear: () => say(''),
+    found: (/** @type {number} */ n) => say(tText('gallery.add.suggestions_n', { n })),
+    none: () => say(tText('gallery.add.suggestions_none'), 'suggest-list suggest-none'),
+  };
+}
+
+/** What is searched: the whole field, or with `several` what follows the last comma.
+ * @param {HTMLInputElement} field @param {boolean} several */
+function searchedPart(field, several) {
+  const from = () => (several ? field.value.lastIndexOf(',') + 1 : 0);
+  return {
+    term: () => field.value.slice(from()).trim(),
+    replace: (/** @type {string} */ value) => {
+      const before = field.value.slice(0, from()).trimEnd();
+      field.value = (before && `${before} `) + value;
+    },
+  };
+}
+
+/** @param {string} id @param {SuggestItem[]} items */
+const options = (id, items) =>
+  html`${items.map(
+    (it, i) =>
+      html`<li id="${id}-${i}" role="option" aria-selected="false" class="suggest-item" data-index="${i}"><span class="suggest-nr">${it.set_number}</span> <span class="suggest-name">${it.name || ''}</span>${it.year ? html` <span class="suggest-year">${it.year}</span>` : ''}</li>`,
+  )}`;
+
 /**
  * @param {HTMLInputElement} field
  * @param {HTMLElement} list  an empty <ul> next to the field
  * @param {(setNumber: string, item: SuggestItem) => void} [onPick]
  * @param {(item: SuggestItem) => void} [onFound]  the typed text is a whole set number of the results
+ * @param {{ several?: boolean }} [o]  several: the field takes a comma-separated list, only its last part is searched
  */
-export function attachSetSuggest(field, list, onPick = () => {}, onFound = () => {}) {
+export function attachSetSuggest(field, list, onPick = () => {}, onFound = () => {}, o = {}) {
   /** @type {SuggestItem[]} */
   let items = [];
   let active = -1;
@@ -34,6 +73,8 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', tText('gallery.add.suggestions'));
   list.hidden = true;
+  const status = statusLine(list);
+  const part = searchedPart(field, !!o.several);
 
   const close = () => {
     seq++;
@@ -41,6 +82,7 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
     active = -1;
     list.hidden = true;
     list.replaceChildren();
+    status.clear();
     field.setAttribute('aria-expanded', 'false');
     field.removeAttribute('aria-activedescendant');
   };
@@ -58,30 +100,21 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
   const pick = (/** @type {number} */ i) => {
     const it = items[i];
     if (!it) return;
-    field.value = it.set_number;
+    part.replace(it.set_number);
     close();
     onPick(it.set_number, it);
   };
 
   const show = () => {
-    if (!items.length) {
-      close();
-      return;
-    }
-    setHtml(
-      list,
-      html`${items.map(
-        (it, i) =>
-          html`<li id="${list.id}-${i}" role="option" aria-selected="false" class="suggest-item" data-index="${i}"><span class="suggest-nr">${it.set_number}</span> <span class="suggest-name">${it.name || ''}</span>${it.year ? html` <span class="suggest-year">${it.year}</span>` : ''}</li>`,
-      )}`,
-    );
+    setHtml(list, options(list.id, items));
     list.hidden = false;
     field.setAttribute('aria-expanded', 'true');
     active = -1;
+    status.found(items.length);
   };
 
   const search = async () => {
-    const q = field.value.trim();
+    const q = part.term();
     if (q.length < MIN_CHARS) {
       close();
       return;
@@ -94,7 +127,12 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
     const typed = q.toLowerCase();
     const exact = items.find(it => [typed, typed + '-1'].includes(it.set_number.toLowerCase()));
     if (exact) onFound(exact);
-    show();
+    if (items.length) {
+      show();
+      return;
+    }
+    close();
+    if (d?.success) status.none();
   };
 
   field.addEventListener('input', () => {
@@ -121,7 +159,7 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
       if (listKey(ev)) ev.preventDefault();
       return;
     }
-    if (ev.key === 'ArrowDown' && field.value.trim().length >= MIN_CHARS) {
+    if (ev.key === 'ArrowDown' && part.term().length >= MIN_CHARS) {
       ev.preventDefault();
       search();
     }
