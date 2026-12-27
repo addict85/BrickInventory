@@ -16,6 +16,8 @@
  *   E  `legoComRequests: () => config.legoComRequests` dropped from startup/wiring.ts → red:
  *      “switched off: the balance button refuses …” (the services default to on)
  *   F  balanceLookupOn() without the setting (src/externalSources/area.ts) → red: “the administrator’s switch …”
+ *   G  `balance_lookup_off` dropped from getVouchers() (routes/api/vouchers.ts) → red: “switched off: the balance
+ *      button refuses …” (the list says nothing)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -111,6 +113,8 @@ test('LEGO_COM_REQUESTS switches every request to LEGO off', { concurrency: 1 },
     const r = await fetch(`${srv.base}/api/v2/vouchers/${card.id}/balance`, { method: 'POST' });
     return { status: r.status, d: await r.json() };
   };
+  /** What the voucher page of an ordinary account learns about the switch. */
+  const listSaysOff = async () => (await (await fetch(`${srv.base}/api/v2/vouchers`)).json()).balance_lookup_off;
 
   await t.test('switched off: the balance button refuses before asking LEGO', async () => {
     environment({ LEGO_COM_REQUESTS: '0' });
@@ -120,6 +124,7 @@ test('LEGO_COM_REQUESTS switches every request to LEGO off', { concurrency: 1 },
     assert.equal(status, 400, JSON.stringify(d));
     assert.equal(d.code, 'balance_lookup_off');
     assert.deepEqual(calls, []);
+    assert.equal(await listSaysOff(), true);
   });
 
   await t.test('switched off: the nightly run checks no card', async () => {
@@ -139,6 +144,7 @@ test('LEGO_COM_REQUESTS switches every request to LEGO off', { concurrency: 1 },
     const { status, d } = await query();
     assert.equal(status, 200, JSON.stringify(d));
     assert.equal(d.voucher.amount, 12.5);
+    assert.equal(await listSaysOff(), false);
     assert.ok(calls.length > 0);
   });
 
@@ -156,6 +162,7 @@ test('LEGO_COM_REQUESTS switches every request to LEGO off', { concurrency: 1 },
         calls.length = 0;
         const { status, d } = await query();
         assert.deepEqual([status, d.code], [400, 'balance_lookup_off'], row);
+        assert.equal(await listSaysOff(), true, row);
         assert.equal((await nightly()).checked, 0, row);
         assert.deepEqual(calls, [], row);
       }

@@ -36,7 +36,10 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'vouchers' | 'sets' | 'config' | 'clock'>;
+type Deps = Pick<
+  Services,
+  'account' | 'login' | 'accesses' | 'vouchers' | 'sets' | 'externalSources' | 'config' | 'clock'
+>;
 
 export function buildVouchersRouter(d: Deps) {
   const router = contractRouter('/api/v2', accessGuards(d));
@@ -81,7 +84,8 @@ export function buildVouchersRouter(d: Deps) {
 
 async function getVouchers(d: Deps, req: ContractRequest<'GET /api/v2/vouchers'>) {
   const { entries, ...page } = pageFrom(await d.vouchers.voucherList(req.apiUser.user_id), req.queryArgs);
-  return { vouchers: entries.map(forOuter), ...page };
+  const balance_lookup_off = !(await d.externalSources.balanceLookupOn());
+  return { vouchers: entries.map(forOuter), balance_lookup_off, ...page };
 }
 
 async function postVouchers(d: Deps, req: ContractRequest<'POST /api/v2/vouchers'>) {

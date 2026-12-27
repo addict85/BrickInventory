@@ -3586,6 +3586,7 @@ export type VoucherList = {
   page: number;
   page_size: number;
   vouchers: Voucher[];
+  balance_lookup_off?: boolean;
   [field: string]: unknown;
 };
 export type VoucherPlaintext = {

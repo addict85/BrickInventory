@@ -81,6 +81,7 @@ export default {
   'vouchers.country_currency': 'Karten von dort lauten auf {w}.',
   'common.edit': 'Bearbeiten',
   'vouchers.first': 'Gutschein hinzufügen',
+  'vouchers.empty_hint_no_query': 'Lege LEGO-Geschenkkarten mit Nummer, PIN und Betrag ab. Das Total steht dann hier.',
   'vouchers.empty_hint':
     'Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.',
 };

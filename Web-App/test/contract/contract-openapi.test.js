@@ -201,7 +201,8 @@ test('response fields are required where the server always delivers them: option
     // +2 free, +1 nullable: KeyDeposit's `attested` and `refusal`, missing from servers before them.
     device: { free: 2, nullable: 1 },
     // +1 free: `error` of a batch result row, typed now instead of z.unknown().
-    vouchers: { free: 11, nullable: 17 },
+    // +1 free: VoucherList.balance_lookup_off, missing from servers before it.
+    vouchers: { free: 12, nullable: 17 },
     household: { free: 2, nullable: 4 },
     // +1 free, +1 nullable: `url` of the BrickLink links (BrickLinkRef), z.unknown() before.
     // +1 each: CatalogSetsResponse.next_cursor, sent only for a keyset page and null on the last one.

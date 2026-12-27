@@ -4,7 +4,13 @@ import { tText } from '../../../i18n.js';
 import { ico } from '../../generic/dom.js';
 import { fmtDate, fmtMoney } from '../../generic/format.js';
 import { html } from '../../core/escaping.js';
-import { COPY_ICON_SVG, _plaintext, countryCurrency, groupNumber } from '../../components/voucher-list.js';
+import {
+  COPY_ICON_SVG,
+  _plaintext,
+  balanceLookup,
+  countryCurrency,
+  groupNumber,
+} from '../../components/voucher-list.js';
 
 /** Revealed PINs: even after fetching only on request, against the shoulder next to you. */
 export const visiblePins = new Set();
@@ -24,8 +30,10 @@ function pinButtons(id, openPin) {
 function balanceState(g) {
   const checked = g.balance_checked_at
     ? tText('vouchers.balance_as_of', { date: fmtDate(g.balance_checked_at) })
-    : tText('vouchers.balance_never');
-  return html`${checked}${g.has_pdf ? '' : html` · <span class="voucher-nopdf">${tText('vouchers.no_pdf_short')}</span>`}`;
+    : balanceLookup()
+      ? tText('vouchers.balance_never')
+      : ''; // without a query „never queried“ would ask for something nobody can do
+  return html`${checked}${checked && !g.has_pdf ? ' · ' : ''}${g.has_pdf ? '' : html`<span class="voucher-nopdf">${tText('vouchers.no_pdf_short')}</span>`}`;
 }
 
 /** @param {import('../../../../frontend-types/contract').Voucher} g */
@@ -62,7 +70,7 @@ export function row(g) {
         <details class="more-menu v-more">
           <summary class="btn btn-secondary btn-sm v-text" aria-label="${tText('vouchers.more')}: ${number}">${ico('menu')}<span>${tText('vouchers.more')}</span></summary>
           <div class="more-list">
-            ${g.pin ? html`<button class="btn btn-secondary btn-sm v-text" type="button" data-click="queryBalance" data-arg="${g.id}">${ico('refresh')}<span>${tText('vouchers.balance_one')}</span></button>` : ''}
+            ${g.pin && balanceLookup() ? html`<button class="btn btn-secondary btn-sm v-text" type="button" data-click="queryBalance" data-arg="${g.id}">${ico('refresh')}<span>${tText('vouchers.balance_one')}</span></button>` : ''}
             <button class="btn btn-secondary btn-sm v-text" type="button" data-click="openVoucherPdf" data-arg="${g.id}">${ico('file')}<span>${tText('vouchers.pdf_open')}</span></button>
             <button class="btn btn-secondary btn-sm v-text v-btn-danger" type="button" data-click="deleteVoucher"${genuine()} data-arg="${g.id}"
                     aria-label="${tText('common.delete')}: ${number}">${ico('delete')}<span>${tText('common.delete')}</span></button>

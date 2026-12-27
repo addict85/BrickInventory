@@ -36942,6 +36942,9 @@
             "items": {
               "$ref": "#/components/schemas/Voucher"
             }
+          },
+          "balance_lookup_off": {
+            "type": "boolean"
           }
         },
         "required": [

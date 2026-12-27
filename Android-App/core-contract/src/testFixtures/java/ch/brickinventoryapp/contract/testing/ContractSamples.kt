@@ -5711,12 +5711,14 @@ fun testVoucherList(
     page: Int = 0,
     pageSize: Int = 0,
     vouchers: List<Voucher> = emptyList(),
+    balanceLookupOff: Boolean = false,
 ): VoucherList = VoucherList(
     success = success,
     total = total,
     page = page,
     pageSize = pageSize,
     vouchers = vouchers,
+    balanceLookupOff = balanceLookupOff,
 )
 
 fun testVoucherPdfGrant(
