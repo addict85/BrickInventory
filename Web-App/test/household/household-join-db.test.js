@@ -139,7 +139,7 @@ test('join household', { concurrency: 1 }, async t => {
     );
     assert.ok(!lines.some(line => line.includes(`${KIND}@`)), 'the full address is in the log');
     assert.ok(
-      lines.some(line => /Haushalt/.test(line)),
+      lines.some(line => /household/i.test(line)),
       'Subject is missing',
     );
   });

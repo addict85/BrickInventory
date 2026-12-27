@@ -281,7 +281,7 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     const b = await r.json().catch(() => ({}));
     assert.match(
       String(b.error || ''),
-      /keine Gutscheine/i,
+      /No vouchers/i,
       `Rejected with „${b.error}" — the text should say that none are recorded`,
     );
   });

@@ -84,7 +84,7 @@ test('1. without APP_BASE_URL no code comes — and no nonce', { concurrency: 1 
   );
   // Whoever generates a code is any user: the sentence says who helps, the variable stays with the operator.
   assert.doesNotMatch(reason.error, /APP_BASE_URL/, 'An operator variable in a sentence for every user.');
-  assert.match(reason.error, /Administrator/);
+  assert.match(reason.error, /administrator/);
 
   // THAT is the core: the refusal stands BEFORE the database access. If it stood
   // behind it, an access code would lie here that opens an account for five minutes
