@@ -23,13 +23,13 @@ import {
 } from '../../components/parts-filter.js';
 import { loadPartsStats } from '../../components/parts-cards.js';
 import { isGuest } from '../../core/share-mode.js';
-import { watchListEnd } from '../../components/list-end.js';
+import { listPager } from '../../components/list-pager.js';
 import { loadManualParts, renderManualParts } from './manual-parts.js';
 import { jumpTo, offerJump } from './parts-jump.js';
 import { mountView } from '../../generic/templates.js';
 import partsTemplate from '../../../../views/parts/parts.html';
 import { frameFailed, frameLoading } from '../../components/view-frame.js';
-import { PARTS_PAGE_SIZE, PARTS_RESTORE_PAGE, appendParts, partsState, updatePartsSentinel } from './parts-list.js';
+import { PARTS_PAGE_SIZE, PARTS_RESTORE_PAGE, appendParts, partsState } from './parts-list.js';
 
 mountView(partsTemplate);
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
@@ -67,20 +67,15 @@ function resetPartsFilter() {
   else partsFilterChanged();
 }
 
-// Paged by the server's cursor instead of the whole wall, which would build a node per part on every tab
-// switch; a color across a page boundary continues its group instead of starting a second one. A share's
-// guest pages by number.
+// Paged instead of the whole wall, which would build a node per part on every tab switch; a color across a
+// page boundary continues its group instead of starting a second one.
 
 const partsGuard = loadGuard();
 /** The manual list's load the set parts' first page waits for (loadBothLists). */
 const manualState = viewState(() => ({ drawn: Promise.resolve() }));
 
-/**
- * Filter and mode parameters for a page query: after the cursor, or a guest's page number.
- * @param {number} [size]
- */
-function partsParams(size = PARTS_PAGE_SIZE) {
-  const p = new URLSearchParams();
+/** Adds the filters and the mode to a page's parameters. @param {URLSearchParams} p */
+function partsParams(p) {
   if (partsFilter.color) p.set('color', partsFilter.color);
   if (partsFilter.cat) p.set('category', partsFilter.cat);
   const search = byId('parts-search').value.trim();
@@ -94,12 +89,32 @@ function partsParams(size = PARTS_PAGE_SIZE) {
   // in_sets is opt-in on the server: it joins every set holding the part and grows with the collection.
   // Only the table view has a column for it, the tile does not.
   if (tablesView('parts-view')) p.set('with_sets', '1');
-  if (isGuest()) p.set('page', String(partsState.page + 1));
-  else p.set('cursor', partsState.cursor ?? '');
-  p.set('page_size', String(size));
   addScopeParam(p, 'parts');
   addLocationParam(p, 'parts');
   return p;
+}
+/** @param {URLSearchParams} page @param {AbortSignal} signal */
+const requestParts = (page, signal) => api('GET', `/v2/parts?${partsParams(page)}`, null, { signal });
+
+const partsPager = listPager({
+  view: 'parts',
+  list: 'parts-main',
+  end: 'parts-sentinel',
+  size: PARTS_PAGE_SIZE,
+  guard: partsGuard,
+  request: requestParts,
+  entries: d => d.parts ?? [],
+  arrived: showPage,
+  complete: total =>
+    total ? html`<div class="text-medium list-note">${tText('parts.entries', { n: total })}</div>` : null,
+  spinner: true,
+});
+
+/** @param {{ parts?: PartRow[] }} d */
+function showPage(d) {
+  partsState.total = Math.max(partsPager.state.total, partsPager.state.shown);
+  appendParts(d.parts ?? []);
+  showJumpChoices();
 }
 
 /**
@@ -109,15 +124,11 @@ function partsParams(size = PARTS_PAGE_SIZE) {
  */
 async function loadPartsData(o = {}) {
   showPartsChips();
-  partsGuard.start();
-  const loaded = o.keepPlace ? partsState.shown : 0;
+  const gen = partsGuard.start();
+  const loaded = o.keepPlace ? partsPager.state.shown : 0;
   const anchorKey = o.keepPlace ? entryKey(partsState.entries[partsState.anchor]) : '';
-  partsState.page = 0;
-  partsState.cursor = '';
-  partsState.shown = 0;
+  partsPager.reset();
   partsState.total = 0;
-  partsState.done = false;
-  partsState.loading = false;
   partsState.entries = [];
   partsState.partsBefore = [];
   partsState.lastHead = null;
@@ -126,19 +137,21 @@ async function loadPartsData(o = {}) {
   partsEmpty.sets = null;
 
   if (!loaded) frameLoading(byId('parts-main'), { kind: 'part-tiles', count: 12, label: tText('parts.loading') });
-  const gen = partsGuard.current();
-  await loadPartsPage(true, loaded > PARTS_PAGE_SIZE ? restorePage() : PARTS_PAGE_SIZE);
-  // Stops when a page brings nothing new (an error, or the sentinel loading the same page meanwhile).
-  for (let before = -1; loaded && !partsState.done && partsState.shown < loaded && partsGuard.isCurrent(gen); ) {
-    if (partsState.shown === before) break;
-    before = partsState.shown;
-    await loadPartsPage(false, restorePage());
-  }
+  if (!(await loadFirstPage(loaded > PARTS_PAGE_SIZE ? restorePage() : PARTS_PAGE_SIZE))) return;
+  while (partsPager.state.shown < loaded && !partsPager.state.done && partsGuard.isCurrent(gen))
+    if (!(await loadOn())) break;
   if (anchorKey) returnToEntry(partsState.entries.findIndex(e => entryKey(e) === anchorKey));
 }
 
 /** A guest's pages are numbered, so their size never changes within one list. */
 const restorePage = () => (isGuest() ? PARTS_PAGE_SIZE : PARTS_RESTORE_PAGE);
+
+/** One page more, or the one already on its way; false when it failed. */
+async function loadOn() {
+  if (!partsPager.state.loading) return partsPager.more(restorePage());
+  await new Promise(r => setTimeout(r, 50));
+  return true;
+}
 
 /** A part's identity across reloads, a colour header's by its colour. @param {PartsEntry | undefined} e */
 function entryKey(e) {
@@ -152,13 +165,6 @@ function returnToEntry(i) {
   requestAnimationFrame(() => partsState.window?.scrollToEntry(i));
 }
 
-/** Done after the last cursor page, or (a guest) when everything is there or a page comes short.
- * @param {number} found @param {number} size */
-function lastPartsPage(found, size) {
-  if (!isGuest()) return partsState.cursor === null;
-  return found < size || (!!partsState.total && partsState.shown >= partsState.total);
-}
-
 /** @param {number} found */
 function firstPartsPage(found) {
   partsEmpty.sets = false;
@@ -166,57 +172,29 @@ function firstPartsPage(found) {
   preparePartsShell();
   // As in the collection: a search tells screen readers how many entries it found.
   if (partsFilter.color || partsFilter.cat || byId('parts-search')?.value.trim() || byId('parts-spare')?.value)
-    reportHits(tText('match.entries', { n: partsState.total || found }));
+    reportHits(tText('match.entries', { n: partsPager.state.total || found }));
 }
 
-/**
- * Fetch and append the next page.
- * @param {boolean} isFirst
- * @param {number} [size]
- */
-async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
-  if (partsState.loading || partsState.done) return;
-  partsState.loading = true;
-  const page = partsState.page + 1;
-
-  const fetched = api('GET', `/v2/parts?${partsParams(size)}`, null, { signal: partsGuard.signal() });
+/** Fetches the first page and draws the list anew; false when it did not come. @param {number} size */
+async function loadFirstPage(size) {
   // The manual box stands above the list: drawn after the first page, it pushed the whole list down.
-  const d = await partsGuard.whenCurrent(
-    isFirst ? Promise.all([fetched, manualState.drawn]).then(([r]) => r) : fetched,
+  const both = await partsGuard.whenCurrent(
+    Promise.all([requestParts(partsPager.nextPage(size), partsGuard.signal()), manualState.drawn]),
   );
-  // A newer load owns `loading` now: freeing it here let the sentinel fetch page 1 a second time.
-  if (d === undefined) return;
-  if (frameFailed(byId('parts-main'), d, { again: 'loadParts', keep: !isFirst })) {
-    partsState.loading = false;
-    return;
+  if (both === undefined) return false;
+  const [d] = both;
+  if (frameFailed(byId('parts-main'), d, { again: 'loadParts' })) return false;
+  partsPager.took(d);
+  partsPager.watch();
+  if (d.parts?.length) {
+    firstPartsPage(d.parts.length);
+    showPage(d);
+    return true;
   }
-
-  const parts = d.parts || [];
-  partsState.total = d.total ?? partsState.total;
-  partsState.page = page;
-  if (!isGuest()) partsState.cursor = d.next_cursor ?? null;
-
-  if (isFirst && !parts.length) {
-    partsEmpty.sets = true;
-    reconcilePartsEmpty();
-    partsState.done = true;
-    partsState.loading = false;
-    updatePartsSentinel();
-    showJumpChoices();
-    return;
-  }
-  if (isFirst) firstPartsPage(parts.length);
-  appendParts(parts);
-
-  partsState.shown += parts.length;
-  partsState.done = lastPartsPage(parts.length, size);
-  updatePartsSentinel();
+  partsEmpty.sets = true;
+  reconcilePartsEmpty();
   showJumpChoices();
-  partsState.loading = false;
-
-  // If the first page does not fill the screen, there would be no scroll event and the sentinel would stay
-  // visible forever. Then load more directly.
-  if (!partsState.done && isFirst) requestAnimationFrame(maybeLoadMoreParts);
+  return true;
 }
 
 /** Create the basic skeleton depending on the view mode (once per rebuild). */
@@ -230,8 +208,6 @@ function preparePartsShell() {
   } else {
     setHtml(main, html`<div class="parts-list"></div>`);
   }
-  // parts-list and parts-body are replaced on every rebuild, hence classes; the sentinel is static.
-  bindPartsSentinel();
 }
 
 /** The jump by colour or by category, when the list is ordered by it and not filtered to one. */
@@ -249,25 +225,11 @@ async function jumpInParts() {
   await jumpTo(this, {
     entries: () => partsState.entries,
     more: () => {
-      if (partsState.done || !partsGuard.isCurrent(gen)) return null;
-      // A page already on its way: wait for it instead of asking again (and spinning without a pause).
-      if (partsState.loading) return new Promise(r => setTimeout(r, 50));
-      return loadPartsPage(false, restorePage());
+      if (partsPager.state.done || !partsGuard.isCurrent(gen)) return null;
+      return loadOn();
     },
     show: i => partsState.window?.scrollToEntry(i),
   });
-}
-
-function bindPartsSentinel() {
-  watchListEnd(byId('parts-sentinel'), maybeLoadMoreParts);
-}
-
-function maybeLoadMoreParts() {
-  if (partsState.done || partsState.loading) return;
-  // Only load if the parts tab is actually visible.
-  const tab = byId('tab-parts');
-  if (tab && !tab.classList.contains('active')) return;
-  loadPartsPage(false);
 }
 
 /**

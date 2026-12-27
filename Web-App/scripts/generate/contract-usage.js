@@ -55,6 +55,9 @@ function htmlUse(file, ops) {
  * column is what the owner's code calls anyway; the guest column is what guest-api.js loads with GET. */
 const GUEST_TABLE = path.join(ROOT, 'public', 'js', 'generic', 'guest-routes.js');
 
+/** What the service worker keeps (scripts/generate/contract-offline-lists.js): data as well. */
+const OFFLINE_TABLE = path.join(ROOT, 'public', 'js', 'generic', 'offline-lists.js');
+
 /** The guest routes the table sends GETs to. @param {Op[]} ops */
 function guestTableUse(ops) {
   /** @type {Op[]} */
@@ -76,7 +79,7 @@ function webUsage(doc) {
   const ops = operations(doc);
   const { used, problems } = guestTableUse(ops);
   const files = filesBelow(path.join(ROOT, 'public'), '.js')
-    .filter(f => f !== GUEST_TABLE)
+    .filter(f => f !== GUEST_TABLE && f !== OFFLINE_TABLE)
     .map(f => new WebFile(f, ops));
   /** @type {Map<string, Wrapper>} */
   const wrappers = new Map();

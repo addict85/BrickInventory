@@ -182,6 +182,7 @@ window.I18N_IT = {
   'list.server_error_admin':
     'Il server non ha potuto fornire i dati in questo momento. Di solito funziona al tentativo successivo; altrimenti la causa si trova in Attività in background → «Visualizza registri».',
   'list.details': 'Dettagli tecnici',
+  'list.more_failed': 'Impossibile caricare altre voci.',
   'list.again': 'Riprova',
   'list.throttled': 'Troppe richieste – di nuovo possibile tra {minutes} min.',
   'list.alter_status_short': 'Impossibile aggiornare — viene ancora mostrato l’ultimo stato.',
@@ -229,6 +230,8 @@ window.I18N_IT = {
   'users.deleted': '{name} eliminato',
   'csv.errors_n': '{n} errori',
   'csv.errors_n_one': '{n} errore',
+  'csv.ok_n': '{n} riusciti',
+  'csv.ok_n_one': '{n} riuscito',
   'csv.warnings_n': '{n} avvisi',
   'csv.warnings_n_one': '{n} avviso',
   'csv.import_message': 'Risultato dell’importazione: {result}',

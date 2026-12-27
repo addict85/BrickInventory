@@ -1123,6 +1123,8 @@ input.search-field{width:220px}
 .without-underline{text-decoration:none}
 /* Min-height instead of height: otherwise the closing row lay outside the flow, under the floating button. */
 .load-dot{min-height:1px}
+.more-failed{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem 1rem;padding:1rem}
+.more-failed p{margin:0;min-width:0}
 .fin-more-rows{display:flex;justify-content:center;margin:var(--sp-3) 0}
 /* beforeprint has drawn every row by then; the button would only print as a stray label. */
 @media print{.fin-more-rows{display:none}}

@@ -182,6 +182,7 @@ window.I18N_FR = {
   'list.server_error_admin':
     'Le serveur n’a pas pu fournir les données à l’instant. En général, cela fonctionne à la tentative suivante ; sinon la cause figure sous Tâches en arrière-plan → « Voir les journaux ».',
   'list.details': 'Détails techniques',
+  'list.more_failed': 'Impossible de charger d’autres entrées.',
   'list.again': 'Réessayer',
   'list.throttled': 'Trop de requêtes – à nouveau possible dans {minutes} min.',
   'list.alter_status_short': 'Actualisation impossible — le dernier état est encore affiché.',
@@ -230,6 +231,8 @@ window.I18N_FR = {
   'users.deleted': '{name} supprimé',
   'csv.errors_n': '{n} erreurs',
   'csv.errors_n_one': '{n} erreur',
+  'csv.ok_n': '{n} réussis',
+  'csv.ok_n_one': '{n} réussi',
   'csv.warnings_n': '{n} avertissements',
   'csv.warnings_n_one': '{n} avertissement',
   'csv.import_message': 'Résultat de l’import : {result}',

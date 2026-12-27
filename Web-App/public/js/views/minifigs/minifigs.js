@@ -16,7 +16,7 @@ import { figCard } from '../../components/fig-cards.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { showListPosition } from '../../components/list-position.js';
 import { viewState } from '../../core/view-state.js';
-import { isGuest } from '../../core/share-mode.js';
+import { listPager } from '../../components/list-pager.js';
 import { mountView } from '../../generic/templates.js';
 import minifigsTemplate from '../../../../views/minifigs/minifigs.html';
 import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
@@ -32,12 +32,6 @@ const minifigsState = viewState(() => ({
    */
   /** @type {Minifig[]} */
   allFigsCache: [],
-  page: 1,
-  /** The next page's cursor: '' before the first, null after the last; a guest pages by number. @type {string | null} */
-  cursor: /** @type {string | null} */ (''),
-  done: false,
-  loadingMore: false,
-  total: 0,
   /** @type {boolean | null} */
   setMinifigsEmpty: null, // null: not loaded yet
   /** @type {boolean | null} */
@@ -58,12 +52,8 @@ function allMinifigs() {
 const FIG_PAGE_SIZE = 60;
 const minifigsGuard = loadGuard();
 
-/** After the server's cursor, or a share's guest by page number. @param {number} page */
-function figParams(page) {
-  const p = new URLSearchParams();
-  if (isGuest()) p.set('page', String(page));
-  else p.set('cursor', page === 1 ? '' : (minifigsState.cursor ?? ''));
-  p.set('page_size', String(FIG_PAGE_SIZE));
+/** Adds the tab's filter to a page's parameters. @param {URLSearchParams} p */
+function figParams(p) {
   // Fixed 'set': manually captured figures have a section of their own at the top. The exclusion belongs on the server
   // — filtered on the client a whole page could drop out and the list would seem empty.
   p.set('source', 'set');
@@ -72,114 +62,74 @@ function figParams(page) {
   addScopeParam(p, 'minifigs');
   return p.toString();
 }
+/** @param {URLSearchParams} page @param {AbortSignal} signal */
+const requestFigs = (page, signal) => api('GET', `/v2/minifigs?${figParams(page)}`, null, { signal });
 
-async function loadMinifigsMore() {
-  if (minifigsState.loadingMore || minifigsState.done) return;
-  minifigsState.loadingMore = true;
-  const gen = minifigsGuard.current();
-  try {
-    const d = await api('GET', `/v2/minifigs?${figParams(minifigsState.page + 1)}`);
-    if (!minifigsGuard.isCurrent(gen)) return;
-    const batch = d.figs || [];
-    if (!batch.length) {
-      minifigsState.done = true;
-      return;
-    }
-    minifigsState.page++;
-    minifigsState.allFigsCache = minifigsState.allFigsCache.concat(batch);
-    pageArrived(d);
+const figsPager = listPager({
+  view: 'minifigs',
+  list: 'figs-list',
+  end: 'figs-sentinel',
+  size: FIG_PAGE_SIZE,
+  guard: minifigsGuard,
+  request: requestFigs,
+  entries: d => d.figs ?? [],
+  arrived: d => {
+    minifigsState.allFigsCache = minifigsState.allFigsCache.concat(d.figs ?? []);
     appendFigs();
-  } catch (_) {
-    /* silent — the sentinel tries again on the next scroll */
-  } finally {
-    if (minifigsGuard.isCurrent(gen)) minifigsState.loadingMore = false;
-  }
-}
+  },
+});
 
-/** Done after the last cursor page; a guest's numbered pages end when everything is there.
- * @param {unknown} d the page's answer */
-function pageArrived(d) {
-  if (isGuest()) {
-    if (minifigsState.allFigsCache.length >= (minifigsState.total || 0)) minifigsState.done = true;
-    return;
-  }
-  minifigsState.cursor = /** @type {{ next_cursor?: string | null }} */ (d).next_cursor ?? null;
-  if (minifigsState.cursor === null) minifigsState.done = true;
-}
-
-function maybeLoadMoreFigs() {
-  if (!byId('tab-minifigs')?.classList.contains('active')) return;
-  loadMinifigsMore();
-}
-
-function bindFigsSentinel() {
-  const sent = byId('figs-sentinel');
-  if (!sent || sent._bound) return;
-  sent._bound = true;
-  if (typeof IntersectionObserver === 'function') {
-    new IntersectionObserver(
-      es => {
-        if (es.some(e => e.isIntersecting)) maybeLoadMoreFigs();
-      },
-      { rootMargin: '600px' },
-    ).observe(sent);
-  } else {
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (sent.getBoundingClientRect().top < window.innerHeight + 600) maybeLoadMoreFigs();
-      },
-      { passive: true },
-    );
-  }
-}
-
+/** The whole tab: figures from sets, the captured ones above them, and the metrics. */
 async function loadMinifigs() {
   minifigsGuard.start();
   minifigsState.stale = false;
-  minifigsState.page = 1;
-  minifigsState.done = false;
-  minifigsState.loadingMore = false;
+  figsPager.reset();
   // First load or an old error state: card placeholders instead of an empty area (as in the collection).
+  // They stand above both lists and go with their arrival: in the lower list the upper one pushed them down.
   const list = byId('figs-list');
-  if (list && (!list.children.length || list.querySelector('.error-state')))
-    frameLoading(list, { kind: 'tiles', count: 8 });
-  const d = await minifigsGuard.whenCurrent(
-    api('GET', `/v2/minifigs?${figParams(1)}`, null, { signal: minifigsGuard.signal() }),
+  const loading = byId('figs-loading');
+  if (list.querySelector('.error-state')) list.replaceChildren();
+  if (!list.children.length && minifigsState.manualMinifigsEmpty !== false)
+    frameLoading(loading, { kind: 'tiles', count: 8 });
+  // Both lists are drawn at once: the captured figures stand above, and arriving later they pushed the
+  // tiles already read down by their own height.
+  const both = await minifigsGuard.whenCurrent(
+    Promise.all([
+      requestFigs(figsPager.nextPage(), minifigsGuard.signal()),
+      api('GET', `/v2/minifigs/manual${manualQuery('minifigs', 'fig-search')}`, null, {
+        signal: minifigsGuard.signal(),
+      }),
+    ]),
   );
-  if (d === undefined) return;
+  if (both === undefined) return;
+  const [d, manual] = both;
+  loading.replaceChildren();
+  if (manual.success) {
+    setManualMinifigs(manual.figs || []);
+    renderManualFigsTable();
+  }
   if (frameFailed(byId('figs-list'), d, { again: 'loadMinifigs', keep: minifigsState.allFigsCache.length > 0 })) return;
   minifigsState.allFigsCache = d.figs || [];
-  minifigsState.total = d.total ?? minifigsState.allFigsCache.length;
-  pageArrived(d);
-  bindFigsSentinel();
-  requestAnimationFrame(maybeLoadMoreFigs);
+  figsPager.took(d);
+  figsPager.watch();
   renderFigs(minifigsState.allFigsCache);
-  loadManualFigsTable();
+  await loadFigMetrics();
+}
 
-  // Metrics with the tab's filter: otherwise the tile in the household would show the own numbers while
-  // the list below showed all accounts.
+/** The metrics with the tab's filter: in the household they would otherwise count only the own figures
+ * above a list of all accounts. */
+async function loadFigMetrics() {
   const s = await api('GET', `/v2/minifigs/stats${scopeQuery('minifigs')}`);
   if (s.success) {
     byId('mf-unique').textContent = String(s.stats.types);
     byId('mf-total').textContent = String(s.stats.total_quantity);
   }
-  // Manual valuation — with the minifigures tab's filter, so that the value matches the list above.
   const v = await api('GET', `/v2/finance/minifigs-valuation${scopeQuery('minifigs')}`);
   if (v.success && v.value_total > 0) {
     byId('mf-val').textContent = fmtN(v.value_total, v.currency || accountCurrency);
   } else if (byId('mf-val')) {
     byId('mf-val').textContent = '—';
   }
-}
-
-/**
- * The server filters search and source; here a reload happens, otherwise the filter would only search the loaded
- * page. Both lists, because the manual figures state under the same filter bar.
- */
-function filterFigs() {
-  loadMinifigs();
-  loadManualFigsTable();
 }
 
 /**
@@ -230,16 +180,14 @@ function renderFigs(list) {
     onRange: (first, last) => {
       if (!byId('tab-minifigs')?.classList.contains('active')) return;
       minifigsState.anchor = Math.max(0, first);
-      showListPosition('figs-position', first, last, Math.max(minifigsState.total, minifigsState.allFigsCache.length));
+      showListPosition(
+        'figs-position',
+        first,
+        last,
+        Math.max(figsPager.state.total, minifigsState.allFigsCache.length),
+      );
     },
   });
-}
-
-async function loadManualFigsTable() {
-  const d = await api('GET', `/v2/minifigs/manual${manualQuery('minifigs', 'fig-search')}`);
-  if (!d.success) return;
-  setManualMinifigs(d.figs || []);
-  renderManualFigsTable();
 }
 
 /**
@@ -278,7 +226,7 @@ function reconcileMinifigsEmpty() {
 function resetMinifigsFilter() {
   const el = byId('fig-search');
   if (el) el.value = '';
-  filterFigs();
+  loadMinifigs();
 }
 
 function renderManualFigsTable() {
@@ -296,7 +244,6 @@ subscribe('stockChanged', () => {
     return;
   }
   loadMinifigs();
-  loadManualFigsTable();
 });
 
 /** Back on the tab with nothing changed: the list stays, and so does the reader's place. */
@@ -315,23 +262,17 @@ registerActions({
   loadMinifigs,
   // Only number and owner: the dispatcher appends the event, which is not an entry.
   deleteManualFig: (/** @type {string} */ n, /** @type {string} */ owner) => deleteManualFig(n, owner),
-  filterFigs,
+  filterFigs: loadMinifigs,
 });
 
 registerView('minifigs', {
   open: openMinifigs,
   reset: resetMinifigsFilter,
-  reload: () => {
-    loadMinifigs();
-    loadManualFigsTable();
-  },
+  reload: loadMinifigs,
 });
 
 // A capture, a change or a deletion elsewhere (item detail, wanted XML): both lists anew.
-subscribe('figsChanged', () => {
-  loadMinifigs();
-  loadManualFigsTable();
-});
+subscribe('figsChanged', () => loadMinifigs());
 
 /**
  * The figures tab's view switch applies to both lists: it sits above both, so it also switches the

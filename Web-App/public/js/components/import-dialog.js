@@ -62,10 +62,6 @@ export function importBarOverlay(s, p) {
 /** The detail area. @param {ImportStatus} s @param {ImportBarProgress} p */
 export function importBarDetails(s, p) {
   const { done, total } = p;
-  setHtml(
-    byId('import-bar-stats'),
-    html`${Number(s.ok) || 0} ${ico('ok')} · ${Number(s.warn) || 0} ${ico('warning')} · ${Number(s.err) || 0} ${ico('error')}`,
-  );
   const gpw = byId('import-bar-prog-wrap');
   if (gpw && p.running) {
     byId('import-bar-panel-fill').style.width = p.pct + '%';
@@ -74,7 +70,7 @@ export function importBarDetails(s, p) {
     if (s.current) byId('import-bar-panel-set').textContent = tText('csv.processing', { set: s.current, done, total });
   }
   byId('import-bar-stats').textContent = [
-    `${s.ok || 0} ok`,
+    tText('csv.ok_n', { n: s.ok || 0 }),
     tText('csv.warnings_n', { n: s.warn || 0 }),
     tText('csv.errors_n', { n: s.err || 0 }),
   ].join(' · ');

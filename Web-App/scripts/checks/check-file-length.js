@@ -28,6 +28,7 @@ const EXEMPT = [
   { path: 'public/part-words.js', why: 'node scripts/generate/generate-word-lists.js' },
   { path: 'public/password-rule.js', why: 'node scripts/generate/generate-password-rule.js' },
   { path: 'public/js/generic/guest-routes.js', why: 'npm run contract' },
+  { path: 'public/js/generic/offline-lists.js', why: 'npm run contract' },
 ];
 
 /** @param {string} rel */

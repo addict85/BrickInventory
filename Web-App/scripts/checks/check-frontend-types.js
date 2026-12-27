@@ -15,7 +15,7 @@ const SEARCHED = ['public/js', 'public/i18n.js'];
 const SKIPPED = ['public/js/chunks/', 'public/js/app.bundle.js', 'public/js/share.bundle.js'];
 
 /** Casts still in the UI; lower it when a change removes one, never raise it. */
-const CAST_LIMIT = 144;
+const CAST_LIMIT = 142;
 
 const ANY = /@(?:type|param|returns?|typedef|template|property)\s*\{[^}]*\bany\b/g;
 const CAST = /\/\*\*\s*@type\s*\{(?!const\})[^}]*\}\s*\*\/\s*\(/g;

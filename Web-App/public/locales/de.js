@@ -198,6 +198,7 @@ window.I18N_DE = {
   'list.server_error_admin':
     'Der Server konnte die Daten gerade nicht liefern. Meist klappt es beim nächsten Versuch; sonst steht die Ursache unter Hintergrundarbeiten → «Protokoll anzeigen».',
   'list.details': 'Technische Details',
+  'list.more_failed': 'Weitere Einträge konnten nicht geladen werden.',
   'list.again': 'Erneut versuchen',
   'list.throttled': 'Zu viele Anfragen – in {minutes} Min. wieder möglich.',
   'list.alter_status_short': 'Konnte nicht aktualisieren — der letzte Stand bleibt sichtbar.',
@@ -251,6 +252,8 @@ window.I18N_DE = {
   // Misc
   'csv.errors_n': '{n} Fehler',
   'csv.errors_n_one': '{n} Fehler',
+  'csv.ok_n': '{n} erledigt',
+  'csv.ok_n_one': '{n} erledigt',
   'csv.warnings_n': '{n} Warnungen',
   'csv.warnings_n_one': '{n} Warnung',
   'csv.import_message': 'Import: {result}',

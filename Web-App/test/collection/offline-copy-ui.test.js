@@ -8,6 +8,7 @@
  *      (receiveResponse() keeps the page online)
  * Counter-checks (measured 26.12.2026, each alone):
  *   C  in api.js inCache() without workerKeeps() → red: “a list the worker keeps is not stored a second time”
+ *   D  in api.js WORKER_LISTS also with '/v2/finance/pnl' → red: same test (“… stays with the tab”)
  * Counter-checks (planned, verify in test phase):
  *   B  in session.js clearOfflineData() not called in enterAfterLogin() → red: “signing in drops the copy”
  */
@@ -25,7 +26,8 @@ function buildBundle() {
   const target = path.join(os.tmpdir(), `offline-copy-${process.pid}.js`);
   esbuild.buildSync({
     stdin: {
-      contents: "import './main.js';\nimport { apiRaw } from './generic/api-raw.js';\nwindow.__offline = { apiRaw };\n",
+      contents:
+        "import './main.js';\nimport { apiRaw } from './generic/api-raw.js';\nimport { api } from './generic/api.js';\nwindow.__offline = { apiRaw, api };\n",
       resolveDir: path.join(ROOT, 'public', 'js'),
       loader: 'js',
       sourcefile: 'offline-copy-entry.js',
@@ -81,7 +83,7 @@ test('a list from the copy shows, writes locked', async () => {
 test('a list the worker keeps is not stored a second time', async () => {
   for (const controlled of [false, true]) {
     const o = await openUi(
-      {},
+      { '/v2/finance/pnl': { success: true } },
       {
         before: w =>
           Object.defineProperty(w.navigator, 'serviceWorker', {
@@ -97,6 +99,11 @@ test('a list the worker keeps is not stored a second time', async () => {
       assert.ok(await waitFor(asked), 'the gallery loads');
       if (!controlled) assert.ok(await waitFor(() => stored().length > 0), 'without a worker the tab keeps the list');
       else assert.deepEqual(stored(), [], 'the list is stored beside the worker’s copy');
+      await o.w.__offline.api('GET', '/v2/finance/pnl');
+      assert.ok(
+        await waitFor(() => Object.keys(o.w.sessionStorage).includes('bim_api:/v2/finance/pnl')),
+        'a figure the worker does not keep stays with the tab',
+      );
     } finally {
       o.w.close();
     }

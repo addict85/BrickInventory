@@ -196,6 +196,7 @@ window.I18N_EN = {
   'list.server_error_admin':
     'The server could not deliver the data just now. It usually works on the next try; otherwise the cause is under Background jobs → “View logs”.',
   'list.details': 'Technical details',
+  'list.more_failed': 'More entries could not be loaded.',
   'list.again': 'Try again',
   'list.throttled': 'Too many requests – possible again in {minutes} min.',
   'list.alter_status_short': 'Could not refresh — the last state is still shown.',
@@ -248,6 +249,8 @@ window.I18N_EN = {
   // Misc
   'csv.errors_n': '{n} errors',
   'csv.errors_n_one': '{n} error',
+  'csv.ok_n': '{n} done',
+  'csv.ok_n_one': '{n} done',
   'csv.warnings_n': '{n} warnings',
   'csv.warnings_n_one': '{n} warning',
   'csv.import_message': 'Import result: {result}',
