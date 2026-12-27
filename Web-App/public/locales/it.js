@@ -375,6 +375,9 @@ window.I18N_IT = {
   'tokens.unbound': 'Non legato al dispositivo',
   'tokens.unbound_hint':
     'Questo accesso funziona con il solo token (app più vecchia o dispositivo senza attestazione della chiave). Accedi di nuovo con l’app per legarlo.',
+  'tokens.unattested': 'Senza prova del dispositivo',
+  'tokens.unattested_hint':
+    'Questo accesso è legato a una chiave, ma Android non conferma che non possa lasciare il dispositivo (per esempio bootloader sbloccato o un altro sistema). Il tuo server ammette questi dispositivi.',
   'tokens.never': 'mai',
   'tokens.revoke.title': 'Disconnettere il dispositivo?',
   'tokens.revoke.text': '«{name}» perde l’accesso. Chi usa quel dispositivo deve accedere di nuovo.',

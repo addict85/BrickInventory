@@ -182,6 +182,11 @@ async function loadRequestBinding() {
   byId('cs-unbound').textContent = d.required_from
     ? tText('monitor.unbound_due', { n, day: d.required_from })
     : tText('monitor.unbound_never', { n });
+  // Only the operator who allows such devices has a number to look at.
+  const row = byId('cs-unattested')?.parentElement;
+  if (!row) return;
+  row.hidden = !d.unattested_families;
+  byId('cs-unattested').textContent = (d.unattested_families ?? 0).toLocaleString(locale());
 }
 async function loadApiLimits() {
   const d = await api('GET', '/v2/admin/api-limits');

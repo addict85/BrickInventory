@@ -403,6 +403,9 @@ window.I18N_DE = {
   'tokens.unbound': 'Nicht gerätegebunden',
   'tokens.unbound_hint':
     'Dieser Zugang braucht keine Signatur des Geräts (ältere App oder Gerät ohne Schlüsselnachweis). Melde die App neu an, um ihn an das Gerät zu binden.',
+  'tokens.unattested': 'Ohne Gerätenachweis',
+  'tokens.unattested_hint':
+    'Der Zugang ist an einen Schlüssel gebunden, aber Android bestätigt nicht, dass dieser das Gerät nicht verlassen kann (etwa entsperrter Bootloader oder ein anderes System). Dein Server lässt solche Geräte zu.',
   'tokens.never': 'nie',
   'tokens.revoke.title': 'Gerät abmelden?',
   'tokens.revoke.text': '«{name}» verliert den Zugang. Wer dieses Gerät benutzt, muss sich neu anmelden.',

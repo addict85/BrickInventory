@@ -8,10 +8,14 @@ import { withAccessEnd } from './accessEnd';
 import type { AccountContext } from '../context';
 
 /** `request_bound`: the family signs every request with its device key; an unbound one works with the token
- * alone, which the owner should see before REQUEST_PROOF_REQUIRED_FROM ends it. */
+ * alone, which the owner should see before REQUEST_PROOF_REQUIRED_FROM ends it. `request_attested`: Android vouches
+ * that the key cannot leave the device; null without a key. */
 export async function accessesList(k: AccountContext, uid: number) {
   const [accesses, bound] = await Promise.all([k.accounts.accessesOfAccount(uid), k.devices.boundFamilies(uid)]);
-  return accesses.map(a => ({ ...a, request_bound: bound.has(new Date(a.created_at).toISOString()) }));
+  return accesses.map(a => {
+    const attested = bound.get(new Date(a.created_at).toISOString());
+    return { ...a, request_bound: attested !== undefined, request_attested: attested ?? null };
+  });
 }
 
 /** The list names a session by a digest of its stored hash: not even the stored value leaves the server. */

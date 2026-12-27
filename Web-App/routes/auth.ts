@@ -71,8 +71,17 @@ async function signedInResponses(
     success: true,
     ...answer,
     cookie_missing: !withToken && cookieStaysFrom(req, d.config),
-    ...(bound === null ? {} : { request_key_bound: bound }),
+    ...(bound === null ? {} : boundFields(bound)),
   });
+}
+
+/** What the sign-in says about the key sent along; the refusal lets the app advise instead of trying forever. */
+function boundFields(b: Awaited<ReturnType<Deps['login']['bindAtSignIn']>>) {
+  return {
+    request_key_bound: b.bound,
+    ...(b.attested === undefined ? {} : { request_key_attested: b.attested }),
+    ...(b.refusal ? { request_key_refusal: { ...b.refusal } } : {}),
+  };
 }
 
 /** `second_factor` shows the code field (or `passkey`), `unverified` shows "Resend email?". */

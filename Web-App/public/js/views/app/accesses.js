@@ -60,16 +60,19 @@ function sessionRow(s, withNetwork) {
 }
 
 /** Whether a copied token alone would open this access; the text says it, the colour only repeats it.
- * @param {boolean | undefined} bound */
-const boundBadge = bound =>
-  bound
-    ? html` <span class="rb ra" title="${tText('tokens.bound_hint')}">${tText('tokens.bound')}</span>`
-    : html` <span class="rb ru" title="${tText('tokens.unbound_hint')}">${tText('tokens.unbound')}</span>`;
+ * @param {import('../../../../frontend-types/contract').AppToken} tk */
+function boundBadge(tk) {
+  if (!tk.request_bound)
+    return html` <span class="rb ru" title="${tText('tokens.unbound_hint')}">${tText('tokens.unbound')}</span>`;
+  if (tk.request_attested === false)
+    return html` <span class="rb ru" title="${tText('tokens.unattested_hint')}">${tText('tokens.unattested')}</span>`;
+  return html` <span class="rb ra" title="${tText('tokens.bound_hint')}">${tText('tokens.bound')}</span>`;
+}
 
 /** @param {import('../../../../frontend-types/contract').AppToken} tk @param {boolean} withNetwork */
 function tokenRow(tk, withNetwork) {
   return html`<tr>
-      <td class="device-name"><strong>${tk.label || '—'}</strong> <span class="rb ru">${tText('tokens.kind.app')}</span>${boundBadge(tk.request_bound)}${currentBadge(tk.current)}</td>
+      <td class="device-name"><strong>${tk.label || '—'}</strong> <span class="rb ru">${tText('tokens.kind.app')}</span>${boundBadge(tk)}${currentBadge(tk.current)}</td>
       ${deviceSummary(tk.last_used)}
       <td class="device-detail">${tokenDate(tk.created_at)}</td>
       <td class="device-detail">${tokenDate(tk.last_used)}</td>

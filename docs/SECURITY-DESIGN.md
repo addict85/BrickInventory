@@ -608,6 +608,26 @@ sets both the same way.
     exchange and must sign in again — also one created after the day
     that has not deposited its key. The device list shows per access “Device-bound”
     or “Not device-bound” (`request_bound`) — `request-proof-required-db`.
+  - Refusal: `POST /device/key` answers a refused attestation with 400 `device_key_attestation` and
+    `attestation: { reason, permanent }`, the sign-in with `request_key_refusal`
+    (`src/devices/attestation/refusal.ts`). `permanent: true` (unlocked bootloader, foreign boot key, no
+    attestation, software key, foreign app certificate, unknown root, revoked) means that no attempt on this
+    device can succeed; expired intermediates, an old challenge and a missing revocation list are temporary.
+    The exact reason stays in the server log.
+  - **Devices that can never be attested** (`REQUEST_KEY_WITHOUT_ATTESTATION=1`, off by default, counts as a
+    switched-off protective layer): on a permanent refusal the server binds the key of the chain's first
+    certificate all the same, `request_keys.attested = false`. Without it such devices lose the app ten minutes
+    after every sign-in once signatures are mandatory.
+    *What still holds:* a token copied on its way or from a log opens nothing without the key; one family, one
+    key, ten minutes; the step-up never accepts such a key (`device_keys` keeps demanding the full attestation),
+    so vouchers, administration and factors ask for password, code or passkey.
+    *What no longer holds, and for every account of the server:* the server cannot tell a device that cannot
+    attest from a client that claims so. The key may lie in software, so malware with root on the device copies
+    token and key together; someone with the password can bind a script instead of the app; and in the first ten
+    minutes of a family that did not bind at sign-in, a thief of its token can bind a key of their own without a
+    phone. *Visible:* the device list says “Without device proof” (`request_attested`), the administration counts
+    such accesses (`unattested_families`). Switching it off again binds no new ones; existing ones end with
+    `TOKEN_MAX_DAYS` or in the device list — `request-key-unattested-db`.
   - `request-proof-db`; in the app `RequestSigningTest`, `RequestKeyBindingTest`,
     `LogoutCleansEverythingTest`.
 - Passwords are compared only by `passwordFits()` (`src/account/credentials/passwordHash.ts`):
@@ -1426,7 +1446,7 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   sign-in expires. A merely copied token no longer exchanges for a family with a
   request key (proof needed); without a key it still does.
 - **Families without a request key**: older apps, access from before the update, devices without key
-  attestation (open bootloader, custom ROMs) and tokens created in the web app do not
+  attestation (open bootloader, custom ROMs; unless `REQUEST_KEY_WITHOUT_ATTESTATION` binds them) and tokens created in the web app do not
   sign. For them the following still applies: whoever copies the token reads and writes, and can
   exchange it themselves until the real device comes back with the old one (reuse then locks the
   family). Limited by the fixed maximum lifetime, the notice mail on a new device and the

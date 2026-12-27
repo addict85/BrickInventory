@@ -5,10 +5,11 @@ import type { Family } from './repository/deviceKeys';
 import type { ACTIONS } from '../contract/device';
 import { GOOGLE_ROOTS } from './attestation/googleRoots';
 import { checkChain } from './attestation/keyAttestation';
+import { type AttestationRefusal, refusalOf } from './attestation/refusal';
 import { applicableList, REVOCATION_STATE } from './attestation/revocationList';
 import type { DevicesContext } from './context';
 import { processWide } from '../infra/processWide';
-import { failDomain } from '../infra/errorTexts';
+import { DomainError, failDomain } from '../infra/errorTexts';
 import { log } from '../infra/log';
 
 export type { Family };
@@ -86,10 +87,32 @@ function roots(pem: string): X509Certificate[] {
 
 export type Registration = 'new' | 'same';
 
-/** The reason belongs in the log: the app cannot fix it, the operator (fingerprint) can. */
+/** The exact reason belongs in the log, where the operator can act on it (fingerprint); the app gets a coarser one
+ * and whether trying again can help. */
+class AttestationRejected extends DomainError {
+  constructor(readonly attestation: AttestationRefusal) {
+    super('invalid', 'device_key_attestation', undefined, { attestation });
+  }
+}
+
 export function attestationRejected(f: Family, reason: string): never {
   log.warn(`[device] attestation of account ${f.uid} rejected: ${reason}`);
-  failDomain('invalid', 'device_key_attestation');
+  throw new AttestationRejected(refusalOf(reason));
+}
+
+/** Why no key was bound, if the attestation was the reason. */
+export const refusalFrom = (e: unknown): AttestationRefusal | null =>
+  e instanceof AttestationRejected ? e.attestation : null;
+
+/** The leaf's key in its canonical form, with nobody vouching for where it lives. Only P-256, as every key here. */
+export function unattestedKey(chain: readonly string[]): string | null {
+  try {
+    const leaf = new X509Certificate(Buffer.from(chain[0] ?? '', 'base64'));
+    const key = (leaf.publicKey.export({ format: 'der', type: 'spki' }) as Buffer).toString('base64');
+    return readKey(key) ? key : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The chain checked against the roots and the revocation list; the key canonical as SPKI (Base64). */

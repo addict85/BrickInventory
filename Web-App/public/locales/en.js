@@ -398,6 +398,9 @@ window.I18N_EN = {
   'tokens.unbound': 'Not device-bound',
   'tokens.unbound_hint':
     'This access works with the token alone (older app or a device without key attestation). Sign the app in again to bind it.',
+  'tokens.unattested': 'Without device proof',
+  'tokens.unattested_hint':
+    'This access is bound to a key, but Android does not confirm that the key cannot leave the device (for example an unlocked bootloader or another system). Your server allows such devices.',
   'tokens.never': 'never',
   'tokens.revoke.title': 'Sign out device?',
   'tokens.revoke.text': '“{name}” loses access. Whoever uses that device has to sign in again.',

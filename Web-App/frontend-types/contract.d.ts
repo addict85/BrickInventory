@@ -178,6 +178,12 @@ export type AppToken = {
   ip_range: string | null;
   rotated_at: string;
   request_bound?: boolean;
+  request_attested?: boolean | null;
+  [field: string]: unknown;
+};
+export type AttestationRefusal = {
+  reason: string;
+  permanent: boolean;
   [field: string]: unknown;
 };
 export type Backup = {
@@ -1959,6 +1965,12 @@ export type JobStatus = {
   sub_parts: TextPart[];
   [field: string]: unknown;
 };
+export type KeyDeposit = {
+  success: boolean;
+  attested?: boolean | null;
+  attestation?: AttestationRefusal;
+  [field: string]: unknown;
+};
 export type KeyNonce = {
   success: true;
   nonce: string;
@@ -1989,6 +2001,8 @@ export type LoginResponse = {
   token_info?: TokenDetails | null;
   cookie_missing: boolean;
   request_key_bound?: boolean;
+  request_key_attested?: boolean | null;
+  request_key_refusal?: AttestationRefusal;
   [field: string]: unknown;
 };
 export type LoginUser = {
@@ -2543,6 +2557,8 @@ export type PasskeyLogin = {
   token_info?: TokenDetails | null;
   cookie_missing: boolean;
   request_key_bound?: boolean;
+  request_key_attested?: boolean | null;
+  request_key_refusal?: AttestationRefusal;
   [field: string]: unknown;
 };
 export type PasskeyOnlyState = {
@@ -2940,6 +2956,7 @@ export type RemovedPart = {
 export type RequestBindingResponse = {
   success: true;
   unbound_families: number;
+  unattested_families?: number;
   required_from: string | null;
   [field: string]: unknown;
 };
@@ -3816,7 +3833,7 @@ export type Route =
   | { m: 'GET'; p: '/v2/catalog/sets'; a: CatalogSetsResponse }
   | { m: 'GET'; p: `/v2/catalog/sets/${string}`; a: CatalogSetDetailResponse }
   | { m: 'GET'; p: '/v2/catalog/year-distribution'; a: CatalogYearDistributionResponse }
-  | { m: 'POST'; p: '/v2/device/key'; a: DELETE_api_v2_trash_id }
+  | { m: 'POST'; p: '/v2/device/key'; a: KeyDeposit }
   | { m: 'POST'; p: '/v2/device/key/nonce'; a: KeyNonce }
   | { m: 'POST'; p: '/v2/device/step/approval'; a: StepApproval }
   | { m: 'POST'; p: '/v2/device/step/challenge'; a: StepChallenge }

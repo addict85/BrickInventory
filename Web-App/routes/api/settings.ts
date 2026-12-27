@@ -91,6 +91,7 @@ async function getSettingsTokens(d: Deps, req: ContractRequest<'GET /api/v2/sett
       ip_range: t.ip_range,
       rotated_at: t.rotated_at,
       request_bound: t.request_bound,
+      request_attested: t.request_attested,
       current: ownAccess(own, t.token),
     })),
   };

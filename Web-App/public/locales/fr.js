@@ -375,6 +375,9 @@ window.I18N_FR = {
   'tokens.unbound': 'Non lié à l’appareil',
   'tokens.unbound_hint':
     'Cet accès fonctionne avec le seul jeton (app plus ancienne ou appareil sans attestation de clé). Reconnecte l’app pour le lier.',
+  'tokens.unattested': 'Sans preuve de l’appareil',
+  'tokens.unattested_hint':
+    'Cet accès est lié à une clé, mais Android ne confirme pas qu’elle ne peut pas quitter l’appareil (par exemple bootloader déverrouillé ou autre système). Ton serveur autorise ces appareils.',
   'tokens.never': 'jamais',
   'tokens.revoke.title': 'Déconnecter l’appareil ?',
   'tokens.revoke.text': '« {name} » perd l’accès. Qui utilise cet appareil doit se reconnecter.',

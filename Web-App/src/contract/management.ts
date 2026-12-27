@@ -95,6 +95,8 @@ export const CacheStatsResponse = z.looseObject({
 export const RequestBindingResponse = z.looseObject({
   success: z.literal(true),
   unbound_families: z.number().int(),
+  /** Bound to a key without attestation (REQUEST_KEY_WITHOUT_ATTESTATION). */
+  unattested_families: z.number().int().optional(),
   required_from: z.string().nullable(),
 });
 

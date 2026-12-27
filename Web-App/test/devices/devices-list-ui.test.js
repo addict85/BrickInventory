@@ -17,6 +17,7 @@
  *   (measured 12.12.2026, each alone, bundle rebuilt)
  *   G  boundBadge() always the unbound badge → red: “an app access says whether it is bound to its device”
  *   H  boundBadge() left out of tokenRow() → red: the same test and “browsers and apps in one list …”
+ *   I  boundBadge() without the look at request_attested → red: “an app access says whether it is bound to its device”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -98,7 +99,8 @@ test('an app access says whether it is bound to its device', async () => {
     '/v2/settings/tokens': {
       success: true,
       tokens: [
-        { ...TOKEN, label: 'Pixel 9', token_id: 'b'.repeat(16), request_bound: true },
+        { ...TOKEN, label: 'Pixel 9', token_id: 'b'.repeat(16), request_bound: true, request_attested: true },
+        { ...TOKEN, label: 'Fairphone', token_id: 'd'.repeat(16), request_bound: true, request_attested: false },
         { ...TOKEN, label: 'Pixel 4' },
       ],
     },
@@ -106,12 +108,13 @@ test('an app access says whether it is bound to its device', async () => {
   });
   try {
     await view(w, 'profile');
-    assert.ok(await waitFor(() => rows(d).length === 3));
+    assert.ok(await waitFor(() => rows(d).length === 4));
     const badge = (/** @type {string} */ label) =>
       rows(d)
         .find(r => r.cells[0].textContent.includes(label))
         ?.querySelector('.device-name .rb[title]');
     assert.equal(badge('Pixel 9')?.textContent, 'Gerätegebunden');
+    assert.equal(badge('Fairphone')?.textContent, 'Ohne Gerätenachweis');
     assert.equal(badge('Pixel 4')?.textContent, 'Nicht gerätegebunden');
     assert.match(badge('Pixel 4')?.getAttribute('title') ?? '', /neu an/);
     assert.equal(rows(d)[0].querySelector('.rb[title]'), null, 'a browser session carries no such badge');

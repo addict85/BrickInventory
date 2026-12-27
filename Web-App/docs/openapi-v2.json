@@ -6189,7 +6189,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DELETE_api_v2_trash_id"
+                  "$ref": "#/components/schemas/KeyDeposit"
                 }
               }
             }
@@ -21329,6 +21329,12 @@
           },
           "request_bound": {
             "type": "boolean"
+          },
+          "request_attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
@@ -21344,6 +21350,22 @@
           "scope",
           "ip_range",
           "rotated_at"
+        ],
+        "additionalProperties": {}
+      },
+      "AttestationRefusal": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "permanent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason",
+          "permanent"
         ],
         "additionalProperties": {}
       },
@@ -29161,6 +29183,27 @@
         ],
         "additionalProperties": {}
       },
+      "KeyDeposit": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "attestation": {
+            "$ref": "#/components/schemas/AttestationRefusal"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "additionalProperties": {}
+      },
       "KeyNonce": {
         "type": "object",
         "properties": {
@@ -29306,6 +29349,15 @@
           },
           "request_key_bound": {
             "type": "boolean"
+          },
+          "request_key_attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "request_key_refusal": {
+            "$ref": "#/components/schemas/AttestationRefusal"
           }
         },
         "required": [
@@ -32074,6 +32126,15 @@
           },
           "request_key_bound": {
             "type": "boolean"
+          },
+          "request_key_attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "request_key_refusal": {
+            "$ref": "#/components/schemas/AttestationRefusal"
           }
         },
         "required": [
@@ -33922,6 +33983,11 @@
             "const": true
           },
           "unbound_families": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unattested_families": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991

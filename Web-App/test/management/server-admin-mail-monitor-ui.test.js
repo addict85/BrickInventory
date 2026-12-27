@@ -13,6 +13,7 @@
  *   D  saveRegEnabled() keeps the new state on a refusal → red: “registration says …”
  *   E  backupAge() without the `days >= 7` text → red: “the monitor names the backup age …”
  *   F  loadRequestBinding() ignores required_from → red: “the monitor names …”
+ *   J  loadRequestBinding() leaving the row without device proof hidden → red: “the monitor names …”
  *   G  clearCache() uses the number text even when degraded → red: “clearing everything …”
  *   H  applyAccess() shows the grid to everyone → red: “without administration rights …”
  *   I  in checkSettingsSource() `d?.code ?` removed → red: “checking a source …”
@@ -241,7 +242,7 @@ test('the monitor names the backup age, the quotas and the unbound accesses', as
     [
       new Date(Date.now() - 9 * day).toISOString(),
       /älter als eine Woche/,
-      { unbound_families: 1, required_from: null },
+      { unbound_families: 1, unattested_families: 2, required_from: /** @type {null} */ (null) },
       /1/,
     ],
   ];
@@ -273,6 +274,10 @@ test('the monitor names the backup age, the quotas and the unbound accesses', as
       assert.ok(
         await waitFor(() => /** @type {RegExp} */ (bindingText).test(o.d.getElementById('cs-unbound').textContent)),
       );
+      const unattested = o.d.getElementById('cs-unattested');
+      const n = /** @type {{ unattested_families?: number }} */ (binding).unattested_families;
+      assert.equal(unattested.parentElement?.hidden, !n, 'the row without device proof');
+      if (n) assert.equal(unattested.textContent, String(n));
       assert.ok(await waitFor(() => /120/.test(o.d.getElementById('rl-bricklink').textContent)));
       assert.match(toasts(o.d), /Unvollständig/);
     } finally {

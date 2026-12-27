@@ -1107,6 +1107,7 @@ CREATE TABLE request_keys (
   token_family timestamp with time zone NOT NULL,
   public_key text NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
+  attested boolean NOT NULL DEFAULT true,
   CONSTRAINT request_keys_pkey PRIMARY KEY (user_id, token_family),
   CONSTRAINT request_keys_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -4458,6 +4459,31 @@ BEGIN
   ON CONFLICT (user_id, token_family) DO NOTHING;
   RETURN FOUND;
 END $function$;
+
+CREATE OR REPLACE FUNCTION sys_request_key_put(p_uid integer, p_since timestamp with time zone, p_key text, p_deadline_secs double precision, p_attested boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM request_keys r WHERE r.user_id = p_uid AND NOT token_family_alive(r.user_id, r.token_family);
+  INSERT INTO request_keys (user_id, token_family, public_key, attested)
+  SELECT p_uid, p_since, p_key, p_attested
+   WHERE token_family_alive(p_uid, p_since) AND p_since > now() - make_interval(secs => p_deadline_secs)
+  ON CONFLICT (user_id, token_family) DO NOTHING;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_request_keys_unattested()
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT count(*)::integer FROM request_keys r
+   WHERE NOT r.attested AND token_family_alive(r.user_id, r.token_family)
+$function$;
 
 CREATE OR REPLACE FUNCTION sys_request_keys_unbound()
  RETURNS integer

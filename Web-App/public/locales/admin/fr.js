@@ -98,6 +98,7 @@ export default {
   'monitor.bl_mapped': 'Numéros BrickLink associés',
   'monitor.last_backup': 'Dernière sauvegarde',
   'monitor.unbound_accesses': 'Accès app non liés',
+  'monitor.unattested_accesses': 'Accès app sans preuve de l’appareil',
   'monitor.unbound_due': '{n} (obligatoire dès le {day})',
   'monitor.unbound_never': '{n} (signature non exigée)',
   'monitor.backup_today': 'aujourd’hui',

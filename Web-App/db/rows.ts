@@ -545,6 +545,7 @@ export interface Tables {
     token_family: Date;
     public_key: string;
     created_at: Date;
+    attested: boolean;
   };
   request_proof_nonces: {
     user_id: number;

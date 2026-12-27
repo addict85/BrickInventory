@@ -302,7 +302,8 @@
         "asSystem: requestKey.createRequestKey",
         "asSystem: requestKey.takeProofNonce",
         "asSystem: requestKey.cleanupProofNonces",
-        "asSystem: requestKey.unboundFamilies"
+        "asSystem: requestKey.unboundFamilies",
+        "asSystem: requestKey.unattestedFamilies"
       ]
     },
     "src/jobQueue/context.ts": {

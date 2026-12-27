@@ -105,7 +105,7 @@ test('a key without lock, with a timeout or imported is rejected', () => {
   assert.equal(reason(T.chain({ challenge: NONCE, withoutLock: true })), 'no_screen_lock');
   assert.equal(reason(T.chain({ challenge: NONCE, alsoWithoutLogin: true })), 'no_screen_lock');
   assert.equal(reason(T.chain({ challenge: NONCE, deadline: 300 })), 'lock_with_timeout');
-  assert.equal(reason(T.chain({ challenge: NONCE, provenance: 2 })), 'importiert');
+  assert.equal(reason(T.chain({ challenge: NONCE, provenance: 2 })), 'imported');
   assert.equal(reason(T.chain({ challenge: NONCE, curve: 2 })), 'not_ec_p256');
 });
 
@@ -113,7 +113,7 @@ test('a slipped-in leaf (signed by a stranger) and a chain without extension are
   const original = T.chain({ challenge: NONCE });
   const foreign = T.chain({ challenge: NONCE });
   // Leaf from one chain, intermediate from another: same names, wrong signature.
-  assert.equal(reason({ chain: [foreign.chain[0], original.chain[1], original.chain[2]] }), 'glied_0_signatur');
+  assert.equal(reason({ chain: [foreign.chain[0], original.chain[1], original.chain[2]] }), 'link_0_signature');
   assert.equal(reason(T.chain({ challenge: NONCE, withoutExtension: true })), 'no_attestation');
   assert.equal(reason({ chain: [] }), 'chain_length');
   assert.equal(reason({ chain: ['AAAA'] }), 'chain_unreadable');
@@ -251,17 +251,14 @@ function chainWithMiddleLink({ attested = false, ca = false, keyUsage } = {}) {
 }
 
 test('an attested key as the issuer of a leaf is rejected, even with the CA bit', () => {
-  assert.equal(reason(chainWithMiddleLink({ attested: true })), 'glied_1_kein_aussteller');
-  assert.equal(reason(chainWithMiddleLink({ attested: true, ca: true })), 'glied_1_kein_aussteller');
+  assert.equal(reason(chainWithMiddleLink({ attested: true })), 'link_1_no_issuer');
+  assert.equal(reason(chainWithMiddleLink({ attested: true, ca: true })), 'link_1_no_issuer');
 });
 
 test('an issuer without CA bit or without keyCertSign is rejected, accepted with both', () => {
-  assert.equal(reason(chainWithMiddleLink()), 'glied_1_kein_aussteller');
+  assert.equal(reason(chainWithMiddleLink()), 'link_1_no_issuer');
   // keyUsage only digitalSignature: 7 unused bits, bit 0 set.
-  assert.equal(
-    reason(chainWithMiddleLink({ ca: true, keyUsage: Buffer.from([0x07, 0x80]) })),
-    'glied_1_kein_aussteller',
-  );
+  assert.equal(reason(chainWithMiddleLink({ ca: true, keyUsage: Buffer.from([0x07, 0x80]) })), 'link_1_no_issuer');
   // keyCertSign (bit 5): the control that the check does not reject every chain.
   assert.equal(reason(chainWithMiddleLink({ ca: true, keyUsage: Buffer.from([0x02, 0x04]) })), 'angenommen');
   assert.equal(reason(chainWithMiddleLink({ ca: true })), 'angenommen');

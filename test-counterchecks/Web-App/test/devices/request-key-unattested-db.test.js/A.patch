@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/devices/request-key-unattested-db.test.js
+Breaks: a temporary refusal is called permanent
+Red: the refusal says whether trying again can help
+
+diff --git a/Web-App/src/devices/attestation/refusal.ts b/Web-App/src/devices/attestation/refusal.ts
+index f1d7b11f..4766b03c 100644
+--- a/Web-App/src/devices/attestation/refusal.ts
++++ b/Web-App/src/devices/attestation/refusal.ts
+@@ -43,7 +43,7 @@ const PUBLIC: Readonly<Record<string, RefusalReason>> = {
+ };
+ 
+ /** A new key with a new challenge, or a moment's patience, gets past these. */
+-const TEMPORARY: ReadonlySet<RefusalReason> = new Set(['expired', 'challenge', 'server_not_ready']);
++const TEMPORARY: ReadonlySet<RefusalReason> = new Set([]);
+ 
+ export function refusalOf(internal: string): AttestationRefusal {
+   const reason = PUBLIC[internal.replace(/^link_\d+_/, 'link_')] ?? 'invalid';

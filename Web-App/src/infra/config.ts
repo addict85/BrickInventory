@@ -152,6 +152,9 @@ export interface AppConfig {
    * (src/devices/requestProof.ts); null (`off`) keeps unbound families working. Without a value:
    * REQUEST_PROOF_DEFAULT_DAY, except under NODE_ENV=test. */
   requestProofRequiredFrom: Date | null;
+  /** A device whose attestation can never hold may bind its access to a key all the same, marked as not attested. The
+   * server cannot tell such a device from a lie, so it applies to every app sign-in: off unless the operator decides. */
+  requestKeyWithoutAttestation: boolean;
   /** Google's revocation list may be at most this old; if older, the server accepts no key. */
   attestationRevocationDays: number;
   attestationPatchAtLeast: number | null;
@@ -289,6 +292,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
       nodeEnv === 'test' ? null : new Date(`${REQUEST_PROOF_DEFAULT_DAY}T00:00:00Z`),
       f,
     ),
+    requestKeyWithoutAttestation: readVariable(env, 'REQUEST_KEY_WITHOUT_ATTESTATION', flag, false, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };

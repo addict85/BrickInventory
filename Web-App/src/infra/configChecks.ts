@@ -183,6 +183,14 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
         `its fixed maximum age (TOKEN_MAX_DAYS). Remove \`off\` for the default day (${REQUEST_PROOF_DEFAULT_DAY}) ` +
         'or set a day (YYYY-MM-DD) (docs/SECURITY-DESIGN.md, .env.example).',
     });
+  if (readVariable(env, 'REQUEST_KEY_WITHOUT_ATTESTATION', flag, false, []))
+    off.push({
+      name: 'REQUEST_KEY_WITHOUT_ATTESTATION',
+      risk:
+        '[start] REQUEST_KEY_WITHOUT_ATTESTATION=1: an app access may be bound to a key that Android does not vouch ' +
+        'for, so malware on such a device can copy token and key together. Meant for devices with an unlocked ' +
+        'bootloader or a foreign system (docs/SECURITY-DESIGN.md).',
+    });
   if (env.REQUIRE_SECOND_FACTOR?.trim() === 'admins')
     off.push({
       name: 'REQUIRE_SECOND_FACTOR',

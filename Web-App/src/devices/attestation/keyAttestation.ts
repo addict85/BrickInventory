@@ -142,11 +142,11 @@ function checkLink(chain: X509Certificate[], raw: Buffer[], i: number, now: Date
   const c = chain[i] as X509Certificate;
   // Issuers only with the CA bit (ca also checks keyCertSign) and without KeyDescription: otherwise
   // an ordinary keystore key would sign a leaf with an invented description.
-  if (i > 0 && (!c.ca || attestationExtension(raw[i] as Buffer))) return `glied_${i}_kein_aussteller`;
+  if (i > 0 && (!c.ca || attestationExtension(raw[i] as Buffer))) return `link_${i}_no_issuer`;
   // The leaf carries the validity the keystore inserts, not a real one.
-  if (i > 0 && (new Date(c.validFrom) > now || new Date(c.validTo) < now)) return `glied_${i}_abgelaufen`;
+  if (i > 0 && (new Date(c.validFrom) > now || new Date(c.validTo) < now)) return `link_${i}_expired`;
   const issuer = chain[i + 1];
-  if (issuer && (c.issuer !== issuer.subject || !c.verify(issuer.publicKey))) return `glied_${i}_signatur`;
+  if (issuer && (c.issuer !== issuer.subject || !c.verify(issuer.publicKey))) return `link_${i}_signature`;
   return null;
 }
 
@@ -171,7 +171,7 @@ function checkKey(hw: Description['hardware'], tagValue: (tag: number) => number
   const purposes = hw.get(TAG.purpose);
   if (!purposes || !children(expect(purposes, UNIVERSAL.SET)).some(t => theNumber(t) === PURPOSE_SIGN))
     return 'not_signing';
-  if (tagValue(TAG.origin) !== ORIGIN_CREATED) return 'importiert';
+  if (tagValue(TAG.origin) !== ORIGIN_CREATED) return 'imported';
   return null;
 }
 
@@ -211,6 +211,8 @@ export function checkChain(chainB64: readonly string[], e: Expectation): Check {
   try {
     const raw = chainB64.map(s => Buffer.from(s, 'base64'));
     const chain = raw.map(d => new X509Certificate(d));
+    // The keystore's answer when it cannot attest: the key's own self-signed certificate, which no root would explain.
+    if (chain.length === 1 && !attestationExtension(raw[0] as Buffer)) return { ok: false, reason: 'no_attestation' };
     const error = checkLinks(chain, raw, e);
     if (error) return { ok: false, reason: error };
     if (chain.some(c => e.revoked.has(serialNumber(c)))) return { ok: false, reason: 'revoked' };

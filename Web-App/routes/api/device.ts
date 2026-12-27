@@ -23,9 +23,10 @@ export function buildDeviceRouter(d: Pick<Services, 'account' | 'login' | 'acces
     const f = family(req);
     if (!f) failDomain('forbidden', 'app_token_only');
     if (!req.input.chain) failDomain('invalid', 'device_key_attestation');
-    if (req.input.purpose === 'request') await d.devices.depositRequestKey(f, req.input.chain);
-    else await d.devices.depositKey(f, req.input.chain);
-    return {};
+    if (req.input.purpose === 'request')
+      return { attested: (await d.devices.depositRequestKey(f, req.input.chain)).attested };
+    await d.devices.depositKey(f, req.input.chain);
+    return { attested: true };
   });
 
   router.endpoint('POST /api/v2/device/step/challenge', async req => {

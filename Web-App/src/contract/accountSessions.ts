@@ -19,6 +19,9 @@ export const AppToken = z.looseObject({
    * Optional although this server always sends it: servers of API version 2 before it lack the field, and the
    * app must still read their device list. */
   request_bound: z.boolean().optional(),
+  /** Whether Android's attestation proves that the key cannot leave the device; false where the operator binds devices
+   * that can never prove it, null without a key. Missing on servers that only knew attested keys. */
+  request_attested: z.boolean().nullable().optional(),
 });
 
 /** What login and swap say about the new token (tokenDetails). */

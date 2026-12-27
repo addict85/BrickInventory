@@ -107,6 +107,7 @@ in `.env` names exactly this setting (several separated by commas):
 | `COOKIE_SECURE=0` (operation without TLS, README “Without HTTPS”) | `COOKIE_SECURE` |
 | `HSTS_MAX_AGE=0` | `HSTS_MAX_AGE` |
 | `REQUEST_PROOF_REQUIRED_FROM=off` | `REQUEST_PROOF_REQUIRED_FROM` |
+| `REQUEST_KEY_WITHOUT_ATTESTATION=1` | `REQUEST_KEY_WITHOUT_ATTESTATION` |
 | `REQUIRE_SECOND_FACTOR=admins` | `REQUIRE_SECOND_FACTOR` |
 | `DB_SUPERUSER_ALLOWED=1` | `DB_SUPERUSER_ALLOWED` |
 | remote database without `PGSSLMODE=verify-full` | `PGSSLMODE` |

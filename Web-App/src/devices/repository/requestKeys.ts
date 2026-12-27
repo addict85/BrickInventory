@@ -5,12 +5,19 @@ export async function familyRequestKey(db: DbInterface, f: Family): Promise<stri
   return (await db.get<{ k: string | null }>('SELECT sys_request_key($1, $2) AS k', [f.uid, f.since]))?.k ?? null;
 }
 
-/** The `since` of every family of the account with a request key, to the millisecond as Family carries it. */
-export async function boundFamilies(db: DbInterface, uid: number): Promise<string[]> {
-  const rows = await db.all<{ since: Date }>('SELECT token_family AS since FROM request_keys WHERE user_id = $1', [
-    uid,
-  ]);
-  return rows.map(r => new Date(r.since).toISOString());
+/** The `since` of every family of the account with a request key, to the millisecond as Family carries it, and
+ * whether the key was attested. */
+export async function boundFamilies(db: DbInterface, uid: number): Promise<[since: string, attested: boolean][]> {
+  const rows = await db.all<{ since: Date; attested: boolean }>(
+    'SELECT token_family AS since, attested FROM request_keys WHERE user_id = $1',
+    [uid],
+  );
+  return rows.map(r => [new Date(r.since).toISOString(), r.attested]);
+}
+
+/** Living token families of every account bound to a key without attestation. */
+export async function unattestedFamilies(db: DbInterface): Promise<number> {
+  return (await db.get<{ n: number }>('SELECT sys_request_keys_unattested() AS n'))?.n ?? 0;
 }
 
 /** Living token families of every account without a request key: what REQUEST_PROOF_REQUIRED_FROM would end. */
@@ -24,15 +31,17 @@ export async function createRequestKey(
   db: DbInterface,
   f: Family,
   public_key: string,
+  attested: boolean,
   deadlineS: number,
 ): Promise<boolean> {
   return (
     (
-      await db.get<{ ok: boolean }>('SELECT sys_request_key_put($1, $2, $3, $4) AS ok', [
+      await db.get<{ ok: boolean }>('SELECT sys_request_key_put($1, $2, $3, $4, $5) AS ok', [
         f.uid,
         f.since,
         public_key,
         deadlineS,
+        attested,
       ])
     )?.ok === true
   );

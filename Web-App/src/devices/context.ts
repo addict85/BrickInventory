@@ -41,6 +41,11 @@ export const access = (db: Database) => ({
       'Admin: counts the unbound app accesses of every account',
       requestKey.unboundFamilies,
     ),
+    unattestedFamilies: asSystem(
+      db,
+      'Admin: counts the app accesses of every account bound without attestation',
+      requestKey.unattestedFamilies,
+    ),
     createRequestKey: asSystem(db, WITHOUT_ACCOUNT, requestKey.createRequestKey),
     takeProofNonce: asSystem(db, WITHOUT_ACCOUNT, requestKey.takeProofNonce),
     cleanupProofNonces: asSystem(db, 'Cleanup across all accounts', requestKey.cleanupProofNonces),

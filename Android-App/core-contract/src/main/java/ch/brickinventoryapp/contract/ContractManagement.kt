@@ -378,5 +378,6 @@ public data class RateLimits(
 public data class RequestBindingResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("unbound_families") val unboundFamilies: Int,
+    @SerialName("unattested_families") val unattestedFamilies: Int = 0,
     @SerialName("required_from") val requiredFrom: String?,
 )

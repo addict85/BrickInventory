@@ -78,6 +78,9 @@ Bewusst getragen; die vollständige Liste mit den ausgleichenden Kontrollen steh
 - **Wer den Freigabelink hat und das Postfach des Gasts mitliest**, sieht die freigegebenen Bereiche.
 - **Wer das Postfach eines Kontos liest**, kann es sperren und zurücksetzen.
 - **Ältere Apps und Geräte ohne geprüften Schlüssel** sind bis zum Stichtag nicht an das Gerät gebunden.
+- **Geräte, für deren Schlüssel Android nicht bürgt** (entsperrter Bootloader, anderes System), bindet der
+  Server nur mit `REQUEST_KEY_WITHOUT_ATTESTATION`. Schadsoftware auf so einem Gerät kann Token und Schlüssel
+  zusammen kopieren.
 
 ## Eine Lücke melden
 
