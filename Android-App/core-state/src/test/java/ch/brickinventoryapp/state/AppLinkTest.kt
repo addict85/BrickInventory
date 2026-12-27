@@ -49,6 +49,7 @@ class AppLinkTest {
             "brickinventory://scan" to AppLink.Scan,
             "brickinventory://add" to AppLink.AddSet,
             "brickinventory://wanted/" to AppLink.Wanted,
+            "brickinventory://finance" to AppLink.Finance,
         )
         for ((raw, link) in forms) assertEquals(raw, link, AppLink.parse(raw))
     }
