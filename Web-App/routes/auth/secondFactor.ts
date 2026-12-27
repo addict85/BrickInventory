@@ -1,6 +1,6 @@
 /** The own second factor (src/factors/secondFactor.ts). Setting up, turning off and new recovery
  * codes are takeover steps: each needs a fresh step-up proof (src/account/http/stepUp.ts). */
-import { accessGuards, signedInUserId, accessOf, secondFactorRequired, requireStepUp } from '../../src/account/http';
+import { accessGuards, signedInUserId, accessOf, releaseAfterNewFactor, secondFactorRequired, requireStepUp } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
@@ -37,6 +37,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' | 
       accesses: true,
     });
     if (req.session?.userId) req.session.sessionVersion = version;
+    releaseAfterNewFactor(d, req);
     d.account.hintInBackground(uid, 'second_factor_enabled');
     return { codes };
   });

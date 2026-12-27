@@ -74,6 +74,8 @@ test('from the first setup to a build list by hand', { concurrency: 1, timeout: 
 
   await t.test('the wizard leads to the first set, with nothing but the currency', async () => {
     await until(opened('setup-modal'), 'wizard over the empty collection');
+    // Another currency than the server's: only a changed default is an administrator step.
+    await type('wiz-currency', 'EUR');
     await click('#wiz-next');
     await until(opened('stepup-modal'), 'confirmation of the installation default');
     await type('su-code', furtherCodes[0] ?? '');
@@ -101,7 +103,7 @@ test('from the first setup to a build list by hand', { concurrency: 1, timeout: 
       200,
     );
     const row = await db.get('SELECT purchase_price, currency FROM set_acquisitions WHERE user_id = $1', [uid]);
-    assert.deepEqual([Number(row?.purchase_price), row?.currency], [1299.9, 'CHF']);
+    assert.deepEqual([Number(row?.purchase_price), row?.currency], [1299.9, 'EUR']);
     await settle();
   });
 

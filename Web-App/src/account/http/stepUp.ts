@@ -41,6 +41,12 @@ export async function requireStepUp(
 const ADMIN_IDLE_MS = 5 * 60_000;
 const ADMIN_AT_MOST_MS = 15 * 60_000;
 
+/** The code that confirms a new second factor follows a step-up and is itself a fresh proof: the
+ * administrator's next step need not wait for the authenticator's next code, as a used one is refused. */
+export function releaseAfterNewFactor(d: AccountEdge, req: Request): void {
+  if (req.session?.userId && req.session.isAdmin) openAdminRelease(req, d.account.clock.now());
+}
+
 function openAdminRelease(req: Request, now: number): void {
   req.session.adminRelease = { until: now + ADMIN_IDLE_MS, max: now + ADMIN_AT_MOST_MS };
 }

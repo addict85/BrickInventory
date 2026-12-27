@@ -104,13 +104,15 @@ export function setPasskeyFetch(fn) {
   confirmPromptState.fetchPasskey = fn;
 }
 
+/** @typedef {{ title: string, text?: string, confirm?: string }} About */
+
 /**
  * The server names the proof it wants (`step_up`); the dialog asks for exactly that and repeats.
  * @template T
  * @param {(proof: Record<string, unknown>) => Promise<T>} call
  * @param {string} [passwordField] the route's name for the password
  * @param {string} [codeField] the route's name for the factor's code
- * @param {{ title: string, text: string, confirm?: string }} [about] makes the proof dialog the only question
+ * @param {About} [about] names the step; with a text the proof dialog is the only question
  * @returns {Promise<T | null>} the response, or null when cancelled
  */
 export async function withStepUp(call, passwordField = 'password', codeField = 'code', about) {
@@ -131,15 +133,16 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
  * Administrator steps name the password `admin_password`: creating an account sends the new one as `password`.
  * @template T
  * @param {(proof: Record<string, unknown>) => Promise<T>} call
+ * @param {About} [about]
  * @returns {Promise<T | null>} the response, or null when cancelled
  */
-export function withAdminStepUp(call) {
-  return withStepUp(call, 'admin_password');
+export function withAdminStepUp(call, about) {
+  return withStepUp(call, 'admin_password', 'code', about);
 }
 
 /** What the refusal `a` asks for: the dialog, or at once the passkey.
  * @param {{ step_up?: string, passkey?: boolean, code?: string, error?: string }} a @param {number} attempt
- * @param {{ title: string, text: string, confirm?: string }} [about] */
+ * @param {About} [about] */
 function nextProof(a, attempt, about) {
   if (a.code === 'passkey_required' && confirmPromptState.fetchPasskey) return passkeyAtOnce();
   return askProof(
@@ -172,17 +175,9 @@ function proofError(field, text) {
   }
 }
 
-/** With `about` the step is already explained: only the sentence naming the proof follows.
- * @param {boolean} password @param {boolean} passkey @param {boolean} explained */
-function proofText(password, passkey, explained) {
-  if (explained) return `stepup.proof.${password ? 'password' : 'code'}${passkey ? '_or_passkey' : ''}`;
-  if (password) return 'stepup.password_text';
-  return passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
-}
-
 /**
  * @param {boolean} password @param {boolean} passkey @param {string | undefined} error
- * @param {{ title: string, text: string, confirm?: string }} [about]
+ * @param {About} [about]
  * @returns {Promise<{ password: string } | { code: string } | { passkey: object } | null>}
  */
 function askProof(password, passkey, error, about) {
@@ -194,12 +189,12 @@ function askProof(password, passkey, error, about) {
     byId('su-code-wrap').hidden = password;
     byId('su-passkey').hidden = !passkey;
     pw.value = code.value = '';
-    const text = proofText(password, passkey, !!about);
+    const proof = tText(`stepup.proof.${password ? 'password' : 'code'}${passkey ? '_or_passkey' : ''}`);
     byId('su-title').textContent = about?.title ?? tText('stepup.title');
     // A consent names its action on the button; a bare "Bestätigen" left open what is agreed to.
     byId('su-confirm').textContent = about?.confirm ?? tText('stepup.confirm');
     // The explanation stays; a refusal stands under the field it concerns, like any field error.
-    byId('su-msg').textContent = about ? `${about.text} ${tText(text)}` : tText(text);
+    byId('su-msg').textContent = [about?.text, proof].filter(Boolean).join(' ');
     const field = password ? pw : code;
     for (const f of [pw, code]) proofError(f, f === field ? error || '' : '');
     modal.classList.add('open');

@@ -21,6 +21,7 @@
  *   G  stepDone() returns true for a source step → red: “next saves and checks a typed key …” (nothing stored)
  *   H  sourceStepDone() without the comparison with `checked` → red: the same test (a failing check holds the
  *      wizard for good)
+ *   I  saveCurrencyStep() without the comparison with savedCurrency → red: “next with the currency already …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,7 +55,9 @@ const click = (d, action, arg) =>
   ).click();
 
 test('next saves the currency for the account and new accounts', async () => {
-  const { w, d, calls } = await wizard({});
+  const { w, d, calls } = await wizard({
+    '/v2/settings/raw': { success: true, settings: { currency: 'EUR', default_currency: 'EUR', language: 'de' } },
+  });
   try {
     assert.equal(step(d), 'currency');
     assert.equal(d.getElementById('wiz-steps').textContent, 'Schritt 1 von 5');
@@ -67,6 +70,22 @@ test('next saves the currency for the account and new accounts', async () => {
     assert.deepEqual(JSON.parse(saved.body), { currency: 'CHF', default_currency: 'CHF' });
     click(d, 'setupBack');
     assert.equal(step(d), 'currency', 'back works');
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => step(d) === 'rebrickable'));
+    assert.equal(calls.filter(c => c.method === 'POST' && c.url.endsWith('/v2/settings')).length, 1, 'saved once');
+  } finally {
+    w.close();
+  }
+});
+
+test('next with the currency already in place saves nothing and asks for no proof', async () => {
+  const { w, d, calls } = await wizard({
+    '/v2/settings/raw': { success: true, settings: { currency: 'EUR', default_currency: 'EUR', language: 'de' } },
+  });
+  try {
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => step(d) === 'rebrickable'), 'on to Rebrickable');
+    assert.ok(!calls.some(c => c.method === 'POST' && c.url.endsWith('/v2/settings')), 'the same value is sent again');
   } finally {
     w.close();
   }

@@ -85,17 +85,21 @@ async function createShare() {
   if (!views.length) return toast(tText('shares.views_missing'), 'error');
   const owner = byId('share-owner').value.trim();
   // A share is lasting access: the server asks for a fresh proof, the dialog answers it.
-  const d = await withStepUp(proof =>
-    api('POST', '/v2/shares', {
-      email,
-      invitee_name: invitee,
-      ...(owner ? { owner_name: owner } : {}),
-      views,
-      // Without the finances view the prices show nowhere; false keeps them off if it is added later.
-      show_purchase_prices: views.includes('finances') && byId('share-prices').checked,
-      valid_days: Number(byId('share-days').value) || 90,
-      ...proof,
-    }),
+  const d = await withStepUp(
+    proof =>
+      api('POST', '/v2/shares', {
+        email,
+        invitee_name: invitee,
+        ...(owner ? { owner_name: owner } : {}),
+        views,
+        // Without the finances view the prices show nowhere; false keeps them off if it is added later.
+        show_purchase_prices: views.includes('finances') && byId('share-prices').checked,
+        valid_days: Number(byId('share-days').value) || 90,
+        ...proof,
+      }),
+    'password',
+    'code',
+    { title: tText('shares.invite_confirm') },
   );
   if (!d) return;
   if (!d.success) {
@@ -110,7 +114,12 @@ async function createShare() {
 
 /** @param {string} id */
 async function extendShare(id) {
-  const d = await withStepUp(proof => api('POST', `/v2/shares/${Number(id)}/extend`, { valid_days: 90, ...proof }));
+  const d = await withStepUp(
+    proof => api('POST', `/v2/shares/${Number(id)}/extend`, { valid_days: 90, ...proof }),
+    'password',
+    'code',
+    { title: tText('shares.extend') },
+  );
   if (!d) return;
   if (!d.success) {
     showError(d);

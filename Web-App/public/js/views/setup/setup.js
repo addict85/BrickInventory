@@ -8,6 +8,7 @@ import { hideRbHint, showRbHint } from '../../components/account.js';
 import { toast, discardToasts, showError } from '../../generic/messages.js';
 import { openCapture, clearerReason } from '../../components/components.js';
 import { html } from '../../core/escaping.js';
+import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { accountCurrency } from '../../core/state.js';
 import { setAccountCurrency } from '../../core/state-store.js';
 import { viewState } from '../../core/view-state.js';
@@ -25,7 +26,8 @@ const setupState = viewState(() => ({
   /** What was filled in when a source was last checked: "next" does not ask about the same values twice. */
   /** @type {Record<string, string>} */
   checked: {},
-  currencySaved: false,
+  /** The currency both the own account and new accounts already have: "next" saves only a change. */
+  savedCurrency: '',
 }));
 
 /** @type {Record<string, Record<string, string>>} */
@@ -83,6 +85,13 @@ function sourceError(source, text, details = '', fields = []) {
     );
 }
 
+/** The own currency if new accounts get the same one, else ''. */
+async function sharedCurrency() {
+  const raw = await api('GET', '/v2/settings/raw');
+  if (!raw.success) return '';
+  return (raw.settings?.default_currency || DEFAULT_CURRENCY) === accountCurrency ? accountCurrency : '';
+}
+
 /** Opens by itself only while the start password applies or the collection is empty; otherwise the hint
  * banner is enough. */
 async function checkSetup() {
@@ -102,6 +111,7 @@ async function checkSetup() {
     'first-set',
   ];
   byId('wiz-currency').value = accountCurrency;
+  setupState.savedCurrency = await sharedCurrency();
   setupState.now = 0;
   setupState.checked = {};
   setupState.saved = Object.fromEntries(Object.entries(d.sources || {}).map(([q, ok]) => [q, !!ok]));
@@ -216,16 +226,17 @@ async function setupPassword() {
  * fresh installation holds no prices yet, so the switch needs no confirmation. */
 async function saveCurrencyStep() {
   const value = byId('wiz-currency').value;
-  if (value === accountCurrency && setupState.currencySaved) return true;
-  const d = await withAdminStepUp(proof =>
-    api('POST', '/v2/settings', { currency: value, default_currency: value, ...proof }),
+  if (value === setupState.savedCurrency) return true;
+  const d = await withAdminStepUp(
+    proof => api('POST', '/v2/settings', { currency: value, default_currency: value, ...proof }),
+    { title: tText('setup.currency_confirm') },
   );
   if (!d) return false;
   if (!d.success) {
     formError(byId('wiz-currency-error'), d?.error || tText('settings.error'), ['wiz-currency']);
     return false;
   }
-  setupState.currencySaved = true;
+  setupState.savedCurrency = value;
   setAccountCurrency(value);
   return true;
 }
