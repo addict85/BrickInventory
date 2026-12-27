@@ -1,0 +1,15 @@
+Counter-check C of Web-App/test/collection/csv-prices.test.js
+Breaks: an unknown condition becomes 'no condition' instead of an error
+Red: what is not certain is refused with its line
+
+diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
+--- a/Web-App/src/contract/csvValues.ts
++++ b/Web-App/src/contract/csvValues.ts
+@@ -108,6 +108,7 @@
+ export function csvCondition(raw: unknown): 'N' | 'U' | null {
+   const value = String(raw ?? '').trim();
+   const known = Object.hasOwn(CONDITIONS, value.toUpperCase()) ? CONDITIONS[value.toUpperCase()] : undefined;
++  if (known === undefined) return null;
+   if (known === undefined) failDomain('invalid', 'csv_condition_unknown', { value: value.slice(0, 20) });
+   return known;
+ }

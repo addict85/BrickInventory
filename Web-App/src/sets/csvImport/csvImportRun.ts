@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { type ImportResult, JobInterrupted, type JobContext } from '../../jobQueue';
 import { acquireSet } from '../addSet';
 import { errorMessage } from '../../infra/error';
-import { DomainError, errorText, type ErrorCode } from '../../infra/errorTexts';
+import { DomainError, errorText, ERRORS, type ErrorCode } from '../../infra/errorTexts';
 import type { SetsContext } from '../context';
 import { log } from '../../infra/log';
 
@@ -19,7 +19,10 @@ const CsvRowSchema = z.object({
   // Line of the file and, if it already failed while reading, why: the result then names it in its place.
   row: z.number().int().optional(),
   error: z
-    .object({ code: z.enum(['csv_quantity_invalid', 'csv_no_set_number']), value: z.string().optional() })
+    .object({
+      code: z.enum(Object.keys(ERRORS) as [ErrorCode, ...ErrorCode[]]),
+      vars: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
+    })
     .optional(),
 });
 /** Part of the kind 'csv_import', which the collection registers (src/collection/jobs.ts). */
@@ -34,14 +37,14 @@ type CsvRow = CsvPayload['rows'][number];
 async function importRow(sk: SetsContext, entry: CsvRow, userId: number, run: string): Promise<ImportResult> {
   const where = entry.row ? { row: entry.row } : {};
   if (entry.error) {
-    const vars = entry.error.value !== undefined ? { value: entry.error.value } : undefined;
+    const { code, vars } = entry.error;
     return {
       set_number: entry.sn,
       ...where,
       success: false,
-      code: entry.error.code,
-      ...(vars ? { vars } : {}),
-      error: errorText(entry.error.code, 'de', vars),
+      code,
+      ...(Object.keys(vars).length ? { vars } : {}),
+      error: errorText(code, 'de', vars),
     };
   }
   return { ...(await bookRow(sk, entry, userId, run)), ...where };
@@ -81,17 +84,21 @@ async function bookRow(sk: SetsContext, row: CsvRow, userId: number, run: string
   }
 }
 
+/** The result carries a code and its sentence; what a database or a library says stays in the log. */
 function rowFailed(row: CsvRow, e: unknown): ImportResult {
   const msg = errorMessage(e);
   const isWarning = msg.includes('Timeout');
   log[isWarning ? 'warn' : 'error'](`CSV: ${row.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
-  const code: ErrorCode | undefined = e instanceof DomainError ? e.code : isWarning ? 'import_timeout' : undefined;
+  const vars = e instanceof DomainError ? e.vars : undefined;
+  const known: ErrorCode = isWarning ? 'import_timeout' : 'internal_error';
+  const code = e instanceof DomainError ? e.code : known;
   return {
     set_number: row.sn,
     success: false,
-    error: msg,
+    error: errorText(code, 'de', vars),
     isWarning,
-    ...(code ? { code, ...(e instanceof DomainError && e.vars ? { vars: e.vars } : {}) } : {}),
+    code,
+    ...(vars ? { vars } : {}),
   };
 }
 

@@ -1,6 +1,7 @@
 /** SQL, Rebrickable and jobs only live here and below, so that the routes only know request and response. */
 import { deleteSetRows } from './delete';
 import { csvChunks, csvText } from '../contract/csvFormat';
+import { amountForCsv } from '../contract/csvValues';
 import { readTogether } from '../infra/area';
 import { bookEntry } from './addSet';
 import { failDomain } from '../infra/errorTexts';
@@ -241,7 +242,7 @@ export async function* setsCsvChunks(sk: SetsContext, uid: number) {
     repo.setsCsvBatches(sk.db, uid),
     r => ({
       ...r,
-      purchase_price: r.purchase_price ?? '',
+      purchase_price: amountForCsv(r.purchase_price),
       missing_parts: r.first_line ? missingAsText(missing.get(String(r.set_number)) ?? []) : '',
     }),
   );

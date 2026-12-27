@@ -13,6 +13,7 @@
  *      (ok 4, warn 0)
  *   D  in startSetCsvImport alreadyPresent() replaced by [] → red: “the
  *      check names existing sets and starts nothing”
+ *   F  rowFailed() passing on the error's own message without a code → red: “every row with its result”
  *   E  (17.12.2026, intended) previewOf() counting a set already there as new → red: the same check
  *      (increased_rows 0 instead of 1)
  */
@@ -120,7 +121,7 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
     assert.deepEqual(short, [
       '2:10200-1:ok',
       '3:10305-1:ok',
-      '4:abc:fehler',
+      '4:abc:internal_error',
       '5:10312-1:csv_quantity_invalid',
       '6:99999-1:warn',
       '7::csv_no_set_number',
@@ -129,6 +130,8 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
     ]);
     assert.match(s.results[3].error, /Anzahl «x» ungültig/);
     assert.match(s.results[6].error, /Anzahl «-2» ungültig/);
+    // Only the log names what an unexpected error says (database texts, paths).
+    assert.match(s.results[2].error, /^Interner Fehler/);
     assert.deepEqual(booked, ['10200-1×1', '10305-1×2', '99999-1×1', '10326-1×1'], 'only valid rows booked');
   });
 

@@ -8,6 +8,7 @@
  *   B  &amp; decoded first → red “a list with every kind of item …” ('A<B' instead of 'A&lt;B')
  *   C  MAXPRICE -1 kept → red “a list with every kind of item …”
  *   D  items without ITEMTYPE dropped silently → red “a list with every kind of item …” ((ohne) missing)
+ *   F  MAXPRICE read with parseFloat → red “a price limit with thousands …” (1 instead of 1299)
  *   E  (20.12.2026) numeric entities not decoded → red “numeric entities and CDATA …” ('&#228;'
  *      instead of 'ä'); CDATA decoded like text → red the same test ('a&b' instead of 'a&amp;b')
  */
@@ -44,6 +45,16 @@ test('a list with every kind of item, broken ones counted', () => {
     foreignTypes: { B: 1, '(ohne)': 1 },
     withoutNumber: 1,
   });
+});
+
+test('a price limit with thousands is read whole, an unreadable one is none', () => {
+  const limit = (/** @type {string} */ raw) =>
+    readWantedList(`<ITEM><ITEMTYPE>S</ITEMTYPE><ITEMID>75192-1</ITEMID><MAXPRICE>${raw}</MAXPRICE></ITEM>`).items[0]
+      .maxPrice;
+  assert.equal(limit('1,299.00'), 1299);
+  assert.equal(limit("1'299.50"), 1299.5);
+  assert.equal(limit('1.299'), 1.299, 'the decimal sign of the format is the point');
+  assert.equal(limit('viel'), null);
 });
 
 test('no items at all: an empty result, not an error', () => {

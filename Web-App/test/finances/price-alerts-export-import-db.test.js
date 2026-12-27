@@ -342,10 +342,19 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
       '75192-1,N,seitwaerts,600,CHF\n' + // direction does not exist
       '10179-1,N,unter,0,CHF\n' + // threshold must be > 0
       '31203-1,X,unter,50,CHF\n' + // condition does not exist — only the check catches that
+      "75192-1,U,unter,1'299.00,CHF\n" + // written with thousands: good
       '21309-1,U,ueber,24.9,CHF\n'; // the good row
     const { body } = await uploadIt(srv.base, broken);
     assert.equal(body.errors, 3, `${body.errors} errors reported instead of 3: ${JSON.stringify(body.results)}`);
-    assert.equal(body.added, 1, `${body.added} created instead of 1`);
+    assert.equal(body.added, 2, `${body.added} created instead of 2`);
+    assert.equal(
+      (
+        await db.get(`SELECT threshold::float8 AS t FROM price_alerts WHERE user_id=$1 AND set_number='75192-1'`, [
+          MAIN,
+        ])
+      ).t,
+      1299,
+    );
     // The condition „X" must NOT stand in the table. The database would have
     // taken it; only checkInput() in src/finances/priceAlert.ts rejects it.
     assert.equal(
@@ -358,7 +367,7 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
     );
     assert.equal(
       (await db.get('SELECT COUNT(*)::int c FROM price_alerts WHERE user_id=$1', [MAIN])).c,
-      1,
+      2,
       'An unusable row landed in the table anyway',
     );
     // And the foreign alert stands there untouched — an import writes only in the

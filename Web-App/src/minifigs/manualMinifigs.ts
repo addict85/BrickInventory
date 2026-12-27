@@ -1,9 +1,11 @@
 /** Manual minifigs of an account, the twin of src/parts/manualParts.ts: adding, changing and the CSV
  * import share one price rule and one storage rule. */
 import type { Viewer } from '../household';
-import { publicError } from '../infra/error';
+import { publicError, speaking } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
-import { csvSharedInput, csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
+import { csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
+import { amountReader, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
 import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import type { Sources } from '../externalSources';
@@ -276,13 +278,14 @@ async function importMinifigRow(
   uid: number,
   row: CsvRow,
   figNumber: string,
+  price: AmountReader,
   journal?: ImportJournal,
 ): Promise<FigImportResult> {
   const fig = V.parsedInput(NewManualMinifig, {
     fig_number: figNumber,
     bl_fig_number: csvFirst(row, 'bl_fig_number', 'BrickLink-Nr'),
     fig_name: csvFirst(row, 'fig_name', 'Name'),
-    ...csvSharedInput(row),
+    ...csvSharedInput(row, price),
   });
   const blFigNumber = fig.bl_fig_number ?? null;
   const qty = fig.quantity ?? 1;
@@ -329,15 +332,19 @@ async function importMinifigRow(
 
 /** Same pricing rule as adding by hand, estimate from parts included. */
 export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, journal?: ImportJournal) {
-  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
+  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
+  const reader = speaking(await k.settings.userValue(uid, 'language', 'de'));
+  const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
+  const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: FigImportResult[] = [];
   for (const row of cleaned) {
     const figNumber = String(csvFirst(row, 'fig_number', 'Nummer', 'fig_num') || Object.values(row)[0] || '').trim();
     if (!figNumber) continue;
     try {
-      results.push(await importMinifigRow(k, uid, row, figNumber, journal));
+      checkLength(row);
+      results.push(await importMinifigRow(k, uid, row, figNumber, price, journal));
     } catch (e) {
-      results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row').error });
+      results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row', reader).error });
     }
   }
   const count = (action: string) => results.filter(r => r.action === action).length;

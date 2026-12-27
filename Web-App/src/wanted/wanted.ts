@@ -5,11 +5,12 @@ import type { Viewer } from '../household';
 import * as V from '../contract/input';
 import { failDomain } from '../infra/errorTexts';
 import { moneyInput } from '../contract/money';
-import { publicError } from '../infra/error';
+import { publicError, speaking } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { forSet } from '../catalog';
 import { imageIfPresent } from '../images';
-import { csvChunks, csvRowsFromRequest, csvDate, csvFirst } from '../contract/csvFormat';
+import { csvChunks, csvRowsFromRequest, csvFirst } from '../contract/csvFormat';
+import { csvCondition, csvDateOf } from '../contract/csvValues';
 import { possibleSetNumber, withVersion, normalizeSetNumber } from '../contract/setNumber';
 import type { ImportJournal } from '../infra/importJournal';
 import type { WantedContext } from './context';
@@ -264,7 +265,7 @@ async function importWantedItem(
   k: WantedContext,
   owner: number,
   setNumber: string,
-  condition: string,
+  condition: V.ConditionState | null,
   addedAt: string | null,
   journal?: ImportJournal,
 ) {
@@ -280,7 +281,8 @@ async function importWantedItem(
 
 /** The counterpart to wantedListCsvChunks(); runs as a job (src/collection/importJobs.ts). */
 export async function importWantedListCsv(k: WantedContext, owner: number, text: string, journal?: ImportJournal) {
-  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
+  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
+  const reader = speaking(await k.settings.userValue(owner, 'language', 'de'));
 
   let added = 0,
     updated = 0,
@@ -293,10 +295,10 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
     const setNumber = String(csvFirst(row, 'set_number', 'Setnummer', 'set_num') || Object.values(row)[0] || '').trim();
     if (!setNumber) continue;
 
-    const condition = String(csvFirst(row, 'condition', 'zustand', 'Zustand') || '').trim();
-    const addedAt = csvDate(row.created_at || row.captured_at || row['Auf der Liste seit']);
-
     try {
+      checkLength(row);
+      const condition = csvCondition(csvFirst(row, 'condition', 'zustand', 'Zustand'));
+      const addedAt = csvDateOf(row.created_at || row.captured_at || row['Auf der Liste seit']);
       if (await importWantedItem(k, owner, setNumber, condition, addedAt, journal)) {
         added++;
         results.push({ set_number: setNumber, action: 'added' });
@@ -306,7 +308,7 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
       }
     } catch (e) {
       errors++;
-      results.push({ set_number: setNumber, action: 'error', error: publicError(e, 'wanted-csv:row').error });
+      results.push({ set_number: setNumber, action: 'error', error: publicError(e, 'wanted-csv:row', reader).error });
     }
   }
   return { added, updated, errors, records, results, skipped };

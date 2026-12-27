@@ -1,0 +1,16 @@
+Counter-check F of Web-App/test/collection/../wanted/wanted-xml-reader.test.js
+Breaks: MAXPRICE read with parseFloat
+Red: a price limit with thousands is read whole
+
+diff --git a/Web-App/src/wanted/wantedParser.ts b/Web-App/src/wanted/wantedParser.ts
+--- a/Web-App/src/wanted/wantedParser.ts
++++ b/Web-App/src/wanted/wantedParser.ts
+@@ -77,7 +77,7 @@
+ const readMaxPrice = amountReader([], { decimal: '.' });
+ function maxPriceOf(raw: string | null): number | null {
+   try {
+-    return readMaxPrice(raw) || null;
++    return parseFloat(raw ?? '') || null;
+   } catch (e) {
+     if (e instanceof DomainError) return null;
+     throw e;

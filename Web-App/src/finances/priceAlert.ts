@@ -1,9 +1,10 @@
 /** The price run fetches the market prices anyway; the only missing step here was
  * to compare a threshold against them. An alert belongs to ONE account. */
-import { reportError, errorMessage } from '../infra/error';
+import { reportError, publicError, speaking } from '../infra/error';
 import { asLanguage, errorText, failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
 import { csvChunks, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
+import { amountForCsv, amountReader, csvCondition, type AmountReader } from '../contract/csvValues';
 import { normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/priceAlerts';
 import type { ImportJournal } from '../infra/importJournal';
@@ -268,30 +269,34 @@ export function priceAlertsCsvChunks(k: FinancesContext, uid: number) {
     ['set_number', 'condition', 'direction', 'threshold', 'currency_code'],
     repo.alertsCsvBatches(k.db, uid),
     // Number(): otherwise "200.0000" would appear in the export.
-    r => ({ ...r, threshold: Number(r.threshold) }),
+    r => ({ ...r, threshold: amountForCsv(r.threshold) }),
   );
 }
 
-function alarmFromRow(row: Record<string, string>) {
+const thresholdOf = (row: Record<string, string>) => csvFirst(row, 'threshold', 'schwelle', 'Schwelle');
+
+function alarmFromRow(row: Record<string, string>, amount: AmountReader) {
   // Both the new English header and an older export's German one are accepted on import.
   return checkInput(
     csvDirection(csvFirst(row, 'direction', 'richtung', 'Richtung')),
-    String(csvFirst(row, 'threshold', 'schwelle', 'Schwelle') || '')
-      .trim()
-      .replace(',', '.'),
-    String(csvFirst(row, 'condition', 'zustand', 'Zustand') || 'N')
-      .trim()
-      .toUpperCase(),
+    amount(thresholdOf(row)) ?? '',
+    csvCondition(csvFirst(row, 'condition', 'zustand', 'Zustand')) ?? 'N',
   );
 }
 
+type AlertFile = {
+  amount: AmountReader;
+  checkLength: (row: Record<string, string>) => void;
+  reader: ReturnType<typeof speaking>;
+};
+
 async function importAlertRow(
   k: FinancesContext,
-  into: { uid: number; currency: string; journal: ImportJournal | undefined },
+  into: { uid: number; currency: string; journal: ImportJournal | undefined } & AlertFile,
   row: Record<string, string>,
   sn: string,
 ): Promise<Record<string, unknown>> {
-  const { uid, currency, journal } = into;
+  const { uid, currency, journal, amount, checkLength, reader } = into;
   // Ask before writing: writeAlarm() creates or changes without saying so.
   const already = await alertsFor(k, uid, sn);
   const fileCurrency = String(row.currency_code || row.currency || '')
@@ -299,7 +304,8 @@ async function importAlertRow(
     .toUpperCase();
   const divergent = fileCurrency !== '' && fileCurrency !== currency.toUpperCase();
   try {
-    const alarm = alarmFromRow(row);
+    checkLength(row);
+    const alarm = alarmFromRow(row, amount);
     const before = already.find(a => a.condition === alarm.condition);
     await k.transact(async t => {
       await repo.writeAlarm(t.db, uid, sn, alarm.condition, alarm.direction, alarm.threshold, currency);
@@ -318,7 +324,7 @@ async function importAlertRow(
       ...(divergent ? { currency_adjusted: true, file_currency: fileCurrency, account_currency: currency } : {}),
     };
   } catch (e) {
-    return { set_number: sn, action: 'error', error: errorMessage(e) };
+    return { set_number: sn, action: 'error', error: publicError(e, 'alerts-csv:row', reader).error };
   }
 }
 
@@ -331,38 +337,35 @@ export async function alertsFromCsv(
   text: string,
   journal?: ImportJournal,
 ) {
-  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
-  let added = 0,
-    updated = 0,
-    errors = 0,
-    foreignCurrency = 0;
+  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
+  // The import runs as a job without a request: its texts speak the account's language.
+  const language = asLanguage(await k.settings.userValue(uid, 'language', 'de'));
+  const into = {
+    uid,
+    currency,
+    journal,
+    checkLength,
+    amount: amountReader(cleaned.map(thresholdOf)),
+    reader: speaking(language),
+  };
   const results: Array<Record<string, unknown>> = [];
   for (const row of cleaned) {
     const raw = String(csvFirst(row, 'set_number', 'Setnummer', 'set_num') || Object.values(row)[0] || '').trim();
-    if (!raw) continue;
-    const result = await importAlertRow(k, { uid, currency, journal }, row, normalizeSetNumber(raw));
-    results.push(result);
-    if (result.action === 'error') errors++;
-    else if (result.action === 'updated') updated++;
-    else added++;
-    if (result.currency_adjusted) foreignCurrency++;
+    if (raw) results.push(await importAlertRow(k, into, row, normalizeSetNumber(raw)));
   }
+  const count = (action: string) => results.filter(r => r.action === action).length;
+  const foreignCurrency = results.filter(r => r.currency_adjusted).length;
   return {
-    added,
-    updated,
-    errors,
+    added: count('added'),
+    updated: count('updated'),
+    errors: count('error'),
     total: records.length,
     results,
     skipped: skipped.length || undefined,
-    skipped_hint: skippedHint(skipped) || undefined,
-    // The import runs as a job without a request: the note speaks the account's language.
+    skipped_hint: skippedHint(skipped, language) || undefined,
     ...(foreignCurrency
       ? {
-          currency_note: errorText(
-            'alerts_currency_moved',
-            asLanguage(await k.settings.userValue(uid, 'language', 'de')),
-            { count: foreignCurrency, currency },
-          ),
+          currency_note: errorText('alerts_currency_moved', language, { count: foreignCurrency, currency }),
         }
       : {}),
   };

@@ -1,9 +1,11 @@
 /** Manual parts of an account. Adding, changing and the CSV import share one price rule and one
  * storage rule, so the web app, the app and an import book the same way. */
 import type { Viewer } from '../household';
-import { publicError } from '../infra/error';
+import { publicError, speaking } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
-import { csvSharedInput, csvRowsFromRequest, csvFirst, csvAny, type CsvRow } from '../contract/csvFormat';
+import { csvRowsFromRequest, csvFirst, csvAny, type CsvRow } from '../contract/csvFormat';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
+import { amountReader, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
 import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import { NO_COLOR } from '../catalog';
@@ -313,6 +315,7 @@ async function importPartRow(
   uid: number,
   row: CsvRow,
   partNumber: string,
+  price: AmountReader,
   journal?: ImportJournal,
 ): Promise<PartImportResult> {
   const part = V0.parsedInput(NewManualPart, {
@@ -321,7 +324,7 @@ async function importPartRow(
     // German on purpose: CSV headers of earlier exports
     color_name: csvFirst(row, 'color_name', 'Farbe'),
     part_name: csvFirst(row, 'part_name', 'Name'),
-    ...csvSharedInput(row),
+    ...csvSharedInput(row, price),
   });
   const colorId = part.color_id ?? NO_COLOR;
   const colorName = part.color_name ?? null;
@@ -370,7 +373,10 @@ async function importPartRow(
 
 /** Same pricing rule as when adding by hand; one bad row doesn't abort the rest. */
 export async function importPartsCsv(k: PartsContext, uid: number, text: string, journal?: ImportJournal) {
-  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
+  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
+  const reader = speaking(await k.settings.userValue(uid, 'language', 'de'));
+  const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
+  const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: PartImportResult[] = [];
   for (const row of cleaned) {
     const partNumber = String(
@@ -379,9 +385,11 @@ export async function importPartsCsv(k: PartsContext, uid: number, text: string,
     ).trim();
     if (!partNumber) continue;
     try {
-      results.push(await importPartRow(k, uid, row, await k.manualParts.partNumberFromBl(uid, partNumber), journal));
+      checkLength(row);
+      const number = await k.manualParts.partNumberFromBl(uid, partNumber);
+      results.push(await importPartRow(k, uid, row, number, price, journal));
     } catch (e) {
-      results.push({ part_number: partNumber, action: 'error', error: publicError(e, 'parts-csv:row').error });
+      results.push({ part_number: partNumber, action: 'error', error: publicError(e, 'parts-csv:row', reader).error });
     }
   }
   const count = (action: string) => results.filter(r => r.action === action).length;

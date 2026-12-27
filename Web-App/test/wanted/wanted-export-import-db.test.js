@@ -296,9 +296,10 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
     await db.run('DELETE FROM wanted WHERE user_id=$1', [MAIN]);
 
     const fd = new FormData();
-    fd.append('file', new Blob(['set_number\n21309-1\n'], { type: 'text/csv' }), 'ohne.csv');
+    fd.append('file', new Blob(['set_number;condition\n21309-1\n10179-1;sealed\n'], { type: 'text/csv' }), 'ohne.csv');
     const r = await fetch(`${srv.base}/api/v2/wanted/import/csv`, { method: 'POST', body: fd });
     const b = await r.json();
+    assert.equal(b.errors, 1, 'an unknown condition is an error of its row, not the default');
     assert.equal(b.added, 1, `${b.added} created instead of 1: ${JSON.stringify(b.results)}`);
     const entry = await db.get('SELECT condition FROM wanted WHERE user_id=$1 AND set_number=$2', [MAIN, '21309-1']);
     assert.equal(

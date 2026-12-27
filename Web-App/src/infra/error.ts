@@ -82,6 +82,9 @@ export function textBefore(s: string, separator: string): string {
   return s.split(separator)[0] ?? '';
 }
 
+/** For a job that answers in a stored language: takes the place of the request in publicError(). */
+export const speaking = (language: unknown) => ({ headers: { 'accept-language': language } });
+
 /** The closing line of a stream that failed: its headers are out, so the refusal travels as data. */
 export function failedRow(e: unknown, context: string, req?: { headers?: Record<string, unknown> }) {
   return { success: false as const, ...publicError(e, context, req) };

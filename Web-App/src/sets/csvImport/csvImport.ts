@@ -2,7 +2,9 @@
 import { textBefore, errorMessage, publicError } from '../../infra/error';
 import { buildJobStatus } from '../../jobQueue';
 import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
-import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../../contract/csvFormat';
+import { csvReadIn, defusingUndo, rowsList, csvAny, csvFirst } from '../../contract/csvFormat';
+import { amountReader, csvCondition, csvDateOf, refusal, type AmountReader } from '../../contract/csvValues';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 import { errorText, failDomain, type ErrorCode, type Language } from '../../infra/errorTexts';
 import { randomUUID } from 'node:crypto';
 import * as repo from '../repository/setDetail';
@@ -21,14 +23,16 @@ export interface ImportRow {
   /** The export's field `missing_parts` (missingParts.ts); only filled when the file has one. */
   missing?: string;
   row?: number;
-  error?: { code: 'csv_quantity_invalid' | 'csv_no_set_number'; value?: string };
+  /** Why the row cannot be booked, with what the sentence names. */
+  error?: { code: ErrorCode; vars: Record<string, string | number> };
 }
 
 /** Turning "x" into a 1 and "-2" into a 2 would silently book something other than what is in the file. */
-function csvQuantity(raw: string): number | null {
+function csvQuantity(raw: string): number {
   const s = raw.trim();
   if (s === '') return 1;
-  return /^\d{1,6}$/.test(s) && Number(s) >= 1 ? Number(s) : null;
+  if (!/^\d{1,6}$/.test(s) || Number(s) < 1) failDomain('invalid', 'csv_quantity_invalid', { value: s.slice(0, 20) });
+  return Number(s);
 }
 
 /** Header keys in lower case without BOM; values without the CSV defusing. */
@@ -39,33 +43,36 @@ function normalizedRow(raw: Record<string, unknown>): Record<string, string> {
   return row;
 }
 
-function importRowOf(row: Record<string, string>, line: number | undefined): ImportRow {
+const priceOf = (row: Record<string, string>) =>
+  csvAny(row, 'purchase_price', 'kaufpreis', 'einkaufspreis', 'price', 'preis');
+
+function importRowOf(
+  row: Record<string, string>,
+  line: number | undefined,
+  overlong: boolean,
+  price: AmountReader,
+): ImportRow {
   const rawSn = csvFirst(row, 'set_number', 'setnummer', 'set') || Object.values(row)[0];
   const sn = rawSn ? textBefore(String(rawSn), ';').trim() : '';
   const base = { sn, qty: 0, purchasePrice: null, condition: null, acquiredAt: null, ...(line ? { row: line } : {}) };
-  if (!sn) return { ...base, error: { code: 'csv_no_set_number' } };
-  const quantityRaw = String(csvAny(row, 'quantity', 'anzahl', 'qty', 'menge') ?? '');
-  const qty = csvQuantity(quantityRaw);
-  if (qty === null) return { ...base, error: { code: 'csv_quantity_invalid', value: quantityRaw.trim().slice(0, 20) } };
-  const rawPrice = csvAny(row, 'purchase_price', 'kaufpreis', 'einkaufspreis', 'price') ?? '';
-  const priceValue = String(rawPrice).trim() !== '' ? parseFloat(String(rawPrice).replace(',', '.')) : null;
-  const state = String(csvFirst(row, 'condition', 'zustand', 'kondition') || '')
-    .trim()
-    .toUpperCase();
-  return {
-    sn,
-    qty,
-    ...(line ? { row: line } : {}),
-    purchasePrice: priceValue !== null && !Number.isNaN(priceValue) ? priceValue : null,
-    condition: ['N', 'U'].includes(state) ? state : null,
-    // 05.03.2026 is the 5th of March, not the 3rd of May.
-    acquiredAt: csvDate(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum')),
-    ...(row.missing_parts?.trim() ? { missing: row.missing_parts.trim() } : {}),
-  };
+  try {
+    if (!sn) failDomain('invalid', 'csv_no_set_number');
+    if (overlong) failDomain('invalid', 'csv_too_many_fields');
+    return {
+      ...base,
+      qty: csvQuantity(csvAny(row, 'quantity', 'anzahl', 'qty', 'menge') ?? ''),
+      purchasePrice: price(priceOf(row)),
+      condition: csvCondition(csvFirst(row, 'condition', 'zustand', 'kondition')),
+      acquiredAt: csvDateOf(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum')),
+      ...(row.missing_parts?.trim() ? { missing: row.missing_parts.trim() } : {}),
+    };
+  } catch (e) {
+    return { ...base, error: refusal(e) };
+  }
 }
 
-/** Column names without case and BOM. */
-export async function setCsvRows(text: string): Promise<{ rows: ImportRow[]; skipped: number[] }> {
+/** Column names without case and BOM. `currency`: the account's, in which the prices are booked. */
+export async function setCsvRows(text: string, currency?: string): Promise<{ rows: ImportRow[]; skipped: number[] }> {
   let parsed: Awaited<ReturnType<typeof csvReadIn>>;
   try {
     parsed = await csvReadIn(text);
@@ -76,7 +83,11 @@ export async function setCsvRows(text: string): Promise<{ rows: ImportRow[]; ski
     if (parsed.skipped.length) failDomain('invalid', 'csv_no_usable_row', { rows: rowsList(parsed.skipped) });
     failDomain('invalid', 'csv_no_data_rows');
   }
-  const rows = parsed.records.map((raw, i) => importRowOf(normalizedRow(raw), parsed.rows[i]));
+  const cleaned = parsed.records.map(normalizedRow);
+  const price = amountReader(cleaned.map(priceOf), currency ? { currency } : {});
+  const rows = cleaned.map((row, i) =>
+    importRowOf(row, parsed.rows[i], parsed.overlong.has(parsed.records[i]!), price),
+  );
   return { rows, skipped: parsed.skipped };
 }
 
@@ -98,8 +109,7 @@ type PreviewError = { row: number | null; set_number: string; code: ErrorCode; e
 function rowError(r: ImportRow, sn: string, language: Language): PreviewError | null {
   const code: ErrorCode | null = r.error ? r.error.code : possibleSetNumber(sn) ? null : 'set_number_invalid';
   if (!code) return null;
-  const vars = r.error?.value !== undefined ? { value: r.error.value } : undefined;
-  return { row: r.row ?? null, set_number: r.sn, code, error: errorText(code, language, vars) };
+  return { row: r.row ?? null, set_number: r.sn, code, error: errorText(code, language, r.error?.vars) };
 }
 
 /** What the import would do, row by row, without writing: a new set, another copy of a set already
@@ -130,7 +140,8 @@ export async function startSetCsvImport(
   checkOnly = false,
   language: Language = 'de',
 ) {
-  const { rows, skipped } = await setCsvRows(text);
+  const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
+  const { rows, skipped } = await setCsvRows(text, currency);
   const existing = await alreadyPresent(sk, userId, rows);
   if (checkOnly)
     return {
