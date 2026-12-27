@@ -223,6 +223,10 @@ test('IDOR: objects of another household give 403/404 on every route of the cont
     return JSON.parse(r.text);
   };
 
+  // Switched off, the balance lookup refuses before it looks at the owner; the matrix needs the owner check.
+  await db.run(`INSERT INTO global_settings (key, value) VALUES ('gift_card_balance_lookup', '1')
+                ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+
   // ── What the victim owns, created through the API where it can be ──────────
   as(victim);
   const location = (await ok('POST', '/api/v2/storage/locations', { name: `Ort ${MARK}` })).location.id;
