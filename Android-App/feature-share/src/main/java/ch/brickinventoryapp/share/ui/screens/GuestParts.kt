@@ -38,6 +38,7 @@ import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.detailKey
+import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.uiinventory.parts.ManualPartTile
@@ -91,7 +92,7 @@ public fun GuestParts(
     actions: GuestPartsActions,
     gridState: LazyGridState = rememberLazyGridState()
 ) {
-    var searchInput by remember(state.query.search) { mutableStateOf(state.query.search) }
+    var searchInput by rememberTypedText(state.query.search)
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val colors = colorEntries(state.facts.value)
     val categories = categoryEntries(state.facts.value)

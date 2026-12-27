@@ -17,7 +17,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +40,7 @@ import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.largeFont
+import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.gallery.GalleryMetrics
 import ch.brickinventoryapp.uiinventory.gallery.IMAGE_ASPECT_RATIO
@@ -81,7 +81,7 @@ public fun GuestGallery(
     actions: GuestGalleryActions,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    var searchInput by remember(state.query.search) { mutableStateOf(state.query.search) }
+    var searchInput by rememberTypedText(state.query.search)
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val page = state.sets.value
     Column(Modifier.fillMaxSize()) {

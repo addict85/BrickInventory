@@ -45,6 +45,7 @@ import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.components.largeFont
+import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.loadingIndicator
@@ -124,7 +125,7 @@ internal fun MinifigsScreen(
     // PartsRepository.getMinifigs). remember(partsState.minifigsQuery): the field holds
     // the text itself while typing, but takes over one set from outside (clearing
     // on sign-out, restoring).
-    var search by remember(partsState.minifigsQuery) { mutableStateOf(partsState.minifigsQuery) }
+    var search by rememberTypedText(partsState.minifigsQuery)
     val view = partsState.minifigsView
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
 

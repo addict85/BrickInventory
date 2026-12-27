@@ -49,6 +49,7 @@ import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
+import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.searchFieldWidth
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
@@ -174,7 +175,7 @@ internal fun WantedListScreen(
     // The input field holds its own text (typing stays smooth); the
     // debouncing lives in the ViewModel. If the value changes from outside, the
     // field follows — the same line as in the gallery.
-    var searchInput by remember(condition.query) { mutableStateOf(condition.query) }
+    var searchInput by rememberTypedText(condition.query)
 
     // Two empty messages: "No watchlist items yet" says something about the list,
     // "nothing found" about the filter; a load error a third.
