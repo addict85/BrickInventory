@@ -146,7 +146,7 @@ internal class GuestParts(c: AreaContext) : GuestArea() {
     fun search(text: String) {
         _query.update { it.copy(search = text) }
         parts.reload(SEARCH_PAUSE_MS)
-        manual.reload()
+        manual.reload(SEARCH_PAUSE_MS)
     }
 
     fun change(transform: (SharedPartsQuery) -> SharedPartsQuery) {
@@ -193,7 +193,7 @@ internal class GuestMinifigs(c: AreaContext) : GuestArea() {
     fun search(text: String) {
         _search.update { text }
         figs.reload(SEARCH_PAUSE_MS)
-        manual.reload()
+        manual.reload(SEARCH_PAUSE_MS)
     }
 
     // The owner's app sorts the loaded figures itself (FigureOrder); the guest's does the same.
@@ -281,17 +281,24 @@ internal class GuestFinances(c: AreaContext) : GuestArea() {
  * others, which would otherwise end after the server's first page.
  */
 internal suspend fun <T> allPages(fetch: suspend (page: Int) -> ShareResult<SharePage<T>>): ShareResult<SharePage<T>> {
+    val rows = mutableListOf<T>()
     var page = 1
-    var joined: SharePage<T>? = null
     while (true) {
         val r = fetch(page)
         if (r !is ShareResult.Ok) return r
-        val all = joined?.let { it.copy(rows = it.rows + r.value.rows, total = r.value.total) } ?: r.value
-        if (r.value.rows.isEmpty() || all.rows.size >= all.total) return ShareResult.Ok(all)
-        joined = all
+        rows += r.value.rows
+        // The total stays the server's: the count above the rows then says that the list goes on.
+        val done = r.value.rows.isEmpty() || rows.size >= r.value.total || page == MAX_GUEST_PAGES
+        if (done) return ShareResult.Ok(r.value.copy(rows = rows))
         page++
     }
 }
+
+/**
+ * The share's server is a stranger's: one that names a wrong total would otherwise fill the memory. Far above any
+ * collection's single parts (60 rows a page).
+ */
+internal const val MAX_GUEST_PAGES = 100
 
 /** The theme list for the filter: the first page's, so a filtered page does not shrink the choice. */
 internal fun SharedSetsPage?.themesOrEmpty(): List<String> = this?.themes.orEmpty()

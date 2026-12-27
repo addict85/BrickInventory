@@ -1,0 +1,16 @@
+Counter-check K of Android-App/feature-share/src/test/java/ch/brickinventoryapp/share/GuestAreasTest.kt
+Breaks: a wrong total is believed
+Red: a server that names a wrong total
+
+diff --git a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt
+--- a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt
++++ b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt
+@@ -288,7 +288,7 @@ internal suspend fun <T> allPages(fetch: suspend (page: Int) -> ShareResult<Shar
+         if (r !is ShareResult.Ok) return r
+         rows += r.value.rows
+         // The total stays the server's: the count above the rows then says that the list goes on.
+-        val done = r.value.rows.isEmpty() || rows.size >= r.value.total || page == MAX_GUEST_PAGES
++        val done = r.value.rows.isEmpty() || rows.size >= r.value.total
+         if (done) return ShareResult.Ok(r.value.copy(rows = rows))
+         page++
+     }
