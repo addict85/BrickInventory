@@ -64,6 +64,7 @@ const SANDBOX = [
   '--permission',
   `--allow-fs-read=${CODE}`,
   `--allow-fs-read=${path.join(CODE, '..', 'node_modules')}`,
+  `--allow-fs-read=${path.join(CODE, '..', 'assets')}`,
   '--allow-fs-write=/proc/self/oom_score_adj',
 ];
 
