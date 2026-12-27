@@ -19,6 +19,7 @@ import ch.brickinventoryapp.dataremote.account.RequestBindingImpl
 import ch.brickinventoryapp.dataremote.account.SignInBinding
 import ch.brickinventoryapp.dataremote.account.StepBindingImpl
 import ch.brickinventoryapp.dataremote.account.WorkManagerBinding
+import ch.brickinventoryapp.dataremote.client.CurrentSession
 import ch.brickinventoryapp.dataremote.device.AlarmPrefs
 import ch.brickinventoryapp.dataremote.device.AlarmStore
 import ch.brickinventoryapp.dataremote.device.AppearancePrefs
@@ -49,6 +50,7 @@ import ch.brickinventoryapp.dataremote.token.TokenStore
 import ch.brickinventoryapp.dataremote.token.TokenSwap
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.step.StepBinding
+import ch.brickinventoryapp.model.trust.SessionBound
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.network.di.RotationReason
 import ch.brickinventoryapp.security.TrustStore
@@ -75,6 +77,12 @@ internal object TokenModule {
     /** Sign-out writes under the same lock as sign-in and swap: the writer's job. */
     @Provides
     fun provideSessionEnd(p: TokenParts): SessionEnd = p.writer
+
+    @Provides
+    fun provideCurrentSession(p: TokenMirror): CurrentSession = CurrentSession {
+        p.waitOnStart()
+        SessionBound(p.tokenGeneration())
+    }
 
     /**
      * The token swap. The clients need it, and it needs only [TokenRotator], which runs on its own client

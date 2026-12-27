@@ -3093,12 +3093,19 @@
             {
               "in": "body",
               "name": "request"
+            },
+            {
+              "in": "tag",
+              "name": "session",
+              "type": "SessionBound?",
+              "import": "ch.brickinventoryapp.model.trust.SessionBound",
+              "default": "null"
             }
           ],
           "doc": [
             "/**",
             " * The outbox's waiting edits in one request: each item is the single request it stands for, with its own",
-            " * Idempotency-Key, and gets its own status and body back (Reconcile, BatchSender).",
+            " * Idempotency-Key, and gets its own status and body back (Reconcile, ServerSender).",
             " */"
           ]
         }

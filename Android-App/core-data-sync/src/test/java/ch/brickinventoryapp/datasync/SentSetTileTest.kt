@@ -3,6 +3,7 @@ package ch.brickinventoryapp.datasync
 import ch.brickinventoryapp.contract.SetResponse
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.json.BrickJson
@@ -61,7 +62,7 @@ class SentSetTileTest {
         store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "7820", quantity = 1)))
         // A later change of the same set waits behind an item the server cannot take yet.
         store.queue.buffer(Editing.SetQuantity("7820-1", 2))
-        val sent = Reconcile(store, outbox, ServerSender(api, api, api, store, BrickJson)).send()
+        val sent = Reconcile(store, outbox, ServerSender(api, api, store, BrickJson, testSession)).send()
         assertEquals("the quantity change waits", ReconcileOutcome.LATER, sent)
         assertEquals(listOf("7820-1"), store.read(Slots.SETS)?.list?.map { it.setNumber })
         assertEquals("Mail Van", tile()?.name)

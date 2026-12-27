@@ -2,6 +2,7 @@ package ch.brickinventoryapp.datasync
 
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
@@ -49,7 +50,7 @@ class RefreshBeforeAcceptTest {
         start()
     }
     private val api = TestApi.forTarget(server)
-    private val sync = Reconcile(store, outbox, ServerSender(api, api, api, store, BrickJson))
+    private val sync = Reconcile(store, outbox, ServerSender(api, api, store, BrickJson, testSession))
     private val edit = Editing.EditPart("3001", 5, QuantityChange(quantity = 4, step = 1), owner = null, base = "1")
 
     @After

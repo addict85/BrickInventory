@@ -46,7 +46,9 @@ How the app accepts changes without a network and later brings them to the serve
   `src/idempotency/http/batch.ts`). The
   next item of the same entry follows in the next request, after the
   previous one has passed on its new version. An older server without the route
-  (404) receives the items one by one. Checked: `OutboxBatchTest`, `BatchItemsTest`,
+  (404) receives the items one by one, as the same request (`batchItem`, one mapping for both). That it equals the
+  one the repository makes online is checked for every kind of edit by `OutboxRequestTest`; otherwise the server would
+  not recognise a repetition. Also checked: `OutboxBatchTest`, `BatchItemsTest`,
   `Web-App/test/parts/outbox-batch-db.test.js`.
 - A run holds a lock: worker and app never send the same item twice.
   “Discard”, “Retry” and giving up a held item take
@@ -68,7 +70,9 @@ How the app accepts changes without a network and later brings them to the serve
   running one is followed by it. “Send now” in the bar sends at once (`OutboxState.sendNow`); that and the first run of
   a job do not count as an attempt. Checked: `OutboxPlanTest`.
 - Before every send the run checks whether the scope is still the same: after an
-  account change the item would otherwise go out under the foreign token.
+  account change the item would otherwise go out under the foreign token. The requests also carry the session
+  they belong to (`SessionBound`): if the account changes between that check and the send, the network guard refuses them.
+  Checked: `ReconcileSendTest`, `SessionBoundTest`.
 - Checked: `ReconcileOnRoomTest` (“random edits reach a fake server in order, each
   once”) plays, per seed, random changes against a server that randomly says
   “later”, “accepted” or “accepted, response lost”.

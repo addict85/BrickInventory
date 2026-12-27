@@ -1,0 +1,15 @@
+Counter-check B of Android-App/core-network/src/test/java/ch/brickinventoryapp/network/SessionBoundTest.kt
+Breaks: the follow-up takes the next account's token
+Red: a request that left without a token
+
+diff --git a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
+--- a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
++++ b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
+@@ -193,7 +193,6 @@ public class ServerGuard(
+         val outgoing = jobRun.sent
+         if (!followUpMay(jobRun.response.code, ourServer, outgoing.header("Authorization") != null, outgoing.method)) return
+         val (now, g) = tokenFor(outgoing.url) ?: return
+-        if (outgoing.tag(SessionBound::class.java)?.let { it.generation != g } == true) return
+         jobRun.response.close()
+         jobRun.sent = outgoing.newBuilder().header("Authorization", "Bearer $now").build()
+         jobRun.response = send(chain, jobRun.sent, basis)

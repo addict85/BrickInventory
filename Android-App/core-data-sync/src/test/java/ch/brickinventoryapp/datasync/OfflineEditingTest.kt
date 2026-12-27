@@ -7,6 +7,7 @@ import ch.brickinventoryapp.datacollection.testing.testWantedRepository
 import ch.brickinventoryapp.dataremote.testing.BrickApiService
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.dataremote.testing.completingConverter
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -153,7 +154,7 @@ class OfflineEditingTest {
     private val wantedList = testWantedRepository(api, store)
     private val parts = testPartsRepository(api, store)
     private val figures = testMinifigsRepository(api, store)
-    private val sync = Reconcile(store, outbox, ServerSender(api, api, api, store, BrickJson))
+    private val sync = Reconcile(store, outbox, ServerSender(api, api, store, BrickJson, testSession))
 
     @After
     fun tearDown() {

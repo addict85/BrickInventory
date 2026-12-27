@@ -2,6 +2,7 @@ package ch.brickinventoryapp.datasync
 
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
 import ch.brickinventoryapp.offline.testing.testOfflineStore
@@ -66,7 +67,7 @@ class OutboxAfterV2Test {
         val api = TestApi.forTarget(server)
         // The rows' own clock: dated 1..3, they are minutes old, not decades (Reconcile holds items past the key's life).
         val store = testOfflineStore(room.stock, room.outbox, { "a" }, clock = { 60_000L })
-        val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
+        val sync = Reconcile(store, room.outbox, ServerSender(api, api, store, BrickJson, testSession))
 
         assertEquals(ReconcileOutcome.DONE, sync.send())
 

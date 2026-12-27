@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import ch.brickinventoryapp.contract.PartEditConflict
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryValues
@@ -98,7 +99,7 @@ class OutboxOnTheDeviceTest {
                     409,
                 ),
             )
-            val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
+            val sync = Reconcile(store, room.outbox, ServerSender(api, api, store, BrickJson, testSession))
             assertEquals(ReconcileOutcome.DONE, sync.send())
             val sent = server.takeRequest(2, TimeUnit.SECONDS)
             assertEquals("the edit names the version it was made on", "\"7\"", sent?.getHeader("If-Match"))
@@ -110,7 +111,7 @@ class OutboxOnTheDeviceTest {
 
         EncryptedRoom(context, storeKey(), name).use { room ->
             val store = testOfflineStore(room.stock, room.outbox, { "a" })
-            val held = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson)).held().first()
+            val held = Reconcile(store, room.outbox, ServerSender(api, api, store, BrickJson, testSession)).held().first()
             assertEquals("the held edit survives reopening", 1, held.size)
             assertEquals(EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW), held.single().mine)
         }

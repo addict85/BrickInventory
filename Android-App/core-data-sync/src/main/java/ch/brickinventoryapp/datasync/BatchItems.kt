@@ -22,9 +22,9 @@ import kotlinx.serialization.json.jsonObject
 import okhttp3.HttpUrl
 
 /**
- * An edit as one item of the outbox batch: the request ServerSender.send would have made, with the same mapping,
- * path, query, body and If-Match. The server fingerprints the item like that request, so a key whose single
- * attempt reached the server already is replayed, not refused as a different request.
+ * An edit as the request it stands for, sent as an item of the outbox batch or alone. It equals the one the
+ * repository made online (method, path, query, body and If-Match; OutboxRequestTest): the server fingerprints it, so a
+ * key whose direct attempt reached the server already is replayed, not refused as a different request.
  */
 internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItemsEntry = when (val b = this) {
     is Editing.SetQuantity ->
@@ -63,8 +63,7 @@ internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItems
 }
 
 /**
- * The server's answer to one item, judged as ServerSender judges the single response: the same classify rules,
- * a 404 on deleting counts as arrived, a 409 edit_conflict is held with the server's state, a version moves along.
+ * The server's answer to one item or single request, by the classify rules of the direct calls: a 404 on deleting counts as arrived, a 409 edit_conflict is held with the server's state, a version moves along.
  */
 internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): SendOutcome {
     val obj = body as? JsonObject
@@ -118,6 +117,6 @@ private fun path(vararg segments: String, query: Pair<String, String?>? = null):
     return url.encodedPath + (url.encodedQuery?.let { "?$it" } ?: "")
 }
 
-private val SUCCESS = 200..299
+internal val SUCCESS = 200..299
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_CONFLICT = 409

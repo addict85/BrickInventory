@@ -1,0 +1,15 @@
+Counter-check P of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ServerSenderTest.kt
+Breaks: any 2xx page counts as the server's answer
+Red: a page that is not the server's
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+@@ -99,7 +99,6 @@ internal class ServerSender private constructor(
+         val (status, text) = (r as? Outcome.Success)?.data ?: return SendOutcome.Later
+         val body = catchUnlessCancelled { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
+         // A 2xx page that is not ours (a hotspot's sign-in) must not count as arrived; one without a body has.
+-        if (status in SUCCESS && body == null && text.isNotBlank()) return SendOutcome.Later
+         return b.answerOf(status, body, json)
+     }
+ 

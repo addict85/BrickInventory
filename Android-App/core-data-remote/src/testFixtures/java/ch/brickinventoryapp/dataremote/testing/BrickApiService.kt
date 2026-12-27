@@ -10,6 +10,9 @@ import ch.brickinventoryapp.dataremote.api.OwnSharesApi
 import ch.brickinventoryapp.dataremote.api.PartsApi
 import ch.brickinventoryapp.dataremote.api.SetsApi
 import ch.brickinventoryapp.dataremote.api.VouchersApi
+import ch.brickinventoryapp.dataremote.client.CurrentSession
+import ch.brickinventoryapp.dataremote.client.OutboxItemApi
+import ch.brickinventoryapp.model.trust.SessionBound
 
 /**
  * All scopes together, for tests only: a test server builds every
@@ -26,4 +29,8 @@ interface BrickApiService :
     HouseholdApi,
     FinancesApi,
     VouchersApi,
-    OwnSharesApi
+    OwnSharesApi,
+    OutboxItemApi
+
+/** The one session of a test without sign-in; the guard that checks it runs in RequestSigningTest and SessionBoundTest. */
+val testSession: CurrentSession = CurrentSession { SessionBound(0) }

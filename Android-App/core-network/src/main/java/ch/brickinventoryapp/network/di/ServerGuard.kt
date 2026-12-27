@@ -3,6 +3,7 @@ package ch.brickinventoryapp.network.di
 import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.trust.RequestSigner
+import ch.brickinventoryapp.model.trust.SessionBound
 import ch.brickinventoryapp.model.trust.SigningFailed
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.util.APP_API_VERSION
@@ -111,6 +112,9 @@ public class ServerGuard(
         val generation = situation.generation()
         val serverUrl = situation.serverUrl().trim().trimEnd('/')
         val token = situation.token()
+        // After the token: writes count the generation up before they set it, so an unchanged one vouches for it.
+        val bound = original.tag(SessionBound::class.java)
+        if (bound != null && bound.generation != situation.generation()) throw IOException("the request's session ended")
         val reqBuilder = toServer(original, serverUrl)
         val finalUrl = reqBuilder.build().url
         if (!NetworkPolicy.connectionAllowed(finalUrl, development)) throw PlaintextRejected(finalUrl.host)
@@ -189,6 +193,7 @@ public class ServerGuard(
         val outgoing = jobRun.sent
         if (!followUpMay(jobRun.response.code, ourServer, outgoing.header("Authorization") != null, outgoing.method)) return
         val (now, g) = tokenFor(outgoing.url) ?: return
+        if (outgoing.tag(SessionBound::class.java)?.let { it.generation != g } == true) return
         jobRun.response.close()
         jobRun.sent = outgoing.newBuilder().header("Authorization", "Bearer $now").build()
         jobRun.response = send(chain, jobRun.sent, basis)

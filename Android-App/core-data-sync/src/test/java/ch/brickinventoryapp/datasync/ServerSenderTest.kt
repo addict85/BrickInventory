@@ -1,40 +1,29 @@
 package ch.brickinventoryapp.datasync
 
-import ch.brickinventoryapp.contract.AddMinifigRequest
-import ch.brickinventoryapp.contract.AddPartRequest
-import ch.brickinventoryapp.contract.AddSetRequest
 import ch.brickinventoryapp.contract.UpdateManualItemRequest
-import ch.brickinventoryapp.contract.UpdateQuantityRequest
-import ch.brickinventoryapp.contract.WantedItemRequest
-import ch.brickinventoryapp.contract.testing.testAddMinifigResponse
-import ch.brickinventoryapp.contract.testing.testAddPartResponse
 import ch.brickinventoryapp.contract.testing.testAddSetResponse
 import ch.brickinventoryapp.contract.testing.testFigValuationItem
 import ch.brickinventoryapp.contract.testing.testGenericResponse
 import ch.brickinventoryapp.contract.testing.testMinifigEditConflict
 import ch.brickinventoryapp.contract.testing.testPartEditConflict
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
-import ch.brickinventoryapp.contract.testing.testQuantityChanged
 import ch.brickinventoryapp.contract.testing.testSetAggregate
-import ch.brickinventoryapp.contract.testing.testWantedItemReply
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.data.repository.asSummary
 import ch.brickinventoryapp.data.repository.directWithPrecondition
 import ch.brickinventoryapp.data.repository.figureConflict
 import ch.brickinventoryapp.data.repository.partConflict
-import ch.brickinventoryapp.dataremote.api.MinifigsApi
 import ch.brickinventoryapp.dataremote.api.PartsApi
 import ch.brickinventoryapp.dataremote.api.SetsApi
+import ch.brickinventoryapp.dataremote.client.OutboxItemApi
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.EntryValues
-import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.SetTotals
-import ch.brickinventoryapp.model.domain.WantedRequest
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.CreatedSet
@@ -48,19 +37,18 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import retrofit2.Response
 import java.lang.reflect.Proxy
-import java.time.LocalDate
 
 /**
- * The outbox's sender on the JVM: each edit goes out as the request that would have gone online,
- * with its Idempotency-Key and If-Match, and the answer becomes the verdict the run acts on — a
+ * The outbox's sender on the JVM: the answer to a single request becomes the verdict the run acts on (the
+ * requests themselves: OutboxRequestTest) — a
  * 409 edit_conflict with the server's state, a 404 on deleting as arrived, the new version for
  * the edits that follow. The APIs are proxies that record the call, no server and no OkHttp
  * stack, so pitest can run it (core-data-sync).
  *
  * Counter-checks (run locally, each on its own):
- *   ifMatch() without quotes → red “an edit names the version it was made on”
- *   withPrecondition without the edit_conflict check → red “only a 409 edit_conflict is a conflict”
- *   withVersion() keeps a blank version → red “an accepted edit carries the new version”
+ *   conflictOf() without the edit_conflict check → red “only a 409 edit_conflict is a conflict”
+ *   text() keeps a blank value → red “an accepted edit carries the new version”
+ *   P  send() without the check for a foreign 2xx page (27.12.2026) → red “a page that is not the server's …”
  *   classifyError: `r.status in 400..499` → `401..499` → red “client errors are final, except those waiting helps”
  *   directWithPrecondition without reload() → red “a direct edit that collides is held and reloads”
  */
@@ -83,11 +71,11 @@ class ServerSenderTest {
     } as T
 
     private val bench = OutboxBench()
-    private val sender = ServerSender(api<SetsApi>(), api<PartsApi>(), api<MinifigsApi>(), bench.store, BrickJson)
+    private val sender = ServerSender(api<SetsApi>(), api<OutboxItemApi>(), bench.store, BrickJson, testSession)
 
     private fun send(e: Editing, key: String = "key-1") = runBlocking { sender.send(e, key) }
 
-    private fun ok(body: Any) = Response.success(body)
+    private inline fun <reified T> ok(body: T) = Response.success(BrickJson.encodeToString(body).toResponseBody())
     private fun error(code: Int, body: String = "") = Response.error<Any>(code, body.toResponseBody())
     private val conflictPart = BrickJson.encodeToString(
         testPartEditConflict(
@@ -109,69 +97,10 @@ class ServerSenderTest {
     )
 
     @Test
-    fun `each edit goes out as its request with key and version`() {
-        val price = Money(19_9900)
-        answers["updateSetQuantity"] = ok(testQuantityChanged(success = true))
-        answers["addSet"] = ok(testAddSetResponse(success = true))
-        answers["createWantedItem"] = ok(testWantedItemReply(success = true))
-        answers["deleteWantedItem"] = ok(testGenericResponse(success = true))
-        answers["addPart"] = ok(testAddPartResponse(success = true))
-        answers["updatePart"] = ok(testGenericResponse(success = true))
-        answers["deletePart"] = ok(testGenericResponse(success = true))
-        answers["addMinifig"] = ok(testAddMinifigResponse(success = true))
-        answers["updateMinifig"] = ok(testGenericResponse(success = true))
-        answers["deleteMinifig"] = ok(testGenericResponse(success = true))
-        val change = QuantityChange(4, step = 1, unitPrice = price, condition = Condition.USED, blNumber = "sw0001a")
-        val edits = listOf(
-            Editing.SetQuantity("10305-1", -2),
-            Editing.RecordSet(
-                EntryRequest("10305-1", 2, price, Condition.NEW, 7, "Keller", CurrencyCode("EUR"), LocalDate.of(2026, 11, 30))
-            ),
-            Editing.CreateWantedItem(WantedRequest("21330-1", Condition.USED, 7)),
-            Editing.DeleteWantedItem("21330-1", Condition.USED, 7),
-            Editing.RecordPart(PartEntry("3001", 5, "Red", "C91A09", 3, price, Condition.NEW, 7, "Box")),
-            Editing.EditPart("3001", 5, change, 7, base = "v1"),
-            Editing.DeletePart("3001", 5, 7, base = "v1"),
-            Editing.RecordFigure(FigureEntry("sw0001", "sw0001a", 2, price, Condition.USED, 7, "Box")),
-            Editing.EditFigure("sw0001", change, 7, base = null),
-            Editing.DeleteFigure("sw0001", 7, base = "v3"),
-        )
-        assertEquals(edits.map { SendOutcome.Accepted() }, edits.map { send(it) })
-        val request = UpdateManualItemRequest(4, 1, 19.99, Condition.USED, "sw0001a")
-        assertEquals(
-            listOf(
-                "updateSetQuantity" to listOf("10305-1", UpdateQuantityRequest(quantityDelta = -2), "key-1"),
-                "addSet" to listOf(AddSetRequest("10305-1", 2, 19.99, Condition.NEW, 7, "Keller", "EUR", "2026-11-30"), "key-1"),
-                "createWantedItem" to listOf(WantedItemRequest("21330-1", Condition.USED, 7), "key-1"),
-                "deleteWantedItem" to listOf("21330-1", "U", 7, "key-1"),
-                "addPart" to listOf(
-                    AddPartRequest(
-                        "3001", 5, "Red", "C91A09", 3, Condition.NEW, 19.99,
-                        ownerUserId = 7, storage = "Box"
-                    ),
-                    "key-1"
-                ),
-                "updatePart" to listOf("3001", 5, request, 7, "key-1", "\"v1\""),
-                "deletePart" to listOf("3001", 5, 7, "key-1", "\"v1\""),
-                "addMinifig" to listOf(
-                    AddMinifigRequest(
-                        "sw0001", 2, Condition.USED, 19.99,
-                        blFigNumber = "sw0001a", ownerUserId = 7, storage = "Box"
-                    ),
-                    "key-1"
-                ),
-                "updateMinifig" to listOf("sw0001", request, 7, "key-1", null),
-                "deleteMinifig" to listOf("sw0001", 7, "key-1", "\"v3\""),
-            ),
-            calls
-        )
-    }
-
-    @Test
     fun `client errors are final, except those waiting helps`() {
         val set = Editing.SetQuantity("10305-1", 1)
         val verdicts = listOf(400, 403, 499, 401, 408, 429, 500, 503).map { code ->
-            answers["updateSetQuantity"] = error(code, """{"error":"nein $code"}""")
+            answers["put"] = error(code, """{"error":"nein $code"}""")
             code to send(set)
         }
         assertEquals(
@@ -191,60 +120,64 @@ class ServerSenderTest {
 
     @Test
     fun `a refusal inside a success and an empty answer have arrived`() {
-        answers["addSet"] = ok(testAddSetResponse(success = false))
+        answers["post"] = ok(testAddSetResponse(success = false))
         assertEquals(SendOutcome.Accepted(), send(Editing.RecordSet(EntryRequest("10305-1"))))
-        answers["addPart"] = Response.success<Any>(null)
+        answers["post"] = Response.success("".toResponseBody())
         assertEquals(SendOutcome.Accepted(), send(Editing.RecordPart(PartEntry("3001"))))
     }
 
     @Test
+    fun `a page that is not the server's has not arrived`() {
+        answers["put"] = Response.success("<html>Anmelden beim Hotspot</html>".toResponseBody())
+        assertEquals(SendOutcome.Later, send(Editing.SetQuantity("10305-1", 1)))
+    }
+
+    @Test
     fun `deleting what is gone has arrived`() {
-        answers["deletePart"] = error(404)
-        answers["deleteMinifig"] = error(404)
-        answers["deleteWantedItem"] = error(404)
+        answers["delete"] = error(404)
         assertEquals(SendOutcome.Accepted(), send(Editing.DeletePart("3001", 5, null)))
         assertEquals(SendOutcome.Accepted(), send(Editing.DeleteFigure("sw0001", null)))
         assertEquals(SendOutcome.Accepted(), send(Editing.DeleteWantedItem("21330-1", Condition.NEW, null)))
-        answers["updatePart"] = error(404)
+        answers["put"] = error(404)
         assertEquals(
             "editing what is gone is refused",
             SendOutcome.Rejected("", 404),
             send(Editing.EditPart("3001", 5, QuantityChange(1), null))
         )
-        answers["deletePart"] = error(403)
+        answers["delete"] = error(403)
         assertEquals(SendOutcome.Rejected("", 403), send(Editing.DeletePart("3001", 5, null)))
     }
 
     @Test
     fun `only a 409 edit_conflict is a conflict`() {
-        answers["updatePart"] = error(409, conflictPart)
+        answers["put"] = error(409, conflictPart)
         assertEquals(
             SendOutcome.Conflict(EntryValues(9, Money(2_5000), Condition.USED, version = "v7")),
             send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"))
         )
-        answers["deletePart"] = error(409, conflictPart)
+        answers["delete"] = error(409, conflictPart)
         assertEquals(
             SendOutcome.Conflict(EntryValues(9, Money(2_5000), Condition.USED, version = "v7")),
             send(Editing.DeletePart("3001", 5, null, "v1"))
         )
-        answers["updateMinifig"] = error(409, conflictFigure)
+        answers["put"] = error(409, conflictFigure)
         assertEquals(
             "a blank version is none",
             SendOutcome.Conflict(EntryValues(2, Money(4_0000), Condition.NEW, "sw0001a")),
             send(Editing.EditFigure("sw0001", QuantityChange(1), null, "v1"))
         )
-        answers["deleteMinifig"] = error(409, conflictFigure)
+        answers["delete"] = error(409, conflictFigure)
         assertEquals(
             SendOutcome.Conflict(EntryValues(2, Money(4_0000), Condition.NEW, "sw0001a")),
             send(Editing.DeleteFigure("sw0001", null, "v1"))
         )
-        answers["updatePart"] = error(409, """{"error":"gesperrt","code":"locked"}""")
+        answers["put"] = error(409, """{"error":"gesperrt","code":"locked"}""")
         assertEquals(
             "another 409 is a refusal with its sentence",
             SendOutcome.Rejected("gesperrt", 409),
             send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"))
         )
-        answers["updatePart"] = error(409, """{"code":"edit_conflict","current":"kaputt"}""")
+        answers["put"] = error(409, """{"code":"edit_conflict","current":"kaputt"}""")
         assertEquals(
             "an unreadable state is a conflict without it",
             SendOutcome.Conflict(null),
@@ -254,13 +187,13 @@ class ServerSenderTest {
 
     @Test
     fun `an accepted edit carries the new version`() {
-        answers["updatePart"] = ok(testGenericResponse(success = true, version = "v2"))
+        answers["put"] = ok(testGenericResponse(success = true, version = "v2"))
         val part = send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "p")
-        answers["updateMinifig"] = ok(testGenericResponse(success = true, version = "f2"))
+        answers["put"] = ok(testGenericResponse(success = true, version = "f2"))
         val figure = send(Editing.EditFigure("sw0001", QuantityChange(1), null, "f1"), key = "f")
-        answers["updatePart"] = ok(testGenericResponse(success = true, version = ""))
+        answers["put"] = ok(testGenericResponse(success = true, version = ""))
         val blank = send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "blank")
-        answers["updatePart"] = error(500)
+        answers["put"] = error(500)
         val failed = send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "failed")
         assertEquals(
             listOf(SendOutcome.Accepted(version = "v2"), SendOutcome.Accepted(version = "f2"), SendOutcome.Accepted(), SendOutcome.Later),
@@ -270,13 +203,13 @@ class ServerSenderTest {
 
     @Test
     fun `a set added from the outbox brings its server row once`() = runBlocking {
-        answers["addSet"] = ok(testAddSetResponse(success = true, setNumber = "7820-1"))
+        answers["post"] = ok(testAddSetResponse(success = true, setNumber = "7820-1"))
         answers["getSet"] = error(404)
         val record = Editing.RecordSet(EntryRequest("7820"))
         assertEquals(SendOutcome.Accepted(createdSet = "7820-1"), sender.send(record, "s"))
         sender.adopt(CreatedSet("s", "7820", "7820-1"), "a")
         assertEquals(listOf("getSet" to listOf("7820-1")), calls.filter { it.first == "getSet" })
-        answers["addSet"] = ok(testAddSetResponse(success = true, setNumber = ""))
+        answers["post"] = ok(testAddSetResponse(success = true, setNumber = ""))
         assertEquals("without a number nothing to adopt", SendOutcome.Accepted(), sender.send(record, "blank"))
     }
 

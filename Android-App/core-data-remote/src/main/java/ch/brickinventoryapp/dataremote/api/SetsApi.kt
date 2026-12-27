@@ -47,6 +47,7 @@ import ch.brickinventoryapp.contract.WantedItemRequest
 import ch.brickinventoryapp.contract.WantedItemTakeoverRequest
 import ch.brickinventoryapp.contract.WantedItemTakeoverResponse
 import ch.brickinventoryapp.contract.WantedListResponse
+import ch.brickinventoryapp.model.trust.SessionBound
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -59,6 +60,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Tag
 
 /**
  * Sets, instructions, price alerts, storage location per set, wishlist, PDF export and
@@ -371,10 +373,11 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
 
     /**
      * The outbox's waiting edits in one request: each item is the single request it stands for, with its own
-     * Idempotency-Key, and gets its own status and body back (Reconcile, BatchSender).
+     * Idempotency-Key, and gets its own status and body back (Reconcile, ServerSender).
      */
     @POST("api/v2/outbox/batch")
     public suspend fun postOutboxBatch(
         @Body request: OutboxBatchRequest,
+        @Tag session: SessionBound? = null,
     ): Response<OutboxBatchResponse>
 }

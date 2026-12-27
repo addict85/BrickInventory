@@ -6,6 +6,7 @@ import ch.brickinventoryapp.contract.PartEditConflict
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.ErrorCode
@@ -57,7 +58,7 @@ class OutboxConflictTest {
     private val server = MockWebServer().apply { start() }
     private val api = TestApi.forTarget(server)
     private val store = testOfflineStore(room.stock, room.outbox, { "a" })
-    private val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
+    private val sync = Reconcile(store, room.outbox, ServerSender(api, api, store, BrickJson, testSession))
 
     @After
     fun tearDown() {
