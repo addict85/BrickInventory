@@ -68,6 +68,7 @@ export default {
   'setup.first_catalog': 'Browse the catalogue',
   'setup.back': 'Back',
   'setup.next': 'Next',
+  'setup.next_unchecked': 'Your input is saved. Press “Next” again to go on anyway.',
   'setup.finish': 'Done',
   'setup.required': 'required',
   'setup.optional': 'optional',

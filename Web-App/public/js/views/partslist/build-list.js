@@ -334,6 +334,11 @@ subscribe('loggedOut', () => {
     if (el) el.hidden = true;
   });
 });
+// Runs before the row's own change handler, which saves what the field shows (the dispatcher sits higher up).
+byId('pl-result').addEventListener('change', ev => {
+  const el = ev.target;
+  if (el instanceof HTMLInputElement && el.matches('.pl-have-input') && parseInt(el.value, 10) < 0) el.value = '0';
+});
 // The page arrives with its first opening, long after the app started: draw it now.
 plInit();
 

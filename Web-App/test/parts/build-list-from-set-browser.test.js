@@ -13,6 +13,8 @@
  *   D  park() left out of clearFor() → red: the same test (the list composed by hand is gone)
  *   E  fromDetail left out of routeOnStart() → red: “a reload keeps the set, the saved row and the way back” (the
  *      detail comes as a new entry instead of the one below)
+ *   G  shortfallOf() without Math.max(0, …) around the amount → red: “a negative amount counts as nothing there”
+ *      (more missing than the set needs)
  *   F  plFillStock() left out of settleTable() → red: “a set nobody here owns starts with the own stock” (0)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
@@ -91,7 +93,8 @@ const PAGE = `({ url: location.hash, view: document.querySelector('.tab.active')
   missing: document.getElementById('m-missing')?.textContent ?? '' })`;
 /** Types into a row as a person does: the field's own events. @param {string} key @param {number} value */
 const type = (key, value) => `(() => { const f = document.querySelector('.pl-have-input[data-key="${key}"]');
-  f.focus(); f.value = '${value}'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
+  f.focus(); f.value = '${value}'; f.dispatchEvent(new Event('input', { bubbles: true }));
+  f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`;
 const LISTED = `!document.getElementById('pl-set-bar')?.hidden && document.querySelectorAll('#pl-result .pl-have-input').length`;
 const DETAIL = `document.getElementById('set-modal').classList.contains('open') && !!document.getElementById('m-build-list')`;
 
@@ -152,6 +155,16 @@ test('build list of a set', { concurrency: 1, timeout: 240_000 }, async t => {
     const xml = await b.evaluate('window.__xml[0]');
     assert.equal((xml.match(/<ITEM>/g) || []).length, 1, xml);
     assert.match(xml, /<ITEMID>3001<\/ITEMID>\s*<COLOR>5<\/COLOR>[\s\S]*<MINQTY>2<\/MINQTY>/);
+  });
+
+  await t.test('a negative amount counts as nothing there', async () => {
+    // Counted and saved while typing, before the field is left.
+    await b.evaluate(type('fig-912601__0', -2).replace(/f\.dispatchEvent\(new Event\('change'.*?\)\);/, ''));
+    assert.equal(await b.evaluate(`document.getElementById('pl-missing').textContent`), '4 Teile fehlen');
+    await b.evaluate(type('fig-912601__0', -2));
+    assert.equal(await b.evaluate(`document.getElementById('pl-missing').textContent`), '4 Teile fehlen');
+    assert.equal((await b.evaluate(ROWS))['fig-912601__0'], 0, 'the field shows what is counted');
+    await b.evaluate(type('fig-912601__0', 2));
   });
 
   await t.test('back leads to the open detail, which counts what is missing', async () => {

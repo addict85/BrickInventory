@@ -7,7 +7,7 @@ import { byId, buttonBusy } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
 import { buildWantedXmlPieces } from '../../components/bricklink-xml.js';
 
-import { buildList } from '../../components/build-list-state.js';
+import { buildList, shortfallOf } from '../../components/build-list-state.js';
 
 /** @typedef {import('../../components/build-list-state.js').PlPart} PlPart */
 /** @typedef {import('../../components/build-list-state.js').MissingPart} MissingPart */
@@ -162,16 +162,14 @@ function missingParts() {
   /** @type {MissingPart[]} */
   const missing = [];
   inputs.forEach(inp => {
-    const need = parseInt(inp.dataset.need ?? '', 10) || 0;
-    const have = parseInt(inp.value, 10) || 0;
-    const diff = need - have;
-    if (diff <= 0) return;
+    const qty = shortfallOf(inp);
+    if (!qty) return;
     missing.push({
       type: inp.dataset.type || 'P',
       part: inp.dataset.part ?? '',
       color: blColorOf(inp),
       colorName: inp.dataset.colorName || '',
-      qty: diff,
+      qty,
     });
   });
   return missing;

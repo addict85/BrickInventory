@@ -71,6 +71,8 @@ export default {
   'setup.first_catalog': 'Parcourir le catalogue',
   'setup.back': 'Retour',
   'setup.next': 'Suivant',
+  'setup.next_unchecked':
+    'Ta saisie est enregistrée. Appuie encore une fois sur « Suivant » pour continuer quand même.',
   'setup.finish': 'Terminé',
   'setup.required': 'obligatoire',
   'setup.optional': 'facultatif',

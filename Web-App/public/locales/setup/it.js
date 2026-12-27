@@ -70,6 +70,7 @@ export default {
   'setup.first_catalog': 'Sfoglia il catalogo',
   'setup.back': 'Indietro',
   'setup.next': 'Avanti',
+  'setup.next_unchecked': 'Quanto inserito è salvato. Premi di nuovo «Avanti» per proseguire comunque.',
   'setup.finish': 'Fine',
   'setup.required': 'obbligatorio',
   'setup.optional': 'facoltativo',

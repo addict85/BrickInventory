@@ -69,6 +69,7 @@ export default {
   'setup.first_catalog': 'Im Katalog stöbern',
   'setup.back': 'Zurück',
   'setup.next': 'Weiter',
+  'setup.next_unchecked': 'Gespeichert ist die Eingabe. Nochmals «Weiter» geht trotzdem zum nächsten Schritt.',
   'setup.finish': 'Fertig',
   'setup.required': 'notwendig',
   'setup.optional': 'freiwillig',
