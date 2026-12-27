@@ -1,5 +1,5 @@
 /** What the services get; separate from area.ts so no import cycle arises. */
-import type { AppConfig } from '../infra/config';
+import type { AccountConfig, AddressConfig, SessionConfig, TlsConfig } from '../infra/config';
 import type { Database, DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import { asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
@@ -23,7 +23,7 @@ import type { Clock } from '../infra/clock';
 
 export interface AccountDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<AccountConfig & SessionConfig & AddressConfig & TlsConfig>;
   db: Database;
   /** State per access (token cache, session versions); createAccount creates them. */
   compartments: Compartments;

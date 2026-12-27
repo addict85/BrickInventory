@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import type { AppConfig } from '../infra/config';
+import type { FinancesConfig } from '../infra/config';
 import type { MailServices } from '../mail';
 import type { Database, DbInterface } from '../../db/database';
 import { bindAll, bound, type Context } from '../infra/area';
@@ -29,7 +29,7 @@ export type FinancesReadModelFor = (db: DbInterface) => FinancesReadModel;
 
 export interface FinancesDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<FinancesConfig>;
   db: Database;
   settings: SettingsServices;
   jobQueue: JobsServices;

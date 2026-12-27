@@ -24,7 +24,7 @@ export function createExternalSources(a: ExternalSourcesDependencies, inspect?: 
   const k: ExternalSourcesContext = buildContext(a, access);
   inspect?.(k);
   const throttle = rateLimiter.throttleRebrickable(k.apiTick, k.clock);
-  const legoOn = () => a.legoComRequests?.() !== false;
+  const legoOn = () => a.config.legoComRequests;
   const quota = {
     quotaStatus: bound(k)(apiQuotaService.quotaOverview),
     ...bindAll(k, apiQuotaService, ['quotaFree', 'resetQuota']),
@@ -40,7 +40,7 @@ export function createExternalSources(a: ExternalSourcesDependencies, inspect?: 
   const services = {
     /** The clients of this access; a test replaces individual ones via `spare`. */
     sources: withFallback(
-      buildSources(clients, legoOn, () => a.imageUserAgent?.() ?? null),
+      buildSources(clients, legoOn, () => a.config.imageUserAgent),
       a.spare,
     ),
     /** The operator's switch (.env) and the administrator's: callers refuse before they queue or throttle anything. */

@@ -1,4 +1,4 @@
-import type { AppConfig } from '../infra/config';
+import type { SetsConfig } from '../infra/config';
 import type { Database } from '../../db/database';
 import type { JobsServices, JobStateServices, JobTrackingServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
@@ -20,7 +20,7 @@ import type { SetsReadContract } from './readContract';
  * all areas use the same one is ensured by buildServices (startup/wiring.ts). */
 export interface SetsDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<SetsConfig>;
   /** Process state of the area: the barcode lookups still running (barcode.ts). */
   compartments: Compartments;
   db: Database;

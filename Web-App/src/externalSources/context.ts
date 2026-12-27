@@ -8,6 +8,7 @@ import * as apiQuota from './repository/apiQuota';
 import * as apiTick from './repository/apiTick';
 import type { Sources } from './sources';
 import type { Clock } from '../infra/clock';
+import type { ExternalSourcesConfig } from '../infra/config';
 
 export interface ExternalSourcesDependencies {
   clock: Clock;
@@ -15,11 +16,8 @@ export interface ExternalSourcesDependencies {
   settings: SettingsServices;
   jobQueue: JobsServices;
   jobState: JobStateServices;
-  /** False: no request to LEGO's hosts (config legoComRequests); omitted means on. Asked per call,
-   * so a test can switch it on a running set of services. */
-  legoComRequests?: (() => boolean) | undefined;
-  /** The operator's own user agent for image requests (config imageUserAgent). */
-  imageUserAgent?: (() => string | null) | undefined;
+  /** Read per call, so a test can switch LEGO off on a running set of services. */
+  config: Readonly<ExternalSourcesConfig>;
   /** What a test provides instead of the real clients; read at call time (area.ts). */
   spare?: Partial<Sources> | undefined;
 }

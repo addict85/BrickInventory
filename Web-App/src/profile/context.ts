@@ -1,5 +1,5 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
-import type { AppConfig } from '../infra/config';
+import type { AddressConfig, HttpConfig, RuntimeConfig, TlsConfig } from '../infra/config';
 import type { Database } from '../../db/database';
 import type { Context } from '../infra/area';
 import type { Compartments } from '../infra/cache';
@@ -9,7 +9,7 @@ import type { MailServices } from '../mail';
 import type { Clock } from '../infra/clock';
 
 export interface ProfileDependencies {
-  config: Readonly<AppConfig>;
+  config: Readonly<RuntimeConfig & AddressConfig & HttpConfig & TlsConfig>;
   db: Database;
   clock: Clock;
   compartments: Compartments;

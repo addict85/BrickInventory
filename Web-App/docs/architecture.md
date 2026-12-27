@@ -56,11 +56,14 @@ jobs.ts         the job kinds of the area (optional)
 ```
 
 `startup/wiring.ts` builds all areas in `buildServices`; server and tests call the same
-function. A large area forms sub-areas with their own `index.ts` that share context and
+function. It hands an area every service built before it; which of them, and which groups of the
+configuration (`src/infra/config.ts`), the area may use is said by its `Dependencies` type in
+`context.ts`, and only there. A large area forms sub-areas with their own `index.ts` that share context and
 repositories; the model is `src/account/` (`ACCOUNT_LAYERS` in `layers.js`: `credentials`,
 `session`, `deviceAuth`, `accesses`, `accounts`, `login`, `registration`, `admin` above the core in the
 root folder). A facade stays narrow: `scripts/checks/check-facade-width.js` allows, without exception,
-at most 30 services per `area.ts`. A wider area splits off a task into `<area>/<part>/`
+at most 45 services per `area.ts`; the limit leaves room so that a sub-area follows from a task, not
+from a number. A wider area splits off a task into `<area>/<part>/`
 (`SUB_AREAS` in `layers.js`): its own `area.ts` with the `access` and the dependencies of the root,
 its own key in `Services`. Rules: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
 `area-root-below-sub-areas`, `sub-area-not-to-assembly`. Today: `jobQueue` (`jobTracking`, `jobState`,
@@ -69,10 +72,8 @@ its own key in `Services`. Rules: `sub-area-only-via-index`, `sub-area-to-siblin
 (`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). A sub-folder without its own
 facade (`sets/instructions`) delivers its module via the `index.ts`, and the root binds it.
 
-A facade with only one or two callers is merged with its root as long as the
-root stays below 30 services. The remaining small facades (`instanceSetup`, `setCsvImport`,
-`setPrices`, `imageMisses`, `jobAdmin`) stay separate because their root would otherwise exceed the limit;
-`idempotency` is an area of its own with its own tables.
+A facade with only one or two callers belongs to its root, unless it is a task of its own
+(`instanceSetup`, `setCsvImport`, `setPrices`, `imageMisses`, `jobAdmin`); `idempotency` is an area of its own with its own tables.
 
 Services are bound with `bindAll(k, module, [names])` (`src/infra/area.ts`), without names all
 exports of a pure service module; `bound(k)(f)` only for generic functions whose type parameters

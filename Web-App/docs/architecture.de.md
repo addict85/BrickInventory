@@ -54,11 +54,14 @@ jobs.ts         die Auftragsarten des Bereichs (optional)
 ```
 
 `startup/wiring.ts` baut alle Bereiche in `buildServices`; Server und Tests rufen dieselbe
-Funktion. Ein grosser Bereich bildet Teilbereiche mit eigener `index.ts`, die Kontext und
+Funktion. Sie reicht einem Bereich jeden vorher gebauten Dienst; welche davon und welche Gruppen der
+Konfiguration (`src/infra/config.ts`) er benutzen darf, sagt sein Typ `Dependencies` in `context.ts`, und
+nur dort. Ein grosser Bereich bildet Teilbereiche mit eigener `index.ts`, die Kontext und
 Repositories teilen; Vorbild ist `src/account/` (`ACCOUNT_LAYERS` in `layers.js`: `credentials`,
 `session`, `deviceAuth`, `accesses`, `accounts`, `login`, `registration`, `admin` über dem Kern im
 Wurzelordner). Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` lässt ohne Ausnahme
-höchstens 30 Dienste je `area.ts` zu. Ein breiterer Bereich teilt eine Aufgabe in `<bereich>/<teil>/`
+höchstens 45 Dienste je `area.ts` zu; die Grenze lässt Luft, damit ein Teilbereich aus einer Aufgabe
+entsteht und nicht aus einer Zahl. Ein breiterer Bereich teilt eine Aufgabe in `<bereich>/<teil>/`
 ab (`SUB_AREAS` in `layers.js`): eigene `area.ts` mit dem `access` und den Abhängigkeiten der Wurzel,
 eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
 `area-root-below-sub-areas`, `sub-area-not-to-assembly`. Heute: `jobQueue` (`jobTracking`, `jobState`,
@@ -67,10 +70,8 @@ eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-t
 (`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). Ein Teilordner ohne eigene
 Fassade (`sets/instructions`) liefert sein Modul über die `index.ts`, die Wurzel bindet es.
 
-Eine Fassade mit nur einem oder zwei Aufrufern wird mit ihrer Wurzel zusammengelegt, solange die
-Wurzel unter 30 Diensten bleibt. Die übrigen kleinen Fassaden (`instanceSetup`, `setCsvImport`,
-`setPrices`, `imageMisses`, `jobAdmin`) bleiben eigen, weil ihre Wurzel sonst über die Grenze ginge;
-`idempotency` ist ein eigener Bereich mit eigenen Tabellen.
+Eine Fassade mit nur einem oder zwei Aufrufern gehört zu ihrer Wurzel, ausser sie ist eine eigene
+Aufgabe (`instanceSetup`, `setCsvImport`, `setPrices`, `imageMisses`, `jobAdmin`); `idempotency` ist ein eigener Bereich mit eigenen Tabellen.
 
 Gebunden werden Dienste mit `bindAll(k, modul, [namen])` (`src/infra/area.ts`), ohne Namen alle
 Exporte eines reinen Dienstmoduls; `bound(k)(f)` nur für generische Funktionen, deren Typparameter

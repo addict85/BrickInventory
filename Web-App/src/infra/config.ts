@@ -42,13 +42,26 @@ export {
   systemWebConnection,
 } from './configChecks';
 
-export interface AppConfig {
+/** Which process this is and where its files lie. */
+export interface RuntimeConfig {
   production: boolean;
   nodeEnv: string;
   /** Only explicitly development or test: without NODE_ENV the production rules apply. */
   development: boolean;
   /** Everything except development/test: even without NODE_ENV the production prohibitions apply. */
   operation: boolean;
+  role: Role;
+  /** For a hint at startup. */
+  deprecated: string[];
+  /** Old variable names still in use (`ALT → NEU`), for a warning at startup. */
+  renamed: string[];
+  appRoot: string | null;
+  appVersion: string | null;
+  entryTimeZone: string;
+}
+
+/** The connection pools and the exceptions from the database start checks. */
+export interface DatabaseConfig {
   /** Three separate ways out of the database start checks in production (UPGRADE.md#superuser-ausnahme):
    * connecting as superuser, a runtime role that escapes row security, a web process that may assert_account. */
   dbAllowSuperuser: boolean;
@@ -58,6 +71,30 @@ export interface AppConfig {
   dbAllowJobsSystemBypass: boolean;
   /** DB_SUPERUSER_ALLOWED=1 still opens all three; startup warns about it. */
   dbAllowAllLegacy: boolean;
+  pgPoolMax: number | null;
+  pgStmtMs: number;
+}
+
+/** The data key that encrypts secrets, and its predecessor during a rotation. */
+export interface KeyConfig {
+  dataKey: string;
+  /** Path of the key file; null: <APP_ROOT>/keys/data-key. */
+  dataKeyFile: string | null;
+  /** The operator's word that the data key is lost for good: the start may then create a new one. */
+  dataKeyCreate: boolean;
+  /** The previous key during a rotation (DATA_KEY_ALT or the file). */
+  dataKeyOld: string;
+  dataKeyOldFile: string | null;
+}
+
+/** Under which address users reach the server. */
+export interface AddressConfig {
+  appBaseUrl: string | null;
+  behindTls: boolean;
+}
+
+/** The HTTP edge: port, proxy, headers, metrics and the contract check. */
+export interface HttpConfig {
   port: number;
   hstsMaxAge: number;
   /** Off by default: other hosts under the same name may still speak plain http. */
@@ -71,66 +108,10 @@ export interface AppConfig {
   trustProxy: string | undefined;
   /** A network spanning more than eight addresses in TRUST_PROXY is intended (src/infra/proxyTrust.ts). */
   proxyNetworkConfirmed: boolean;
-  sessionSecret: string | undefined;
-  /** null: according to NODE_ENV (secure only in production). */
-  cookieSecure: boolean | null;
-  sessionIdleMin: number;
-  sessionMaxHours: number;
-  /** An open admin session is worth more: shorter, at most the general deadlines. */
-  sessionAdminIdleMin: number;
-  sessionAdminMaxHours: number;
-  tokenIdleDays: number;
-  /** Upper bound of a device access from login on; the swap inherits it, then the app signs in again. */
-  tokenMaxDays: number;
-  /** The same for a token minted in the browser (POST /auth/token-create): it carries no request key. */
-  webTokenMaxDays: number;
-  role: Role;
-  /** Who must set up a code generator before anything else works (openFactorRequired). */
-  requireSecondFactor: 'admins' | 'all';
-  /** For a hint at startup. */
-  deprecated: string[];
-  /** Old variable names still in use (`ALT → NEU`), for a warning at startup. */
-  renamed: string[];
-  pgPoolMax: number | null;
-  pgStmtMs: number;
-  adminPassword: string;
-  appBaseUrl: string | null;
   /** Where the running code is published (AGPL section 13); a modified fork points to its own. */
   sourceUrl: string;
   /** The offline start of the installed app (/sw.js); false serves a worker that removes itself. */
   serviceWorker: boolean;
-  appRoot: string | null;
-  appVersion: string | null;
-  dataKey: string;
-  /** Path of the key file; null: <APP_ROOT>/keys/data-key. */
-  dataKeyFile: string | null;
-  /** The operator's word that the data key is lost for good: the start may then create a new one. */
-  dataKeyCreate: boolean;
-  /** The previous key during a rotation (DATA_KEY_ALT or the file). */
-  dataKeyOld: string;
-  dataKeyOldFile: string | null;
-  entryTimeZone: string;
-  priceHistoryDays: number;
-  uploadQuotaMb: number;
-  uploadTotalMb: number;
-  mailConsoleWithToken: boolean;
-  imageUserAgent: string | null;
-  imageCacheMaxMb: number;
-  imageFetchesPerMinute: number;
-  /** Off: no request to LEGO's own hosts (gift card balance, instruction PDFs); the operator's choice
-   * when the lookup or the downloads are not wanted (docs/THIRD-PARTY-DATA.md). */
-  legoComRequests: boolean;
-  csvRowDeadlineMs: number;
-  barcodeBudgetMs: number;
-  jobParallel: number;
-  /** null: according to cores and cgroup quota (src/account/credentials/hashLimit.ts). */
-  bcryptWorker: number | null;
-  jobDeadlineSec: number;
-  /** PEM; null: no own CA. */
-  caCertificate: string | null;
-  /** Where the server asks for its own certificate before it proves itself to an app; null: it cannot. */
-  tlsProofAddress: { host: string; port: number } | null;
-  behindTls: boolean;
   /** Only in tests: check responses against the API contract (src/http/contractRouter.ts). */
   checkContract: boolean;
   /** Name the statement count of each API response in X-Query-Count (src/http/queryTally.ts); on in tests. */
@@ -138,12 +119,58 @@ export interface AppConfig {
   /** Share of responses (0–1) checked against the contract in operation; a deviation is only
    * logged and counted (contract_response_mismatch_total), the response stays as it is. */
   contractSampleRate: number;
+}
+
+/** The certificates an app may trust. */
+export interface TlsConfig {
+  /** PEM; null: no own CA. */
+  caCertificate: string | null;
+  /** Where the server asks for its own certificate before it proves itself to an app; null: it cannot. */
+  tlsProofAddress: { host: string; port: number } | null;
   /** SPKI SHA-256 (Base64) of the next TLS keys; the Android app accepts them silently once announced. */
   tlsNextSpki: string[];
+}
+
+/** What decides whether a cookie is marked secure. */
+export interface CookieConfig {
+  /** null: according to NODE_ENV (secure only in production). */
+  cookieSecure: boolean | null;
+}
+
+/** Browser sessions and their deadlines. */
+export interface SessionConfig {
+  sessionSecret: string | undefined;
+  sessionIdleMin: number;
+  sessionMaxHours: number;
+  /** An open admin session is worth more: shorter, at most the general deadlines. */
+  sessionAdminIdleMin: number;
+  sessionAdminMaxHours: number;
+}
+
+/** Accounts and their device accesses. */
+export interface AccountConfig {
+  adminPassword: string;
+  /** Who must set up a code generator before anything else works (openFactorRequired). */
+  requireSecondFactor: 'admins' | 'all';
+  /** null: according to cores and cgroup quota (src/account/credentials/hashLimit.ts). */
+  bcryptWorker: number | null;
+  tokenIdleDays: number;
+  /** Upper bound of a device access from login on; the swap inherits it, then the app signs in again. */
+  tokenMaxDays: number;
+  /** The same for a token minted in the browser (POST /auth/token-create): it carries no request key. */
+  webTokenMaxDays: number;
+}
+
+/** Which app counts as ours. */
+export interface AcceptedAppConfig {
   /** SHA-256 of the signing certificates the server accepts an app by, 64 hex characters in upper case: the
    * published app's plus PASSKEY_ANDROID_CERTIFICATES. */
   androidCertificates: string[];
   androidPackage: string;
+}
+
+/** Device keys, their attestation and the signature of requests. */
+export interface DeviceKeyConfig {
   /** PEM instead of the Google roots; only in development and test (src/devices/attestation). */
   attestationRoots: string | null;
   /** Until then, device keys registered before the attestation apply (UPGRADE.md). */
@@ -160,12 +187,74 @@ export interface AppConfig {
   attestationPatchAtLeast: number | null;
 }
 
+/** How the server appears to third parties, and which it may ask. */
+export interface ExternalSourcesConfig {
+  /** Off: no request to LEGO's own hosts (gift card balance, instruction PDFs); the operator's choice
+   * when the lookup or the downloads are not wanted (docs/THIRD-PARTY-DATA.md). */
+  legoComRequests: boolean;
+  imageUserAgent: string | null;
+}
+
+/** The image cache and its fetches. */
+export interface ImagesConfig {
+  imageCacheMaxMb: number;
+  imageFetchesPerMinute: number;
+}
+
+/** How much the uploads may occupy. */
+export interface UploadLimits {
+  uploadQuotaMb: number;
+  uploadTotalMb: number;
+}
+
+/** Time limits of the CSV import and of a scan. */
+export interface SetsConfig {
+  csvRowDeadlineMs: number;
+  barcodeBudgetMs: number;
+}
+
+export interface FinancesConfig {
+  priceHistoryDays: number;
+}
+
+export interface MailConfig {
+  mailConsoleWithToken: boolean;
+}
+
+/** The worker of the jobs process. */
+export interface JobsConfig {
+  jobParallel: number;
+  jobDeadlineSec: number;
+}
+
+/** Everything the environment says. Only the start and the HTTP edge see the whole; an area names the groups it needs in
+ * its dependencies, so its code cannot reach for the settings of another one. */
+export interface AppConfig
+  extends RuntimeConfig,
+    DatabaseConfig,
+    KeyConfig,
+    AddressConfig,
+    HttpConfig,
+    TlsConfig,
+    CookieConfig,
+    SessionConfig,
+    AccountConfig,
+    AcceptedAppConfig,
+    DeviceKeyConfig,
+    ExternalSourcesConfig,
+    ImagesConfig,
+    UploadLimits,
+    SetsConfig,
+    FinancesConfig,
+    MailConfig,
+    JobsConfig {}
+
 export type Role = 'web' | 'jobs' | 'both';
 
-/** Other modules name it too; maximum duration one week like the browser token. */
 /** The published code of this project; SOURCE_URL replaces it for a modified fork. */
 const DEFAULT_SOURCE_URL = 'https://github.com/addict85/BrickInventory';
 
+/** Other modules name these too; a session lasts one week at most, like the browser token. */
 export const DEFAULT = {
   sessionIdleMin: 240,
   sessionMaxHours: 168,
@@ -303,7 +392,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
 
 /** In production and behind Caddy (APP_BASE_URL https://). COOKIE_SECURE=0 is the deliberate
  * exception for an operation without TLS. */
-export function cookieSafe(config: AppConfig): boolean {
+export function cookieSafe(config: Pick<AppConfig, 'cookieSecure' | 'operation' | 'behindTls'>): boolean {
   return config.cookieSecure ?? (config.operation || config.behindTls);
 }
 

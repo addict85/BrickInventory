@@ -13,7 +13,7 @@
  *   C  gatedDownload in buildSources() (src/externalSources/sources.ts) replaced by downloadFile → red:
  *      “switched off: a LEGO-hosted file …” (true from the existing file)
  *   D  gatedLegoFetch replaced by legoFetch → red: “switched off: the LEGO client itself refuses”
- *   E  `legoComRequests: () => config.legoComRequests` dropped from startup/wiring.ts → red:
+ *   E  legoOn() in src/externalSources/area.ts always true → red:
  *      “switched off: the balance button refuses …” (the services default to on)
  *   F  balanceLookupOn() without the setting (src/externalSources/area.ts) → red: “the administrator’s switch …”
  *   G  `balance_lookup_off` dropped from getVouchers() (routes/api/vouchers.ts) → red: “switched off: the balance
