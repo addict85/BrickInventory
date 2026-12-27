@@ -14,7 +14,7 @@ import { categoryJoin, categoryLabel, orderColumns, orderSql } from './partsShap
 import type { Page, PartRow, PartsFilter, SortParts } from './partsShape';
 export { PARTS_KEY_LENGTH, partsOrder, partsSortKey } from './partsShape';
 export type { PartRow, PartsFilter, PartsOrder } from './partsShape';
-export { categories, hasUnseenBlNumber, inventoryAsParts, stats, stockColors, usedManualParts } from './partsFacets';
+export { categories, hasUnseenBlNumber, inventoryAsParts, stats, heldColors, usedManualParts } from './partsFacets';
 export * from './partsHoldings';
 
 /** Both paths (summary and live) return the same shape, so the UIs don't need to

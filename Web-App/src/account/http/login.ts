@@ -1,5 +1,5 @@
 /** Here we only read from the request and write into the response; the
- * rules live in src/account/loginCheck.ts and loginLimiter.ts. */
+ * rules live in src/account/login/loginCheck.ts and credentials/loginLimiter.ts. */
 import type { Request, Response, NextFunction } from 'express';
 import { rotationDue, deviceSummary } from '../deviceAuth';
 import type { LoginResult } from '../login';

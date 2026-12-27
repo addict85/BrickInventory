@@ -21,8 +21,8 @@ export function journalBooking(
   );
 }
 
-/** The run's bookings, oldest first; only those written after `since`. */
-/** Holds the run until the end: a second undo at the same time then finds none. */
+/** The run's bookings, oldest first; only those written after `since`.
+ * Holds the run until the end: a second undo at the same time then finds none. */
 export function journalOfRun(db: DbInterface, userId: number, run: string, since: Date) {
   return db.all<JournalRow>(
     `SELECT set_number, acquisition_id, quantity, set_created FROM set_import_journal

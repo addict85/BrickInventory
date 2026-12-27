@@ -8,8 +8,9 @@ import { log } from './log';
 
 /** A dump of the database or of data/ alone does not reveal the secrets:
  * the key is in DATA_KEY or in a file of its own
- * outside the data folder (DATA_KEY_FILE, default keys/). */
-/** v2: AES-256-GCM with context (AAD); v1 without, only readable for re-encryption. */
+ * outside the data folder (DATA_KEY_FILE, default keys/).
+ *
+ * v2: AES-256-GCM with context (AAD); v1 without, only readable for re-encryption. */
 const V1 = 'v1:',
   V2 = 'v2:';
 /** The keys, read and derived once. */

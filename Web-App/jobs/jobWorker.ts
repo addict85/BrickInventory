@@ -1,5 +1,5 @@
-/** The job worker: claims rows, starts runs (jobClaim.ts, jobDispatch.ts) and keeps the pump going; lease and
- * failure handling live in jobLease.ts and jobFailure.ts. */
+/** The job worker: claims rows, starts runs and keeps the pump going (jobClaim.ts); one run with its lease and
+ * its failure is jobDispatch.ts. */
 import type { JobsServices } from '../src/jobQueue';
 import { reportError } from '../src/infra/error';
 import { DEFAULT } from '../src/infra/config';

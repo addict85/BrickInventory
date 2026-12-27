@@ -11,7 +11,7 @@ export interface DevicesDependencies {
   config: Readonly<DeviceKeyConfig & AcceptedAppConfig & AddressConfig>;
   db: Database;
   clock: Clock;
-  /** The run state holds the attestation's revocation list (catalog/revocationList.ts loads it). */
+  /** The run state holds the attestation's revocation list (src/catalogSync/revocationList.ts loads it). */
   jobQueue: JobsServices;
   jobState: JobStateServices;
 }

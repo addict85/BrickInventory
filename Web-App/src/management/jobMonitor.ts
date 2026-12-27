@@ -96,8 +96,6 @@ async function bricksetTile(k: ManagementContext, degradations: Degradations): P
 const isFresh = (k: ManagementContext, time: unknown) =>
   typeof time === 'number' && k.clock.now() - time < JOB_FRESH_MS;
 
-/** Inventory, reloading and catalog in ONE tile, otherwise it would report "all cached"
- * while the background job is reloading. */
 /** Capped to the really open images: that heals an orphaned counter after a crash. */
 async function imagesInProgress(k: ManagementContext, degradations: Degradations, open: number): Promise<number> {
   const active = await degradations.orElse('images', imgDlPending(k), 0);

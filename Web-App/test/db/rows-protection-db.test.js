@@ -422,12 +422,12 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       ['eigen'],
     );
     assert.deepEqual(
-      (await request(A, () => d.accesses.accessesList(A))).map((/** @type {{ label: unknown }} */ row) => row.label),
+      (await request(A, () => d.accesses.listAccesses(A))).map((/** @type {{ label: unknown }} */ row) => row.label),
       ['eigen'],
     );
     // A foreign account, even asked with its ID: nothing, and nothing to delete.
     assert.deepEqual(await request(A, () => d.factors.accountPasskeys(C)), []);
-    assert.deepEqual(await request(A, () => d.accesses.accessesList(C)), []);
+    assert.deepEqual(await request(A, () => d.accesses.listAccesses(C)), []);
     const pkC = await su.get('SELECT id FROM passkeys WHERE user_id = $1', [C]);
     assert.equal(await request(A, () => d.factors.deletePasskey(C, pkC.id)), false);
     assert.equal((await su.all('SELECT 1 FROM passkeys WHERE user_id = $1', [C])).length, 1);
@@ -459,7 +459,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     assert.deepEqual(ids(await as(A, allSets)), [A, B]);
     const request = (/** @type {() => Promise<unknown>} */ f) => asRequest({ apiUser: { user_id: A } }, f);
     assert.deepEqual(await request(() => d.factors.accountPasskeys(B)), []);
-    assert.deepEqual(await request(() => d.accesses.accessesList(B)), []);
+    assert.deepEqual(await request(() => d.accesses.listAccesses(B)), []);
     // Creating for the sub-account: rejected, even where the row security of the inventories allows it.
     const rls = /row-level security/;
     for (const sql of [

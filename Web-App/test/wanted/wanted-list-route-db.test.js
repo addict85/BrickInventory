@@ -7,7 +7,7 @@
  *   b) <INVENTORY> check removed                    → 1 red
  *   c) BL number taken raw instead of mapped        → 4 red
  *   d) BL color taken instead of the mapped one     → 4 red
- *   e) (14.11.2026) in the wanted creator for sets `ifPresent: 'aufstocken'`
+ *   e) (14.11.2026) in the wanted creator for sets `ifPresent: 'top_up'`
  *      omitted → 9 red (`aufgestockt` 0: the second time said “exists”)
  *   f) (11.12.2026) the open item's log row without `code` (the former German `error`) → 9 red
  *      (“Without a reason the row shows only the number”; the bar would read German in English)

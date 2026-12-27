@@ -37,7 +37,7 @@ const pause = () => new Promise(r => setTimeout(r, 10));
 
 /** Own images get their preview anew, in the proxy cache the old one is only deleted; throttled.
  * @returns how many previews were replaced, or null if it already ran once */
-export async function fitTailoredPreviews(
+export async function fitPreviewsOf(
   k: Pick<ImagesContext, 'jobState' | 'clock'>,
   local: { web: string; file: string }[],
   proxyFolder = IMG_PROXY_CACHE_DIR,

@@ -19,7 +19,6 @@ import { access, type ImageWorker, type ImagesDependencies, type ImagesContext }
 
 export type { ImageWorker, ImagesDependencies, ImagesContext } from './context';
 
-/** Without `imageWorker` the real one; a test passes its own (startup/wiring.ts buildServices). */
 /** One callback per facade name, so a test can look into each facade's context. */
 type InspectFacade = (facade: string) => Inspect<ImagesContext> | undefined;
 
@@ -73,7 +72,7 @@ function createImagesCore(deps: ImagesDependencies, inspect?: Inspect<ImagesCont
       rememberCacheGrowth: (bytes: number) =>
         imgCacheServe.rememberCacheGrowth(bytes, k.config.imageCacheMaxMb * 1024 * 1024, k.clock.now()),
       loadImage: bound(k)(imageFile.loadImage),
-      fitTailoredPreviews: (local: { web: string; file: string }[]) => fitPreviews.fitTailoredPreviews(k, local),
+      fitPreviewsOf: (local: { web: string; file: string }[]) => fitPreviews.fitPreviewsOf(k, local),
       openImage: (...x: Parameters<ImagesContext['externalSources']['sources']['openImage']>) =>
         k.externalSources.sources.openImage(...x),
     }),

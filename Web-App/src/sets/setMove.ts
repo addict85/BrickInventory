@@ -4,7 +4,7 @@ import { withVersion } from '../contract/setNumber';
 import * as repo from './repository/move';
 import type { SetsContext } from './context';
 
-export interface Shift {
+export interface SetMoveResult {
   quantity: number;
   acquisitions: number;
   merged: boolean;
@@ -32,7 +32,7 @@ export async function setEntriesReassign(
   fromId: number,
   toId: number,
   acquisitionIds?: number[],
-): Promise<Shift> {
+): Promise<SetMoveResult> {
   const src = await repo.setRow(t.db, fromId, sn);
   if (!src) failDomain('not_found', 'not_found');
 

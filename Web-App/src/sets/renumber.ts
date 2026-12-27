@@ -57,7 +57,7 @@ async function renumberAccount(
   if (o.rework && (n.sets || n.merged_sets))
     await t.jobQueue.enqueueOwn(
       'rework',
-      { set_number: to, user_id: uid, kind: 'ergaenzen' },
+      { set_number: to, user_id: uid, kind: 'neu' },
       { userId: uid, key: `rework:${uid}:${to}`, maxAttempts: 5 },
     );
 }
@@ -95,7 +95,7 @@ async function renumberSet(k: SetsContext, r: Resolution, o: RenumberOptions): P
 
 /** A captured number Rebrickable does not list: Brickset's item numbers may name the set Rebrickable
  * lists. Only the capturing account moves; other accounts follow with their own capture or the repair. */
-export async function settleCapturedNumber(k: SetsContext, raw: string, account: number): Promise<string> {
+export async function settleAddedNumber(k: SetsContext, raw: string, account: number): Promise<string> {
   const sn = withVersion(raw);
   if (await k.catalog.rebrickableListed(sn)) return sn;
   const r = await rebrickableNumber(k, sn, () => k.externalSources.sources.brickset.setDetails(sn));

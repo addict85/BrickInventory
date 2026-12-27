@@ -14,7 +14,7 @@ export interface StartState {
 
 /** Per set of services: the job process writes, the web process re-reads until ready. */
 const remembered = (k: JobsContext) =>
-  k.compartments.slot<{ state: StartState }>('startZustand', () => ({
+  k.compartments.slot<{ state: StartState }>('startState', () => ({
     state: {
       ready: false,
       parts: [textPart('db_init')],

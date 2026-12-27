@@ -24,7 +24,7 @@ renamed settings, files and services are something else: they have an end date
 | `erfassung_zeitzone` | `global_settings`, `src/settings/settings.ts` | stored setting; the SQL function from migration 0124 reads it |
 | `jobs_lebenszeichen`, `altbestand_v2` | `run_state`, `startup/jobsProcess.ts`, `startup/database.ts` | stored in `run_state` |
 | Heartbeat file `/tmp/brickinventory-jobs.lebt`, CSP path `/csp-bericht` | `startup/jobsProcess.ts`, `src/http/cspReport.ts` | fallback names next to `/tmp/brickinventory-jobs.alive` and `/csp-report`: own Compose files check the old file, open pages report to the old path; deadline in `docs/ops/UPGRADE.md#ausweichnamen` |
-| `attestation_widerruf`, job kinds `zweit`, `neu`, `csv`, `ergaenzen` | job state, job data | stored in `jobs`/`run_state` |
+| `attestation_widerruf`, job kinds `zweit`, `neu`, `csv` | job state, job data | stored in `jobs`/`run_state` |
 | AAD context `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | part of the encryption of stored voucher PDFs |
 | `zeit`, `ergebnis` in `run_state.imgqueue_last_run` | `src/images/imageDemandRun.ts`, `src/management/jobMonitor.ts` | stored in `run_state` |
 | Tile texts `label`, `sub` (`GET /api/v2/admin/jobs`) and `progress.text`, `progress.step` of the jobs | `src/management/tiles.ts`, `jobMonitor.ts`, jobs with progress | the published app (android-v2026.11.30) shows them; deprecated in the contract, clients read `sub_parts`/`parts` (codes), dropped with API version 3 |

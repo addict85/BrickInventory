@@ -217,7 +217,7 @@ test('missing parts of an owned set', { concurrency: 1 }, async t => {
     assert.equal(row.missing, '3001:4*2 3062b:0*1 fig-000123*1', csv);
     /** @param {string} missing */
     const acquire = missing =>
-      testServices().sets.acquireSet({ requester: stranger, setNumber: SN, ifPresent: 'aufstocken', missing });
+      testServices().sets.acquireSet({ requester: stranger, setNumber: SN, ifPresent: 'top_up', missing });
     await acquire(`${row.missing} broken 3003:x*2 *4`);
     const c = client(stranger);
     assert.deepEqual(listOf(await c.read()), LIST, 'and what cannot be read costs only itself');

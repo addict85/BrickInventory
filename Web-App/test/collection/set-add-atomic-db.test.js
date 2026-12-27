@@ -1,6 +1,6 @@
 /**
  * Adding a set: check and create in one step, without network in the
- * request; catalog, image and market price are fetched by the job „nacharbeit/ergaenzen“.
+ * request; catalog, image and market price are fetched by the job „rework/neu“.
  *
  * Counter-checks (measured 09.11.2026, each on its own):
  *   A  the call repo.lockSetForAdd() removed in acquireSet() → red:
@@ -163,7 +163,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
       [SN2],
     );
     assert.ok(a, 'no job queued');
-    assert.equal(a.payload.kind, 'ergaenzen');
+    assert.equal(a.payload.kind, 'neu');
     assert.equal(a.dedupe_key, `rework:${main}:${SN2}`);
   });
 

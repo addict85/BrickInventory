@@ -65,7 +65,6 @@ export function queryOne(sel, root = document) {
   return el instanceof HTMLElement ? el : null;
 }
 
-/** The open tab (data-tab of the active button in the bar). */
 /** Smooth scrolling only without a wish for reduced motion: an explicit 'smooth' overrides the CSS rule. */
 export function rollKind() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';

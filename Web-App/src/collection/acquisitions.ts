@@ -57,7 +57,7 @@ interface Row {
 }
 
 /** Only for the lock key and price fallback; the query inside the transaction checks the rights. */
-async function beforehand(k: CollectionContext, kind: AcquisitionKind, uid: number, id: number, keys: Keys) {
+async function currentEntry(k: CollectionContext, kind: AcquisitionKind, uid: number, id: number, keys: Keys) {
   return k.inventory.acquisition.inWriteScope(kind, id, await k.household.writeScope(uid), keys);
 }
 
@@ -141,7 +141,7 @@ async function incomingPrice(
   const { condition } = body;
   const p = moneyInput(body[priceColumn(kind)], priceColumn(kind));
   if (p !== null) return { value: p, estimated: false };
-  const previous = condition ? null : ((await beforehand(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
+  const previous = condition ? null : ((await currentEntry(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
   const market = kinds(k)[kind].resolvePrice(at.uid, at.keys, String(condition || previous || '') || null);
   return { value: await degradations.orElse('market-price', market, null), estimated: true };
 }
@@ -227,7 +227,7 @@ export async function changeAcquisition(
   const at = { uid, id, keys };
   const degradations = new Degradations();
   const price = rawPrice !== undefined ? await incomingPrice(k, kind, at, body, degradations) : undefined;
-  const owner = (await beforehand(k, kind, uid, id, keys))?.user_id ?? uid;
+  const owner = (await currentEntry(k, kind, uid, id, keys))?.user_id ?? uid;
   await k.transact(t => changeInTransaction(t, a, kind, at, body, price), {
     locks: [{ account: owner, key: inventoryKey(kind, keys) }],
   });
@@ -243,7 +243,7 @@ export async function deleteAcquisition(
   keys: Keys,
 ) {
   const a = kinds(k)[kind];
-  const owner = (await beforehand(k, kind, uid, id, keys))?.user_id ?? uid;
+  const owner = (await currentEntry(k, kind, uid, id, keys))?.user_id ?? uid;
   const quantity = await k.transact(
     async t => {
       const acq = await rowInWriteScope(t, kind, await t.household.writeScope(uid), id, keys);

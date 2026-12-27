@@ -31,9 +31,8 @@ export async function mailReady(
 
 export type AccountNotice = keyof MailTexts['notice'];
 
-/** No secrets; a link only for cancelling or releasing, sent to the account itself. `household` names the accounts that see
- * this collection: an intruder could have added themselves there. */
-/** What "forgot password" ended besides the password. */
+/** What "forgot password" ended besides the password. `household` names the accounts that see this
+ * collection: an intruder could have added themselves there. */
 export type ResetSideEffects = {
   household: string[];
   invitations: number;

@@ -15,8 +15,8 @@ export async function importMinifigs(k: SetsContext, setNumber: string, userId: 
   return minifigs.length;
 }
 
-/** In one transaction, so that an error never leaves a set without parts. */
-/** `count` is part kinds (rows), `pieces` their quantities: "4 parts imported" for 36 pieces read wrong. */
+/** In one transaction, so that an error never leaves a set without parts.
+ * `count` is part kinds (rows), `pieces` their quantities: "4 parts imported" for 36 pieces read wrong. */
 export async function importParts(
   k: SetsContext,
   setNumber: string,

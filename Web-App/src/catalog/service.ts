@@ -102,7 +102,7 @@ export interface CatalogFilter {
 async function choose(k: CatalogContext, f: CatalogFilter): Promise<repo.CatalogChoice> {
   return {
     q: f.q,
-    themesIds: f.themeId ? descendantIds(await getThemeTree(k), f.themeId) : null,
+    themeIds: f.themeId ? descendantIds(await getThemeTree(k), f.themeId) : null,
     ofYear: f.yearFrom ?? null,
     untilYear: f.yearTo ?? null,
   };

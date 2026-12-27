@@ -26,7 +26,7 @@ export async function partColorsQuery(k: PartsContext, userIdChoice: Viewer | Sc
   const uids = asIds(userId);
   // From the summary (quantities there are already multiplied by the set count);
   // strict, so the webapp and the app show the same numbers.
-  return k.partsList.stockColors(uids, await summaryFresh(k, uids, { strict: true }));
+  return k.partsList.heldColors(uids, await summaryFresh(k, uids, { strict: true }));
 }
 
 function partsFilter(query: Record<string, unknown>): repo.PartsFilter {

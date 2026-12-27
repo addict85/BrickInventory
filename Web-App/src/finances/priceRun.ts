@@ -103,9 +103,9 @@ interface RunState {
 }
 
 /** Wishlist items too: /price-history only reads the cache; without this run their history would stay empty. */
-async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, string[]>> {
-  const own = await k.holdings.inventoryPlaces();
-  const wanted = await attempt('price-job:wanted', k.holdings.wantedListsPlaces());
+async function pricedSetsPerAccount(k: FinancesContext): Promise<Map<number, string[]>> {
+  const own = await k.holdings.ownedSets();
+  const wanted = await attempt('price-job:wanted', k.holdings.wantedSets());
   if (!wanted.ok) report(k, 'wanted list not readable — own sets only');
   const perAccount = new Map<number, string[]>();
   for (const r of [...own, ...(wanted.ok ? wanted.value : [])].sort((a, b) => a.user_id - b.user_id)) {
@@ -236,7 +236,7 @@ async function runPriceRefresh(k: FinancesContext, job?: JobContext) {
   const st: RunState = { updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
   await job?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
   try {
-    const perAccount = await pricePlacesPerAccount(k);
+    const perAccount = await pricedSetsPerAccount(k);
     st.total = [...perAccount.values()].reduce((n, l) => n + l.length, 0);
     if (!st.total) {
       report(k, 'No sets, nothing to do');

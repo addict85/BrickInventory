@@ -157,8 +157,8 @@ export async function usingSets(
   return { item, sets };
 }
 
-/** One place for the delete route and cleaning up the acquisitions; in a transaction via `t`. */
-/** The row and, if it existed, its purchases: the finance sums would otherwise keep counting the part. */
+/** The row and, if it existed, its purchases: the finance sums would otherwise keep counting the part.
+ * One place for the delete route and cleaning up the acquisitions; in a transaction via `t`. */
 export async function deleteManual(
   k: InventoryContext,
   kind: 'part' | 'fig',

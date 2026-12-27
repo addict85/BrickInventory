@@ -68,7 +68,7 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
       const stack = IQ.BATCH;
       assert.ok(stack > 0, '„STAPEL“ not found');
       const prior = loaded;
-      const n1 = (await IQ.workStack()).total;
+      const n1 = (await IQ.processBatch()).total;
       assert.ok(n1 > 0 && n1 <= stack, `${n1} images in one pass at „STAPEL“ = ${stack} — the limit does not apply`);
       assert.ok(n1 < 25, 'The whole backlog was computed in one go');
       assert.equal(loaded - prior, n1, 'more images were fetched than processed');
@@ -76,7 +76,7 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
     });
 
     await t.test('at the end no note remains', async () => {
-      for (let i = 0; i < 5; i++) await IQ.workStack();
+      for (let i = 0; i < 5; i++) await IQ.processBatch();
       const n = (await db.get(`SELECT COUNT(*)::int c FROM image_wanted WHERE set_number LIKE $1`, [PREFIX + '%'])).c;
       assert.equal(n, 0, `${n} notes left`);
     });
@@ -141,7 +141,7 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
 
     // And after a pass it reports operation. What is meant is the TICK —
     // there the state is stored for the other worker processes.
-    await _req('src/images/imageDemandRun.js').tickPass();
+    await _req('src/images/imageDemandRun.js').runTick();
     const afterRun = await tile();
     assert.equal(afterRun.status, 'running', 'After a pass the tile must report activity');
     assert.ok(afterRun.queue_last_run, 'The time of the last pass is missing');

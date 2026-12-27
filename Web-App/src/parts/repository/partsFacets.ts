@@ -20,7 +20,7 @@ import {
   blMappingTable,
 } from '../../catalog/readPort';
 
-export function stockColors(db: DbInterface, uids: number[], fromSummary: boolean) {
+export function heldColors(db: DbInterface, uids: number[], fromSummary: boolean) {
   type Color = { color_name: string | null; color_hex: string | null; unique_parts: number; total_quantity: number };
   if (fromSummary)
     return db.all<Color>(

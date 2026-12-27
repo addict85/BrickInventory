@@ -152,7 +152,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
           .acquireSet({ requester: b, setNumber: SN, quantity: 1, kaufpreis: 10, condition: 'N' }),
       );
       assert.equal(r.action, 'added');
-      assert.deepEqual(await rework(b), [{ sn: SN, type: 'ergaenzen' }]);
+      assert.deepEqual(await rework(b), [{ sn: SN, type: 'neu' }]);
 
       letGo();
       await lock.done;

@@ -70,7 +70,7 @@ async function createPreview(k: ImagesContext, relPath: string, key: string): Pr
 
 /** Several counters instead of one number, so that the log shows which exit
  * was taken. */
-type StackResult = {
+type BatchResult = {
   fetched: number;
   preview: number;
   skipped: number;
@@ -89,7 +89,7 @@ type StackResult = {
 };
 
 /** One place, so that no counter is forgotten when extending. */
-function emptyResult(): StackResult {
+function emptyResult(): BatchResult {
   return {
     fetched: 0,
     preview: 0,
@@ -116,14 +116,14 @@ const EXTRAS = [
 
 /** For the log.
  * @internal only tests read it */
-export function message(e: StackResult): string {
+export function message(e: BatchResult): string {
   const parts = [`${e.fetched} loaded`, `${e.preview} previews made`, `${e.skipped} already present`];
   for (const [field, , words] of EXTRAS) if (e[field]) parts.push(`${e[field]} ${words}`);
   return `${e.total} processed: ${parts.join(', ')}`;
 }
 
 /** For the job list: codes, the words are in the client's language. */
-function messageParts(e: StackResult) {
+function messageParts(e: BatchResult) {
   return [
     textPart('image_pass', { total: e.total, fetched: e.fetched, preview: e.preview, skipped: e.skipped }),
     ...EXTRAS.filter(([field]) => e[field]).map(([field, code]) => textPart(code, { n: e[field] ?? 0 })),
@@ -132,15 +132,15 @@ function messageParts(e: StackResult) {
 
 /** In the database too, because the tile reads in another process.
  * @internal only tests read it */
-export const lastRun: { time: number | null; result: StackResult | null } = { time: null, result: null };
+export const lastRun: { time: number | null; result: BatchResult | null } = { time: null, result: null };
 
-function rememberRun(k: ImagesContext, result: StackResult): void {
+function rememberRun(k: ImagesContext, result: BatchResult): void {
   lastRun.time = k.clock.now();
   lastRun.result = result;
 }
 
 /** Once per tick, not per batch: the tile reads minutes, and that spares an SD card. */
-async function saveRun(k: ImagesContext, result: StackResult): Promise<void> {
+async function saveRun(k: ImagesContext, result: BatchResult): Promise<void> {
   // await: the next tick reads the state via ANOTHER process; without await the tile would report "not
   // run yet".
   await k.jobState
@@ -150,11 +150,11 @@ async function saveRun(k: ImagesContext, result: StackResult): Promise<void> {
 }
 
 /** A 404 from the CDN needs no attention, everything else does (somethingToDo). */
-type StackStatus = { result: StackResult; reasons: string[]; somethingToDo: boolean; work: number };
+type BatchState = { result: BatchResult; reasons: string[]; somethingToDo: boolean; work: number };
 
 /** The file is there, at most the preview is missing. Do not touch known failures:
  * every webp image would otherwise cost a run on EVERY pass. */
-async function onlyPreview(k: ImagesContext, setNumber: string, preview: string, st: StackStatus): Promise<void> {
+async function onlyPreview(k: ImagesContext, setNumber: string, preview: string, st: BatchState): Promise<void> {
   if (await imageFilePresent(preview)) {
     st.result.skipped++;
     return;
@@ -180,7 +180,7 @@ async function afterFailure(
   k: ImagesContext,
   setNumber: string,
   info: { status?: number },
-  st: StackStatus,
+  st: BatchState,
 ): Promise<boolean> {
   const status = info.status;
   // Throttling is NOT a negative result: the images exist, and stubbornly asking again extends the block.
@@ -207,7 +207,7 @@ async function afterFailure(
 type ImageRequest = Awaited<ReturnType<typeof takeImageRequests>>[number];
 
 /** One note of the batch; `stop`: the CDN throttles and the rest goes back. */
-async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Promise<'next' | 'stop'> {
+async function processRow(k: ImagesContext, r: ImageRequest, st: BatchState): Promise<'next' | 'stop'> {
   const result = st.result;
   if (!r.set_number) {
     result.withoutNumber++; // no storage location without a set number
@@ -250,7 +250,7 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
 }
 
 /** @internal only tests read it */
-export async function workStack(k: ImagesContext): Promise<StackResult> {
+export async function processBatch(k: ImagesContext): Promise<BatchResult> {
   const result = emptyResult();
   const pause = await k.jobQueue.readPause('image_demand');
   if (pause && new Date(pause.until_at).getTime() > k.clock.now()) return result; // CDN has throttled, see below
@@ -260,9 +260,9 @@ export async function workStack(k: ImagesContext): Promise<StackResult> {
     return result;
   }
 
-  const st: StackStatus = { result, reasons: [], somethingToDo: false, work: 0 };
+  const st: BatchState = { result, reasons: [], somethingToDo: false, work: 0 };
   for (let idx = 0; idx < rows.length; idx++) {
-    if ((await workRow(k, rows[idx]!, st)) === 'next') continue;
+    if ((await processRow(k, rows[idx]!, st)) === 'next') continue;
     // Put back ALL unprocessed notes: the batch came via DELETE … RETURNING, the rest would otherwise
     // be lost silently. If putting back fails, it throws: the job fails visibly instead of silently losing notes.
     const rest = rows.slice(idx);
@@ -291,10 +291,10 @@ export async function workStack(k: ImagesContext): Promise<StackResult> {
 
 /** The abort depends on real work, not on touched notes.
  * @internal only tests read it */
-export async function tickPass(k: ImagesContext): Promise<StackResult> {
+export async function runTick(k: ImagesContext): Promise<BatchResult> {
   const sum = emptyResult();
   while (sum.total < PASS_MAX_NOTES && sum.work < BATCH) {
-    const e = await workStack(k);
+    const e = await processBatch(k);
     sum.fetched += e.fetched;
     sum.preview += e.preview;
     sum.skipped += e.skipped;
@@ -318,7 +318,7 @@ export async function processImageDemand(k: ImagesContext, job: JobContext): Pro
   await writeBuffer(k);
   for (;;) {
     if (job.ended) throw new JobInterrupted();
-    const e = await tickPass(k);
+    const e = await runTick(k);
     if (e.total || e.setAside) log.info(`[image-queue] ${message(e)}`);
     const pause = await k.jobQueue.readPause('image_demand');
     if (pause && new Date(pause.until_at).getTime() > k.clock.now())

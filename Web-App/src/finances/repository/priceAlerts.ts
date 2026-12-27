@@ -20,7 +20,6 @@ export type AlarmRow = Columns<
   | 'last_price'
 > & { owns: boolean };
 
-/** The app makes the row clickable based on this; $3 is the scope. */
 /** If the target already has an alert (e.g. on an owned set), its own applies;
  * otherwise the primary key would abort moving it together with the wishlist item. */
 export async function transferAlarm(db: DbInterface, toId: number, ofId: number, sn: string, c: string) {
@@ -32,7 +31,8 @@ export async function transferAlarm(db: DbInterface, toId: number, ofId: number,
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [ofId, sn, c]);
 }
 
-/** `$3` is the list of set numbers the scope holds (HoldingsReadModel.ownedSetNumbers). */
+/** The app makes the row clickable based on this; `$3` is the list of set numbers the scope holds
+ * (HoldingsReadModel.ownedSetNumbers). */
 const OWNS = '(a.set_number = ANY($3::text[])) AS owns';
 
 export function writeAlarm(

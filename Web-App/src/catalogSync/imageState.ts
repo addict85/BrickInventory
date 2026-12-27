@@ -140,7 +140,7 @@ export async function backfillThumbnails(k: CatalogSyncContext): Promise<void> {
     const d = file(web);
     return d ? [{ web, file: d }] : [];
   });
-  await attempt('followup:fit-previews', k.images.fitTailoredPreviews(local));
+  await attempt('followup:fit-previews', k.images.fitPreviewsOf(local));
   for (const { web: localPath, file: fsPath } of local) {
     const thumbPath = fsPath.replace(path.extname(fsPath), '_thumb.jpg');
     if ((await exists(thumbPath)) || !(await exists(fsPath))) continue;

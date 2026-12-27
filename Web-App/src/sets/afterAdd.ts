@@ -5,7 +5,7 @@ import { checkAbort, progressWithout, type JobRun } from '../jobQueue';
 import { attempt } from '../infra/result';
 import { enrichSet, type ReworkKind } from './addSet';
 import { importMinifigs, importParts } from './setContentImport';
-import { settleCapturedNumber } from './renumber';
+import { settleAddedNumber } from './renumber';
 import type { SetsContext } from './context';
 
 /** For the job's German text, which released apps show. */
@@ -24,16 +24,15 @@ async function runFollowUpSteps(
   k: SetsContext,
   captured: string,
   userId: number,
-  requestedKind: ReworkKind,
+  kind: ReworkKind,
   run?: JobRun,
 ): Promise<void> {
   // The CSV import leaves Brickset to its own follow-up (quota); the repair settles those numbers.
-  const setNumber = requestedKind === 'csv' ? captured : await settleCapturedNumber(k, captured, userId);
+  const setNumber = kind === 'csv' ? captured : await settleAddedNumber(k, captured, userId);
   // Every kind: acquireSet() fetches nothing from the network, catalog and estimated price come from here.
   // If the catalog fails, the job tries again.
-  await enrichSet(k, setNumber, userId, null, requestedKind !== 'csv');
+  await enrichSet(k, setNumber, userId, null, kind !== 'csv');
   checkAbort(run);
-  const kind = requestedKind === 'ergaenzen' ? 'neu' : requestedKind;
   // A failed step does not hold up the others, but it is recorded in the job's state.
   const missing: { code: string; word: string }[] = [];
   const step = async (code: keyof typeof STEP_WORDS, work: () => Promise<unknown>) => {

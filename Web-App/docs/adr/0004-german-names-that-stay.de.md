@@ -24,7 +24,7 @@ umbenannte Einstellungen, Dateien und Dienste sind etwas anderes: Sie haben ein 
 | `erfassung_zeitzone` | `global_settings`, `src/settings/settings.ts` | gespeicherte Einstellung; die SQL-Funktion aus Migration 0124 liest sie |
 | `jobs_lebenszeichen`, `altbestand_v2` | `run_state`, `startup/jobsProcess.ts`, `startup/database.ts` | in `run_state` gespeichert |
 | Herzschlagdatei `/tmp/brickinventory-jobs.lebt`, CSP-Pfad `/csp-bericht` | `startup/jobsProcess.ts`, `src/http/cspReport.ts` | Ausweichnamen neben `/tmp/brickinventory-jobs.alive` und `/csp-report`: eigene Compose-Dateien prüfen die alte Datei, offene Seiten melden an den alten Pfad; Stichtag in `docs/ops/UPGRADE.md#ausweichnamen` |
-| `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
+| `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
 | AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
 | `zeit`, `ergebnis` in `run_state.imgqueue_last_run` | `src/images/imageDemandRun.ts`, `src/management/jobMonitor.ts` | in `run_state` gespeichert |
 | Kacheltexte `label`, `sub` (`GET /api/v2/admin/jobs`) und `progress.text`, `progress.step` der Aufträge | `src/management/tiles.ts`, `jobMonitor.ts`, Aufträge mit Fortschritt | die veröffentlichte App (android-v2026.11.30) zeigt sie; im Vertrag veraltet, Clients lesen `sub_parts`/`parts` (Codes), fallen mit API-Version 3 |

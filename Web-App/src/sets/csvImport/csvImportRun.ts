@@ -64,7 +64,7 @@ async function bookRow(k: SetsContext, row: CsvRow, userId: number, run: string)
         condition: row.condition,
         recordedAt: row.acquiredAt,
         ...(row.missing ? { missing: row.missing } : {}),
-        ifPresent: 'aufstocken',
+        ifPresent: 'top_up',
         rework: 'csv',
         importRun: run,
       }),

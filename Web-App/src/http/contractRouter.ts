@@ -35,12 +35,8 @@ export function ifMatchOf(req: { ifMatch: string | null; apiUser: { user_id: num
 /** The same for a `public` route: nobody has to be signed in. */
 export type OpenRequest<K extends Key> = ContractRequest<K, Request>;
 
-/** A query value is a text: repeated (?a=1&a=2) it becomes a list, and
- * `.trim()` or a regex on it would mistake the type. */
 const QUERY_AT_MOST = 4000;
 
-/** Immediately before the route: it gets query and body as the schema converts them
- * (req.queryArgs, req.input), never raw. */
 const IDS = new Set(['id']);
 type Checked = { input: unknown; queryArgs: unknown; pathArgs: Record<string, unknown>; ifMatch: string | null };
 
@@ -81,7 +77,8 @@ export function checkedPathArgs(
   return unknownParam ? { field: unknownParam.slice(0, 40), id: false } : { args };
 }
 
-/** Each step sends its own error and then answers false. */
+/** A query value is a text: repeated (?a=1&a=2) it becomes a list, and `.trim()` or a regex on it would
+ * mistake the type. Like the other steps it sends its own error and then answers false. */
 function queryTextsOk(req: Request, res: Response): boolean {
   for (const [name, value] of Object.entries(req.query ?? {}))
     if (typeof value !== 'string' || value.length > QUERY_AT_MOST) {
@@ -117,6 +114,8 @@ function queryArgsOk(route: Route, req: Request, res: Response, checked: Checked
   return true;
 }
 
+/** Immediately before the route: it gets query and body as the schema converts them
+ * (req.queryArgs, req.input), never raw. */
 function validateInput(route: Route, req: Request, res: Response, next: NextFunction): void {
   const checked = req as unknown as Checked;
   if (

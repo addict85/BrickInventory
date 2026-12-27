@@ -122,9 +122,6 @@ const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) 
 const _accountLang = typeof document === 'undefined' ? null : document.documentElement.dataset.accountLang;
 export let LANG = knownLang(stored.get('bim_lang') ?? _accountLang);
 
-/**
- * Translate a key. Supports {placeholder} substitution. Falls back to the key itself if not found.
- */
 /** The account's currency; without a matching browser region it determines the number format. */
 let _currency = 'EUR';
 /** @param {string | null | undefined} cur */

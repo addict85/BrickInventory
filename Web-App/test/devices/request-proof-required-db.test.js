@@ -14,7 +14,7 @@
  *      changes nothing yet" (401 instead of 200)
  *   D  in proofRefusal() `key_missing` passed as null → red: "from the day on …" and "a family created after the
  *      day …" (200 instead of 401)
- *   E  request_bound always false in accessesList() → red: "the device list says which access is bound"
+ *   E  request_bound always false in listAccesses() → red: "the device list says which access is bound"
  */
 require('../helpers/system-frame');
 const test = require('node:test');

@@ -9,6 +9,8 @@
  *   B  in the worker a.payload passed instead of the checked one → red: “the worker
  *      passes the checked payload” (the foreign field arrived)
  *   C  fehlgeschlagen() without immediatelyFinal → red: “an old payload fails immediately and permanently” (status open for the second attempt)
+ *   D  the preprocess step of REWORK_KIND removed (src/sets/jobs.ts) → red: “rework enqueued under the old
+ *      word …” (an unknown kind)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -38,6 +40,12 @@ test('payloads of the jobs', { concurrency: 1 }, async t => {
     await assert.rejects(A.enqueue('gibt-es-nicht', {}), PayloadInvalid);
     const n = await db.get(`SELECT COUNT(*)::int AS n FROM jobs WHERE type = 'brickset'`);
     assert.equal(n.n, 0);
+  });
+
+  await t.test('rework enqueued under the old word for a new set still runs', () => {
+    const rest = { set_number: '10179-1', user_id: 1 };
+    const { jobQueue } = require('../helpers/sources').testServices();
+    assert.deepEqual(jobQueue.checkPayload('rework', { ...rest, kind: 'ergaenzen' }), { ...rest, kind: 'neu' });
   });
 
   await t.test('the worker passes the checked payload', async () => {

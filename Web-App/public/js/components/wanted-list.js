@@ -15,7 +15,6 @@ import takeTemplate from '../../../views/wanted/wanted-take.html';
 const wantedListState = viewState(() => ({
   // What you want, kept apart from what you own — hence its own table: in `sets` a wanted item
   // would count in the gallery, parts, portfolio and finances, and every view would need a filter.
-  /** The most recently loaded list — for the buttons that point to a row. */
   /** The item the take-into-collection dialog currently shows. */
   /** @type {string | null} */
   takeover: null,

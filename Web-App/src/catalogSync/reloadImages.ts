@@ -49,7 +49,7 @@ async function redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
   try {
     lockClient = await k.partsEnrichment.lockConnection();
   } catch (e) {
-    return { error: errorMessage(e) || 'keine Verbindung' };
+    return { error: errorMessage(e) || 'no connection' };
   }
   try {
     if (!(await repo.tryFollowUpLock(lockClient))) {
@@ -58,7 +58,7 @@ async function redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
     }
   } catch (e) {
     lockClient.release();
-    return { error: errorMessage(e) || 'Sperre fehlgeschlagen' };
+    return { error: errorMessage(e) || 'lock failed' };
   }
   run_.running = true;
   try {

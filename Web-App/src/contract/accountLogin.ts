@@ -10,8 +10,8 @@ export const User = z.looseObject({
   is_admin: z.boolean(),
 });
 
-/** The QR login only grants app rights; it names no is_admin. */
-/** secondFactorRequired: admin rights without TOTP; until set up, everything else answers 403. */
+/** The QR login only grants app rights; it names no is_admin.
+ * secondFactorRequired: admin rights without TOTP; until set up, everything else answers 403. */
 export const LoginUser = User.extend({
   is_admin: z.boolean().optional(),
   mustChangePassword: z.boolean().optional(),

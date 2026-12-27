@@ -76,7 +76,7 @@ async function getSettingsTokens(d: Deps, req: ContractRequest<'GET /api/v2/sett
   const own = bearerToken(req);
   // LEAST over both deadlines: the user cares about the day on which this
   // device gets locked out.
-  const tokens = await d.accesses.accessesList(req.apiUser.user_id);
+  const tokens = await d.accesses.listAccesses(req.apiUser.user_id);
   return {
     tokens: tokens.map(t => ({
       token_prefix: t.token.substring(0, 8),

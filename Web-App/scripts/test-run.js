@@ -236,10 +236,10 @@ function templateBasis() {
   return undefined;
 }
 
-/** An own bundle with an embedded source map: the delivered one stays without. @returns {Record<string, string>} */
 /** The coverage files' compaction: every 5 s while files run, paused for @serial files (runGroups). */
 const compaction = require('./coverage').compactor(path.join(COVERAGE, 'v8'));
 
+/** The tests load a bundle with an embedded source map; the delivered one stays without. */
 function prepareCoverage() {
   const withCard = path.join(ROOT, 'dist', 'coverage-bundle', 'app.bundle.js');
   require('./build-frontend').buildBundle(withCard, { sourceMap: true });

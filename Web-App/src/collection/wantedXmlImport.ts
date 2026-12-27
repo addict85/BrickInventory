@@ -61,7 +61,7 @@ function creators(k: CollectionContext): NonNullable<Options['creator']> {
     minifig: (u, body) => k.minifigs.addManualMinifig(u, parsedInput(NewManualMinifig, body)),
     // The purchase price is MAXPRICE from the file.
     set: (u, sn, quantity, condition, purchasePrice) =>
-      k.sets.acquireSet({ requester: u, setNumber: sn, quantity, purchasePrice, condition, ifPresent: 'aufstocken' }),
+      k.sets.acquireSet({ requester: u, setNumber: sn, quantity, purchasePrice, condition, ifPresent: 'top_up' }),
   };
 }
 

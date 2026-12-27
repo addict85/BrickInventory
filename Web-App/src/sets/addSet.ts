@@ -70,8 +70,9 @@ export async function setPresent(k: SetsContext, viewerId: number, setNumber: st
   return { exists: !!hits, ...(hits ?? { set_number: normalizeSetNumber(setNumber) }) };
 }
 
-/** ergaenzen (= new): created; zweit: an existing set topped up; csv: from the CSV import. */
-export type ReworkKind = 'zweit' | 'neu' | 'csv' | 'ergaenzen';
+/** neu: created; zweit: an existing set topped up; csv: from the CSV import. The values stand in the
+ * payload of waiting jobs, so they keep their words (docs/adr/0004). */
+export type ReworkKind = 'zweit' | 'neu' | 'csv';
 
 /** A number is typed, not a sentence: the lenient normalization (for CSV) would turn text into a set. */
 const TYPED_NUMBER = /^[A-Za-z0-9]{1,20}(-\d{1,3})?$/;
@@ -92,7 +93,7 @@ export interface NewSet {
   /** Until the job starts; the stream completes by itself and only needs it as a fallback. */
   supplementAfterSeconds?: number;
   /** An import books an account's file and tops up; typed means "in scope" exists. */
-  ifPresent?: 'melden' | 'aufstocken';
+  ifPresent?: 'report' | 'top_up';
   /** The CSV import only asks Brickset in the follow-up work ('csv'). */
   rework?: ReworkKind;
   /** The CSV import run that books: its bookings can be taken back. */
@@ -101,7 +102,7 @@ export interface NewSet {
   missing?: string;
 }
 
-export type SetRecorded =
+export type AddSetResult =
   | ({ action: 'exists' } & ExistingSet)
   | { action: 'updated'; set_number: string; owner: number }
   | {
@@ -115,7 +116,7 @@ export type SetRecorded =
 
 /** THE one way to capture, without network and under the lock per set number: otherwise two
  * requests (even from two accounts in the household) would create the set twice. The job fetches the catalog. */
-export async function acquireSet(k: SetsContext, e: NewSet): Promise<SetRecorded> {
+export async function acquireSet(k: SetsContext, e: NewSet): Promise<AddSetResult> {
   const raw = String(e.setNumber ?? '').trim();
   if (!raw) failDomain('invalid', 'set_number_required');
   if (e.strict && !TYPED_NUMBER.test(raw)) failDomain('invalid', 'set_number_invalid');
@@ -139,9 +140,9 @@ export async function acquireSet(k: SetsContext, e: NewSet): Promise<SetRecorded
 
   return k.transact(async t => {
     await repo.lockSetForAdd(t.db, sn, owner);
-    const step: Capture = { t, e, sn, owner, acquisition, location };
-    if (e.ifPresent === 'aufstocken' && (await repo.setRowOfAccount(t.db, owner, sn))) return topUp(step);
-    if (e.ifPresent !== 'aufstocken') {
+    const step: AddSetStep = { t, e, sn, owner, acquisition, location };
+    if (e.ifPresent === 'top_up' && (await repo.setRowOfAccount(t.db, owner, sn))) return topUp(step);
+    if (e.ifPresent !== 'top_up') {
       const present = await findSetInScope(t, e.requester, sn);
       if (present) return { action: 'exists' as const, ...present };
     }
@@ -149,7 +150,7 @@ export async function acquireSet(k: SetsContext, e: NewSet): Promise<SetRecorded
   });
 }
 
-type Capture = {
+type AddSetStep = {
   t: Parameters<Parameters<SetsContext['transact']>[0]>[0];
   e: NewSet;
   sn: string;
@@ -159,7 +160,7 @@ type Capture = {
 };
 
 /** In the same transaction: a created set without a job would stay without a catalog forever. */
-const followUp = ({ t, e, sn, owner }: Capture, kind: ReworkKind) =>
+const followUp = ({ t, e, sn, owner }: AddSetStep, kind: ReworkKind) =>
   t.jobQueue.enqueueOwn(
     'rework',
     { set_number: sn, user_id: owner, kind: e.rework ?? kind },
@@ -171,9 +172,10 @@ const followUp = ({ t, e, sn, owner }: Capture, kind: ReworkKind) =>
     },
   );
 
-const journal = ({ e }: Capture, setCreated: boolean) => (e.importRun ? { run: e.importRun, setCreated } : undefined);
+const journal = ({ e }: AddSetStep, setCreated: boolean) =>
+  e.importRun ? { run: e.importRun, setCreated } : undefined;
 
-async function topUp(c: Capture): Promise<SetRecorded> {
+async function topUp(c: AddSetStep): Promise<AddSetResult> {
   const { t, e, sn, owner, acquisition, location } = c;
   await bookEntry(t, acquisition, journal(c, false));
   // Only a named place: the account's default would otherwise move an already sorted set.
@@ -182,7 +184,7 @@ async function topUp(c: Capture): Promise<SetRecorded> {
   return { action: 'updated' as const, set_number: sn, owner };
 }
 
-async function createSet(c: Capture): Promise<SetRecorded> {
+async function createSet(c: AddSetStep): Promise<AddSetResult> {
   const { t, e, sn, owner, acquisition, location } = c;
   const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
   await t.inventory.createSet(owner, sn);
@@ -190,7 +192,7 @@ async function createSet(c: Capture): Promise<SetRecorded> {
     await t.inventory.missingParts.replaceMissing(owner, sn, await boundedMissing(t, sn, missingFromText(e.missing)));
   await bookEntry(t, acquisition, journal(c, true));
   if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
-  await followUp(c, 'ergaenzen');
+  await followUp(c, 'neu');
   return {
     action: 'added' as const,
     set_number: sn,

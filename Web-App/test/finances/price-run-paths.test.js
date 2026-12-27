@@ -97,8 +97,8 @@ function context(o = {}) {
         },
       }),
     holdings: {
-      inventoryPlaces: async () => o.places ?? [],
-      wantedListsPlaces: o.wanted ?? (async () => /** @type {any[]} */ ([])),
+      ownedSets: async () => o.places ?? [],
+      wantedSets: o.wanted ?? (async () => /** @type {any[]} */ ([])),
       recordedStates: async () => o.recorded ?? [],
       desiredStates: async () => o.desired ?? [],
     },

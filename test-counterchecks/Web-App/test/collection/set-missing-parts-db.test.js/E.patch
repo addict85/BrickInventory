@@ -14,4 +14,4 @@ diff --git a/Web-App/src/sets/addSet.ts b/Web-App/src/sets/addSet.ts
 +
    await bookEntry(t, acquisition, journal(c, true));
    if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
-   await followUp(c, 'ergaenzen');
+   await followUp(c, 'neu');

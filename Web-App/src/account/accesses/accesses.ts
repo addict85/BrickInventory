@@ -10,7 +10,7 @@ import type { AccountContext } from '../context';
 /** `request_bound`: the family signs every request with its device key; an unbound one works with the token
  * alone, which the owner should see before REQUEST_PROOF_REQUIRED_FROM ends it. `request_attested`: Android vouches
  * that the key cannot leave the device; null without a key. */
-export async function accessesList(k: AccountContext, uid: number) {
+export async function listAccesses(k: AccountContext, uid: number) {
   const [accesses, bound] = await Promise.all([k.accounts.accessesOfAccount(uid), k.devices.boundFamilies(uid)]);
   return accesses.map(a => {
     const attested = bound.get(new Date(a.created_at).toISOString());

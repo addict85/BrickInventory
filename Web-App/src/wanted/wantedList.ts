@@ -82,8 +82,6 @@ export interface WantedOptions extends WriteOptions {
   cancellation?: () => Promise<boolean>;
 }
 
-/** Preview and the real thing take the same path, so that the preview promises
- * nothing the import does not do. */
 /** Asked every tenth item, not in the preview. */
 async function cancelledAt(opt: WantedOptions, seq: number): Promise<boolean> {
   return !!opt.cancellation && !opt.preview && seq >= 0 && (seq + 1) % 10 === 0 && (await opt.cancellation());

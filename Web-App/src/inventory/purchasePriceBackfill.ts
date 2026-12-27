@@ -67,7 +67,7 @@ async function run(k: InventoryContext) {
     ['set-acquisitions', () => backfillAcquisitions(k)],
     ['minifig-acquisitions', () => backfillMinifigsEntries(k)],
     ['part-acquisitions', () => backfillPartsEntries(k)],
-    ['teilfarbenbilder', () => k.catalogSync.backfillPartColorsImages()],
+    ['part-color-images', () => k.catalogSync.backfillPartColorsImages()],
   ];
   const without: string[] = [];
   for (const [name, step] of steps)

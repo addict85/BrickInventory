@@ -221,8 +221,7 @@ export async function csvRowsFromRequest(text: string): Promise<{
   };
 }
 
-/** In one place, so that both UIs get the same fields. */
-/** What every CSV import answers; `records` only counts. */
+/** What every CSV import answers, in one place, so that both UIs get the same fields; `records` only counts. */
 export interface ImportRowsResult {
   set_number?: string;
   action?: string;
