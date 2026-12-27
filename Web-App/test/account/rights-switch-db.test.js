@@ -104,7 +104,7 @@ test("a change of rights and a deletion end the target's session", { concurrency
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [
       idTarget,
     ]);
-    return _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
+    return _req('src/account/admin/adminActions.js').runDueTakeovers();
   };
 
   try {

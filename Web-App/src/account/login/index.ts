@@ -2,5 +2,5 @@
  * new-device notices. The rest of the area reaches it only through here. */
 export { createLogin, type LoginServices } from './area';
 export { assertLoginAllowed, type LoginResult } from './loginCheck';
-export type { SignedIn, TokenWish } from './loginFlow';
+export type { SignedIn, TokenRequest } from './loginFlow';
 export { cleanupSignInNotices, sendSignInNotices } from './signInNotices';

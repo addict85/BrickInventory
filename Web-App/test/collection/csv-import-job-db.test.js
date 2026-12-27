@@ -6,11 +6,11 @@
  * would be skipped for EVERY account in the process as long as any import runs.
  *
  * Counter-checks (measured on 29.10.2026):
- *   A  the counter rebuilt (globalThis.__importe up and down again in runCsvImportFrom,
+ *   A  the counter rebuilt (globalThis.__importe up and down again in runSetCsvImport,
  *      acquireSet() only enqueues at 0) → red: “a
  *      set of another account gets its follow-up work during the import”
  *   B  setImportProgress() only for status 'running' → red: “an interrupted import continues” (the run marked as orphaned stood still)
- *   C  in runCsvImportFrom `stand.current` not respected → red: “an interrupted import continues” (r2 was booked a second time)
+ *   C  in runSetCsvImport `stand.current` not respected → red: “an interrupted import continues” (r2 was booked a second time)
  *   C' (13.11.2026) C repeated with real adding and provided Rebrickable
  *      → red: “an interrupted import continues” (91002-1 a second time)
  *   C" (14.11.2026) C, since adding no longer asks the network: the import is stuck at

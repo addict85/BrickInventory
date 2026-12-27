@@ -16,7 +16,7 @@ import type { AppConfig } from '../../infra/config';
 import { bodyProofHolds } from '../../http/bodyDigest';
 import { proofRefusal } from './requestProof';
 
-/** Until the factor is set up only this works (loginAtInbox); the rule lives in openFactorRequired. */
+/** Until the factor is set up only this works (loginAtEntry); the rule lives in openFactorRequired. */
 export async function secondFactorRequired(d: AccountEdge, req: Request): Promise<boolean> {
   const uid = userId(req);
   const admin = req.session?.userId ? !!req.session.isAdmin : !!req.apiUser?.is_admin;

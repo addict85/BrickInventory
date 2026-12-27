@@ -1,7 +1,7 @@
 /**
  * Outgoing redirects: limited, only https, without secrets.
  *
- * Counter-checks (08.12.2026), in nextRedirect() (src/infra/foreignAddresses.ts):
+ * Counter-checks (08.12.2026), in nextRedirect() (src/infra/externalAddresses.ts):
  *   A  headers kept on every host instead of only the same one → red: “a redirect does not take
  *      the key along to a foreign host”
  *   B  the https check removed → red: “a downgrade to http is not followed”
@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { nextRedirect, hostAllowed, REDIRECT_LIMIT, ALLOWED_IMAGE_HOSTS, ALLOWED_DOWNLOAD_HOSTS } = _req(
-  'src/infra/foreignAddresses.js',
+  'src/infra/externalAddresses.js',
 );
 
 const HEADER = { Authorization: 'key GEHEIM', 'User-Agent': 'test' };

@@ -23,7 +23,7 @@ function sessionWindowOpen(req: Request, now: number): boolean {
   return true;
 }
 
-/** Only for routes with `stepUp` and `step: 'voucher'`; the step guard at the inbox ran before. */
+/** Only for routes with `stepUp` and `step: 'voucher'`; the step guard at the entry ran before. */
 export async function requireRevealApproval(
   d: AccountEdge,
   req: Request,
@@ -58,5 +58,5 @@ async function noticeFirstReveal(d: AccountEdge, req: Request, uid: number): Pro
   const seen = await d.account.countRequest('voucher-reveal', `${uid}:${accessOf(req)}`, NOTICE_WINDOW_MS);
   if (seen.count > 1) return;
   const label = req.session?.userId ? req.session.device : undefined;
-  d.account.hintInBackground(uid, 'voucher_revealed', label ?? (isAppToken(req) ? 'App' : 'Browser'));
+  d.account.notifyInBackground(uid, 'voucher_revealed', label ?? (isAppToken(req) ? 'App' : 'Browser'));
 }

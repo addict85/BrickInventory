@@ -75,6 +75,6 @@ export async function quotaFree(kx: ForeignSourcesContext, apiName: ApiName) {
   };
 }
 
-export async function setQuotaBack(k: ForeignSourcesContext, apiName: ApiName): Promise<void> {
-  await k.apiQuota.setApiCounterBack(today(k), apiName);
+export async function resetQuota(k: ForeignSourcesContext, apiName: ApiName): Promise<void> {
+  await k.apiQuota.resetApiCounter(today(k), apiName);
 }

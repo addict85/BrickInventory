@@ -31,7 +31,7 @@ export async function countFailedAttempt(
 }
 
 /** The known lock first; otherwise the shared count, which another process may have pushed over the limit. */
-export async function toManyFailedAttempts(
+export async function tooManyFailedAttempts(
   kx: AccountContext,
   ip: string | null | undefined,
   now: number,

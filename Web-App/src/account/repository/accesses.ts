@@ -207,11 +207,11 @@ export async function sessionVersion(db: DbInterface, uid: number): Promise<numb
   return (await db.get<{ v: number | null }>('SELECT sys_account_session_version($1) AS v', [uid]))?.v ?? null;
 }
 
-export async function countSessionVersionHigh(db: DbInterface, uid: number): Promise<number> {
+export async function raiseSessionVersion(db: DbInterface, uid: number): Promise<number> {
   return (await db.get<{ v: number | null }>('SELECT sys_account_session_version_raise($1) AS v', [uid]))?.v ?? 0;
 }
 
-export async function pullOldRowsAfter(db: DbInterface, idleDays: number): Promise<number> {
+export async function migrateOldRows(db: DbInterface, idleDays: number): Promise<number> {
   return (
     (
       await db.run(
@@ -254,7 +254,7 @@ export async function deleteUnused(db: DbInterface, idleDays: number): Promise<n
 
 /** Two hits (a name equal to another account's address, only possible in
  * legacy data) mean "no account": which one was meant cannot be decided. */
-export async function accountToLogin(db: DbInterface, name: string) {
+export async function accountForLogin(db: DbInterface, name: string) {
   const hits = await db.all<
     Row<{
       id: number;

@@ -238,7 +238,7 @@ export async function fulfillWantedItem(
     // Already in scope means "exists", not increase; the wanted item is still done.
     const r = await t.sets.acquireSet({
       requester: readerId,
-      ownerWish: ownerId,
+      requestedOwner: ownerId,
       setNumber: sn,
       quantity,
       purchasePrice,

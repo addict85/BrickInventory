@@ -10,7 +10,7 @@ type State = { numbers: Set<string>; instructions: Set<string>; at: number };
 const marker = (k: ImagesContext) =>
   k.compartments.slot('imageScope', () => {
     const m = new Map<number, State>();
-    k.household.atHouseholdChange(() => m.clear());
+    k.household.onHouseholdChange(() => m.clear());
     return m;
   });
 // A hit applies for a minute; a refusal is asked again after two

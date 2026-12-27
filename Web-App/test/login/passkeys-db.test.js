@@ -23,8 +23,8 @@
  * Counter-checks (measured 01.11.2026):
  *   H  (30.11.2026) /passkey/register/options drops the step-up proof → red:
  *      “with a second factor a new passkey needs the code” (200 without a code)
- *   I  setPasswordBack() without deleteAllForAccount() → red: “resetting via mail …”
- *   J  hintInBackground() removed in /reset-password → red: “Passkeys”
+ *   I  resetPassword() without deleteAllForAccount() → red: “resetting via mail …”
+ *   J  notifyInBackground() removed in /reset-password → red: “Passkeys”
  *   K  passkeys_widerrufen ignored → red: “a password change revokes passkeys only on request”
  *   L  (11.11.2026) in storeChallenge() the count condition deleted → red:
  *      “passkey as second factor instead of the TOTP code, only for the own account” (200 instead of 503)
@@ -114,7 +114,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
   );
   app.use(
     '/api/v2',
-    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices()).loginAtInbox,
+    _req('src/account/http/entry.js').guardFor(require('../helpers/sources').testServices()).loginAtEntry,
   );
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));

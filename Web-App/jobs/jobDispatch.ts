@@ -17,7 +17,7 @@ export interface Run {
 const jobRuns = counter('jobs_runs_total', 'Finished job runs by kind and result.');
 const jobDuration = histogram('job_duration_seconds', 'Duration of a job run by kind and result.');
 
-export async function runJobFrom(
+export async function runJob(
   d: JobsServices,
   a: JobRow,
   ac: AbortController,

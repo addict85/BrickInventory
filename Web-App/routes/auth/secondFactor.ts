@@ -45,7 +45,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' | 
     });
     if (req.session?.userId) req.session.sessionVersion = version;
     approveAfterNewFactor(d, req);
-    d.account.hintInBackground(uid, 'second_factor_enabled');
+    d.account.notifyInBackground(uid, 'second_factor_enabled');
     return { codes };
   });
 
@@ -54,7 +54,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' | 
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
     await requireStepUp(d, req, res);
     await d.factors.disable(uid);
-    d.account.hintInBackground(uid, 'second_factor_disabled');
+    d.account.notifyInBackground(uid, 'second_factor_disabled');
     return {};
   });
 

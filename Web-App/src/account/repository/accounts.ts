@@ -14,9 +14,9 @@ import type { Account } from './accountRow';
 export { opened } from './accountRow';
 export type { Account } from './accountRow';
 export {
-  accountAfterResetToken,
-  accountToEmailToken,
-  activeAccountAfterEmail,
+  accountByResetToken,
+  accountByEmailToken,
+  activeAccountByEmail,
   adoptEmailNew,
   discardEmailNew,
   discardPendingAddress,
@@ -24,10 +24,10 @@ export {
   openRegistrations,
   pendingWithoutLink,
   rememberEmailNew,
-  renewEmailTokenIfFree,
-  resetSetPasswordAfter,
-  setResetTokenIfFree,
-  switchRegistrationFree,
+  renewEmailTokenIfAllowed,
+  setPasswordByResetToken,
+  setResetTokenIfAllowed,
+  activateRegistration,
 } from './emailTokens';
 
 /** In the system frame every account goes through the owner's functions of migration 0221: one account,
@@ -105,7 +105,7 @@ export async function activeAdmin(db: DbInterface): Promise<number[]> {
 }
 
 /** An assigned password is known to the admin and whoever passed it on: only until the first change. */
-export async function addAccountOne(
+export async function insertAccount(
   db: DbInterface,
   username: string,
   hash: string,
@@ -337,7 +337,7 @@ export async function mustChangePassword(db: DbInterface, uid: number): Promise<
   return r?.must_change_password === true;
 }
 
-export function accountToNames(db: DbInterface, name: string) {
+export function accountByLoginName(db: DbInterface, name: string) {
   return db.get<{ identifier: string; id: number | null }>('SELECT * FROM sys_account_login_lookup($1, $2)', [
     name,
     addressSearches(name),

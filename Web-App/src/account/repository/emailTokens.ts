@@ -29,7 +29,7 @@ export async function rememberEmailNew(
   ]);
 }
 
-export async function accountToEmailToken(db: DbInterface, hash: string): Promise<number | undefined> {
+export async function accountByEmailToken(db: DbInterface, hash: string): Promise<number | undefined> {
   return (
     (await db.get<{ id: number | null }>('SELECT sys_account_by_address_token($1) AS id', [hash]))?.id ?? undefined
   );
@@ -63,7 +63,7 @@ export async function openRegistrations(db: DbInterface, email: string): Promise
 
 /** Like adoptEmailNew, but without a link: the address may belong to another account by now.
  * In the caller's transaction; a concurrent winner shows up there as 23505. */
-export async function switchRegistrationFree(tx: DbInterface, id: number): Promise<'ok' | 'not_pending' | 'taken'> {
+export async function activateRegistration(tx: DbInterface, id: number): Promise<'ok' | 'not_pending' | 'taken'> {
   const r = await tx.get<{ r: 'ok' | 'not_pending' | 'taken' }>('SELECT sys_account_registration_release($1) AS r', [
     id,
   ]);
@@ -75,7 +75,7 @@ export async function pendingWithoutLink(db: DbInterface): Promise<number[]> {
   return (await db.all<{ id: number }>('SELECT id FROM sys_account_pending_without_link() AS id')).map(row => row.id);
 }
 
-export async function activeAccountAfterEmail(db: DbInterface, email: string): Promise<Account | undefined> {
+export async function activeAccountByEmail(db: DbInterface, email: string): Promise<Account | undefined> {
   return opened(
     await db.get<Account>('SELECT * FROM sys_account_active_by_address($1, $2)', [email, addressSearches(email)]),
   );
@@ -84,7 +84,7 @@ export async function activeAccountAfterEmail(db: DbInterface, email: string): P
 /** The time of the last link follows from its expiry; the condition
  * in the UPDATE lets only one through even with concurrent requests.
  * @returns false if the last link is younger than `pauseMin` */
-export async function setResetTokenIfFree(
+export async function setResetTokenIfAllowed(
   db: DbInterface,
   id: number,
   hash: string,
@@ -103,9 +103,9 @@ export async function setResetTokenIfFree(
   );
 }
 
-/** Like setResetTokenIfFree. Only if exactly one open registration names the address:
+/** Like setResetTokenIfAllowed. Only if exactly one open registration names the address:
  * with several, a link to an account created by someone else would go to its owner. */
-export async function renewEmailTokenIfFree(
+export async function renewEmailTokenIfAllowed(
   db: DbInterface,
   email: string,
   hash: string,
@@ -119,7 +119,7 @@ export async function renewEmailTokenIfFree(
   return row && { id: row.id, email: unseal(row.email, accountAddressContext(row.id)) ?? '' };
 }
 
-export function accountAfterResetToken(
+export function accountByResetToken(
   db: DbInterface,
   hash: string,
 ): Promise<{ id: number; username: string } | undefined> {
@@ -128,7 +128,7 @@ export function accountAfterResetToken(
 
 /** Check and consume in one statement: otherwise two concurrent requests with
  * the same link would both set a password. */
-export function resetSetPasswordAfter(
+export function setPasswordByResetToken(
   db: DbInterface,
   tokenHash: string,
   hash: string,

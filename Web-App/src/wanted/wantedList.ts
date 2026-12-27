@@ -3,8 +3,8 @@
  * the inventory lists RB numbers. */
 import { readWantedList, type WantedKind, type WantedItem } from './wantedParser';
 import {
-  resolveLocalOn,
-  resolveViaRebrickableOn,
+  resolveLocally,
+  resolveViaRebrickable,
   applyCorrections,
   backfillColors,
   describeItem,
@@ -49,11 +49,11 @@ function countLevels(up: Resolution[]): Record<string, number> {
 
 /** The corrections after resolving, because they override it; before counting,
  * because the report would otherwise name numbers from before the correction. */
-async function resolveCompleteOn(kx: WantedContext, item: WantedItem[], uid: number, opt: WantedOptions) {
-  let up = await resolveLocalOn(kx, item, uid);
+async function resolveCompletely(kx: WantedContext, item: WantedItem[], uid: number, opt: WantedOptions) {
+  let up = await resolveLocally(kx, item, uid);
   let rebrickable: WantedReport['rebrickable'];
   if (opt.viaRebrickable) {
-    const r = await resolveViaRebrickableOn(kx, up, 250, opt.progress);
+    const r = await resolveViaRebrickable(kx, up, 250, opt.progress);
     up = r.up;
     rebrickable = {
       asked: r.asked,
@@ -116,7 +116,7 @@ export async function importWantedList(
   opt: WantedOptions = {},
 ): Promise<WantedReport> {
   const read = readWantedList(xml);
-  const { up, rebrickable, corrections } = await resolveCompleteOn(k, read.items, uid, opt);
+  const { up, rebrickable, corrections } = await resolveCompletely(k, read.items, uid, opt);
 
   const report: WantedReport = {
     parsed: read.items.length,

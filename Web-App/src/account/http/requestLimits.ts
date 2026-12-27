@@ -40,7 +40,7 @@ function bodyDeadline(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-/** Behind loginAtInbox: without an account (login, registration, reset)
+/** Behind loginAtEntry: without an account (login, registration, reset)
  * 16 KB suffice, otherwise 256 KB; only the PDF job carries the whole part list.
  * JSON only: no page posts a form natively, and a form body is what a foreign site can send without CORS.
  * Path ids are checked by contractRouter('/api/v2'), those in body and query by the last step. */

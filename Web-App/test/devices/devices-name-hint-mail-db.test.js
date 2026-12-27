@@ -11,7 +11,7 @@
  *      (refusal only at confirmation)
  *   C  the check removed in POST /passkey/registrieren → red: “POST
  *      /passkey/registrieren …” (400 passkey_invalid)
- *   D  devicesNameValid() without the check for quotes → red:
+ *   D  deviceNameValid() without the check for quotes → red:
  *      “the rule”, “a sentence in quotes …” and the three paths
  *      (their list contains such an example)
  *
@@ -29,7 +29,7 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const AUTH = require('../helpers/sources').mounting('auth');
-const { devicesNameValid } = _req('src/account/nameRules.js');
+const { deviceNameValid } = _req('src/account/nameRules.js');
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
 const EVIL = [
@@ -43,9 +43,9 @@ const EVIL = [
 const GOOD = ['Pixel 8 Pro', 'Android App', 'Galaxy S10.1', 'iPad (Küche)', 'Firefox auf Linux'];
 
 test('device names: the rule', () => {
-  for (const n of EVIL) assert.equal(devicesNameValid(n), false, JSON.stringify(n));
-  for (const n of GOOD) assert.equal(devicesNameValid(n), true, JSON.stringify(n));
-  assert.equal(devicesNameValid(undefined), true, 'without a name the default applies');
+  for (const n of EVIL) assert.equal(deviceNameValid(n), false, JSON.stringify(n));
+  for (const n of GOOD) assert.equal(deviceNameValid(n), true, JSON.stringify(n));
+  assert.equal(deviceNameValid(undefined), true, 'without a name the default applies');
 });
 
 test('device names on all three paths', { concurrency: 1 }, async t => {

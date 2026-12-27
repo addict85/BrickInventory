@@ -76,7 +76,7 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
   app.use(_req('src/account/http/sessionCheck.js').checkSessionVersion(require('../helpers/sources').testServices()));
   app.use(
     '/api/v2',
-    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices()).loginAtInbox,
+    _req('src/account/http/entry.js').guardFor(require('../helpers/sources').testServices()).loginAtEntry,
   );
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
@@ -130,7 +130,7 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
       await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [
         id.sv_second,
       ]);
-      assert.equal(await _req('src/account/admin/adminActions.js').runDueTakeoversFrom(), 1);
+      assert.equal(await _req('src/account/admin/adminActions.js').runDueTakeovers(), 1);
       assert.equal(await row(secondOne), undefined, 'precondition: row deleted');
       await writeBack(previous);
 

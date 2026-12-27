@@ -47,12 +47,7 @@ const mappingAccess = (db: Database) => ({
 /** Master data, search, cache and contents of the sets. */
 const masterAccess = (db: Database, l: CatalogReadContract) => ({
   catalogMaster: {
-    ...bindAll(db, catalogMaster, [
-      'inventoryAfterCandidates',
-      'loadedColors',
-      'partFromCatalog',
-      'minifigFromCatalog',
-    ]),
+    ...bindAll(db, catalogMaster, ['inventoryByCandidates', 'loadedColors', 'partFromCatalog', 'minifigFromCatalog']),
   },
   catalogSearch: {
     ...bindAll(db, catalogSearch, ['themes', 'setsPerTheme', 'yearRange', 'setsPerYear']),

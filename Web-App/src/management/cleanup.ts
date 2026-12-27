@@ -2,7 +2,7 @@
  * fails, the worker repeats the whole run — all steps tolerate that. */
 import { checkAbort, type JobRun } from '../jobQueue';
 import { errorMessage } from '../infra/error';
-import { cleanOldBackupsOn } from '../../db/migrate';
+import { cleanUpOldBackups } from '../../db/migrate';
 import type { ManagementContext } from './context';
 import { deleteOldLines, log } from '../infra/log';
 
@@ -26,9 +26,9 @@ function cleanup(k: ManagementContext, run?: JobRun): Promise<void> {
   return runSteps(
     [
       ...k.account.onCleanupSteps('hourly'),
-      ['trash', k.inventoryTrash.cleanTrashOn],
+      ['trash', k.inventoryTrash.cleanUpTrash],
       ['PDF jobs', k.instructions.pdf.cleanUp],
-      ['old jobs', k.jobAdmin.cleanCompletedOn],
+      ['old jobs', k.jobAdmin.cleanUpCompleted],
       ['expired image requests', k.images.deleteExpired],
       ['idempotency keys', k.idempotency.cleanupIdempotency],
       ['PDF tickets and deleted vouchers', k.vouchers.cleanUp],
@@ -50,8 +50,8 @@ function cleanupDaily(k: ManagementContext, run?: JobRun): Promise<void> {
     [
       ['price history', k.finances.deleteOldPrices],
       ...k.account.onCleanupSteps('daily'),
-      ['image cache', () => k.images.cleanImageCacheOn(k.images.imageLimits().cacheMaxBytes, k.clock.now())],
-      ['copies before migrations', () => cleanOldBackupsOn(k.db)],
+      ['image cache', () => k.images.cleanUpImageCache(k.images.imageLimits().cacheMaxBytes, k.clock.now())],
+      ['copies before migrations', () => cleanUpOldBackups(k.db)],
     ],
     run,
   );

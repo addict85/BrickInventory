@@ -19,11 +19,11 @@ import type { CatalogContext } from './context';
 type ThemeNode = repo.Theme;
 type ThemeTree = { byId: Map<number, ThemeNode>; children: Map<number, number[]>; pathName: Map<number, string> };
 const THEME_CACHE_TTL = 60 * 60 * 1000;
-const themesStorage = (k: CatalogContext) =>
+const themesCache = (k: CatalogContext) =>
   k.compartments.slot('themeTree', () => new Cache<0, ThemeTree>(1, { ms: THEME_CACHE_TTL, now: () => k.clock.now() }));
 
 async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
-  const remembered = themesStorage(k).get(0);
+  const remembered = themesCache(k).get(0);
   if (remembered) return remembered;
   const rows = await k.catalogSearch.themes();
   const byId = new Map<number, ThemeNode>();
@@ -53,7 +53,7 @@ async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
   };
   for (const id of byId.keys()) resolvePath(id, new Set([id]));
   const tree = { byId, children, pathName };
-  themesStorage(k).set(0, tree);
+  themesCache(k).set(0, tree);
   return tree;
 }
 

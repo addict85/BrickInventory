@@ -15,7 +15,7 @@ export type NewEntry = {
 
 /** In one statement against the index, so that concurrent acquisitions
  * add up. @returns whether topped up, and the row booked into */
-export async function addEntryAdd(
+export async function addToEntry(
   dbh: DbInterface,
   kind: AcquisitionKind,
   userId: number,
@@ -110,7 +110,7 @@ export function lockEntry(tx: DbInterface, kind: AcquisitionKind, id: number) {
 }
 
 /** Put quantity back into an existing row of the account (trash). @returns whether the row existed */
-export async function stallEntryOn(
+export async function addQuantityToEntry(
   tx: DbInterface,
   kind: AcquisitionKind,
   id: number,
@@ -127,7 +127,7 @@ export async function stallEntryOn(
 
 /** Both rows must belong to the accounts: the ids come from a locked row, but a
  * wrong id must never move quantity across accounts. */
-export async function putEntryTogether(
+export async function mergeEntries(
   tx: DbInterface,
   kind: AcquisitionKind,
   fromValue: number,

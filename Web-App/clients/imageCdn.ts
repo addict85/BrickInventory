@@ -1,7 +1,7 @@
 /** Images from the CDNs (Rebrickable, BrickLink, Brickset, LEGO): host list,
  * headers and connection pool in one place instead of per caller. */
 import { openHttps, fetchHttps, type FetchStream, type FetchResponse } from '../src/infra/fetch';
-import { ALLOWED_IMAGE_HOSTS } from '../src/infra/foreignAddresses';
+import { ALLOWED_IMAGE_HOSTS } from '../src/infra/externalAddresses';
 
 /** Only for the image CDNs, which answer an identifier of our own with 403; the API and the pages get
  * apiUserAgent(). The operator can name another one (IMG_USER_AGENT). */

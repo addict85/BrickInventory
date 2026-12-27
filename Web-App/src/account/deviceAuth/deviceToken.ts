@@ -4,8 +4,8 @@ import crypto from 'node:crypto';
 import * as V from '../../infra/validate';
 import * as repo from '../repository/accesses';
 import type { TokenScope } from '../repository/accesses';
-import { hintInBackground } from '../accountNotice';
-import { countFailedAttempt, toManyFailedAttempts } from './tokenFailedAttempts';
+import { notifyInBackground } from '../accountNotice';
+import { countFailedAttempt, tooManyFailedAttempts } from './tokenFailedAttempts';
 import { inSystemContext } from '../../infra/accountContext';
 import {
   cacheState,
@@ -115,7 +115,7 @@ export async function checkToken(
   }
 
   // Only after the cache: whoever has a valid token in the cache is never slowed down.
-  if (await toManyFailedAttempts(k, o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
+  if (await tooManyFailedAttempts(k, o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
   const hashed = tokenDigest(token);
   const row: TokenUser | undefined = await k.accesses.validToken(hashed);
   if (!row) {
@@ -144,7 +144,7 @@ async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
   if (!row) return false;
   emptyTokenCache(k);
   log.warn(`[tokens] replaced token used again — family of account ${row.user_id} locked`);
-  hintInBackground(k, row.user_id, 'token_reused', row.label ?? undefined);
+  notifyInBackground(k, row.user_id, 'token_reused', row.label ?? undefined);
   return true;
 }
 
@@ -281,7 +281,7 @@ export async function rotateToken(kx: AccountContext, previous: string, ip?: str
   if (r.outcome === 'swapped' || r.outcome === 'copy') emptyTokenCache(kx);
   if (r.outcome === 'copy') {
     log.warn(`[tokens] second swap from another network — family of account ${r.user_id} locked`);
-    hintInBackground(kx, Number(r.user_id), 'token_reused', r.label ?? undefined);
+    notifyInBackground(kx, Number(r.user_id), 'token_reused', r.label ?? undefined);
   }
   if (r.outcome === 'running') failDomain('conflict', 'token_swap_running');
   if (r.outcome !== 'swapped') return null;
@@ -321,7 +321,7 @@ export async function tokensCleanup(k: AccountContext) {
   // Safety net beside migration 0126: a row without a fixed end gets one.
   const g = await step('without-end', () => k.accesses.boundUnlimited(k.config.tokenMaxDays));
   if (g) log.info(`[tokens] ${g} tokens without a fixed end capped at ${k.config.tokenMaxDays} days`);
-  const m = await step('old-rows', () => k.accesses.pullOldRowsAfter(k.config.tokenIdleDays));
+  const m = await step('old-rows', () => k.accesses.migrateOldRows(k.config.tokenIdleDays));
   if (m) log.info(`[tokens] ${m} tokens without expiry set to the sliding period of ${k.config.tokenIdleDays} days`);
   const expired = await step('expired', () => k.accesses.deleteExpired());
   const n = await step('unused', () => k.accesses.deleteUnused(k.config.tokenIdleDays));

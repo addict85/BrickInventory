@@ -76,7 +76,7 @@ async function reportAccountChangeFor(
 }
 
 /** In the background: the response does not wait for the mail server, and an error does not undo the change. */
-export function hintInBackground(
+export function notifyInBackground(
   k: AccountContext,
   uid: number,
   kind: AccountNotice,
@@ -91,7 +91,7 @@ export function hintInBackground(
 
 /** To all administrators: nobody should appoint an administrator or dismantle protection unnoticed.
  * `server`: through this mail server instead of the saved one. */
-export function adminHintInBackground(
+export function notifyAdminsInBackground(
   k: AccountContext,
   kind: AccountNotice,
   details: Details,

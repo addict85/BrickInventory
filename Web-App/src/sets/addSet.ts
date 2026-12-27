@@ -83,7 +83,7 @@ const TYPED_NUMBER = /^[A-Za-z0-9]{1,20}(-\d{1,3})?$/;
 export interface NewSet {
   requester: number;
   /** The request's wish; writeTarget() checks the direction in the household. */
-  ownerWish?: unknown;
+  requestedOwner?: unknown;
   setNumber: string;
   quantity?: number;
   purchasePrice?: number | null;
@@ -127,7 +127,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
   if (!possibleSetNumber(typed)) failDomain('invalid', 'set_number_invalid');
   // A number that was renumbered to Rebrickable's (src/sets/renumber.ts) captures the set it became.
   const sn = (await aliasTarget(sk, typed)) ?? typed;
-  const owner = await sk.household.writeTarget(e.requester, e.ownerWish);
+  const owner = await sk.household.writeTarget(e.requester, e.requestedOwner);
   const condition = await sk.settings.conditionForPrice(e.condition ?? null, null, owner);
   const location = await sk.storageLocations.locationForNewEntry(owner, e.storage ?? null);
   const purchasePrice = e.purchasePrice ?? null;
@@ -256,7 +256,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
 
 /** What acquireSet(sk) left open; idempotent, so that stream and job do not
  * disturb each other. Throws as long as Rebrickable is disrupted: the job tries again later. */
-export async function setSupplement(
+export async function enrichSet(
   sk: SetsContext,
   sn: string,
   account: number,

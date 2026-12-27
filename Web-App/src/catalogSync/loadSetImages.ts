@@ -7,7 +7,7 @@ import { IMAGE_HEADERS } from '../externalSources';
 // Part and figure images live in separate folders; downloadImage()
 // therefore receives the kind.
 import { imageExtension, filePart, targetInFolder } from '../images';
-import { ALLOWED_IMAGE_HOSTS } from '../infra/foreignAddresses';
+import { ALLOWED_IMAGE_HOSTS } from '../infra/externalAddresses';
 import * as repo from './repository/partsEnrichment';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, dirReady, fileExists } from '../infra/appPaths';
 import type { CatalogSyncContext } from './context';

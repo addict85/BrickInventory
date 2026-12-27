@@ -47,7 +47,7 @@ function bestMappings(rows: Awaited<ReturnType<WantedContext['wantedList']['mapp
 
 /** Without a third-party fetch; the three levels stay separate because they are differently
  * certain. */
-export async function resolveLocalOn(
+export async function resolveLocally(
   k: WantedContext,
   item: WantedItem[],
   uid: number | null = null,
@@ -113,7 +113,7 @@ async function askRebrickable(k: WantedContext, blId: string): Promise<string | 
   }
 }
 
-export async function resolveViaRebrickableOn(
+export async function resolveViaRebrickable(
   k: WantedContext,
   up: Resolution[],
   limit = 250,

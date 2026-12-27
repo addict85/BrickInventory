@@ -24,7 +24,7 @@ export function setsJobKinds(sk: SetsContext): JobKindRegistration[] {
     jobKind({
       kind: 'rework',
       payload: ReworkPayload,
-      run: (n, l) => afterAcquisition.pullAfter(sk, n.set_number, n.user_id, n.kind ?? 'neu', l),
+      run: (n, l) => afterAcquisition.runFollowUpSteps(sk, n.set_number, n.user_id, n.kind ?? 'neu', l),
     }),
     jobKind({
       kind: 'images',

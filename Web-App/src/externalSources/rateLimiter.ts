@@ -32,7 +32,7 @@ export class RateLimiter {
       this.queue.push(resolve);
       this._schedule();
     });
-    if (this.tick) await waitOnTick(this.tick);
+    if (this.tick) await waitForTick(this.tick);
   }
 
   _schedule() {
@@ -65,7 +65,7 @@ export class RateLimiter {
 
 /** A single UPDATE moves the point in time forward — two processes never get
  * the same slot, without one holding a lock while it waits. */
-export async function waitOnTick(tick: Tick): Promise<void> {
+export async function waitForTick(tick: Tick): Promise<void> {
   const { api, gapMs, apiTick, clock = systemClock } = tick;
   if (clock.now() < tick.disruptedUntil) return;
   try {

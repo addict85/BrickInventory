@@ -53,7 +53,9 @@ async function knownDevice(k: AccountContext, device: string | null | undefined,
 async function accountKey(k: AccountContext, username: string): Promise<string> {
   // Exception: with a disrupted database the throttle keeps counting in memory
   // (inMemory); without an account then by the name, instead of locking the login.
-  const row = await k.accounts.accountToNames(singleValue(username)).catch(reportAndDeliver('login:account-id', null));
+  const row = await k.accounts
+    .accountByLoginName(singleValue(username))
+    .catch(reportAndDeliver('login:account-id', null));
   if (row?.id) return `konto:${row.id}`;
   return `name:${namedDigest(row?.identifier ?? singleValue(username).toLowerCase())}`;
 }
@@ -257,7 +259,7 @@ export async function knownLogin(
 }
 
 /** Every unknown name creates a row; without cleanup the table would grow with every guess. */
-export async function cleanLoginCounterOn(k: AccountContext): Promise<number> {
+export async function cleanUpLoginCounters(k: AccountContext): Promise<number> {
   return k.throttle.cleanUp(KNOWN_MIN);
 }
 

@@ -1,6 +1,6 @@
 /** Probes for admins: image and price fetch and the questions about an empty tile. */
 import { proxyCacheKey, proxyCachePathFor, imgProxyFailures } from '../images';
-import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
+import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/externalAddresses';
 import { urlOrNull } from '../infra/validate';
 import type { AccountImageRow } from './repository/management';
 import fs from 'node:fs';

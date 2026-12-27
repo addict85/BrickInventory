@@ -74,7 +74,7 @@ export function jobStatus(db: DbInterface, id: string, uid: number) {
 }
 
 /** Whatever was due later gets its turn by `dueBy`. */
-export function pullAppointmentsBefore(db: DbInterface, kind: string, dueBy: Date) {
+export function bringDueTimesForward(db: DbInterface, kind: string, dueBy: Date) {
   return db.get<{ n: number }>('SELECT sys_jobs_pull_appointments($1, $2) AS n', [kind, dueBy]);
 }
 

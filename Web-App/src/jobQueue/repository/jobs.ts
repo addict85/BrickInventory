@@ -263,7 +263,7 @@ export async function giveBack(db: DbInterface, a: Claim): Promise<void> {
     ),
   );
 }
-export async function cleanCompletedOn(db: DbInterface): Promise<number> {
+export async function cleanUpCompleted(db: DbInterface): Promise<number> {
   return (await db.get<{ n: number }>('SELECT sys_jobs_clean_completed() AS n'))?.n ?? 0;
 }
 export async function readPause(db: DbInterface, kind: JobKind): Promise<Pause | null> {
@@ -297,7 +297,7 @@ export async function setAborted(db: DbInterface, id: string): Promise<JobRow | 
   const row = await db.get<RawRow>('SELECT * FROM sys_job_abort($1, $2)', [requestSecret(), id]);
   return row ? asRow(row) : null;
 }
-export async function placeAgainOne(db: DbInterface, id: string): Promise<boolean> {
+export async function requeueJob(db: DbInterface, id: string): Promise<boolean> {
   return (await db.get<{ ok: boolean }>('SELECT sys_job_retry($1, $2) AS ok', [requestSecret(), id]))?.ok === true;
 }
 /** A scheduled appointment stays. */
@@ -325,7 +325,7 @@ export async function setDueDate(db: DbInterface, key: string, dueFrom: Date): P
   await db.get('SELECT sys_job_due_at($1, $2)', [key, dueFrom]);
 }
 
-export async function pullAppointmentBefore(
+export async function bringDueTimeForward(
   db: DbInterface,
   key: string,
   seconds: number,

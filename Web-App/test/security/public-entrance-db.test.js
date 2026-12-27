@@ -1,6 +1,6 @@
 /**
  * Open without login at the entrance (`access` 'public' or 'guest' in src/contract, OPEN_ROUTES in
- * src/account/http/inbox.ts) is exactly what the app calls before it has a token (`without_token` in
+ * src/account/http/entry.ts) is exactly what the app calls before it has a token (`without_token` in
  * shared/app-interface.json), plus named exceptions; Caddy buffers each open POST as a sign-in path.
  * The app's "No" on the QR screen (POST /auth/qr-login/discard) comes without session and token.
  *
@@ -31,7 +31,7 @@ const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
 const WEB = path.join(__dirname, '..', '..');
-const { OPEN_ROUTES, isPublicRoute } = _req('src/account/http/inbox.js');
+const { OPEN_ROUTES, isPublicRoute } = _req('src/account/http/entry.js');
 /** What the app needs from the server, generated from its source (Android-App/tools/contract). */
 const APP = require('../helpers/contract').appInterface();
 const withoutPrefix = (/** @type {string} */ r) => r.replace(' /api/v2/', ' /');

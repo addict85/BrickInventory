@@ -95,14 +95,14 @@ async function restorePurchases(
   if (!(await repo.hasSetRow(tx, l, e.user_id, e.number))) return false;
   for (const k of purchases) {
     const quantity = Number(k.quantity) || 0;
-    if (await purchase.stallEntryOn(tx, 'set', Number(k.id), e.user_id, quantity)) continue;
+    if (await purchase.addQuantityToEntry(tx, 'set', Number(k.id), e.user_id, quantity)) continue;
     const same = await purchase.entryOnSameDay(tx, 'set', e.user_id, [e.number], String(k.day), -1, {
       condition: String(k.condition ?? 'N'),
       price: k.purchase_price == null ? null : Number(k.purchase_price),
       estimated: !!k.price_estimated,
       currency: k.currency == null ? null : String(k.currency),
     });
-    if (same && (await purchase.stallEntryOn(tx, 'set', same, e.user_id, quantity))) continue;
+    if (same && (await purchase.addQuantityToEntry(tx, 'set', same, e.user_id, quantity))) continue;
     await repo.writeBack(tx, 'set', { set_acquisitions: [k] });
   }
   return true;
@@ -170,6 +170,6 @@ export async function emptyTrash(k: InventoryContext, uidsChoice: Writer | numbe
   return k.trash.removeAll(uids);
 }
 
-export async function cleanTrashOn(k: InventoryContext): Promise<number> {
+export async function cleanUpTrash(k: InventoryContext): Promise<number> {
   return k.trash.removeOlder(RETENTION_DAYS);
 }

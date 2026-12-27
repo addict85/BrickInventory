@@ -175,7 +175,7 @@ test('job table', { concurrency: 1 }, async t => {
       for (let i = 0; i < N; i++) await A.enqueue(KIND, { mark: MARK, n: i });
       /** @type {number[]} */
       const runs = [];
-      const editor = {
+      const handlers = {
         [KIND]: {
           run: async (/** @type {{ n: number }} */ n) => {
             runs.push(n.n);
@@ -183,11 +183,11 @@ test('job table', { concurrency: 1 }, async t => {
           },
         },
       };
-      const w1 = createWorker(require('../helpers/sources').testServices().jobQueue, editor, {
+      const w1 = createWorker(require('../helpers/sources').testServices().jobQueue, handlers, {
         parallel: 4,
         tickMs: 20,
       });
-      const w2 = createWorker(require('../helpers/sources').testServices().jobQueue, editor, {
+      const w2 = createWorker(require('../helpers/sources').testServices().jobQueue, handlers, {
         parallel: 4,
         tickMs: 20,
       });

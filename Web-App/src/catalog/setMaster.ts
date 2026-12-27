@@ -8,5 +8,5 @@ export {
   rebrickableListed,
   csvLoaded,
   imageWhereMissing,
-  dropCaptureRow,
+  dropApiSetRow,
 } from './repository/setMaster';

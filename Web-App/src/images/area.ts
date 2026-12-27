@@ -60,7 +60,7 @@ function createImagesCore(deps: ImagesDependencies, inspect?: Inspect<ImagesCont
       jobKinds: () => imagesJobKinds(k),
       startImageDemand: bound(k)(imageDemandRun.setUpImageDemand),
       stopImageDemand: bound(k)(imageDemandRun.stopImageDemand),
-      ...bindAll(k, imageDemandService, ['atSetImageLoaded', 'reportSetImageLoaded']),
+      ...bindAll(k, imageDemandService, ['onSetImageLoaded', 'reportSetImageLoaded']),
       renumberImageDemand: k.imageDemand.renumberDemand,
       // Looked up at call time: a test replaces parts of the image works after construction.
       loadSetImage: (...a: Parameters<ImageWorker['loadSetImage']>) => k.imageWorker.loadSetImage(...a),
@@ -69,7 +69,7 @@ function createImagesCore(deps: ImagesDependencies, inspect?: Inspect<ImagesCont
       ...bindAll(k, imageLookup),
       ...bindAll(k, proxyThumbs, ['queueThumb']),
       ...bindAll(k, imgCacheServe, ['cacheHit']),
-      cleanImageCacheOn: imgCacheServe.cleanImageCacheOn,
+      cleanUpImageCache: imgCacheServe.cleanUpImageCache,
       rememberCacheGrowth: (bytes: number) =>
         imgCacheServe.rememberCacheGrowth(bytes, k.config.imageCacheMaxMb * 1024 * 1024, k.clock.now()),
       loadImage: bound(k)(imageFile.loadImage),

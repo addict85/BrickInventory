@@ -9,7 +9,7 @@ import {
 } from './loginLimiter';
 import type { ErrorKind, ErrorCode } from '../../infra/errorTexts';
 import { accountThrottled } from './targetThrottle';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import type { AccountContext } from '../context';
 import { passkeyOnlyActive } from './passkeyOnly';
 
@@ -45,7 +45,7 @@ async function throttled(
     if (await confirmationFailed(k, kind, uid, method)) {
       reportLoginEvent('confirmation_throttled', { account: uid, kind, method });
       if (!(await accountThrottled(k, 'bestaetigung-hinweis', uid, 1, 86_400_000)))
-        hintInBackground(k, uid, 'confirmation_throttled');
+        notifyInBackground(k, uid, 'confirmation_throttled');
     }
     return { kind: 'invalid', code: refusal };
   }

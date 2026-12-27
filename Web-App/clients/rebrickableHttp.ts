@@ -13,7 +13,7 @@ import { RebrickableLocked, RebrickableThrottled } from './rebrickableErrors';
 import { API_MAX_BYTES, BASE, dailyQuotaFree } from './rebrickableJobs';
 import type { z } from 'zod';
 import { checkResponse, parseThrottleWait } from './responses';
-import { ALLOWED_DOWNLOAD_HOSTS, ALLOWED_API_HOSTS, ALLOWED_REBRICKABLE_HOSTS } from '../src/infra/foreignAddresses';
+import { ALLOWED_DOWNLOAD_HOSTS, ALLOWED_API_HOSTS, ALLOWED_REBRICKABLE_HOSTS } from '../src/infra/externalAddresses';
 import { log } from '../src/infra/log';
 
 /** The Rebrickable key from the central settings. */

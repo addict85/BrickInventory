@@ -49,9 +49,9 @@ async function createTemplate(basis) {
   // As after the first start of the jobs service: a web process would otherwise wait for the re-encryption.
   const v = new Client({ connectionString: withDb(basis, template) });
   await v.connect();
-  const { LEGACY_STOCK_BRAND } = require(path.join(ROOT, 'dist', 'startup', 'database.js'));
+  const { LEGACY_DATA_MARKER } = require(path.join(ROOT, 'dist', 'startup', 'database.js'));
   await v.query(`INSERT INTO run_state (key, value) VALUES ($1, 'test template') ON CONFLICT DO NOTHING`, [
-    LEGACY_STOCK_BRAND,
+    LEGACY_DATA_MARKER,
   ]);
   await v.end();
   return { admin, template };

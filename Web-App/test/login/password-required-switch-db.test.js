@@ -3,7 +3,7 @@
  * change — for session and app token, not only in the UI.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  the check removed in loginAtInbox → red: “session and token only get as far as the change” and “session and token only get as far as the change”
+ *   A  the check removed in loginAtEntry → red: “session and token only get as far as the change” and “session and token only get as far as the change”
  *   B  switchMust() only reads the session field (without fallback to the
  *      database) → red: “a session from before the field …”
  *   C  change-password no longer in VOR_DEM_WECHSEL → red: “the change itself works”
@@ -57,7 +57,7 @@ test('start password: change it first, then everything else', { concurrency: 1 }
   );
   app.use(
     '/api/v2',
-    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices()).loginAtInbox,
+    _req('src/account/http/entry.js').guardFor(require('../helpers/sources').testServices()).loginAtEntry,
   );
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));

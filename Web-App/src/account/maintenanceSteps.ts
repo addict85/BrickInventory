@@ -1,8 +1,8 @@
 /** Individual steps instead of one run: a failing step does not hold up the others. */
 import { tokensCleanup } from './deviceAuth';
-import { reportPendingAddresses, reportInvalidAddresses, cleanOpenRegistrationsOn } from './accounts';
-import { cleanLoginCounterOn } from './credentials';
-import { runDueTakeoversFrom } from './admin';
+import { reportPendingAddresses, reportInvalidAddresses, cleanUpOpenRegistrations } from './accounts';
+import { cleanUpLoginCounters } from './credentials';
+import { runDueTakeovers } from './admin';
 import { cleanupSignInNotices } from './login';
 import type { AccountContext } from './context';
 
@@ -12,13 +12,13 @@ export function onCleanupSteps(k: AccountContext, tick: 'hourly' | 'daily'): Ste
   if (tick === 'hourly')
     return [
       ['expired tokens', () => tokensCleanup(k)],
-      ['login counters', () => cleanLoginCounterOn(k)],
-      ['admin takeovers', () => runDueTakeoversFrom(k)],
+      ['login counters', () => cleanUpLoginCounters(k)],
+      ['admin takeovers', () => runDueTakeovers(k)],
       ['request proof nonces', () => k.devices.cleanupProofNonces()],
     ];
   return [
-    ['unconfirmed registrations', () => cleanOpenRegistrationsOn(k)],
-    ['admin log', () => k.log.cleanLogOn()],
+    ['unconfirmed registrations', () => cleanUpOpenRegistrations(k)],
+    ['admin log', () => k.log.cleanUpLog()],
     ['sign-in notices', () => cleanupSignInNotices(k)],
   ];
 }

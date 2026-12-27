@@ -45,7 +45,7 @@ test('the cache cleanup run is a scheduled job', t => {
     account: { onCleanupSteps: () => /** @type {unknown[]} */ ([]) },
     images: {
       imageLimits: () => ({ cacheMaxBytes: 1234 }),
-      cleanImageCacheOn: async (/** @type {number} */ max, /** @type {number} */ now) => calls.push([max, now]),
+      cleanUpImageCache: async (/** @type {number} */ max, /** @type {number} */ now) => calls.push([max, now]),
     },
     clock: { now: () => 42 },
     db: { query: async () => ({ rows: /** @type {unknown[]} */ ([]) }) },

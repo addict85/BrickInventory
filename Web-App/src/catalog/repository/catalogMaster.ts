@@ -1,7 +1,7 @@
 import type { DbInterface } from '../../../db/database';
 export type Writer = { run: (sql: string, params?: unknown[]) => Promise<unknown> };
 
-export async function inventoryAfterCandidates(db: DbInterface, candidates: string[]): Promise<number | null> {
+export async function inventoryByCandidates(db: DbInterface, candidates: string[]): Promise<number | null> {
   const row = await db.get<{ id: number }>(
     'SELECT id FROM rb_inventories WHERE set_num = ANY($1) ORDER BY version DESC LIMIT 1',
     [candidates],

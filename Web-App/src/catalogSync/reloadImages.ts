@@ -117,7 +117,7 @@ async function _redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
   }
 }
 
-const givesFile = (fp: string) =>
+const hasFile = (fp: string) =>
   fs.promises
     .access(fp)
     .then(() => true)
@@ -132,11 +132,11 @@ async function searchMissingFiles(k: CatalogSyncContext) {
   for (const r of rows) {
     const fp = _fsPathFromLocal(r.image_local);
     if (!fp) continue; // skip bundled /images/ or similar
-    if (!(await givesFile(fp))) {
+    if (!(await hasFile(fp))) {
       missing.push({ image_local: r.image_local, image_url: r.image_url, fp });
       continue;
     }
-    if (!(await givesFile(fp.replace(/(\.[^.]+)$/, '_thumb.jpg')))) withoutPreview.push(r.image_local);
+    if (!(await hasFile(fp.replace(/(\.[^.]+)$/, '_thumb.jpg')))) withoutPreview.push(r.image_local);
   }
   return { missing, withoutPreview };
 }

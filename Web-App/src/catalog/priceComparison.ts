@@ -3,7 +3,7 @@ const BASIS = 'https://www.toppreise.ch/produktsuche?q=';
 
 /** A SEARCH, not a product page: for the price comparison site the set number
  * is not a key, and which spelling it uses only it knows. */
-function suchUrl(term: string): string {
+function searchUrl(term: string): string {
   const q = String(term ?? '').trim();
   if (!q) return '';
   return BASIS + encodeURIComponent(q);
@@ -16,5 +16,5 @@ export function forSet(setNumber: string, name?: string | null): string {
     .replace(/-\d+$/, '')
     .trim();
   if (!number) return '';
-  return suchUrl(['LEGO', number, String(name ?? '').trim()].filter(Boolean).join(' '));
+  return searchUrl(['LEGO', number, String(name ?? '').trim()].filter(Boolean).join(' '));
 }

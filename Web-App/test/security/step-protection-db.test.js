@@ -6,7 +6,7 @@
  * steps with a step-up proof instead, which opens the same window (revealApproval.ts).
  *
  * Counter-checks (measured 09.11.2026):
- *   A  in server.ts `app.use('/api/v2', stepProtectionAtInbox)` deleted →
+ *   A  in server.ts `app.use('/api/v2', stepProtectionAtEntry)` deleted →
  *      red: “without a device key …” (plain text 200 instead of 403)
  *   B  in requireAdmin again `next()` instead of requireApproval() → red:
  *      “administrator routes …” (/admin/cache-ttl 200 without approval)
@@ -32,7 +32,7 @@
  *      `widerrufen ?? new Set()` passed → red: “without a fresh revocation list …”;
  *      `widerrufen: new Set()` (list never checked) → red in the same test
  *   L  (15.11.2026) three lines at once: in startup/app.ts the refusal for `/` at the end
- *      deleted, stepProtectionAtInbox again with the regexes `^…$` on req.path and
+ *      deleted, stepProtectionAtEntry again with the regexes `^…$` on req.path and
  *      in contractRouter the check of res.locals.schritt deleted → red: „auch anders
  *      geschrieben …“ (klartext/, DELETE vouchers/n/ and zweiter-faktor/einrichten/ 200). Each line
  *      alone catches the other two (contract-spelling-db, contract-endpoint).

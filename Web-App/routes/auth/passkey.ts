@@ -1,7 +1,7 @@
 /** Managing passkeys in the own account; logging in with them happens in routes/auth.ts. */
 import { accessGuards, signedInUserId, requireStepUp } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
-import { devicesNameValid } from '../../src/account';
+import { deviceNameValid } from '../../src/account';
 import { relyingParty } from '../../src/factors';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
@@ -26,7 +26,7 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'login' | 'acce
     const uid = signedInUserId(req);
     await requireStepUp(d, req, res);
     await d.account.setPasskeyOnly(uid, req.input.enabled);
-    d.account.hintInBackground(uid, req.input.enabled ? 'passkey_only_enabled' : 'passkey_only_disabled');
+    d.account.notifyInBackground(uid, req.input.enabled ? 'passkey_only_enabled' : 'passkey_only_disabled');
     return await d.account.passkeyOnlyState(uid);
   });
 
@@ -44,14 +44,14 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'login' | 'acce
   });
 
   router.endpoint('POST /api/v2/auth/passkey/register', async req => {
-    if (!devicesNameValid(req.input.name)) failDomain('invalid', 'device_name_invalid');
+    if (!deviceNameValid(req.input.name)) failDomain('invalid', 'device_name_invalid');
     const fresh = await d.factors.verifyRegistration(
       signedInUserId(req),
       req.input.response,
       passkeyName(req.input.name),
     );
     if (!fresh) failDomain('invalid', 'passkey_invalid');
-    d.account.hintInBackground(signedInUserId(req), 'passkey_added', fresh.name);
+    d.account.notifyInBackground(signedInUserId(req), 'passkey_added', fresh.name);
     return { passkey: fresh };
   });
 

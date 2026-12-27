@@ -27,7 +27,7 @@ export function resetScopeModes() {
   for (const view of SCOPE_VIEWS) stored.remove('bim_scope_' + view);
   // The storage location filter rests on the same reasoning and is therefore reset here as well — not in a
   // second call that someone forgets.
-  resetLocationModi();
+  resetLocationModes();
 }
 
 /** Append `accounts=` to a URLSearchParams — only if needed. */
@@ -70,7 +70,7 @@ export function setLocationMode(view, value) {
 }
 
 /** Reset at login — the same reasoning as for resetScopeModes(). */
-function resetLocationModi() {
+function resetLocationModes() {
   for (const view of LOCATION_VIEWS) stored.remove('bim_location_' + view);
 }
 

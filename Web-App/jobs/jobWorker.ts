@@ -16,7 +16,7 @@ export interface WorkerOptions {
 }
 
 /** Several workers share the work via SKIP LOCKED; the NOTIFY on enqueueing wakes earlier than the tick. */
-function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = {}) {
+function createWorker(d: JobsServices, handlers: HandlerTable, o: WorkerOptions = {}) {
   // The start passes the configured values (startup/jobsProcess.ts); tests create workers without them.
   const parallel = Math.max(1, o.parallel ?? DEFAULT.jobParallel);
   const deadlineSec = o.deadlineSec ?? DEFAULT.jobDeadlineSec;
@@ -29,7 +29,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   // At the end of every round: the heartbeat depends on it (startup/jobsProcess.ts).
   let lastRound = Number.NEGATIVE_INFINITY;
 
-  const claimer = createClaimer(d, editor, { parallel, deadlineSec, running, isEnded: () => ended });
+  const claimer = createClaimer(d, handlers, { parallel, deadlineSec, running, isEnded: () => ended });
   const claimNext = () => claimAndStart(claimer);
 
   async function processOne(): Promise<boolean> {
@@ -76,7 +76,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     if (started) return;
     started = true;
     lastRound = performance.now();
-    deregister = [d.atNewJob(woken), d.atJobStatus(s => d.checkMembership(running.values(), s))];
+    deregister = [d.onNewJob(woken), d.onJobStatus(s => d.checkMembership(running.values(), s))];
     tick = setInterval(woken, o.tickMs ?? 5000);
     tick.unref();
     void pump();

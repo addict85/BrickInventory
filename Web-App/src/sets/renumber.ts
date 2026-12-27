@@ -30,7 +30,7 @@ export type AccountRenumberer = (
 const above = (sk: SetsContext) =>
   sk.compartments.slot('renumberAbove', () => ({ wanted: null as AccountRenumberer | null }));
 
-export function atAccountRenumbered(sk: SetsContext, fn: AccountRenumberer): void {
+export function onAccountRenumbered(sk: SetsContext, fn: AccountRenumberer): void {
   above(sk).wanted = fn;
 }
 
@@ -87,7 +87,7 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
     await t.images.renumberImageDemand(from, to);
     // Only in the system frame: under row security other accounts' holdings are invisible.
     if (!o.accounts && !(await repo.accountsWithNumber(t.db, t.readContract, from)).length)
-      await t.catalog.dropCaptureRow(from);
+      await t.catalog.dropApiSetRow(from);
     return done;
   });
   return moved;

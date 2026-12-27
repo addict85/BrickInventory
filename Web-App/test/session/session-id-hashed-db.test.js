@@ -160,16 +160,16 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
   await t.test('the stream watch finds the session by the hash', async () => {
     const cookie = await signIn();
     const sid = idFrom(cookie);
-    const { accessAppliesStill } = _req('src/account/http/accessWatch.js');
+    const { accessStillApplies } = _req('src/account/http/accessWatch.js');
     const { FunctionSessionStore } = _req('src/account/session/functionStore.js');
     const store = _req('src/account/session/sessionStore.js').hashSessionIds(
       new FunctionSessionStore(db.systemPool, 86400),
     );
     const sessionObj = (await db.get('SELECT sess FROM user_sessions WHERE sid = $1', [sessionDigest(sid)])).sess;
     const req = { session: sessionObj, sessionID: sid, sessionStore: store, headers: {} };
-    assert.equal(await accessAppliesStill(services, req), true);
+    assert.equal(await accessStillApplies(services, req), true);
     await db.run('DELETE FROM user_sessions WHERE sid = $1', [sessionDigest(sid)]);
-    assert.equal(await accessAppliesStill(services, req), false);
+    assert.equal(await accessStillApplies(services, req), false);
   });
 
   await t.test('the migration hashes old rows, once', async () => {

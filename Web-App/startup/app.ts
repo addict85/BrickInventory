@@ -29,7 +29,7 @@ import {
   deviceCookieWriter,
   guardFor,
   readBody,
-  stepProtectionAtInbox,
+  stepProtectionAtEntry,
 } from '../src/account/http';
 import type { AccountEdge } from '../src/account';
 import { rememberRequest } from '../src/http/rememberAccount';
@@ -273,17 +273,17 @@ function apiRoutes(app: express.Express, d: Services, k: AppConfig): void {
   );
   // Before the entrance: asked before schema, migrations and /api/v2 routers are in place.
   app.use(ROUTERS.health.mount, ROUTERS.health.build(d));
-  apiInbox(app, d);
+  apiEntry(app, d);
   app.use(ROUTERS.api.mount, ROUTERS.api.build(d));
   app.use(ROUTERS.auth.mount, ROUTERS.auth.build(d));
 }
 
-function apiInbox(app: express.Express, d: Services): void {
+function apiEntry(app: express.Express, d: Services): void {
   // One entrance for everything the contract does not open; the guard per route is the second line.
-  app.use('/api/v2', guardFor(d).loginAtInbox);
+  app.use('/api/v2', guardFor(d).loginAtEntry);
   // The budget before the body: a rejected request does not read it.
   app.use('/api/v2', apiThrottle(d.throttle, d.clock));
-  app.use('/api/v2', stepProtectionAtInbox(d));
+  app.use('/api/v2', stepProtectionAtEntry(d));
   // Read bodies only after login: unauthenticated there are only 16 KB (readBody).
   app.use('/api/v2', readBody);
   app.use('/api/v2', idempotency(d.idempotency));

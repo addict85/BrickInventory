@@ -96,7 +96,7 @@ export async function cacheHit(
 
 /** Untouched for 30 days → gone; afterwards, if the cache is still above the
  * limit, the images unused the longest including .ct and preview. */
-export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<number> {
+export async function cleanUpImageCache(maxBytes: number, now: number): Promise<number> {
   const cacheDir = IMG_PROXY_CACHE_DIR;
   const files = await fs.promises.readdir(cacheDir).catch(withoutMissingFile('image-cache:read', [] as string[]));
   const cutoff = now - 30 * 24 * 60 * 60 * 1000;
@@ -165,7 +165,7 @@ export function rememberCacheGrowth(bytes: number, max: number, now: number): vo
   if (row.running || row.bytes < max / 10) return;
   row.bytes = 0;
   row.running = true;
-  cleanImageCacheOn(max, now)
+  cleanUpImageCache(max, now)
     .catch(e => reportError('image-cache:cap', e))
     .finally(() => {
       row.running = false;

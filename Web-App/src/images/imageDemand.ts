@@ -20,7 +20,7 @@ export function requestsPerMinute(): number {
 const setImageLoaded = (k: ImagesContext) =>
   k.compartments.slot('setImageLoaded', () => event<[setNumber: string, source: string | null]>('setImageLoaded'));
 /** The entry on the set is made by the catalog (higher); it listens here instead of the images calling it. */
-export function atSetImageLoaded(k: ImagesContext, fn: (setNumber: string, source: string | null) => unknown) {
+export function onSetImageLoaded(k: ImagesContext, fn: (setNumber: string, source: string | null) => unknown) {
   return setImageLoaded(k).listen(fn);
 }
 
@@ -103,7 +103,7 @@ export async function deleteExpired(k: ImagesContext): Promise<number> {
 
 /** Reserve catalog images for the image demand; returns how many were newly added. */
 export async function catalogImagesReserve(k: ImagesContext, urls: string[], sets: string[]): Promise<number> {
-  return (await k.imageDemand.seriesCatalogImagesOne(urls, sets))?.n ?? 0;
+  return (await k.imageDemand.enqueueCatalogImages(urls, sets))?.n ?? 0;
 }
 
 export async function openImageDemand(k: ImagesContext): Promise<number> {

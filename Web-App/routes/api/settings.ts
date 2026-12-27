@@ -118,7 +118,7 @@ async function postSettingsSessionsEndOthers(
   });
   // Only a real session remembers the version; otherwise the app would get one.
   if (perSession(req)) req.session.sessionVersion = version;
-  if (sessions || accesses) d.account.hintInBackground(uid, 'accesses_ended');
+  if (sessions || accesses) d.account.notifyInBackground(uid, 'accesses_ended');
   return { deleted: sessions, accesses };
 }
 

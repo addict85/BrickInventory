@@ -8,7 +8,7 @@ import type { PayloadInput } from '../../jobQueue';
 import { withVersion } from '../../contract/setNumber';
 import type { InstructionsContext } from '../context';
 
-/** Every status change wakes the status streams (atJobStatus) with this key. */
+/** Every status change wakes the status streams (onJobStatus) with this key. */
 export const pdfKey = (id: string) => `pdf:${id}`;
 
 /** The identifier becomes the file name, so everything else is rejected. The old

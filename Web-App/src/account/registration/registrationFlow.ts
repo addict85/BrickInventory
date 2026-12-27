@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { logAndContinue, reportAndDeliver } from '../../infra/error';
 import { mailBasisUrl } from '../../infra/baseUrl';
 import { tokenDigest } from '../deviceAuth';
-import { computeHowRegistration, register } from '../accounts';
+import { hashLikeRegistration, register } from '../accounts';
 import { globalThrottled, targetThrottled } from '../credentials';
 import { log } from '../../infra/log';
 import { asDuplicate, type Language } from '../../infra/errorTexts';
@@ -59,12 +59,12 @@ export async function tryRegistration(k: AccountContext, r: Registration): Promi
 async function registrationMail(k: AccountContext, r: Registration): Promise<Mail | null> {
   const holder = await k.accounts.accountWithEmail(r.email);
   if (holder) {
-    await computeHowRegistration(r.password);
+    await hashLikeRegistration(r.password);
     const language = await mailLanguage(k, holder.id);
     return () => k.mail.mailRegistrationAttempt(holder.email, language);
   }
   if (await k.accounts.nameTaken(r.username, 0)) {
-    await computeHowRegistration(r.password);
+    await hashLikeRegistration(r.password);
     if (await globalThrottled(k, 'name-taken-mail', NAME_TAKEN_MAILS_PER_HOUR, HOUR_MS)) {
       log.warn('[registration] name_taken_budget_exhausted', { event: 'name_taken_budget_exhausted' });
       return null;
@@ -98,7 +98,7 @@ export function resendConfirmation(k: AccountContext, email: string): Promise<vo
     const token = crypto.randomBytes(32).toString('hex');
     const account = throttled
       ? null
-      : await k.accounts.renewEmailTokenIfFree(email, tokenDigest(token), 24, RESET_PAUSE_MIN);
+      : await k.accounts.renewEmailTokenIfAllowed(email, tokenDigest(token), 24, RESET_PAUSE_MIN);
     // Do not await, otherwise the duration of the SMTP send would reveal the address.
     if (account)
       mailLanguage(k, account.id)
@@ -111,10 +111,11 @@ export function resendConfirmation(k: AccountContext, email: string): Promise<vo
 export function resetLinkRequest(kx: AccountContext, email: string): Promise<void> {
   return withMinDuration(async () => {
     const throttled = await targetThrottled(kx, 'forgot-ziel', email, 3, HOUR_MS);
-    const user = throttled ? null : await kx.accounts.activeAccountAfterEmail(email);
+    const user = throttled ? null : await kx.accounts.activeAccountByEmail(email);
     const token = crypto.randomBytes(32).toString('hex');
     const k = kx.accounts;
-    if (!user || !(await k.setResetTokenIfFree(user.id, tokenDigest(token), RESET_VALID_MIN, RESET_PAUSE_MIN))) return;
+    if (!user || !(await k.setResetTokenIfAllowed(user.id, tokenDigest(token), RESET_VALID_MIN, RESET_PAUSE_MIN)))
+      return;
     mailLanguage(kx, user.id)
       // To the STORED address: the entered one also matches via LOWER() as a Unicode variant.
       .then(lang => kx.mail.mailPasswordReset(user.email ?? '', token, mailBasisUrl(kx.config.appBaseUrl)!, lang))
@@ -122,10 +123,10 @@ export function resetLinkRequest(kx: AccountContext, email: string): Promise<voi
   });
 }
 
-export function nameToConfirmation(k: AccountContext, token: string): Promise<string | null> {
+export function nameForConfirmation(k: AccountContext, token: string): Promise<string | null> {
   return k.accounts.nameForEmailToken(tokenDigest(token));
 }
 
-export function accountToResetLink(k: AccountContext, token: string) {
-  return k.accounts.accountAfterResetToken(tokenDigest(token));
+export function accountForResetLink(k: AccountContext, token: string) {
+  return k.accounts.accountByResetToken(tokenDigest(token));
 }

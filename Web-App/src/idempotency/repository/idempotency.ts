@@ -70,7 +70,7 @@ export async function deleteRunning(db: DbInterface, uid: number, key: string, s
   );
 }
 
-export async function deleteOtherPrints(db: DbInterface, prefix: string): Promise<number> {
+export async function deleteOtherFingerprints(db: DbInterface, prefix: string): Promise<number> {
   return (await db.run("DELETE FROM idempotency WHERE request NOT LIKE $1 || '%'", [prefix])).changes || 0;
 }
 

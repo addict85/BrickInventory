@@ -9,8 +9,8 @@ export {
   accountsList,
   addAccount,
   changeOwnPassword,
-  cleanOpenRegistrationsOn,
-  computeHowRegistration,
+  cleanUpOpenRegistrations,
+  hashLikeRegistration,
   endAccesses,
   openFactorRequired,
   passkeyOnlyState,
@@ -22,7 +22,7 @@ export {
   reportPendingAddresses,
   setActiveFlag,
   setAdminFlag,
-  setPasswordPerLink,
+  resetPasswordByLink,
 } from './accounts';
 export { managementLog, rememberAdminAction } from './adminLog';
 export { changeProfile, checkProfileChange, revertEmailChange } from './changeProfile';

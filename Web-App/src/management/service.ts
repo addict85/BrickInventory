@@ -166,7 +166,7 @@ export const runCatalogSyncNow = (k: ManagementContext) => k.jobState.advanceSch
 
 /** Even beyond the daily quota. */
 export async function retryBrickset(k: ManagementContext, sn: string) {
-  await k.externalSources.setQuotaBack('brickset');
+  await k.externalSources.resetQuota('brickset');
   await k.externalSources.brickset.now(sn);
 }
 

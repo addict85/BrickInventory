@@ -8,7 +8,7 @@
  * Counter-checks (planned, verify in test phase):
  *   A  registerAccount() passes k.email instead of seal(k.email, …) → red: "registration stores address and
  *      names sealed"
- *   B  accountToLogin() passes [] instead of addressSearches(name) → red: "login and reset find the account
+ *   B  accountForLogin() passes [] instead of addressSearches(name) → red: "login and reset find the account
  *      by its address" (login 401)
  *   C  normalizeAddress() without toLowerCase() → red: "login and reset find the account by its address"
  *      (the address in other case is not found)

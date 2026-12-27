@@ -667,7 +667,7 @@ sets both the same way.
   also undoes what an intruder might have created: the link with
   parent accounts above this account (the household upwards), open
   household invitations and a pending change of address; the notice mail
-  names what was removed (`setPasswordBack()` in `src/account/accounts/accounts.ts`) —
+  names what was removed (`resetPassword()` in `src/account/accounts/accounts.ts`) —
   `password-forgotten-foreign-access-db`. The change revokes passkeys at the
   API's request (`passkeys_widerrufen`); the interface pre-ticks the box. Notice mail on a new passkey and on a
   password change/reset, with the accounts that see the collection —
@@ -686,7 +686,7 @@ sets both the same way.
   `change-password`, `logout` and `POST /device/key` (the
   app's device key, which the server accepts only right after sign-in),
   otherwise 403 `password_change_required`: `BEFORE_SWITCH` in
-  `src/account/http/inbox.ts` — `password-required-switch-db`, `step-protection-db`.
+  `src/account/http/entry.ts` — `password-required-switch-db`, `step-protection-db`.
 - User names unique regardless of upper/lower case
   (index, migration 0090) — `account-create-db`.
 - “Delete all my data” deletes only one's own account, after a confirmation question
@@ -799,7 +799,7 @@ sets both the same way.
   in the log — `fetch-helper` (real TLS server), `redirects` (nobody
   else calls `https.get`/`fetch`), `download-limits`, `img-proxy-size`.
   Hosts exact (subdomains only via a `*.` entry, only for `lego.com`), only the
-  standard port, no userinfo: `hostAllowed()` in `src/infra/foreignAddresses.ts` — `redirects`.
+  standard port, no userinfo: `hostAllowed()` in `src/infra/externalAddresses.ts` — `redirects`.
   The only exceptions are `scripts/ops/loadtest.js` and `scripts/checks/check-api-contract.js`,
   which call the own server from the command line.
 - Image proxy: cache key without a timestamp in the query part, CDN fetches throttled per
@@ -1042,7 +1042,7 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
   additionally 3/day per share; otherwise the mail server would be a relay to freely chosen addresses
   (429 `too_many_requests`, `src/shares/owner.ts` — `shares-db`).
 - **Names in the invitation**: the guest's name and the displayed own name are in the subject and
-  text of the mail; for both the rule of device names applies (`devicesNameValid()`: no addresses,
+  text of the mail; for both the rule of device names applies (`deviceNameValid()`: no addresses,
   domains, quotation marks), otherwise 400 `share_name_invalid` or `share_owner_name_invalid`. Without
   an own name the server takes the user name, with dots in it as spaces — `shares-db`.
 - **Lasting access of the account**: creating and extending require the step-up proof (session and

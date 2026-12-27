@@ -5,7 +5,7 @@
  *
  * Counter-check (measured 05.11.2026, three places back to
  * `production` at once): starte() in server.ts → red “MAIL_CONSOLE_WITH_TOKEN=1 …”;
- * warnAtSuperuser() → red “as superuser …”; handleRouteError → red
+ * warnAboutSuperuser() → red “as superuser …”; handleRouteError → red
  * “a 5xx …”. One red part for each place.
  * (01.12.2026) server.ts without its StartRefused branch → red “server.ts reports StartRefused as itself”.
  *

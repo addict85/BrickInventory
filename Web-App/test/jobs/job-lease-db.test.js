@@ -5,7 +5,7 @@
  * job that is currently waiting for a download.
  *
  * Counter-checks (measured 05.11.2026):
- *   A  in runJobFrom() `holdLease(...)` replaced by `() => {}` → red: “a
+ *   A  in runJob() `holdLease(...)` replaced by `() => {}` → red: “a
  *      job without its own heartbeat runs exactly once” (5 starts, status error_message)
  *   C  trigger job_exclusive_locks deleted (DROP TRIGGER) → red: “the second connection claims no second csv_sync”
  *   D  in the worker `listen(JOB_STATUS_CHANNEL, …)` removed → red: “aborting a csv_sync during the download ends in at most 2 s”
@@ -69,7 +69,7 @@ test('job lease, exclusivity and abort', { concurrency: 1 }, async t => {
     let starts = 0;
     // Two workers like two processes: the second must not take over the row while the first works.
     // The work takes longer than the deadline (1 s): only the own heartbeat holds the row.
-    const editor = {
+    const handlers = {
       exchange_rates: {
         run: async () => {
           starts++;
@@ -77,12 +77,12 @@ test('job lease, exclusivity and abort', { concurrency: 1 }, async t => {
         },
       },
     };
-    const w = createWorker(require('../helpers/sources').testServices().jobQueue, editor, {
+    const w = createWorker(require('../helpers/sources').testServices().jobQueue, handlers, {
       parallel: 2,
       deadlineSec: 1,
       tickMs: 300,
     });
-    const w2 = createWorker(require('../helpers/sources').testServices().jobQueue, editor, {
+    const w2 = createWorker(require('../helpers/sources').testServices().jobQueue, handlers, {
       parallel: 2,
       deadlineSec: 1,
       tickMs: 300,
@@ -137,7 +137,7 @@ test('job lease, exclusivity and abort', { concurrency: 1 }, async t => {
 
   await t.test('aborting a csv_sync during the download ends in at most 2 s', async () => {
     await db.run("DELETE FROM jobs WHERE type = 'csv_sync'");
-    const EDITOR = _req('jobs/startJobs.js').editor(require('../helpers/sources').testServices());
+    const EDITOR = _req('jobs/startJobs.js').handlers(require('../helpers/sources').testServices());
     const w = createWorker(
       require('../helpers/sources').testServices().jobQueue,
       { csv_sync: EDITOR.csv_sync },

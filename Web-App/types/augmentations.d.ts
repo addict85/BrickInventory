@@ -44,7 +44,7 @@ declare global {
         created_at?: string | Date;
         must_change_password?: boolean;
       };
-      /** Set by the entrance (loginAtInbox) and requireSessionOrTokenForFiles for a bearer token. */
+      /** Set by the entrance (loginAtEntry) and requireSessionOrTokenForFiles for a bearer token. */
       tokenUserId?: number;
       /** Why a presented token did not apply, if there is more to say than "invalid". */
       tokenRejection?:

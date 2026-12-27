@@ -238,7 +238,7 @@ export async function csvImportStatusForStream(k: SetsContext, uid: number, req:
 
 /** Reports every state of this account's CSV import, from this and from other processes. */
 export function subscribeCsvImportStatus(k: SetsContext, uid: number, report: () => void): () => void {
-  return k.jobTracking.atImportStatus(account => {
+  return k.jobTracking.onImportStatus(account => {
     if (String(account) === String(uid)) report();
   });
 }

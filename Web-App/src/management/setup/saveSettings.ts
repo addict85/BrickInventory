@@ -106,6 +106,10 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
   await kx.settings.notifyGlobalChange();
   // A first mail server alone replaces nobody's way to be told.
   if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
-    kx.account.adminHintInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);
+    kx.account.notifyAdminsInBackground(
+      'settings_changed',
+      { account: sensitive.join(', '), actor: o.name },
+      oldServer,
+    );
   if (bricksetOld !== null) await bricksetLimitSet(kx, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
 }

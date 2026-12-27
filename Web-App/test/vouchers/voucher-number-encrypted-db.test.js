@@ -268,7 +268,7 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     // real order of the migrations.
     await testAccess().initSchemaOnce();
     await db.run('ALTER TABLE vouchers RENAME COLUMN nummer_suche TO number_search');
-    await _req('startup/database.js').legacyStockUpgrade(require('../helpers/sources').testServices());
+    await _req('startup/database.js').legacyDataUpgrade(require('../helpers/sources').testServices());
 
     assert.ok(await db.get(`SELECT 1 FROM schema_migrations WHERE name = '0087-gutscheinnummer-verschluesselt.sql'`));
     const lines = await db.all(

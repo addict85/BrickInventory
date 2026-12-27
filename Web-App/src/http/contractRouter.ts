@@ -155,7 +155,7 @@ export function guard<R extends Request>(
 const isGuard = (step: unknown): step is Guard<Request> => typeof step === 'function' && 'accepts' in step;
 
 /** The guards the router puts in front of a `login` or `admin` route; built from the account services
- * (src/account/http/inbox.ts), which this layer does not know. */
+ * (src/account/http/entry.ts), which this layer does not know. */
 export interface AccessGuards {
   readonly login: Guard<AuthedRequest>;
   readonly admin: Guard<AuthedRequest>;
@@ -208,7 +208,7 @@ type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
   ? T
   : T & { [F in Surplus<K, T>]: 'not in the contract' };
 /** An event of a stream in the same envelope as the query's response (contract: `event`). */
-export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
+export const inEnvelope = <T extends object>(data: T) => ({ success: true as const, ...data });
 
 /** Keys of guest routes: their guard depends on the shared view, so the route passes it and the router checks it. */
 type GuestKey = { [K in Key]: AccessOf<K> extends 'guest' ? K : never }[Key];
@@ -247,7 +247,7 @@ export type ContractRouter<P extends string> = Omit<
 
 /** A router under a different prefix than that of its keys: its routes would be
  * reachable under a path the contract does not know. */
-class WrongMounted extends Error {
+class WronglyMounted extends Error {
   constructor(prefix: string, basis: string) {
     super(`contract router for ${prefix} is mounted under ${basis || '/'}`);
   }
@@ -335,7 +335,7 @@ export function contractRouter<P extends string>(
         ...guarded,
         ...steps,
         (req: Request, res: Response, next: NextFunction) => {
-          if (req.baseUrl.toLowerCase() !== prefix.toLowerCase()) throw new WrongMounted(prefix, req.baseUrl);
+          if (req.baseUrl.toLowerCase() !== prefix.toLowerCase()) throw new WronglyMounted(prefix, req.baseUrl);
           res.locals.contractKey = key;
           // If the step guard at the entrance (res.locals.step set) assigned this route to a different
           // brand than Express did, its approval does not apply: closed instead of open.
@@ -357,7 +357,7 @@ export function contractRouter<P extends string>(
       return router;
     },
     attachOne(kind: ContractRouter<string>) {
-      if (!kind.prefix.startsWith(prefix)) throw new WrongMounted(kind.prefix, prefix);
+      if (!kind.prefix.startsWith(prefix)) throw new WronglyMounted(kind.prefix, prefix);
       const rest = kind.prefix.slice(prefix.length);
       if (rest) router.use(rest, kind);
       else router.use(kind);

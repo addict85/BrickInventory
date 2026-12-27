@@ -1,10 +1,10 @@
 /**
  * An address that constantly presents unknown bearer tokens is throttled
  * without valid accesses or the reuse detection suffering.
- * Measured at the entrance (loginAtInbox) and repository calls.
+ * Measured at the entrance (loginAtEntry) and repository calls.
  *
  * Counter-checks (measured on 08.11.2026, each on its own):
- *   A  the line with toManyFailedAttempts() removed in checkToken() → red:
+ *   A  the line with tooManyFailedAttempts() removed in checkToken() → red:
  *      “after the limit an unknown token costs no database query”
  *      and “the throttle responds 429, not 401”
  *   B  in checkToken() countFailedAttempt() also for tokens from a family
@@ -18,7 +18,7 @@
  *      that forgetLockInProcess() clears too) instead of via countRequest() →
  *      red: “a second web process counts the failed attempts of the first”
  *      (401 instead of 429)
- *   F  (20.12.2026, not yet run) toManyFailedAttempts() back to the process map alone (no counterState read) →
+ *   F  (20.12.2026, not yet run) tooManyFailedAttempts() back to the process map alone (no counterState read) →
  *      red: “a second web process refuses at once …” (401 instead of 429 on the first attempt)
  *   G  (20.12.2026, not yet run) the window ignored in the database read (count without first_at) → red: “after
  *      the window the address counts as clean again” (429)
@@ -37,10 +37,10 @@ const db = require('../helpers/sources').testData();
 const auth = _req('src/account/deviceAuth/deviceToken.js');
 const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const brake = _req('src/account/deviceAuth/tokenFailedAttempts.js');
-const loginAtInbox = (/** @type {unknown[]} */ ...a) =>
-  _req('src/account/http/inbox.js')
+const loginAtEntry = (/** @type {unknown[]} */ ...a) =>
+  _req('src/account/http/entry.js')
     .guardFor(require('../helpers/sources').testServices())
-    .loginAtInbox(...a);
+    .loginAtEntry(...a);
 const pgNotify = require('../helpers/sources').testAccess().notification;
 const { until } = require('../helpers/time');
 
@@ -50,7 +50,7 @@ test('failed attempts with unknown tokens', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const uid = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1,'x') RETURNING id`, [NAME])).id;
   const server = routerServer(_req, { t, session: {}, routes: {} });
-  server.app.use('/api/v2', loginAtInbox);
+  server.app.use('/api/v2', loginAtEntry);
   server.app.get('/api/v2/probe', (_req2, res) => res.json({ ok: true }));
   // The cache only exists with a standing listen connection for revocations (fail closed).
   tokenCache.listenOnTokenRevocation();

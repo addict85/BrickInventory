@@ -3,13 +3,13 @@
  * area reaches them only through here, so the hashing can change without touching the flows. */
 export { HashOverload, sizeBcrypt } from './hashLimit';
 export { DUMMY_HASH, hashPassword, hashPasswordImmediately, needsNewHash, passwordFitsEvenly } from './passwordHash';
-export { PASSWORD_MIN_CHARS, passwordLack, passwordToShort } from './passwordRule';
+export { PASSWORD_MIN_CHARS, passwordLack, passwordTooShort } from './passwordRule';
 export { moveLegacyStartPassword, removeStartPassword, writeStartPassword } from './startPassword';
 export {
   MAX_ATTEMPTS,
   approveLogin,
   countThrottledAttempt,
-  cleanLoginCounterOn,
+  cleanUpLoginCounters,
   countRequest,
   dailyLimitReached,
   deleteDailyLimit,

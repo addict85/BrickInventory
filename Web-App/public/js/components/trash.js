@@ -133,7 +133,7 @@ async function emptyTrash() {
  * (prices, second load): until the deadline it takes the focus back unless someone has moved on.
  * @param {string} sel
  */
-function focusIfDa(sel) {
+function focusIfPresent(sel) {
   const end = Date.now() + 5000;
   const attempt = () => {
     const el = queryOne(`#app .tab.active :is(${sel})`);
@@ -167,7 +167,7 @@ export function deletedWithUndo(message, response, after, focus) {
             toast(tText('trash.restored'), 'success');
             loadInventoryNew();
             after?.();
-            if (focus) focusIfDa(focus);
+            if (focus) focusIfPresent(focus);
           },
         }
       : undefined,

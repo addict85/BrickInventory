@@ -1,6 +1,6 @@
 /** The registration facade: sign-up, confirmation and reset links, the first administrator. */
 import { bindAll, bound, type Inspect } from '../../infra/area';
-import { setPasswordPerLink } from '../accounts';
+import { resetPasswordByLink } from '../accounts';
 import { moveLegacyStartPassword } from '../credentials';
 import { buildAccountArea, type AccountContext, type AccountDependencies } from '../context';
 import * as registrationFlow from './registrationFlow';
@@ -11,7 +11,7 @@ export function createRegistration(a: AccountDependencies, inspect?: Inspect<Acc
     a,
     (k: AccountContext) => ({
       ...bindAll(k, registrationFlow),
-      setPasswordPerLink: bound(k)(setPasswordPerLink),
+      resetPasswordByLink: bound(k)(resetPasswordByLink),
       createStartAdmin: bound(k)(createStartAdmin),
       moveLegacyStartPassword,
     }),

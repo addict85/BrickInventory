@@ -15,16 +15,16 @@
  *      (pg_execute_server_program stays, COPY … PROGRAM works)
  *   D  the comparison with the superuser password removed → red: “an equal
  *      password is rejected”
- *   E  in warnAtSuperuser() rolsuper no longer respected → red:
+ *   E  in warnAboutSuperuser() rolsuper no longer respected → red:
  *      “existing installation” (the start also warns as app role)
- *   O  (04.11.2026) in warnAtSuperuser() the start ban without
+ *   O  (04.11.2026) in warnAboutSuperuser() the start ban without
  *      DB_ALLOW_SUPERUSER deleted → red: “existing installation”
  *      (production starts as superuser)
- *   O2 (17.12.2026) warnAtSuperuser() reading dbAllowRowSecurityBypass instead of
+ *   O2 (17.12.2026) warnAboutSuperuser() reading dbAllowRowSecurityBypass instead of
  *      dbAllowSuperuser → red: “the other two switches let a superuser start”;
  *      the legacy default `allowAll` dropped from DB_ALLOW_SUPERUSER in config.ts →
  *      red: “the former switch no longer opens the superuser start”;
- *      warnAtRowSecurityBypass() reading dbAllowSuperuser → red: “allowing a
+ *      warnAboutRowSecurityBypass() reading dbAllowSuperuser → red: “allowing a
  *      superuser also lets the owner start as runtime role”
  *   F  PGOPTIONS and `SET search_path` removed → red: “the migration role
  *      slips nothing under the superuser” (an operator of the role creates a
@@ -68,7 +68,7 @@
  *      deleted → red: “scripts/ops/separate-roles.sh converts …”
  *   X  TRUNCATE added for the runtime role → red: “… may not DROP …”
  *      (Missing expected rejection: TRUNCATE wanted)
- *   Y  in cleanOldBackupsOn the emptying for foreign copies deleted →
+ *   Y  in cleanUpOldBackups the emptying for foreign copies deleted →
  *      red: “what the migration role creates later …” (0 instead of 1 emptied)
  *   Z  (13.11.2026) the read role again NOBYPASSRLS → red: “row security
  *      applies to the runtime role …” (pgweb sees 0 rows); likewise with
@@ -100,9 +100,9 @@
  *      “… and after every run …” (the system role deletes log lines)
  *
  *   Runtime role may not itself bypass row security (23.11.2026, measured):
- *   AL warnAtRowSecurityBypass() deleted from startup/database.ts → red:
+ *   AL warnAboutRowSecurityBypass() deleted from startup/database.ts → red:
  *      “the runtime role itself may not bypass row security …” (TypeError:
- *      warnAtRowSecurityBypass is not a function)
+ *      warnAboutRowSecurityBypass is not a function)
  *
  *   db/base.sql without grants (06.12.2026; AD and AH, the loops of 0115/0117, no longer run on a new
  *   installation since the image holds them):
@@ -360,7 +360,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         process.execPath,
         [
           '-e',
-          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAtSuperuser(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
+          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAboutSuperuser(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
         ],
         { cwd: ROOT, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: dbUrl, ...env } },
       );
@@ -788,7 +788,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
 
     // An expired copy: the runtime role empties it, only the migration role can remove it.
-    const { cleanOldBackupsOn } = require(path.join(ROOT, 'dist', 'db', 'migrate.js'));
+    const { cleanUpOldBackups } = require(path.join(ROOT, 'dist', 'db', 'migrate.js'));
     /** @param {import('pg').Client} c */
     const querier = c => ({
       all: async (/** @type {string} */ q, /** @type {unknown[]} */ p) => (await c.query(q, p)).rows,
@@ -796,13 +796,13 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     });
     const OLD = 'vor_migration_20200101000000000';
     await as(fresh, MIG, MIG_PW, mig => mig.query(`CREATE SCHEMA ${OLD}; CREATE TABLE ${OLD}.users AS SELECT 7 AS id`));
-    assert.equal(await as(fresh, ROLE, PASSWORD, app => cleanOldBackupsOn(querier(app))), 1);
+    assert.equal(await as(fresh, ROLE, PASSWORD, app => cleanUpOldBackups(querier(app))), 1);
     assert.deepEqual(
       (await as(fresh, null, null, c => c.query(`SELECT count(*)::int AS n FROM ${OLD}.users`))).rows,
       [{ n: 0 }],
       'a deleted account lives on in the expired copy',
     );
-    assert.equal(await as(fresh, MIG, MIG_PW, mig => cleanOldBackupsOn(querier(mig))), 1);
+    assert.equal(await as(fresh, MIG, MIG_PW, mig => cleanUpOldBackups(querier(mig))), 1);
     assert.equal(
       (await as(fresh, null, null, c => c.query(`SELECT 1 FROM pg_namespace WHERE nspname = '${OLD}'`))).rowCount,
       0,
@@ -1003,7 +1003,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         process.execPath,
         [
           '-e',
-          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAtRowSecurityBypass(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
+          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAboutRowSecurityBypass(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
         ],
         { cwd: ROOT, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: dbUrl, ...env } },
       );

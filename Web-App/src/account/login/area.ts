@@ -28,7 +28,7 @@ export function createLogin(a: AccountDependencies, inspect?: Inspect<AccountCon
     (k: AccountContext) => ({
       ...bindAll(k, loginCheck, ['verifyEmailToken', 'checkCredentials']),
       changeOwnPassword: bound(k)(loginFlow.changeOwnPasswordChecked),
-      ...bindAll(k, loginFlow, ['loginResponse', 'devicesTokenIssue', 'createQrAccess', 'pairingComparison']),
+      ...bindAll(k, loginFlow, ['loginResponse', 'issueDeviceToken', 'createQrAccess', 'pairingComparison']),
       confirmDevice: bound(k)(confirmDevice),
       // The step guard (http/stepGuard.ts) asks whether the request may proceed; the rule lives in devices.
       checkApproval: (...x: Parameters<DevicesServices['checkApproval']>) => k.devices.checkApproval(...x),

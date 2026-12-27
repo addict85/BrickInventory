@@ -20,7 +20,7 @@ import {
   firstBlNumber,
   parseThrottleWait,
 } from './responses';
-import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, pathSegment } from '../src/infra/foreignAddresses';
+import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, pathSegment } from '../src/infra/externalAddresses';
 import { log } from '../src/infra/log';
 import { downloadFile, getRbKey, httpsGetRobust, rbGet, rebrickableJson, sleep } from './rebrickableHttp';
 import type { RebrickableClient } from './rebrickableHttp';

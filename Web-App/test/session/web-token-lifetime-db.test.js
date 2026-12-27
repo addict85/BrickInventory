@@ -3,7 +3,7 @@
  * WEB_TOKEN_MAX_DAYS, not the app's TOKEN_MAX_DAYS; a QR or app sign-in keeps the longer one.
  *
  * Counter-checks (20.12.2026, not yet run; each alone):
- *   A  devicesTokenIssue() back to `fixedDays = null` → red: “a token made in the browser ends after
+ *   A  issueDeviceToken() back to `fixedDays = null` → red: “a token made in the browser ends after
  *      WEB_TOKEN_MAX_DAYS” (90 instead of 12 days)
  *   B  createToken() taking WEB_TOKEN_MAX_DAYS for every token → red: “an app sign-in keeps TOKEN_MAX_DAYS”
  *
@@ -37,7 +37,7 @@ test('lifetime of a token made in the browser', { concurrency: 1 }, async t => {
       .hard_expires_at;
 
   await t.test('a token made in the browser ends after WEB_TOKEN_MAX_DAYS', async () => {
-    const issued = await login.devicesTokenIssue(uid, 'Skript', 'app', '127.0.0.1');
+    const issued = await login.issueDeviceToken(uid, 'Skript', 'app', '127.0.0.1');
     assert.ok(Math.abs(daysAhead(await hardEnd(issued.token)) - 12) < 1, String(await hardEnd(issued.token)));
   });
 

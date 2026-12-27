@@ -75,7 +75,7 @@ export async function setEntriesReassign(
 }
 
 /** Account as identifier from the input; writeTarget() checks it. */
-type AccountWish = string | number | null | undefined;
+type RequestedAccount = string | number | null | undefined;
 
 /** The entry point: three acquisitions are three purchases; whoever wants everything selects all rows. Under the
  * lock of the source inventory, so that no second path books in between. */
@@ -83,8 +83,8 @@ export async function moveSet(
   sk: SetsContext,
   uid: number,
   raw: string,
-  fromValue: AccountWish,
-  toValue: AccountWish,
+  fromValue: RequestedAccount,
+  toValue: RequestedAccount,
   acquisitions: number[],
 ) {
   if (!acquisitions.length) failDomain('invalid', 'purchase_prices_required');

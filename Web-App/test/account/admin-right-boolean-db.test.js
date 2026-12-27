@@ -38,7 +38,7 @@ test('Verwalterrecht als boolean', { concurrency: 1 }, async t => {
   });
 
   await t.test('requireSessionOrToken passes a boolean on', async () => {
-    const { requireSessionOrToken } = _req('src/account/http/inbox.js').guardFor(
+    const { requireSessionOrToken } = _req('src/account/http/entry.js').guardFor(
       require('../helpers/sources').testServices(),
     );
     for (const [token, want] of [

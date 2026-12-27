@@ -1,7 +1,7 @@
 import { failDomain } from './errorTexts';
 
 /** The query of a paged list (contract: SEITE). */
-export interface PagesWish {
+export interface PageRequest {
   page?: number | undefined;
   page_size?: number | undefined;
 }
@@ -10,7 +10,10 @@ const PAGE_AT_MOST = 500;
 
 /** The caller computes sums over the whole list so that they are the same on every
  * page. Without page_size everything comes: that is how older app versions call. */
-export function pageFrom<T>(list: T[], w: PagesWish): { entries: T[]; total: number; page: number; page_size: number } {
+export function pageFrom<T>(
+  list: T[],
+  w: PageRequest,
+): { entries: T[]; total: number; page: number; page_size: number } {
   const total = list.length;
   if (!w.page_size) return { entries: list, total, page: 1, page_size: total };
   const page_size = Math.min(PAGE_AT_MOST, Math.max(1, w.page_size));
@@ -19,7 +22,7 @@ export function pageFrom<T>(list: T[], w: PagesWish): { entries: T[]; total: num
 }
 
 /** The query of a list that also pages by cursor (contract: KEYSET). */
-export interface CursorWish extends PagesWish {
+export interface CursorRequest extends PageRequest {
   cursor?: string | undefined;
   with_total?: boolean | undefined;
 }
@@ -52,7 +55,7 @@ function decodeListCursor(cursor: string): ListCursor {
  * skips one on the next page; if that row is gone, the page continues at its old position. */
 export function pageByCursor<T>(
   list: T[],
-  w: CursorWish,
+  w: CursorRequest,
   identity: (row: NoInfer<T>) => string,
 ): { entries: T[]; total: number; page: number; page_size: number; next_cursor?: string | null } {
   if (typeof w.cursor !== 'string') return pageFrom(list, w);

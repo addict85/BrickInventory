@@ -55,7 +55,7 @@ export const access = (db: Database, l: ImagesReadContract) => ({
       'renumberDemand',
     ]),
     takeImageRequests: bound(db)(imageDemand.takeImageRequestRows),
-    seriesCatalogImagesOne: bound(db)(imageDemand.seriesCatalogImagesOne),
+    enqueueCatalogImages: bound(db)(imageDemand.enqueueCatalogImages),
   },
 });
 export type ImagesContext = Context<ImagesDependencies, ReturnType<typeof access>>;

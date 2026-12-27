@@ -83,7 +83,7 @@ export async function advanceSchedule<A extends JobKind>(
   payload: PayloadInput<A> = {} as PayloadInput<A>,
 ): Promise<boolean> {
   planOf(k, kind);
-  if (await k.jobs.pullAppointmentBefore(planKey(kind), seconds, k.kinds.check(kind, payload))) {
+  if (await k.jobs.bringDueTimeForward(planKey(kind), seconds, k.kinds.check(kind, payload))) {
     await wakeWorker(k, kind);
     return true;
   }

@@ -24,7 +24,7 @@ function fromCache<T>(json: string | undefined): T | undefined {
 
 export async function setDetails(k: CatalogContext, setNumber: string) {
   const n = withVersion(setNumber);
-  const cached = await k.rebrickableCache.catalogSetTo(n);
+  const cached = await k.rebrickableCache.cachedCatalogSet(n);
   // "Set <number>" is a placeholder, not a name; as a hit it would overwrite
   // the real name on the next capture. A re-query happens at most daily.
   if (cached?.name && cached.name !== `Set ${n}`) return cached;

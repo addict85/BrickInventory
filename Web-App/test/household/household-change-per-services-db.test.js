@@ -4,7 +4,7 @@
  * (like a second process) learns of a change via NOTIFY.
  *
  * Counter-checks (measured 14.11.2026):
- *   A  atHouseholdChange() back into a list of the module → red: “a set only clears its dependents” (the other set's callback ran along)
+ *   A  onHouseholdChange() back into a list of the module → red: “a set only clears its dependents” (the other set's callback ran along)
  *   B  listenOnChanges() without clearing (callback empty) → red: “another set learns about the change via NOTIFY” (old view)
  */
 const test = require('node:test');
@@ -46,8 +46,8 @@ test('household changes per set of services', { concurrency: 1 }, async t => {
   await t.test('a set only clears its dependents', () => {
     /** @type {string[]} */
     const called = [];
-    a.household.atHouseholdChange(() => called.push('a'));
-    b.household.atHouseholdChange(() => called.push('b'));
+    a.household.onHouseholdChange(() => called.push('a'));
+    b.household.onHouseholdChange(() => called.push('b'));
     a.household.reportHouseholdChange();
     assert.deepEqual(called, ['a']);
   });

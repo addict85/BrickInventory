@@ -5,7 +5,7 @@
  * Counter-checks (measured on 28.10.2026):
  *   A  the reservation of the address key removed in loginAllowed →
  *      red: “after 30 failed attempts against different names …”
- *   B  cleanLoginCounterOn() deletes nothing (`AND FALSE`) → red:
+ *   B  cleanUpLoginCounters() deletes nothing (`AND FALSE`) → red:
  *      “expired counters are deleted …”
  *
  * A flood of foreign failed attempts does not lock the owner out on his known device
@@ -106,7 +106,7 @@ test('limit per address across all names', { concurrency: 1 }, async t => {
     await db.run(`INSERT INTO rate_limit_attempts (key, count, first_at, last_at) VALUES
       ('probe-alt|1', 3, NOW() - interval '3 days', NOW() - interval '2 days'),
       ('probe-neu|x', 1, NOW(), NOW())`);
-    await lim.cleanLoginCounterOn();
+    await lim.cleanUpLoginCounters();
     const found = (await db.all(`SELECT key FROM rate_limit_attempts WHERE key IN ('probe-alt|1','probe-neu|x')`)).map(
       row => row.key,
     );

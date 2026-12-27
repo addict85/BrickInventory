@@ -19,7 +19,7 @@ import type { Services } from '../../src/services';
 /** The set is created; if the access ends or the client disconnects, only the
  * supplement aborts. The stream is open: an error becomes the last event, no
  * status code anymore. `success` belongs to it: the clients read it like a response. */
-async function supplementInStream(
+async function enrichInStream(
   services: Pick<Services, 'account' | 'login' | 'accesses' | 'sets'>,
   stream: Stream,
   req: express.Request,
@@ -32,7 +32,7 @@ async function supplementInStream(
   const result = { success: true, action: 'added', set_number: r.set_number };
   send({ step: 'meta', set: r.set_number });
   await services.sets
-    .setSupplement(r.set_number, r.owner, d => stream.sendOrAbort(d))
+    .enrichSet(r.set_number, r.owner, d => stream.sendOrAbort(d))
     .then(
       k => {
         send({ step: 'done_meta', set: r.set_number });
@@ -125,7 +125,7 @@ export function buildSetsImportRouter(
     // The job waits: the stream supplements itself and only needs it if it breaks off.
     const r = await d.sets.acquireSet({
       requester: uid,
-      ownerWish: e.owner_user_id,
+      requestedOwner: e.owner_user_id,
       setNumber: e.set_number,
       quantity: e.quantity ?? 1,
       purchasePrice: e.purchase_price ?? null,
@@ -139,7 +139,7 @@ export function buildSetsImportRouter(
       res.json({ success: true, ...r });
       return;
     }
-    await supplementInStream(d, openStream(d, req, res, { heartbeat: false }), req, r);
+    await enrichInStream(d, openStream(d, req, res, { heartbeat: false }), req, r);
   });
 
   router.endpoint('POST /api/v2/sets/:setNumber/parts', async req => {

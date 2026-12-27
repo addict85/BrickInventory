@@ -43,7 +43,7 @@ export async function addPurchaseOnDay(
 
   // One statement instead of read-compute-write: concurrent acquisitions
   // add up. Merged only with the same price, origin and currency.
-  return repo.addEntryAdd(k.db, kind, userId, keyValues, {
+  return repo.addToEntry(k.db, kind, userId, keyValues, {
     quantity: qty,
     price: price,
     condition: cond,
@@ -166,7 +166,7 @@ export async function setEstimatedPrice(
         estimated: true,
         currency: row.currency,
       });
-      if (target) await repo.putEntryTogether(t.db, kind, id, target, row.quantity, [row.user_id]);
+      if (target) await repo.mergeEntries(t.db, kind, id, target, row.quantity, [row.user_id]);
       else await repo.setPriceEstimated(t.db, kind, id, price, [row.user_id]);
       return true;
     },

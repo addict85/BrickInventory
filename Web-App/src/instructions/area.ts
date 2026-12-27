@@ -27,9 +27,9 @@ function instructionServices(k: InstructionsContext) {
     ...bindAll(k, instructions, ['instructionCount']),
     renumberSharedInstructions: k.instructions.renumberShared,
     ...bindAll(k, instructions, [
-      'instructionsToSet',
+      'instructionsOfSet',
       'instructionFetchState',
-      'instructionNewLoadAllowed',
+      'instructionReloadAllowed',
       'deleteInstructions',
       'loadSetInstructions',
     ]),

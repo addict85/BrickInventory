@@ -1,7 +1,7 @@
 /** The app accesses of an account in the settings: read and end one or
  * all others. The token cache would otherwise still apply briefly. */
 import { createHash } from 'node:crypto';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import { emptyTokenCache } from '../deviceAuth';
 import { sessionDigest, sessionDeadlines, sessionIdleMs, increaseSessionVersion } from '../session';
 import { withAccessEnd } from './accessEnd';
@@ -54,7 +54,7 @@ export async function endBrowserSession(k: AccountContext, uid: number, id: stri
     const version = await increaseSessionVersion(t, uid);
     return { deleted: await t.accesses.endSessionRow(uid, row.sid, version), device: row.device, version };
   });
-  if (r.deleted) hintInBackground(k, uid, 'session_ended', r.device ?? undefined);
+  if (r.deleted) notifyInBackground(k, uid, 'session_ended', r.device ?? undefined);
   return r;
 }
 
@@ -63,7 +63,7 @@ export async function endAccess(k: AccountContext, uid: number, key: string, own
   const { count, label } = await k.accounts.deleteAccess(uid, key);
   if (count) {
     emptyTokenCache(k);
-    if (!ownDevice) hintInBackground(k, uid, 'access_ended', label ?? undefined);
+    if (!ownDevice) notifyInBackground(k, uid, 'access_ended', label ?? undefined);
   }
   return count;
 }

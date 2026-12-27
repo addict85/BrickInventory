@@ -8,7 +8,7 @@ import { tokenDigest } from '../deviceAuth';
 import { accountThrottled } from '../credentials';
 import { withAccessEnd } from '../accesses';
 import { endAccesses } from './accounts';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import type { Account as AccountRow } from '../repository/accounts';
 import type { AccountContext } from '../context';
 import { USERNAME_RE, nameValid, emailValid } from '../nameRules';
@@ -93,7 +93,7 @@ export async function revertEmailChange(k: AccountContext, token: string): Promi
       return id;
     },
   );
-  if (uid) hintInBackground(k, uid, 'accesses_ended');
+  if (uid) notifyInBackground(k, uid, 'accesses_ended');
   return uid !== null;
 }
 

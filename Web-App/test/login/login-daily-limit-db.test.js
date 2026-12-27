@@ -15,7 +15,7 @@
  *   B  in loginFailed() the daily counter not increased → red: “the 50th failed attempt
  *      reaches the limit …” and “above the limit …”
  *   C  the exception for code and active factor deleted → red: “… with code it continues”
- *   D  deleteDailyLimit() deleted in setPasswordBack() → red: “after forgot
+ *   D  deleteDailyLimit() deleted in resetPassword() → red: “after forgot
  *      password the password works again”
  *
  * Counter-checks for the separation of known addresses (measured 15.11.2026):

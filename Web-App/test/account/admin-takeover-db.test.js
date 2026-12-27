@@ -28,7 +28,7 @@
  *      log entry since the announcement deleted → red: the same check (case b)
  *   K  in routes/auth/qr.ts cancelTakeovers deleted → red: “a QR pickup of the target cancels the announcement”
  *   L  accountsList without `angekuendigt` → red: “the account list shows …”
- *   M  accountRemoveBy() deleting a non-administrator at once again → red: “deleting a normal account …”
+ *   M  removeAccountByAdmin() deleting a non-administrator at once again → red: “deleting a normal account …”
  *      (no effective_at, the account gone)
  *   N  withdrawTakeovers() without `initiated_by = $2` → red: the same test (“another admin's announcement stays”)
  */
@@ -152,7 +152,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
   /** @param {number} uid */
   const due = async uid => {
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [uid]);
-    return _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
+    return _req('src/account/admin/adminActions.js').runDueTakeovers();
   };
   /** @param {number} uid */
   const open = async uid =>
@@ -228,7 +228,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     const f = await callFn('DELETE', `/users/${vw}/second-factor`, { admin_password: PASS });
     for (const r of [p, f]) inTime(r);
     assert.deepEqual(await state(vw), { tokens: 1, sessions: 1, factor: 1, newPassword: false });
-    assert.equal(await _req('src/account/admin/adminActions.js').runDueTakeoversFrom(), 0, 'before the deadline');
+    assert.equal(await _req('src/account/admin/adminActions.js').runDueTakeovers(), 0, 'before the deadline');
     assert.equal(await due(vw), 2);
     assert.deepEqual(await state(vw), { tokens: 0, sessions: 0, factor: 0, newPassword: true });
     assert.deepEqual(await open(vw), []);

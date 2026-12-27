@@ -74,7 +74,7 @@ test('a route with a step brand only answers if the entrance checked exactly its
   r.endpoint('DELETE /api/v2/vouchers/:id', () => ({ success: true }));
   const app = express();
   app.use(express.json());
-  // Like stepProtectionAtInbox: it records which step it assigned to the request.
+  // Like stepProtectionAtEntry: it records which step it assigned to the request.
   app.use((req, res, next) => {
     const s = req.get('x-schritt');
     if (s !== undefined) res.locals.step = s === 'keiner' ? null : s;

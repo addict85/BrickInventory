@@ -13,12 +13,12 @@ export { fieldError } from './field-error.js';
  * server error where the app does not even enable the button. Here it is asked beforehand.
  * @param {unknown} p
  */
-function passwordToShort(p) {
+function passwordTooShort(p) {
   return String(p ?? '').length < PASSWORD_MIN_CHARS;
 }
 
 /** The matching message — the same in five places. */
-function passwordToShortText() {
+function passwordTooShortText() {
   return tText('settings.password.too_short', { n: PASSWORD_MIN_CHARS });
 }
 
@@ -31,7 +31,7 @@ const PASSWORD_MAX_CHARS = 1024;
  * @param {string} p
  */
 export function passwordRuleText(p) {
-  if (passwordToShort(p)) return passwordToShortText();
+  if (passwordTooShort(p)) return passwordTooShortText();
   if (String(p).length > PASSWORD_MAX_CHARS) return tText('settings.password.too_long', { n: PASSWORD_MAX_CHARS });
   return null;
 }

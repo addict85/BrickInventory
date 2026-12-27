@@ -26,12 +26,12 @@ import { contractRouter, type Reply, type OpenRequest } from '../src/http/contra
 import {
   assertLoginAllowed,
   OVERLAP_MS,
-  devicesNameContentValid,
+  deviceNameContentValid,
   reportLogin,
   checkProfileChange,
   tokenDigest,
   type SignedIn,
-  type TokenWish,
+  type TokenRequest,
 } from '../src/account';
 import type { Services } from '../src/services';
 type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusal'];
@@ -42,7 +42,7 @@ async function signedInResponses(
   req: Request,
   res: Response,
   user: SignedIn,
-  wish: TokenWish,
+  wish: TokenRequest,
   withToken: boolean,
   requestKey?: { chain: string[] } | undefined,
 ) {
@@ -156,7 +156,7 @@ async function postAuthLogin(
   res: Reply<'POST /api/v2/auth/login'>,
 ) {
   const { username, password, code: secondCode, without_token, passkey } = req.input;
-  if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+  if (!deviceNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
   const check = await login(d, d.config, req, username, password, secondCode, passkey);
   if (!check.ok) loginRejections(check.refusal);
   // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
@@ -223,10 +223,10 @@ async function postAuthTokenCreate(
   res: Reply<'POST /api/v2/auth/token-create'>,
 ) {
   if (!req.session?.userId) failDomain('forbidden', 'session_only');
-  if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+  if (!deviceNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
   await requireStepUp(d, req, res);
   const userId = signedInUserId(req);
-  const t = await d.login.devicesTokenIssue(userId, req.input.label, req.input.scope, req.ip);
+  const t = await d.login.issueDeviceToken(userId, req.input.label, req.input.scope, req.ip);
   return { token: t.token, label: t.label, never_expires: false, token_info: t.token_info };
 }
 
@@ -311,7 +311,7 @@ async function postAuthPasskeyLogin(
   req: OpenRequest<'POST /api/v2/auth/passkey/login'>,
   res: Reply<'POST /api/v2/auth/passkey/login'>,
 ) {
-  if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+  if (!deviceNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
   const uid = await d.factors.verifyAuthentication(req.input.response, 'login');
   if (!uid) failDomain('not_signed_in', 'passkey_invalid');
   const user = await d.account.accountDetail(uid);

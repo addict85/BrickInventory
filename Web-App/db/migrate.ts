@@ -258,7 +258,7 @@ const viaClient = (c: ClientBase): Querier => ({
  * does not own them and may not drop them; it empties them so no
  * deleted account lives on in them, and the next run of the migration
  * service removes the empty schema. @returns dropped or emptied schemas */
-export async function cleanOldBackupsOn(c: Querier, days = BACKUP_DEADLINE_DAYS): Promise<number> {
+export async function cleanUpOldBackups(c: Querier, days = BACKUP_DEADLINE_DAYS): Promise<number> {
   const rows = await c.all<{ nspname: string; own: boolean }>(
     `
     SELECT nspname, pg_has_role(nspowner, 'USAGE') AS own FROM pg_namespace WHERE nspname ~ '${BACKUP_SCHEMA}'
@@ -367,7 +367,7 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
      ORDER BY substr(nspname, 15) DESC OFFSET ${BACKUPS_KEPT}`);
   for (const { nspname } of previous.rows)
     await client.query(`DROP SCHEMA ${client.escapeIdentifier(nspname)} CASCADE`);
-  await cleanOldBackupsOn(viaClient(client));
+  await cleanUpOldBackups(viaClient(client));
   log.info(`  💾 ${rows.length} tables with user data saved to ${schema}`);
   return schema;
 }

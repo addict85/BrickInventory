@@ -49,7 +49,7 @@ interface Components {
 type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };
 
 /** Bottom to top, each area with the lower services it needs; upward only through events
- * (e.g. atSetImageLoaded), so there is no late binding. */
+ * (e.g. onSetImageLoaded), so there is no late binding. */
 export function buildServices(db: Database, components: Components = {}): Services {
   const d = buildAreas(db, {
     ...components,
@@ -156,7 +156,7 @@ function buildFoundation(db: Database, { imageWorker, sources, config, clock }: 
     show('instructions'),
   );
   // The entry on the set is made by the catalog sync (higher); it listens to the images instead of them calling it.
-  images.atSetImageLoaded((sn, source) => catalogSync.enterSetImageLocal(sn, source));
+  images.onSetImageLoaded((sn, source) => catalogSync.enterSetImageLocal(sn, source));
   return {
     throttle,
     settings: settings,
@@ -323,7 +323,7 @@ function buildTop(db: Database, f: Foundation & Holdings & ReturnType<typeof bui
     show('wanted'),
   );
   // The wanted list sits above the sets; it moves its rows when a set number moves.
-  sets.atAccountRenumbered((d, uid, from, to) => wanted.over(d).renumberWanted(uid, from, to));
+  sets.onAccountRenumbered((d, uid, from, to) => wanted.over(d).renumberWanted(uid, from, to));
   const vouchers = createVouchers(
     { db, clock, settings, accountAdmin, externalSources, throttle, jobQueue },
     show('vouchers'),

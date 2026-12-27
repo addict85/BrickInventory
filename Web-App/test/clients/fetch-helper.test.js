@@ -14,7 +14,7 @@
  *      “foreign host is rejected" and “downloadSetImage survives …"
  *   C  in fetch.ts the count in the data handler of fetchHttps removed → red:
  *      “body without length over the limit"
- *   D  in foreignAddresses.ts the header filter on host change removed → red:
+ *   D  in externalAddresses.ts the header filter on host change removed → red:
  *      “Authorization does not stay on host change"
  *   E  (11.12.2026) in fetch.ts `lookup: publicLookup` dropped from the pooled agent and its requests → red:
  *      “the connection pool resolves through publicLookup too” ('network' instead of 'address')

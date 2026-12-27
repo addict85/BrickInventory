@@ -10,7 +10,7 @@
  * job — both red again):
  *   A  a retry after the timeout in bookRow() (src/sets/csvImport/csvImportRun.ts) → red: “no second attempt after a timeout” (2 calls)
  *   B  jobUpdate in the loop without `run` (all three calls in
- *      runCsvImportFrom) → red: “a superseded run stops” (the old
+ *      runSetCsvImport) → red: “a superseded run stops” (the old
  *      run kept booking all five sets)
  *
  * Adding runs for real; Rebrickable (testSources) and the image fetch are provided.

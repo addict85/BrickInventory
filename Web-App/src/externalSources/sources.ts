@@ -10,7 +10,7 @@ import { loadCatalogCsv } from '../../clients/rebrickableCsv';
 import { openImage, fetchImage, IMAGE_HEADERS, type ImageFetch } from '../../clients/imageCdn';
 import { ecbFetch } from '../../clients/ecb';
 import { legoFetch, type LegoFetch } from '../../clients/legoBalance';
-import { hostAllowed } from '../infra/foreignAddresses';
+import { hostAllowed } from '../infra/externalAddresses';
 
 export { asFetchError } from '../../clients/fetchError';
 export { BricklinkNotReachable } from '../../clients/bricklink';

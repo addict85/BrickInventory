@@ -75,7 +75,7 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
   /** The intent:// navigations the page asked for while `step` ran, once the page shows `ready`.
    * @param {() => Promise<any>} step
    */
-  const attempts = async (step, ready = 'share-request') => {
+  const attempt = async (step, ready = 'share-request') => {
     const from = b.eventList.length;
     await step();
     await until(visible(ready), ready);

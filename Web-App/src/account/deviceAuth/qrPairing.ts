@@ -18,7 +18,7 @@ export async function create(
   uid: number,
   days: number | null,
 ): Promise<{ token: string; pairing: number }> {
-  await k.qrPairing.cleanQrPairingsOn();
+  await k.qrPairing.cleanUpQrPairings();
   const nonce = crypto.randomBytes(32).toString('base64url');
   const until = new Date(k.clock.now() + QR_TTL_MS);
   const pairing = await k.qrPairing.createQrPairing(tokenDigest(nonce), uid, until, days, OPEN_PAIRINGS_AT_MOST);
@@ -50,8 +50,8 @@ export type Pickup =
   | { state: 'ready'; uid: number }
   | { state: 'done'; token: string; uid: number; keyNonce: string | null };
 
-const rowTo = (k: AccountContext, pickup: string | null | undefined) =>
-  typeof pickup === 'string' && pickup ? k.qrPairing.afterPickup(tokenDigest(pickup)) : Promise.resolve(undefined);
+const pairingByPickup = (k: AccountContext, pickup: string | null | undefined) =>
+  typeof pickup === 'string' && pickup ? k.qrPairing.byPickup(tokenDigest(pickup)) : Promise.resolve(undefined);
 
 /** With `preview` only the account: the app shows it and picks up the token only after the yes.
  * The nonce for the device key is created with the token and only applies to its family. */
@@ -62,7 +62,7 @@ export async function fetchQrToken(
   may: (uid: number) => Promise<boolean>,
   preview = false,
 ): Promise<Pickup> {
-  const row = await rowTo(k, pickup);
+  const row = await pairingByPickup(k, pickup);
   if (row?.state === 'waiting') return { state: 'waiting' };
   if (row?.state === 'rejected') failDomain('forbidden', 'qr_rejected');
   if (row?.state !== 'confirmed' || !(await may(row.user_id))) failDomain('not_signed_in', 'token_invalid');
@@ -78,7 +78,7 @@ export async function fetchQrToken(
 
 /** The app's no after the preview: the pairing is rejected afterwards, a token is never created. */
 export async function discardPickup(k: AccountContext, pickup: string | null | undefined): Promise<boolean> {
-  const row = await rowTo(k, pickup);
+  const row = await pairingByPickup(k, pickup);
   if (row?.state !== 'confirmed' && row?.state !== 'waiting') return false;
   await k.qrPairing.markRejected(row.id);
   return true;

@@ -4,10 +4,10 @@
  * and the descriptions the import preview shows.
  *
  * Counter-checks (08.12.2026), each alone in wantedResolution.ts:
- *   A  in resolveLocalOn() `else if (own.has(key)) continue` removed → red: “the account's own mapping
+ *   A  in resolveLocally() `else if (own.has(key)) continue` removed → red: “the account's own mapping
  *      wins over the shared one” (the shared, stronger level replaced the account's own note)
  *   B  the catalog hit before the mapping (branches swapped) → red: “a mapping beats a catalog hit …”
- *   C  in resolveViaRebrickableOn() `if (asked >= limit) break` removed → red: “Rebrickable is asked
+ *   C  in resolveViaRebrickable() `if (asked >= limit) break` removed → red: “Rebrickable is asked
  *      only for parts without a number, up to the limit”
  *   D  RebrickableLocked counted as 'failure' → red: “a locked Rebrickable ends the run with its reason”
  *   E  correctedQuantity() accepts 0 → red: “corrections are checked against the item and its values”
@@ -91,16 +91,16 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
   await seed();
 
   await t.test('an empty list asks nothing', async () => {
-    assert.deepEqual(await asAccount(uid, () => R.resolveLocalOn([], uid)), []);
+    assert.deepEqual(await asAccount(uid, () => R.resolveLocally([], uid)), []);
   });
 
   await t.test("the account's own mapping wins over the shared one", async () => {
-    const [own] = await asAccount(uid, () => R.resolveLocalOn([item('part', 'wr-bl1')], uid));
+    const [own] = await asAccount(uid, () => R.resolveLocally([item('part', 'wr-bl1')], uid));
     assert.equal(own.rbId, 'wr-own');
     assert.equal(own.confidence, 'mapped');
-    const [shared] = await asAccount(uid, () => R.resolveLocalOn([item('part', 'wr-bl1')], null));
+    const [shared] = await asAccount(uid, () => R.resolveLocally([item('part', 'wr-bl1')], null));
     assert.equal(shared.rbId, 'wr-rb1', 'without an account the shared mapping applies');
-    const [identical] = await asAccount(uid, () => R.resolveLocalOn([item('part', 'wr-bl3')], uid));
+    const [identical] = await asAccount(uid, () => R.resolveLocally([item('part', 'wr-bl3')], uid));
     assert.deepEqual(
       [identical.rbId, identical.confidence],
       ['wr-bl3', 'same_number'],
@@ -110,7 +110,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
 
   await t.test('a mapping beats a catalog hit, and "noted as identical" is its own level', async () => {
     const out = await asAccount(uid, () =>
-      R.resolveLocalOn([item('part', 'wr-cat'), item('part', 'wr-bl2'), item('part', 'wr-plain')], uid),
+      R.resolveLocally([item('part', 'wr-cat'), item('part', 'wr-bl2'), item('part', 'wr-plain')], uid),
     );
     assert.deepEqual(
       out.map((/** @type {{ rbId: string, confidence: string }} */ a) => [a.rbId, a.confidence]),
@@ -124,7 +124,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
 
   await t.test('a known BrickLink color is mapped, an unknown one stays pending', async () => {
     const [known, unknown, none] = await asAccount(uid, () =>
-      R.resolveLocalOn(
+      R.resolveLocally(
         [
           item('part', 'wr-plain', { blColor: 9901 }),
           item('part', 'wr-plain', { blColor: 4242 }),
@@ -157,7 +157,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
     });
     /** @type {string[]} */
     const steps = [];
-    const r = await R.resolveViaRebrickableOn(
+    const r = await R.resolveViaRebrickable(
       [
         resolved('part', 'wr-q1'),
         resolved('part', 'wr-done', { rbId: 'wr-done' }),
@@ -182,7 +182,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
       },
       blFilterIneffective: () => true,
     });
-    const locked = await R.resolveViaRebrickableOn([resolved('part', 'wr-a'), resolved('part', 'wr-b')]);
+    const locked = await R.resolveViaRebrickable([resolved('part', 'wr-a'), resolved('part', 'wr-b')]);
     assert.deepEqual([locked.aborted, locked.asked, locked.filterIneffective], ['quota', 1, true]);
 
     testSources(t2, {
@@ -190,7 +190,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
         throw new Error('connection reset');
       },
     });
-    const broken = await R.resolveViaRebrickableOn([resolved('part', 'wr-a')]);
+    const broken = await R.resolveViaRebrickable([resolved('part', 'wr-a')]);
     assert.equal(broken.aborted, 'failure');
   });
 

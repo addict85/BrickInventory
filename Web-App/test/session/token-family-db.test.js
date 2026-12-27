@@ -11,7 +11,7 @@
  *      “the exchange with the used one locks the family” (B still applies)
  *   C  in lockFamily() `a.created_at = v.token_family` deleted → red:
  *      “the other device stays logged in”
- *   D  hintInBackground() removed in reportReuse() → red:
+ *   D  notifyInBackground() removed in reportReuse() → red:
  *      “the owner gets exactly one mail”
  *   E  REUSE_GRACE_PERIOD_S set to 0 → red: “a straggler in the
  *      grace period locks nothing”

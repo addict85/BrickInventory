@@ -1,7 +1,7 @@
 /** What routes and the app assembly take from the HTTP side of account; the files behind it stay the area's business. */
 export { reportAccessChange, watchViaAccess } from './accessWatch';
 export { deviceCookieWriter } from './deviceCookie';
-export { accessGuards, bearerToken, guardFor, viewOf } from './inbox';
+export { accessGuards, bearerToken, guardFor, viewOf } from './entry';
 export {
   accessOf,
   establishSession,
@@ -21,7 +21,7 @@ export { accountGate, bookedUpload, pageQueue, readBody } from './requestLimits'
 export { proofRefusal } from './requestProof';
 export { requireRevealApproval } from './revealApproval';
 export { checkSessionVersion } from './sessionCheck';
-export { asAdmin, isAppToken, approved, stepProtectionAtInbox } from './stepGuard';
+export { asAdmin, isAppToken, approved, stepProtectionAtEntry } from './stepGuard';
 export { requireAdminStepUp, approveAfterNewFactor, requireStepUp, stepUpNotNeeded } from './stepUp';
 export { StreamClosed, openStream } from './stream';
 export type { Stream } from './stream';

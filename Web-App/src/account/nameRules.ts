@@ -13,12 +13,12 @@ export function nameValid(v: unknown): boolean {
 
 /** Device and passkey names appear literally in the notice mails: without addresses and
  * quotes an intruder cannot append a reassuring sentence with a link there. */
-export function devicesNameValid(v: unknown): boolean {
-  return nameValid(v) && devicesNameContentValid(v);
+export function deviceNameValid(v: unknown): boolean {
+  return nameValid(v) && deviceNameContentValid(v);
 }
 
 /** The same rule without length: token labels of the login are truncated instead of rejected. */
-export function devicesNameContentValid(v: unknown): boolean {
+export function deviceNameContentValid(v: unknown): boolean {
   if (typeof v !== 'string') return true;
   return (
     !/[\p{Cc}\u2028\u2029]/u.test(v) &&

@@ -27,7 +27,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   const legoOn = () => a.legoComRequests?.() !== false;
   const quota = {
     quotaStatus: bound(k)(apiQuotaService.quotaOverview),
-    ...bindAll(k, apiQuotaService, ['quotaFree', 'setQuotaBack']),
+    ...bindAll(k, apiQuotaService, ['quotaFree', 'resetQuota']),
     quotaLimit: bound(k)(apiQuotaService.sourceLimit),
   };
   const clients: ClientsAccess = {
@@ -50,7 +50,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
     throttle,
     quotaStatus: quota.quotaStatus,
     quotaFree: quota.quotaFree,
-    setQuotaBack: quota.setQuotaBack,
+    resetQuota: quota.resetQuota,
     quotaLimit: quota.quotaLimit,
     consumeRebrickableDaily: bound(k)(rateLimiter.consumeRebrickableDaily),
     /** The resubmission of the sets for which Brickset had no quota left. */

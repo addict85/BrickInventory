@@ -54,7 +54,7 @@ test('reset links fall with password and address change', { concurrency: 1 }, as
       )
     ).id;
     const token = crypto.randomBytes(32).toString('hex');
-    assert.ok(await K.setResetTokenIfFree(uid, tokenDigest(token), 60, 15));
+    assert.ok(await K.setResetTokenIfAllowed(uid, tokenDigest(token), 60, 15));
     await change(uid);
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'reset-password|%'");
     const r = await fetch(`${base}/api/v2/auth/reset-password`, {
@@ -111,7 +111,7 @@ test('reset links fall with password and address change', { concurrency: 1 }, as
       )
     ).id;
     const token = crypto.randomBytes(32).toString('hex');
-    assert.ok(await K.setResetTokenIfFree(uid, tokenDigest(token), 60, 15));
+    assert.ok(await K.setResetTokenIfAllowed(uid, tokenDigest(token), 60, 15));
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'reset-password|%'");
     /** @param {string} password */
     const put = password =>

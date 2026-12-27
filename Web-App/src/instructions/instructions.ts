@@ -7,7 +7,7 @@ import { reportError } from '../infra/error';
 import { checkAbort, type JobRun, type Payload } from '../jobQueue';
 import { imagePdfInThread } from './pdf/pdfDrawing';
 import { withVersion, withoutVersion } from '../contract/setNumber';
-import { pathSegment } from '../infra/foreignAddresses';
+import { pathSegment } from '../infra/externalAddresses';
 import { attempt } from '../infra/result';
 import type { InstructionsContext } from './context';
 import { apiUserAgent } from '../infra/appVersion';
@@ -31,7 +31,7 @@ export async function instructionCount(k: InstructionsContext, setNumber: string
   return Number(r?.c) || 0;
 }
 
-export async function instructionsToSet(k: InstructionsContext, setNumber: string) {
+export async function instructionsOfSet(k: InstructionsContext, setNumber: string) {
   return k.instructions.instructionsForSet(withVersion(setNumber));
 }
 
@@ -42,7 +42,7 @@ export function mergeInstructions<A extends object, B extends object>(shared: A[
 
 /** Once per set and day for everyone: reloading deletes for everyone and costs
  * quota. In ONE statement so that two requests do not both get through. */
-export async function instructionNewLoadAllowed(k: InstructionsContext, setNumber: string): Promise<boolean> {
+export async function instructionReloadAllowed(k: InstructionsContext, setNumber: string): Promise<boolean> {
   return k.throttle.oncePerDay(`anleitung-neu|${withVersion(setNumber)}`);
 }
 
@@ -57,7 +57,7 @@ const brickinstructionsHeaders = (pageUrl: string) => ({
 const pageImageUrl = (baseUrl: string, page: number) => `${baseUrl}/${String(page).padStart(3, '0')}.jpg`;
 
 // One find for creating and searching.
-async function brickinstructionsFund(k: InstructionsContext, n: string) {
+async function findBrickinstructions(k: InstructionsContext, n: string) {
   if (!(await k.externalSources.instructionScansOn())) return null;
   const baseNum = pathSegment(withoutVersion(n));
   const folder = String(Math.floor(parseInt(baseNum, 10) / 1000) * 1000).padStart(5, '0');
@@ -92,7 +92,7 @@ export async function scrapeInstructionsFromFallback(k: InstructionsContext, set
   const biAlreadyTried = await k.instructions.hasBrickinstructions(n);
   if (biAlreadyTried) return 0;
   try {
-    const fund = await brickinstructionsFund(k, n);
+    const fund = await findBrickinstructions(k, n);
     if (fund) {
       const desc = `Anleitung ${n} (BrickInstructions)`;
       await k.instructions.rememberInstruction(n, fund.pageUrl, desc, null);
@@ -213,7 +213,7 @@ async function bdpFallback(k: InstructionsContext, n: string, ownTick: boolean):
 
 async function brickinstructionsSource(k: InstructionsContext, n: string): Promise<InstructionSource | null> {
   try {
-    const fund = await brickinstructionsFund(k, n);
+    const fund = await findBrickinstructions(k, n);
     if (!fund) return null;
     return {
       url: fund.pageUrl,

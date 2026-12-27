@@ -37,7 +37,7 @@ export function takeImageRequestRows(db: DbInterface, validMs: string, count: nu
 }
 
 /** Counts only what was not already waiting. */
-export function seriesCatalogImagesOne(
+export function enqueueCatalogImages(
   db: DbInterface,
   urls: string[],
   sets: string[],

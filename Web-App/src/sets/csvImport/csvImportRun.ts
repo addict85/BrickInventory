@@ -102,7 +102,7 @@ function rowFailed(row: CsvRow, e: unknown): ImportResult {
   };
 }
 
-async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): Promise<void> {
+async function runSetCsvImport(sk: SetsContext, n: CsvPayload, k: JobContext): Promise<void> {
   const userId = Number(n.user_id),
     run = String(n.run),
     rows = n.rows ?? [];
@@ -146,4 +146,4 @@ async function csvImportGivenUp(k: SetsContext, n: CsvPayload, error: string): P
   await k.jobTracking.reportJobStatus(Number(n.user_id));
 }
 
-export { runCsvImportFrom, csvImportGivenUp };
+export { runSetCsvImport, csvImportGivenUp };

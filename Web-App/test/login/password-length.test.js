@@ -11,25 +11,25 @@ const assert = require('node:assert/strict');
 
 const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
-const { PASSWORD_MIN_CHARS, passwordToShort } = _req('src/account/login/loginCheck.js');
+const { PASSWORD_MIN_CHARS, passwordTooShort } = _req('src/account/login/loginCheck.js');
 
 test('the rule itself also holds for what is not a string', () => {
   // Since 04.11.2026 twelve instead of eight.
-  assert.equal(passwordToShort('12345678901'), true);
-  assert.equal(passwordToShort('123456789012'), false);
-  assert.equal(passwordToShort(''), true);
-  assert.equal(passwordToShort(null), true);
-  assert.equal(passwordToShort(undefined), true);
+  assert.equal(passwordTooShort('12345678901'), true);
+  assert.equal(passwordTooShort('123456789012'), false);
+  assert.equal(passwordTooShort(''), true);
+  assert.equal(passwordTooShort(null), true);
+  assert.equal(passwordTooShort(undefined), true);
   // ── The case that two of the four old checks let through ─────────────
   // The body of a request can contain anything. `(123456789).length` is
   // `undefined`, and `undefined < 8` is FALSE — a password as a JSON number
   // thus got past `password.length < 8`. Only the two places with
   // `String(password).length` caught it.
-  assert.equal(passwordToShort(123), true, 'A number has no .length — it must not slip through');
+  assert.equal(passwordTooShort(123), true, 'A number has no .length — it must not slip through');
   // The opposite direction, so that the line above does not merely prove „everything is too
   // short": the number becomes its digit sequence, and that is long
   // enough (`String(123456789012)` has twelve characters).
-  assert.equal(passwordToShort(123456789012), false);
+  assert.equal(passwordTooShort(123456789012), false);
 });
 
 test('the error message names the same number as the rule', () => {

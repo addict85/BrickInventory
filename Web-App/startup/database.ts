@@ -23,7 +23,7 @@ export class StartRefused extends Error {
 }
 
 /** A superuser reaches COPY … PROGRAM and every database: banned in production unless DB_ALLOW_SUPERUSER=1. */
-export async function warnAtSuperuser(db: Database): Promise<boolean> {
+export async function warnAboutSuperuser(db: Database): Promise<boolean> {
   if (!config().operation || !(await db.asSuperuserConnected())) return false;
   if (!config().dbAllowSuperuser)
     throw new StartRefused(
@@ -37,7 +37,7 @@ export async function warnAtSuperuser(db: Database): Promise<boolean> {
 }
 
 /** A BYPASSRLS role sees every account's rows, so row security would protect nothing; own escape hatch. */
-export async function warnAtRowSecurityBypass(db: Database): Promise<boolean> {
+export async function warnAboutRowSecurityBypass(db: Database): Promise<boolean> {
   if (!config().operation || (await db.asSuperuserConnected()) || !(await db.escapesRowSecurity())) return false;
   if (!config().dbAllowRowSecurityBypass)
     throw new StartRefused(
@@ -110,12 +110,12 @@ export async function checkWebSignInTables(
 
 /** A restored older backup lacks the marker; then the conversion runs again on the next start. */
 // compat: secrets-v1-upgrade
-export const LEGACY_STOCK_BRAND = 'altbestand_v2';
+export const LEGACY_DATA_MARKER = 'altbestand_v2';
 
 /** Before the first request: decrypt() only reads v2, and a voucher row without number_search would
  * escape the duplicate check. @returns null if the marker is already set */
-export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number; prints: number } | null> {
-  if (await d.jobState.readState(LEGACY_STOCK_BRAND)) return null;
+export async function legacyDataUpgrade(d: Services): Promise<{ rekeyed: number; prints: number } | null> {
+  if (await d.jobState.readState(LEGACY_DATA_MARKER)) return null;
   const n =
     (await d.vouchers.reencrypt()) +
     (await d.factors.encryptLegacySecrets()) +
@@ -123,7 +123,7 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
   if (n) log.info(`[secret] ${n} secrets re-encrypted to v2 (with context)`);
   const previous = await d.idempotency.deleteOldFingerprints();
   if (previous) log.info(`[idempotency] ${previous} entries with the old fingerprint (SHA-256 of the body) deleted`);
-  await d.jobState.setState(LEGACY_STOCK_BRAND, d.clock.date().toISOString());
+  await d.jobState.setState(LEGACY_DATA_MARKER, d.clock.date().toISOString());
   return { rekeyed: n, prints: previous };
 }
 
@@ -153,8 +153,8 @@ export async function keySwitch(d: Services): Promise<number | null> {
 }
 
 /** The web role must not touch vouchers: it waits for the jobs service to convert the legacy data. */
-export async function waitOnLegacyStock(d: Services, tick = 2000): Promise<void> {
-  for (let n = 0; !(await d.jobState.readState(LEGACY_STOCK_BRAND)); n++) {
+export async function waitForLegacyData(d: Services, tick = 2000): Promise<void> {
+  for (let n = 0; !(await d.jobState.readState(LEGACY_DATA_MARKER)); n++) {
     if (n % 15 === 0) log.info('[secret] waiting until the jobs service has moved the secrets to v2');
     await new Promise(r => setTimeout(r, tick));
   }
@@ -171,7 +171,7 @@ export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): P
     if (!existingDataKey()) {
       const inUse =
         (await d.jobState.readState(DATA_KEY_IN_USE)) !== null ||
-        (await d.jobState.readState(LEGACY_STOCK_BRAND)) !== null;
+        (await d.jobState.readState(LEGACY_DATA_MARKER)) !== null;
       if (inUse && !config().dataKeyCreate)
         throw new StartRefused(
           `❌ [secret] No data key at ${keyFile()}, but this database already holds values encrypted with one ` +
@@ -194,8 +194,8 @@ export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): P
 /** In every process: the image helpers keep state in memory. Re-encryption only with `jobs`, whose
  * system role alone reaches the vouchers. */
 export async function prepareDatabase(db: Database, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
-  await warnAtSuperuser(db);
-  await warnAtRowSecurityBypass(db);
+  await warnAboutSuperuser(db);
+  await warnAboutRowSecurityBypass(db);
   await schemaReady(db, d);
   // At startup, so a wrong key location shows in the start log instead of at the first encryption.
   await prepareDataKey(d);
@@ -218,9 +218,9 @@ export async function prepareDatabase(db: Database, d: Services, o: { jobs?: boo
     allowed: k.dbAllowJobsSystemBypass,
     superuserAllowed: k.dbAllowSuperuser,
   });
-  if (o.jobs === false) await waitOnLegacyStock(d);
+  if (o.jobs === false) await waitForLegacyData(d);
   else {
-    await legacyStockUpgrade(d);
+    await legacyDataUpgrade(d);
     await sealPersonalData(d);
     await keySwitch(d);
   }

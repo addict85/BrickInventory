@@ -58,7 +58,7 @@ export async function currentSessionVersion(k: AccountContext, uid: number): Pro
 
 /** Call before deleting the rows; returns the new version. */
 export async function increaseSessionVersion(k: AccountContext, uid: number): Promise<number> {
-  const version = await k.accesses.countSessionVersionHigh(uid);
+  const version = await k.accesses.raiseSessionVersion(uid);
   forgetAllSessionVersions(k);
   reportAccessChange();
   reportIncrease(k);

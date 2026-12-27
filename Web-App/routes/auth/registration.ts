@@ -117,7 +117,7 @@ async function postAuthResendConfirmation(d: Deps, req: OpenRequest<'POST /api/v
 
 async function postAuthConfirmEmailPreview(d: Deps, req: OpenRequest<'POST /api/v2/auth/confirm-email/preview'>) {
   const token = req.input.token;
-  const username = token ? await d.registration.nameToConfirmation(String(token)) : null;
+  const username = token ? await d.registration.nameForConfirmation(String(token)) : null;
   if (!username) failDomain('invalid', 'confirmation_link_invalid');
   return { username };
 }
@@ -145,13 +145,13 @@ async function postAuthResetPassword(d: Deps, req: OpenRequest<'POST /api/v2/aut
   if (!token || !password) failDomain('invalid', 'token_password_required');
   const lack = passwordLack(password);
   if (lack) failDomain('invalid', lack);
-  const user = await d.registration.accountToResetLink(token);
+  const user = await d.registration.accountForResetLink(token);
   if (!user) failDomain('invalid', 'token_invalid');
   // Only the account behind the token knows the name; the rule applies as on all other paths.
   const nameLack = passwordLack(password, user.username);
   if (nameLack) failDomain('invalid', nameLack);
   // Only the request that consumes the link sets its password.
-  const uid = await d.registration.setPasswordPerLink(token, password);
+  const uid = await d.registration.resetPasswordByLink(token, password);
   if (!uid) failDomain('invalid', 'token_invalid');
   return { message: errorText('password_reset_done', responseLanguage(req)) };
 }

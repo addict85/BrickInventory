@@ -17,7 +17,7 @@ export function createSetCsvImport(a: SetsDependencies, inspect?: Inspect<SetsCo
         'csvImportStatusForStream',
         'subscribeCsvImportStatus',
       ]),
-      runCsvImportFrom: bound(sk)(csvImportRun.runCsvImportFrom),
+      runSetCsvImport: bound(sk)(csvImportRun.runSetCsvImport),
       csvImportGivenUp: bound(sk)(csvImportRun.csvImportGivenUp),
     }),
     inspect,

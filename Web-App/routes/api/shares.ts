@@ -15,7 +15,7 @@ export function buildSharesRouter(d: Pick<Services, 'account' | 'login' | 'acces
     const uid = req.apiUser.user_id;
     const me = req.apiUser.username ?? (await d.account.accountSummary(uid))?.username ?? '';
     const share = await d.shares.createShare(uid, req.input, me);
-    d.account.hintInBackground(uid, 'share_created', undefined, { address: share.email });
+    d.account.notifyInBackground(uid, 'share_created', undefined, { address: share.email });
     return { share };
   });
 
@@ -23,7 +23,7 @@ export function buildSharesRouter(d: Pick<Services, 'account' | 'login' | 'acces
     await requireStepUp(d, req, res);
     const uid = req.apiUser.user_id;
     const share = await d.shares.extendShare(uid, req.pathArgs.id, req.input.valid_days);
-    d.account.hintInBackground(uid, 'share_extended', undefined, { address: share.email });
+    d.account.notifyInBackground(uid, 'share_extended', undefined, { address: share.email });
     return { share };
   });
 

@@ -16,7 +16,7 @@ export const access = (db: Database) => ({
     ...bindAll(db, repository, [
       'finish',
       'deleteRunning',
-      'deleteOtherPrints',
+      'deleteOtherFingerprints',
       'deleteOlderThan',
       'oldResponses',
       'replaceResponse',

@@ -53,7 +53,7 @@ const TO_SETUP: ReadonlyArray<readonly [string, RegExp]> = [
  * (startup/app.ts), the file routes and every router take the same ones. */
 export function guardFor(d: AccountEdge) {
   return {
-    ...inboxFor(d),
+    ...entryChecksFor(d),
     ...accessGuardsFor(d),
     requireSessionOrTokenForFiles: sessionOrTokenForFiles(d),
   };
@@ -65,7 +65,7 @@ export function accessGuards(d: AccountEdge): AccessGuards {
   return { login: requireSessionOrToken, admin: requireAdmin };
 }
 
-function inboxFor(d: AccountEdge) {
+function entryChecksFor(d: AccountEdge) {
   /** Sessions from before the field ask the database once and remember it. */
   async function switchMust(req: Request): Promise<boolean> {
     if (!req.session?.userId) return req.apiUser?.must_change_password === true;
@@ -73,7 +73,7 @@ function inboxFor(d: AccountEdge) {
     return req.session.mustChangePassword;
   }
 
-  async function loginAtInbox(req: Request, res: Response, next: NextFunction) {
+  async function loginAtEntry(req: Request, res: Response, next: NextFunction) {
     if (isPublicRoute(req.method, req.path)) return next();
     if (req.session?.userId) {
       req.apiUser = {
@@ -102,7 +102,7 @@ function inboxFor(d: AccountEdge) {
     next();
   }
 
-  return { loginAtInbox, inboundLock };
+  return { loginAtEntry, inboundLock };
 }
 
 function accessGuardsFor(d: AccountEdge) {

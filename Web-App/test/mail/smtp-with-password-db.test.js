@@ -6,7 +6,7 @@
  * Counter-checks:
  *   A  (26.11.2026) a password check back into POST /settings → red: “the mail server
  *      changes without a password”, “registration and API key …” (400 instead of 200)
- *   B  (04.11.2026) adminHintInBackground() removed in POST /settings → red: “…
+ *   B  (04.11.2026) notifyAdminsInBackground() removed in POST /settings → red: “…
  *      the administrators learn of it”
  *   C  (29.10.2026) smtp_* again in the key list of POST /import → red: “the import
  *      does not switch the mail server” (smtp_host was mail.angreifer.example afterwards)

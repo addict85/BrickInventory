@@ -9,7 +9,7 @@
  *   A  in setPasswordHash() `must_change_password = true` removed → red:
  *      “a password set by an admin” (mustChangePassword false,
  *      /stats 200)
- *   B  in addAccountOne() the column omitted again → red: “an account created by an admin”
+ *   B  in insertAccount() the column omitted again → red: “an account created by an admin”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

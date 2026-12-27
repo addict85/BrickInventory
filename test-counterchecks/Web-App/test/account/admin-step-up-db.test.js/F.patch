@@ -12,6 +12,6 @@ index 5e8f13f1..8d2ea62a 100644
      if (req.session?.userId) req.session.sessionVersion = version;
 -    approveAfterNewFactor(d, req);
 +    if (!req.session) approveAfterNewFactor(d, req);
-     d.account.hintInBackground(uid, 'second_factor_enabled');
+     d.account.notifyInBackground(uid, 'second_factor_enabled');
      return { codes };
    });

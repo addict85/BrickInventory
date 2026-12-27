@@ -5,7 +5,7 @@
  */
 import { fetchHttps } from '../src/infra/fetch';
 import { apiUserAgent } from '../src/infra/appVersion';
-import { ALLOWED_API_HOSTS } from '../src/infra/foreignAddresses';
+import { ALLOWED_API_HOSTS } from '../src/infra/externalAddresses';
 import { reportAndDeliver } from '../src/infra/error';
 
 /** One attempt: the last source of a scan someone waits for. A 429 here is the daily limit, which no

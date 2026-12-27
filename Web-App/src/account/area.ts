@@ -4,12 +4,12 @@ import { bindAll, bound, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
-import * as sideRuns from './sideRuns';
+import * as maintenanceSteps from './maintenanceSteps';
 import * as accounts from './accounts';
 import { accountThrottled, countRequest, sizeBcrypt, targetThrottled } from './credentials';
 import { listenOnRevocation, createAccesses } from './accesses';
 import {
-  accountRemoveBy,
+  removeAccountByAdmin,
   approveLoginByLink,
   cancelTakeoverByLink,
   createAccountAdmin,
@@ -38,7 +38,7 @@ export function createAccount(a: Omit<AccountDependencies, 'compartments'>, insp
 /** The accounts themselves: profile, list, notices, links from mails and the side runs of cleanup. */
 function accountServices(k: AccountContext) {
   return {
-    ...bindAll(k, sideRuns),
+    ...bindAll(k, maintenanceSteps),
     accountsList: bound(k)(accounts.accountsList),
     profile: bound(k)(accounts.profile),
     changeProfile: bound(k)(accounts.changeProfile),
@@ -51,7 +51,7 @@ function accountServices(k: AccountContext) {
     passkeyOnlyState: bound(k)(accounts.passkeyOnlyState),
     setPasskeyOnly: bound(k)(accounts.setPasskeyOnly),
     addAccount: bound(k)(accounts.addAccount),
-    removeAccount: bound(k)(accountRemoveBy),
+    removeAccount: bound(k)(removeAccountByAdmin),
     jobKinds: () => accountJobKinds(k),
     sealPersonalData: bound(k)(sealPersonalData),
     ...bindAll(k, accountNotice),

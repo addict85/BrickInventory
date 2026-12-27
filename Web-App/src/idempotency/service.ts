@@ -32,7 +32,7 @@ export function fingerprint(method: string, path: string, body: unknown, isAdmin
 }
 
 export function deleteOldFingerprints(k: IdempotencyContext): Promise<number> {
-  return k.repository.deleteOtherPrints(FINGERPRINT_PREFIX);
+  return k.repository.deleteOtherFingerprints(FINGERPRINT_PREFIX);
 }
 
 export type Outcome =

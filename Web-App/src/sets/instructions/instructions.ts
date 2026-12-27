@@ -21,7 +21,7 @@ export async function rememberInstruction(
   description: string,
   bytes: number,
 ) {
-  await repo.addInstructionOne(sk.db, uid, sn, filePath, description, filePath, bytes);
+  await repo.insertInstruction(sk.db, uid, sn, filePath, description, filePath, bytes);
 }
 
 export function uploadedBytes(sk: SetsContext, uid: number): Promise<number> {
@@ -83,11 +83,11 @@ export async function reloadInstructions(sk: SetsContext, uid: number, raw: stri
   else {
     if (!(await findSetInScope(sk, uid, sn))) failDomain('not_found', 'set_not_found');
     if ((await sk.instructions.instructionCount(sn)) > 0) failDomain('forbidden', 'admins_only');
-    if (!(await sk.instructions.instructionNewLoadAllowed(sn)))
+    if (!(await sk.instructions.instructionReloadAllowed(sn)))
       failDomain('too_many', 'too_many_requests', { minutes: 24 * 60 });
   }
   const job = await sk.instructions.enqueueInstruction(sn, { now: true });
-  const instructions = mergeInstructions(await sk.instructions.instructionsToSet(sn), []);
+  const instructions = mergeInstructions(await sk.instructions.instructionsOfSet(sn), []);
   return { instructions, job };
 }
 

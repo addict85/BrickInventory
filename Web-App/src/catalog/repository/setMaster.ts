@@ -66,11 +66,11 @@ export function catalogStatus(dbh: DbInterface, setNumber: string) {
 
 /** Rebrickable's CSV lists the set: no API call needed to know the number. */
 export function rebrickableListed(db: DbInterface, setNumber: string) {
-  return db.get<Hit>(`SELECT 1 AS da FROM rb_sets WHERE set_num = $1 AND source = 'csv'`, [setNumber]);
+  return db.get<Hit>(`SELECT 1 AS hit FROM rb_sets WHERE set_num = $1 AND source = 'csv'`, [setNumber]);
 }
 
 export function csvLoaded(db: DbInterface) {
-  return db.get<Hit>(`SELECT 1 AS da FROM rb_sets WHERE source = 'csv' LIMIT 1`);
+  return db.get<Hit>(`SELECT 1 AS hit FROM rb_sets WHERE source = 'csv' LIMIT 1`);
 }
 
 /** Brickset's image only where neither Rebrickable's CSV nor an earlier fetch has one. */
@@ -84,6 +84,6 @@ export function imageWhereMissing(db: DbInterface, setNumber: string, imageUrl: 
 }
 
 /** The capture row of a number nobody holds any more would show the set twice in the catalog. */
-export function dropCaptureRow(db: DbInterface, setNumber: string) {
+export function dropApiSetRow(db: DbInterface, setNumber: string) {
   return db.run(`DELETE FROM rb_sets WHERE set_num = $1 AND source = 'api'`, [setNumber]);
 }

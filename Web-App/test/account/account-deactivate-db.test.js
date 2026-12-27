@@ -13,7 +13,7 @@
  *      account" (200; the administrator locked themselves out, the cases after follow)
  *   D  (02.11.2026) in checkCredentials() the lock check again as its own
  *      refusal after the password → red: “login is blocked, the list shows it, the log names it” and “unconfirmed: the same refusal, new link without account information” (403)
- *   E  (02.11.2026) in renewEmailTokenIfFree() the pause removed → red:
+ *   E  (02.11.2026) in renewEmailTokenIfAllowed() the pause removed → red:
  *      “unconfirmed: the same refusal, new link without account information”
  *   F  (26.11.2026) a password check back into PUT /users/:id/active (the
  *      requests carry no password, the session is enough) → red: “token and
@@ -81,7 +81,7 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
   );
   app.use(
     '/api/v2',
-    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices()).loginAtInbox,
+    _req('src/account/http/entry.js').guardFor(require('../helpers/sources').testServices()).loginAtEntry,
   );
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);

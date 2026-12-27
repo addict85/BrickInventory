@@ -1,6 +1,6 @@
 // Balance of a LEGO gift card; if the bot protection kicks in, no further call follows.
 import { reportAndDeliver } from '../infra/error';
-import { hostAllowed } from '../infra/foreignAddresses';
+import { hostAllowed } from '../infra/externalAddresses';
 import { ALLOWED_BALANCE_HOSTS, type LegoFetch } from '../externalSources';
 import { log } from '../infra/log';
 

@@ -7,7 +7,7 @@ export interface CatalogEntry {
 }
 
 /** With the version suffix, as it is stored. */
-export async function catalogEntryTo(db: DbInterface, number: string): Promise<CatalogEntry | null> {
+export async function catalogEntryFor(db: DbInterface, number: string): Promise<CatalogEntry | null> {
   return (
     (await db.get<CatalogEntry>('SELECT is_gear, bl_type, fetched_at FROM catalog_cache WHERE set_number = $1', [
       number,

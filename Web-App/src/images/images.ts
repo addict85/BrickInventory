@@ -6,7 +6,7 @@ import { APP_ROOT, IMAGES_DIR, IMG_PROXY_CACHE_DIR } from '../infra/appPaths';
 import path from 'node:path';
 import { Cache } from '../infra/cache';
 import { imageFilePresent } from './imageGuard';
-import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
+import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/externalAddresses';
 import { onceDecoded } from '../infra/validate';
 
 // Negative hits are rechecked after 10 min so that freshly created ones appear.

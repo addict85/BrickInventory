@@ -2,7 +2,7 @@ import type { DbInterface } from '../../../db/database';
 
 /** Parts and figures of a set in the account's inventory: existing rows keep storage location
  * and date, whatever the set no longer contains goes. The catalog delivers the numbers. */
-function addSetMinifigsOne(tx: DbInterface, userId: number, setNumber: string, numbers: string[]) {
+function insertSetMinifigs(tx: DbInterface, userId: number, setNumber: string, numbers: string[]) {
   return tx.run(
     `INSERT INTO minifigs (user_id, set_number, fig_number, source)
        SELECT $1, $2, f, 'set' FROM unnest($3::text[]) AS f ON CONFLICT DO NOTHING`,
@@ -17,7 +17,7 @@ function removeForeignSetMinifigs(tx: DbInterface, userId: number, setNumber: st
   );
 }
 
-function addSetPartsOne(tx: DbInterface, userId: number, n: string, parts: string[], colors: number[]) {
+function insertSetParts(tx: DbInterface, userId: number, n: string, parts: string[], colors: number[]) {
   return tx.run(
     `INSERT INTO parts (user_id, set_number, part_number, color_id)
            SELECT $1, $2, p, f FROM unnest($3::text[], $4::int[]) AS x(p, f) ON CONFLICT DO NOTHING`,
@@ -34,11 +34,11 @@ function removeForeignSetParts(tx: DbInterface, userId: number, n: string, parts
 }
 
 export async function enterSetMinifigs(tx: DbInterface, userId: number, setNumber: string, numbers: string[]) {
-  await addSetMinifigsOne(tx, userId, setNumber, numbers);
+  await insertSetMinifigs(tx, userId, setNumber, numbers);
   await removeForeignSetMinifigs(tx, userId, setNumber, numbers);
 }
 
 export async function enterSetParts(tx: DbInterface, userId: number, n: string, parts: string[], colors: number[]) {
-  await addSetPartsOne(tx, userId, n, parts, colors);
+  await insertSetParts(tx, userId, n, parts, colors);
   await removeForeignSetParts(tx, userId, n, parts, colors);
 }

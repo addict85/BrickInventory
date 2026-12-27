@@ -10,7 +10,7 @@ index 318e33fd..092cd2a0 100644
    if (typeof code !== 'string' || code.length < 8) failDomain('conflict', 'invite_code_invalid');
    const th = invitationHash(code);
  
--  const inviter = await k.repository.inviterToCode(th);
+-  const inviter = await k.repository.inviterByCode(th);
 +  const inviter = await k.repository.claimInvitation(th, subId);
    if (inviter === null) failDomain('conflict', 'invite_code_expired');
    if (inviter === subId) failDomain('conflict', 'account_with_itself');

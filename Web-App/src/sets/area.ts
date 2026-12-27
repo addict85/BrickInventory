@@ -36,7 +36,7 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
     deps,
     () => ({}),
     (sk: SetsContext) => ({
-      ...bindAll(sk, acquire, ['setPresent', 'acquireSet', 'setSupplement']),
+      ...bindAll(sk, acquire, ['setPresent', 'acquireSet', 'enrichSet']),
       ...bindAll(sk, service, ['changeSet', 'setsAsCsv', 'setsCsvChunks']),
       ...bindAll(sk, read, ['readSets', 'readSet']),
       withSetAggregate: bound(sk)(read.withSetAggregate),
@@ -44,7 +44,7 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
       ...bindAll(sk, setMove),
       ...bindAll(sk, content),
       ...bindAll(sk, barcode),
-      ...bindAll(sk, renumber, ['repairSetNumbers', 'atAccountRenumbered']),
+      ...bindAll(sk, renumber, ['repairSetNumbers', 'onAccountRenumbered']),
       ...bindAll(sk, service, ['rebrickableList', 'setBelongsAccount', 'setLocationForSet', 'locationsWithDefault']),
       ...bindAll(sk, ownInstructions, ['deleteInstruction', 'reloadInstructions']),
       // Uploaded files and their bytes: what fileUpload.ts reads as UploadSpace.

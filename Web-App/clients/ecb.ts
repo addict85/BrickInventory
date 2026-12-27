@@ -5,7 +5,7 @@
  * every valuation.
  */
 import { inflateRawSync } from 'node:zlib';
-import { hostAllowed } from '../src/infra/foreignAddresses';
+import { hostAllowed } from '../src/infra/externalAddresses';
 import { fetchHttps } from '../src/infra/fetch';
 
 export const ECB_HISTORY = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip';

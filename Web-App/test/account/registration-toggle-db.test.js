@@ -18,7 +18,7 @@
  *   F  (04.11.) registration-status and /register without mailReady() → red:
  *      “without mail sending it stays closed …”; likewise the check when switching on
  *      in POST /settings removed
- *   G  (04.11.) switchRegistrationFree() leaves registration_pending standing or
+ *   G  (04.11.) activateRegistration() leaves registration_pending standing or
  *      the route does not log → red: “the administrator approves …”
  *   H  (26.11.2026) a password check back into PUT /users/:id/approve (the request
  *      carries no password) → red: “the administrator approves …” (400 instead of 200)

@@ -309,7 +309,7 @@ async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumbe
     // The own row wins for condition and purchase price; the QUANTITY is the sum
     // over the scope.
     repo.setDetailRow(sk.db, uids, setNumber, uids[0]),
-    sk.instructions.instructionsToSet(setNumber),
+    sk.instructions.instructionsOfSet(setNumber),
     repo.ownInstructionsForSet(sk.db, uids, setNumber),
     // Over the whole household whatever the account filter says: the list behind the count opens like that.
     sk.household.scopeIds(viewer).then(all => sk.inventory.missingParts.missingTotal(all, viewer, setNumber)),

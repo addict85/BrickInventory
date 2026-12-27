@@ -13,7 +13,7 @@ export interface CatalogSet {
 }
 
 /** The fetch state from catalog_cache, the details from rb_sets and set_catalog (0108). */
-export async function catalogSetTo(db: DbInterface, number: string): Promise<CatalogSet | undefined> {
+export async function cachedCatalogSet(db: DbInterface, number: string): Promise<CatalogSet | undefined> {
   return db.get<CatalogSet>(
     `SELECT cc.set_number, rs.name, NULLIF(rs.year, 0) AS year, rt.name AS theme,
            NULLIF(rs.num_parts, 0) AS pieces, sc.image_url, cc.is_gear, cc.fetched_at

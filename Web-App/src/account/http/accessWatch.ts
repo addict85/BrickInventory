@@ -4,7 +4,7 @@
 import type { Request } from 'express';
 import { reportError } from '../../infra/error';
 import type { AccountEdge } from '../area';
-import { atAccessChange } from '../session';
+import { onAccessChange } from '../session';
 
 export { reportAccessChange } from '../session';
 
@@ -21,7 +21,7 @@ function sessionAlive(req: Request): Promise<boolean> {
 }
 
 /** Does the access the request came with still apply now? */
-export async function accessAppliesStill(d: AccountEdge, req: Request): Promise<boolean> {
+export async function accessStillApplies(d: AccountEdge, req: Request): Promise<boolean> {
   const s = req.session;
   if (s?.userId) {
     if ((await d.accesses.versionFromDb(s.userId)) !== (s.sessionVersion ?? 0)) return false;
@@ -43,7 +43,7 @@ export function watchViaAccess(d: AccountEdge, req: Request, end: () => void, ti
     if (from || running) return;
     running = true;
     try {
-      if (!(await accessAppliesStill(d, req)) && !from) {
+      if (!(await accessStillApplies(d, req)) && !from) {
         deregister();
         end();
       }
@@ -55,7 +55,7 @@ export function watchViaAccess(d: AccountEdge, req: Request, end: () => void, ti
   };
   const clock = setInterval(check, tickMs);
   clock.unref?.();
-  const route = atAccessChange(() => void check());
+  const route = onAccessChange(() => void check());
   function deregister() {
     from = true;
     clearInterval(clock);

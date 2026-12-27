@@ -9,7 +9,7 @@
  *   B  inThread() in pdfDrawing.ts calls runJob() directly → red: “the pages are embedded in a worker thread”
  *   C  the `fs.promises.rm(pagesDir, …)` in buildInstructionPdf() removed → red: “no work files remain”
  *   D  fetchPages() stops after the first page (`break` after pages.push) → red: “one page per image”
- *   E  the instructionScansOn() check removed from brickinstructionsFund() or, alone, from
+ *   E  the instructionScansOn() check removed from findBrickinstructions() or, alone, from
  *      buildInstructionPdf() → red: “switched off, as on a new installation …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

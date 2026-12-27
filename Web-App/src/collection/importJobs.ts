@@ -61,7 +61,7 @@ export function runImport<T = Record<string, unknown>, Q extends ImportSource = 
 ): Promise<T> {
   // tsc doesn't link Q to the union's branch; it's checked when enqueuing.
   const payload = { user_id: uid, source, input: input } as z.input<typeof ImportPayloadSchema>;
-  return k.jobTracking.waitOnJob<T, 'csv_import'>('csv_import', payload, { ...o, userId: uid });
+  return k.jobTracking.waitForJob<T, 'csv_import'>('csv_import', payload, { ...o, userId: uid });
 }
 
 type ImportPayload = z.output<typeof ImportPayloadSchema>;
@@ -102,7 +102,7 @@ async function resultFrom(
 }
 
 /** A business error is a result (the request reports it with a code), not a job failure. */
-async function runImportFrom(kx: CollectionContext, n: ImportPayload, k: JobContext, a: JobRow): Promise<void> {
+async function runImportJob(kx: CollectionContext, n: ImportPayload, k: JobContext, a: JobRow): Promise<void> {
   try {
     await kx.jobTracking.setResult(a.id, await resultFrom(kx, n, k, String(a.id)));
   } catch (e) {
@@ -111,4 +111,4 @@ async function runImportFrom(kx: CollectionContext, n: ImportPayload, k: JobCont
   }
 }
 
-export { runImportFrom };
+export { runImportJob };

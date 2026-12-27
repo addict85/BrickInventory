@@ -1,7 +1,7 @@
 /** The guest's finances: market values and their history always; cost basis, gain, purchase prices and
  * purchase dates only where the owner shows purchase prices. Same shapes as the owner's finance routes,
  * every field named, so the web page draws them with the owner's own tables and cards. */
-import { pageFrom, type PagesWish } from '../../infra/page';
+import { pageFrom, type PageRequest } from '../../infra/page';
 import type { Query } from '../../contract';
 import { periodFrom } from '../../finances';
 import type { SharesContext } from '../context';
@@ -57,7 +57,7 @@ function listed<T extends { name: string; purchase: number; value: number; pnl: 
   const sort = q.sort === 'purchase' || q.sort === 'pnl' ? (g.showPurchasePrices ? q.sort : undefined) : q.sort;
   if (sort === 'name') hits.sort((a, b) => a.name.localeCompare(b.name));
   else if (sort) hits.sort((a, b) => (b[sort] > a[sort] ? 1 : b[sort] < a[sort] ? -1 : 0));
-  return pageFrom(hits, q as PagesWish);
+  return pageFrom(hits, q as PageRequest);
 }
 const sortable = <T extends { purchase_total: number | null; value_total: number | null; pnl_percent: number | null }>(
   name: string,
@@ -169,7 +169,7 @@ export async function guestOverview(k: SharesContext, g: Guest, q: Query<'GET /a
 
 /** The released app's single finances page: market values and their history always; cost basis, gain and
  * purchase prices only if the owner allowed them. */
-export async function guestFinances(k: SharesContext, g: Guest, q: PagesWish) {
+export async function guestFinances(k: SharesContext, g: Guest, q: PageRequest) {
   const prices = g.showPurchasePrices;
   const overview = await k.finances.financeOverview(g.owner, [g.owner], periodFrom('max'));
   const valuation = await k.finances.valueSets(g.owner, [g.owner]);

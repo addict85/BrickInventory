@@ -150,7 +150,7 @@ export async function reserveUpload(
 }
 
 /** The path comes from the request (multer); the service does not touch what would lie outside the storage. */
-export function belowRoot(root: string, file: string): string {
+export function insideRoot(root: string, file: string): string {
   const w = path.resolve(root);
   const d = path.resolve(file);
   if (!d.startsWith(w + path.sep)) throw new Error(`upload outside of ${w}`);
@@ -167,7 +167,7 @@ export async function checkReceivedFile(
   space: UploadSpace,
   account: number,
 ): Promise<void> {
-  const file = belowRoot(root, received);
+  const file = insideRoot(root, received);
   await fs.promises.chmod(file, 0o600);
   const { size } = await fs.promises.stat(file);
   const refusal = !(await contentFitsToType(file, mime))

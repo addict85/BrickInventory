@@ -110,7 +110,7 @@ export type Inspect<K> = (k: K) => void;
 /** A set of services that rebuilds itself on top of a transaction; state (compartments, throttles) stays shared. */
 export type Area<D, Z = unknown> = D & { over(db: Z): Area<D, Z> };
 
-function isRebuildBar(w: unknown): w is { over(db: unknown): unknown } {
+function isRebuildable(w: unknown): w is { over(db: unknown): unknown } {
   return typeof w === 'object' && w !== null && typeof (w as { over?: unknown }).over === 'function';
 }
 
@@ -120,7 +120,7 @@ function isRebuildBar(w: unknown): w is { over(db: unknown): unknown } {
 function overDb<Z, A extends { db: Z }>(a: A, db: Z): A {
   const from = Object.create(a) as Record<string, unknown>;
   for (const [name, value] of Object.entries(a)) {
-    if (!isRebuildBar(value)) continue;
+    if (!isRebuildable(value)) continue;
     Object.defineProperty(from, name, {
       configurable: true,
       enumerable: true,

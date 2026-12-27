@@ -39,7 +39,7 @@ const householdChange = (k: HouseholdContext) =>
   });
 
 /** Callback instead of import: areas that need the household would otherwise form a cycle. */
-export function atHouseholdChange(k: HouseholdContext, empty: () => void): () => void {
+export function onHouseholdChange(k: HouseholdContext, empty: () => void): () => void {
   return householdChange(k).listen(empty);
 }
 
@@ -124,7 +124,7 @@ export async function createInvitation(k: HouseholdContext, uid: number) {
   const id = parseInt(String(uid), 10);
   // Every account may invite, even a sub-account: an intermediate account is parent
   // AND child.
-  await k.repository.cleanInvitationsOn();
+  await k.repository.cleanUpInvitations();
   // Every open invitation is an access to the household; nobody needs arbitrarily many.
   if ((await repo.openInvitations(k.db, id)) >= OPEN_INVITATIONS_MAX)
     failDomain('conflict', 'too_many_invites', { n: OPEN_INVITATIONS_MAX });
@@ -138,7 +138,7 @@ export async function createInvitation(k: HouseholdContext, uid: number) {
 export async function checkInvitation(k: HouseholdContext, uid: number, code: string) {
   if (typeof code !== 'string' || code.trim().length < 8) failDomain('conflict', 'invite_code_invalid');
   const subId = parseInt(String(uid), 10);
-  const mainId = await k.repository.inviterToCode(invitationHash(code));
+  const mainId = await k.repository.inviterByCode(invitationHash(code));
   if (mainId === null) failDomain('conflict', 'invite_code_expired');
   if (mainId === subId) failDomain('conflict', 'account_with_itself');
   if (await repo.isLinked(k.db, mainId, subId)) failDomain('conflict', 'account_already_linked');
@@ -160,7 +160,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   if (typeof code !== 'string' || code.length < 8) failDomain('conflict', 'invite_code_invalid');
   const th = invitationHash(code);
 
-  const inviter = await k.repository.inviterToCode(th);
+  const inviter = await k.repository.inviterByCode(th);
   if (inviter === null) failDomain('conflict', 'invite_code_expired');
   if (inviter === subId) failDomain('conflict', 'account_with_itself');
   // Early answers without the lock; the link re-checks both under it.

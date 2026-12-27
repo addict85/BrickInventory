@@ -8,7 +8,7 @@
  *   A  routePattern() returns the raw path → red: “HTTP responses are counted by route pattern …”
  *   B  metricsAllowed() without the X-Forwarded-For condition → red: “without a token only …”
  *   C  in measured() (src/infra/fetch.ts) every host taken as label → red: “external calls …”
- *   D  in runJobFrom() the counting removed → red: “a job run is counted …”
+ *   D  in runJob() the counting removed → red: “a job run is counted …”
  *   E  escapeLabel() returns the value unchanged → red: “label values are escaped”
  *   F  withRequestId() returns the body unchanged → red: “an error response names the request …”
  *   G  registerCollectors() without the queue → red: “pools and the queue are read …”

@@ -11,7 +11,7 @@ could not open the pages of Rebrickable, BrickLink, Brickset, UPCitemdb and LEGO
 maintainer ([OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)).
 
 All outgoing requests go through one function (`Web-App/src/infra/fetch.ts`) and only to the hosts
-listed in `Web-App/src/infra/foreignAddresses.ts`; every redirect is checked against the same list.
+listed in `Web-App/src/infra/externalAddresses.ts`; every redirect is checked against the same list.
 API keys are entered by an admin in the web app (Server administration) and stored encrypted.
 
 ## Overview

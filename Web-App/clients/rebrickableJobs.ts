@@ -6,7 +6,7 @@ import { apiUserAgent } from '../src/infra/appVersion';
 import { reportError } from '../src/infra/error';
 import { log } from '../src/infra/log';
 import { attempt } from '../src/infra/result';
-import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, numbersList, pathSegment } from '../src/infra/foreignAddresses';
+import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, numbersList, pathSegment } from '../src/infra/externalAddresses';
 import type { ClientsAccess } from './access';
 import {
   RbColor,

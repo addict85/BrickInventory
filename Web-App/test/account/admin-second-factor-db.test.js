@@ -5,7 +5,7 @@
  * An ordinary account and an app token (scope `app`) of an administrator are …
  *
  * Counter-checks (measured on 04.11.2026, one change each, reverted afterwards):
- *   A  in loginAtInbox the check secondFactorRequired deleted → red:
+ *   A  in loginAtEntry the check secondFactorRequired deleted → red:
  *      “without a second factor only its setup”, “… app token …” (the full
  *      token gets through) and “a passkey suffices”
  *   B  /zweiter-faktor/einrichten deleted from TO_SETUP → red:
@@ -56,7 +56,7 @@ function server(t, session, token) {
   });
   app.use(
     '/api/v2',
-    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices()).loginAtInbox,
+    _req('src/account/http/entry.js').guardFor(require('../helpers/sources').testServices()).loginAtEntry,
   );
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));

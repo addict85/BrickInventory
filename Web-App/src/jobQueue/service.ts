@@ -63,7 +63,7 @@ export async function enqueueOwn<A extends JobKind>(
 
 /** Per key at most one waiting job that adds the new entries of the list `list` to
  * its own: every report extends instead of creating a second job. */
-export async function supplementListJob<A extends JobKind>(
+export async function extendListJob<A extends JobKind>(
   k: JobsContext,
   kind: A,
   payload: PayloadInput<A>,
@@ -125,12 +125,12 @@ export async function abortJob(k: JobsContext, id: string): Promise<JobRow | nul
 }
 
 export async function repeat(k: JobsContext, id: string): Promise<boolean> {
-  const yes = await k.jobs.placeAgainOne(id);
+  const yes = await k.jobs.requeueJob(id);
   if (yes) await wakeWorker(k, 'retried');
   return yes;
 }
 
-export async function pullBefore(k: JobsContext, kind: JobKind, key?: string): Promise<number> {
+export async function bringForward(k: JobsContext, kind: JobKind, key?: string): Promise<number> {
   const n = await k.jobs.makeDue(kind, key);
   if (n > 0) await wakeWorker(k, kind);
   return n;
@@ -164,12 +164,12 @@ export function inJobFrame<T>(k: JobsContext, a: Pick<JobRow, 'type'>, f: () => 
 }
 
 /** Wakes on every status change of a job, also from the job process; returns the unsubscribe. */
-export function atJobStatus(k: JobsContext, f: (key?: string) => void): () => void {
+export function onJobStatus(k: JobsContext, f: (key?: string) => void): () => void {
   return JOB_STATUS.listen(k.db.notification, f);
 }
 
 /** Wakes as soon as a job is queued anywhere; returns the unsubscribe. */
-export function atNewJob(k: JobsContext, f: () => void): () => void {
+export function onNewJob(k: JobsContext, f: () => void): () => void {
   return NEW_JOB.listen(k.db.notification, f);
 }
 

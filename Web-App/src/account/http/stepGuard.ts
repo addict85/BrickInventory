@@ -55,10 +55,10 @@ export async function asAdmin(d: AccountEdge, req: Request): Promise<boolean> {
   return !!f && (await d.login.checkApproval(f, 'admin')) === 'approved';
 }
 
-/** Behind loginAtInbox, before reading the body. Which steps are protected is said by
+/** Behind loginAtEntry, before reading the body. Which steps are protected is said by
  * the marker `step` on the contract; res.locals.step records what was approved here,
  * so contractRouter checks at the route itself (a second line, in case the mapping here goes wrong). */
-export function stepProtectionAtInbox(d: AccountEdge) {
+export function stepProtectionAtEntry(d: AccountEdge) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const action = routeForRequest(req.method, req.baseUrl + req.path)?.step;
     res.locals.step = action ?? null;

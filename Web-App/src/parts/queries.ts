@@ -9,7 +9,7 @@ import { checkFallbackInTransaction, reportError } from '../infra/error';
 import { readTogether } from '../infra/area';
 import { Degradations } from '../infra/result';
 import { guestReading } from '../infra/accountContext';
-import type { PagesWish } from '../infra/page';
+import type { PageRequest } from '../infra/page';
 import { keysetRequest, nextCursor, type KeysetRequest } from '../infra/keyset';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { PartsContext } from './context';
@@ -290,7 +290,7 @@ export async function blColorMapQuery(k: PartsContext) {
  * not where an answer gets uncomfortable. */
 const MANUAL_UNPAGED_LIMIT = 50_000;
 
-type ManualPartsWish = Omit<repo.ManualPartsFilter, 'exact'> & PagesWish;
+type ManualPartsRequest = Omit<repo.ManualPartsFilter, 'exact'> & PageRequest;
 
 /** One page of the manual parts, over one connection; purchases and prices are read for its rows only.
  * @param viewerId whose settings (currency) apply; `userIdChoice` says whose data is read. */
@@ -298,7 +298,7 @@ export function manualPartsPage(
   k: PartsContext,
   userIdChoice: Viewer | Scope,
   viewerId: number,
-  { page, page_size, ...filter }: ManualPartsWish,
+  { page, page_size, ...filter }: ManualPartsRequest,
   ab = new Degradations(),
 ) {
   return readTogether(k, async t => {

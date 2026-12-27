@@ -16,7 +16,7 @@
  *      copies in the catalog and silently deletes nothing)
  *   D  in startup/database.ts prepareDatabase() without the branch `jobs === false` → red:
  *      “the web process starts …” (permission denied for table vouchers, no start)
- *   E  waitOnLegacyStock() returns immediately → red: “… waits for the re-encryption”
+ *   E  waitForLegacyData() returns immediately → red: “… waits for the re-encryption”
  *   F  in src/parts/summary.ts catalogFollowUpOnce() without the branch for `web` →
  *      red: “a request does not update the catalog itself …”
  *   G  the loop with REVOKE deleted in 0120 → red: “every view reads …” (the new view

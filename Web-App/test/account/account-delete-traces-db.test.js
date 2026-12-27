@@ -6,11 +6,11 @@
  * Counter-checks (measured 05.11.2026, each alone):
  *   A  delete_account_from_backups() removed from sys_account_delete() (0221) → red:
  *      “the deleted account is in no copy …” (users and sets)
- *   B  the UPDATE on target_name removed in cleanLogOn() → red:
+ *   B  the UPDATE on target_name removed in cleanUpLog() → red:
  *      “after the cleanup run the admin log no longer names the name”
- *   C  cleanOldBackupsOn() compares with 3000 instead of `tage` days →
+ *   C  cleanUpOldBackups() compares with 3000 instead of `tage` days →
  *      red: “copies older than the deadline disappear in the cleanup run”
- *   D  cleanLogOn() with 3650 instead of 365 days → red: “log rows older than one year disappear in the cleanup run”
+ *   D  cleanUpLog() with 3650 instead of 365 days → red: “log rows older than one year disappear in the cleanup run”
  *   Since migration 0117 the function admin_log_cleanup() cleans up (repeated
  *   14.11.2026): there `target_name = target_name` → red like B; 3650 instead of 365 days → red like D.
  *   E  (06.12.2026) without migration 0146 (delete_account_from_backups only knows vor_migration_)
@@ -30,8 +30,8 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const AUTH = require('../helpers/sources').mounting('auth');
-const { secureUserData, cleanOldBackupsOn } = _req('db/migrate.js');
-const { cleanLogOn } = require('../helpers/sources').testArea('account').log;
+const { secureUserData, cleanUpOldBackups } = _req('db/migrate.js');
+const { cleanUpLog } = require('../helpers/sources').testArea('account').log;
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
 test('account deletion without traces', { concurrency: 1 }, async t => {
@@ -97,7 +97,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
   });
 
   await t.test('after the cleanup run the admin log no longer names the name', async () => {
-    await cleanLogOn();
+    await cleanUpLog();
     const entry = await db.all('SELECT target_id, target_name FROM admin_log WHERE target_id = $1', [uid]);
     assert.equal(entry.length, 1, 'the row itself stays');
     assert.equal(entry[0].target_name, null);
@@ -106,7 +106,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
   await t.test('copies older than the deadline disappear in the cleanup run', async () => {
     await db.run('CREATE SCHEMA vor_migration_20200101000000000');
     await db.run('CREATE TABLE vor_migration_20200101000000000.users (id int)');
-    assert.ok((await cleanOldBackupsOn(db)) >= 1);
+    assert.ok((await cleanUpOldBackups(db)) >= 1);
     const found = (await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^(pre|vor)_migration_'`)).map(
       row => row.nspname,
     );
@@ -129,7 +129,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
         [chef],
       )
     ).id;
-    await cleanLogOn();
+    await cleanUpLog();
     const ids = (await db.all('SELECT id FROM admin_log WHERE id = ANY($1)', [[previous, young]])).map(row => row.id);
     assert.deepEqual(ids, [young]);
   });

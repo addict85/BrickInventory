@@ -4,7 +4,7 @@
 import https from 'node:https';
 import { PassThrough, type Readable } from 'node:stream';
 import type { IncomingHttpHeaders, IncomingMessage, ClientRequest } from 'node:http';
-import { hostAllowed, nextRedirect, REDIRECT_LIMIT } from './foreignAddresses';
+import { hostAllowed, nextRedirect, REDIRECT_LIMIT } from './externalAddresses';
 import { publicLookup } from './targetAddress';
 import { counter, histogram } from './metrics';
 

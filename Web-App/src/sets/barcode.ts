@@ -155,7 +155,7 @@ function barcodeKey(barcode: string): string | null {
 
 /** Order: own catalog, remembered answer, then the sources — the cheapest first. */
 async function resolveBarcode(sk: SetsContext, barcode: string): Promise<BarcodeHits | null> {
-  const direct = await repo.catalogCacheAfterNumber(sk.db, withVersion(barcode));
+  const direct = await repo.catalogCacheByNumber(sk.db, withVersion(barcode));
   if (direct) return barcodeResult(sk, direct.set_number, direct.name, 'catalog_cache');
   const renumbered = await aliasTarget(sk, barcode);
   if (renumbered) return barcodeResult(sk, renumbered, null, 'catalog_cache');

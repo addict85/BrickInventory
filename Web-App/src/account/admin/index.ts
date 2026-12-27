@@ -1,10 +1,10 @@
 /** Administration inside the account area; the rest of the area reaches it only through here. */
 export { createAccountAdmin, type AccountAdminServices } from './area';
 export {
-  accountRemoveBy,
+  removeAccountByAdmin,
   approveLoginByLink,
   cancelTakeoverByLink,
   lockByLink,
   revertEmailByLink,
-  runDueTakeoversFrom,
+  runDueTakeovers,
 } from './adminActions';
