@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.datasync.services.alarm
+package ch.brickinventoryapp.datasync.services.alert
 
 import android.app.PendingIntent
 import android.content.Context
@@ -11,7 +11,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
+import ch.brickinventoryapp.dataapi.alert.PriceAlertRepository
 import ch.brickinventoryapp.datasync.services.LegacyNames
 import ch.brickinventoryapp.model.util.PRICE_ALERT_CHANNEL
 import ch.brickinventoryapp.resources.R
@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
  * notification. Network, a battery that is not low, Doze and the JobScheduler's batching save battery.
  */
 @HiltWorker
-public class PriceAlarmWorker @AssistedInject constructor(
+public class PriceAlertWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val alerts: PriceAlertRepository,
@@ -62,7 +62,7 @@ public class PriceAlarmWorker @AssistedInject constructor(
                 wm.cancelUniqueWork(NAME)
                 return@runCatching
             }
-            val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
+            val job = PeriodicWorkRequestBuilder<PriceAlertWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
                 .setConstraints(
                     Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED)

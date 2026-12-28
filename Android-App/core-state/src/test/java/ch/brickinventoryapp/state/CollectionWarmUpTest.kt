@@ -107,8 +107,8 @@ class CollectionWarmUpTest {
         val root = File(System.getProperty("java.io.tmpdir"), "bim-start-${System.nanoTime()}")
         val memory = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } }
         val settings = object : DevicesSettings {
-            override val alarmMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
-            override suspend fun setAlarmMessages(on: Boolean) = Unit
+            override val alertMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
+            override suspend fun setAlertMessages(on: Boolean) = Unit
             override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = flowOf(network == PrewarmNetwork.WIFI)
             override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = Unit
         }

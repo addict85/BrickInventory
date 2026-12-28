@@ -3,7 +3,7 @@ package ch.brickinventoryapp.dataremote.testing
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import ch.brickinventoryapp.dataremote.device.AlarmPrefs
+import ch.brickinventoryapp.dataremote.device.AlertPrefs
 import ch.brickinventoryapp.dataremote.device.AppearancePrefs
 import ch.brickinventoryapp.dataremote.device.DetailVault
 import ch.brickinventoryapp.dataremote.device.DeviceMirror
@@ -31,8 +31,8 @@ class TestDevice(ctx: Context, dataStore: DataStore<Preferences>, cipher: TrustC
     val widget = WidgetPrefs(mirror, vault)
     val language = LanguagePrefs(dataStore, mirror)
     val appearance = AppearancePrefs(dataStore, mirror, language, widget)
-    val alarm = AlarmPrefs(dataStore)
-    val prewarm = PrewarmPrefs(dataStore, alarm)
+    val alert = AlertPrefs(dataStore)
+    val prewarm = PrewarmPrefs(dataStore, alert)
     val failures = FailedRedemptionLog(mirror, vault)
 }
 

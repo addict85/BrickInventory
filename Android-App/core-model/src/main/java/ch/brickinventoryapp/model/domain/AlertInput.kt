@@ -5,7 +5,7 @@ package ch.brickinventoryapp.model.domain
  * debounced, like the purchase price — not only on focus loss: on the phone one types the number,
  * closes the keyboard and goes back, and that focus change never comes.
  */
-public object AlarmInput {
+public object AlertInput {
 
     /**
      * Quiet time before saving, as in the web app (ALARM_RUHE). Longer than for search: an alert creates something,

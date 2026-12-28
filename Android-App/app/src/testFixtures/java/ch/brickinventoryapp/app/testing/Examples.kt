@@ -170,7 +170,7 @@ object Examples {
                 t.alerts(),
                 testPartsRepository(t.api)
             )
-        ).shown { it.storageState }.shown { it.alarmOverview }
+        ).shown { it.storageState }.shown { it.alertOverview }
         fun purchases() = t.track(
             PurchasesViewModel(
                 t.area(),

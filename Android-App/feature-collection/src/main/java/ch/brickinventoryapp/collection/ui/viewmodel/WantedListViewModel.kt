@@ -3,16 +3,16 @@ package ch.brickinventoryapp.collection.ui.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.collection.ui.PriceAlarmInput
+import ch.brickinventoryapp.collection.ui.PriceAlertInput
 import ch.brickinventoryapp.collection.ui.WantedItemDetailUiState
 import ch.brickinventoryapp.collection.ui.WantedUiState
 import ch.brickinventoryapp.dataapi.account.AccountView
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
-import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmInput
+import ch.brickinventoryapp.model.domain.AlertDirection
+import ch.brickinventoryapp.model.domain.AlertInput
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedItemView
@@ -56,7 +56,7 @@ import javax.inject.Inject
 public class WantedListViewModel @Inject constructor(
     area: AreaContext,
     private val wantedList: WantedRepository,
-    private val alerts: AlarmRepository,
+    private val alerts: AlertRepository,
     private val accountView: AccountView,
     private val detail: WantedItemDetail,
     private val lookup: ScanLookup,
@@ -141,12 +141,12 @@ public class WantedListViewModel @Inject constructor(
     private val _wantedItemDetailState = MutableStateFlow(WantedItemDetailUiState())
     public val wantedItemDetailState: StateFlow<WantedItemDetailUiState> = _wantedItemDetailState.asStateFlow()
 
-    private val alarmInput = PriceAlarmInput(
+    private val alertInput = PriceAlertInput(
         input = pendingInput(writes),
         alerts = alerts,
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
-        saved = { sn -> if (_wantedItemDetailState.value.setNumber == sn) loadPriceAlarms(sn) },
+        saved = { sn -> if (_wantedItemDetailState.value.setNumber == sn) loadPriceAlerts(sn) },
     )
 
     override fun loadWanted() {
@@ -238,7 +238,7 @@ public class WantedListViewModel @Inject constructor(
         storageLocation: String?,
     ) {
         writes.launch {
-            val price = AlarmInput.number(purchasePriceRaw)
+            val price = AlertInput.number(purchasePriceRaw)
             when (
                 val r = wantedList.adoptWantedItem(
                     setNumber,
@@ -275,21 +275,21 @@ public class WantedListViewModel @Inject constructor(
         viewModelScope.launch {
             _wantedItemDetailState.value = WantedItemDetailUiState(setNumber = setNumber, fetch = Load.Loading)
             if (wantedState.value.wantedItem.isEmpty()) loadWanted()
-            loadPriceAlarms(setNumber)
+            loadPriceAlerts(setNumber)
             detail.load(setNumber, _wantedItemDetailState)
         }
     }
 
-    public fun loadPriceAlarms(setNumber: String) {
+    public fun loadPriceAlerts(setNumber: String) {
         viewModelScope.launch {
             alerts.refreshAlerts()
             val list = alerts.observeAlerts(setNumber).first().list
-            _wantedItemDetailState.update { if (it.setNumber == setNumber) it.copy(priceAlarms = list) else it }
+            _wantedItemDetailState.update { if (it.setNumber == setNumber) it.copy(priceAlerts = list) else it }
         }
     }
 
-    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition): Unit =
-        alarmInput.set(setNumber, direction, raw, condition)
+    override fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition): Unit =
+        alertInput.set(setNumber, direction, raw, condition)
 
     private companion object {
         const val SEARCH = "merkliste_suche"

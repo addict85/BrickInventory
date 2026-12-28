@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
+import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailActions
@@ -267,17 +267,17 @@ class WrapGuardTest {
             world.t.alerts(),
             testPartsRepository(world.t.api)
         )
-    ).shown { it.storageState }.shown { it.alarmOverview }
+    ).shown { it.storageState }.shown { it.alertOverview }
 
     /** One alert armed, one triggered with last price — the row that wrapped character by character. */
-    private fun priceAlarms(font: Float) {
+    private fun priceAlerts(font: Float) {
         world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF"},
             {"set_number":"10294-1","condition":"N","direction":"above","threshold":440.0,"currency_code":"CHF",
              "triggered":true,"last_triggered_at":"2026-10-30T09:00:00Z","last_price":449.95}]}"""
-        val vm = settings().also { it.loadAlarmOverview() }
-        check("price alerts $font", font, { vm.alarmOverview.value.loaded }) {
-            PriceAlarmsRoute(
+        val vm = settings().also { it.loadAlertOverview() }
+        check("price alerts $font", font, { vm.alertOverview.value.loaded }) {
+            PriceAlertsRoute(
                 vm = vm,
                 imageLoader = images,
                 serverUrl = "",
@@ -439,9 +439,9 @@ class WrapGuardTest {
         }
     }
 
-    @Test fun `price alerts at 100 percent without character wrapping and truncation`() = priceAlarms(1f)
+    @Test fun `price alerts at 100 percent without character wrapping and truncation`() = priceAlerts(1f)
 
-    @Test fun `price alerts at 200 percent without character wrapping and truncation`() = priceAlarms(2f)
+    @Test fun `price alerts at 200 percent without character wrapping and truncation`() = priceAlerts(2f)
 
     @Test fun `collection at 100 percent without character wrapping and truncation`() = gallery(1f)
 

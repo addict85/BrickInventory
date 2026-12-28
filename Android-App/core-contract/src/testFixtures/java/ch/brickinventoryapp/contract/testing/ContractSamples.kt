@@ -375,7 +375,7 @@ import ch.brickinventoryapp.contract.WantedXmlResultRebrickable
 import ch.brickinventoryapp.contract.Withdrawn
 import ch.brickinventoryapp.contract.YearCount
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.RunStatus
@@ -4272,7 +4272,7 @@ fun testPnlTotals(
 fun testPriceAlert(
     setNumber: String = "",
     condition: Condition = Condition.NEW,
-    direction: AlarmDirection = AlarmDirection.BELOW,
+    direction: AlertDirection = AlertDirection.BELOW,
     threshold: Double = 0.0,
     currencyCode: CurrencyCode = CurrencyCode.NONE,
     triggered: Boolean = false,
@@ -5816,7 +5816,7 @@ fun testWantedItem(
 )
 
 fun testWantedItemAlert(
-    direction: AlarmDirection = AlarmDirection.BELOW,
+    direction: AlertDirection = AlertDirection.BELOW,
     threshold: Double = 0.0,
     triggered: Boolean = false,
 ): WantedItemAlert = WantedItemAlert(

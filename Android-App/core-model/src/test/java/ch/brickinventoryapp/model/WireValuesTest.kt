@@ -2,7 +2,7 @@ package ch.brickinventoryapp.model
 
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.appearance.DesignOrNothing
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.RunStatus
@@ -21,7 +21,7 @@ import org.junit.Test
  *
  * Counter-checks (seen red):
  *   Condition.from() without `trim()` and ignoring case → red “a condition reads with spaces and in any case”
- *   AlarmDirection.from() without the v1 spelling → red “the direction reads its earlier German spelling”
+ *   AlertDirection.from() without the v1 spelling → red “the direction reads its earlier German spelling”
  *   RunStatus.running without WAITING → red “an accepted job counts as running”
  *   DesignOrNothing reading an unknown design as Design.DEFAULT → red “an empty or unknown design is no information”
  *   StateSerializer writing value.name → red “each type writes the word the server reads”
@@ -38,9 +38,9 @@ class WireValuesTest {
 
     @Test
     fun `the direction reads its earlier German spelling, an unknown one decodes as below`() {
-        assertEquals(AlarmDirection.OVER, AlarmDirection.from("ueber"))
-        assertEquals(AlarmDirection.OVER, AlarmDirection.from(" Above "))
-        assertEquals(listOf(AlarmDirection.BELOW), BrickJson.decodeFromString<List<AlarmDirection>>("""["sideways"]"""))
+        assertEquals(AlertDirection.OVER, AlertDirection.from("ueber"))
+        assertEquals(AlertDirection.OVER, AlertDirection.from(" Above "))
+        assertEquals(listOf(AlertDirection.BELOW), BrickJson.decodeFromString<List<AlertDirection>>("""["sideways"]"""))
     }
 
     @Test
@@ -62,7 +62,7 @@ class WireValuesTest {
     @Test
     fun `each type writes the word the server reads`() {
         assertEquals("\"U\"", BrickJson.encodeToString(Condition.USED))
-        assertEquals("\"above\"", BrickJson.encodeToString(AlarmDirection.OVER))
+        assertEquals("\"above\"", BrickJson.encodeToString(AlertDirection.OVER))
         assertEquals("\"pending\"", BrickJson.encodeToString(RunStatus.WAITING))
         assertEquals("\"werkbank\"", BrickJson.encodeToString(Design.WORKBENCH))
     }

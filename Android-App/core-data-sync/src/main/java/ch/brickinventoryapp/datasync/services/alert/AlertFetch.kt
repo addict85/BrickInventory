@@ -1,7 +1,7 @@
-package ch.brickinventoryapp.datasync.services.alarm
+package ch.brickinventoryapp.datasync.services.alert
 
-import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmFetchView
+import ch.brickinventoryapp.model.domain.AlertDirection
+import ch.brickinventoryapp.model.domain.AlertFetchView
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.numberFormatLocale
 import ch.brickinventoryapp.model.util.webGrouping
@@ -11,17 +11,17 @@ import java.util.Locale
 import ch.brickinventoryapp.model.outcome.Outcome as FetchOutcome
 
 /**
- * The query itself — a type alias, so the signature of [AlarmFetch.fetch]
+ * The query itself — a type alias, so the signature of [AlertFetch.fetch]
  * stays readable. Top-level, because Kotlin only allows type aliases there.
  */
-internal typealias Question = suspend (String?) -> FetchOutcome<AlarmFetchView>
+internal typealias Question = suspend (String?) -> FetchOutcome<AlertFetchView>
 
 /**
  * What is decided when fetching triggered price alerts — outside of the
  * worker, because a ListenableWorker can only be tested with Android running.
  * The worker obtains the context, calls in here, and displays whatever comes back.
  */
-internal object AlarmFetch {
+internal object AlertFetch {
 
     /** What one run produced. */
     sealed interface Outcome {
@@ -67,7 +67,7 @@ internal object AlarmFetch {
      * is not 200 EUR. The amount in the form of [numbers] („199,50 CHF“), as everywhere in the app and in the web UI.
      */
     fun text(a: PriceAlertView, below: String, over: String, numbers: Locale): String {
-        val direction = if (a.direction == AlarmDirection.BELOW) below else over
+        val direction = if (a.direction == AlertDirection.BELOW) below else over
         val format = NumberFormat.getCurrencyInstance(numberFormatLocale(numbers)).apply {
             runCatching { currency = Currency.getInstance(a.currencyCode.code) }
             minimumFractionDigits = 2

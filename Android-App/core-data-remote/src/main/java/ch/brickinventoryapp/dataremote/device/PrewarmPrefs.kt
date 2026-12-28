@@ -14,12 +14,12 @@ import javax.inject.Singleton
 /**
  * On which networks the thumbnail warming may fetch. On the device, not with the account: on a phone with a
  * tight plan one wants it differently than on a tablet. The settings screen's alarm switch is passed on to
- * [AlarmPrefs], which owns it.
+ * [AlertPrefs], which owns it.
  */
 @Singleton
 public class PrewarmPrefs @Inject constructor(
     private val dataStore: DataStore<Preferences>,
-    private val alarm: AlarmPrefs,
+    private val alert: AlertPrefs,
 ) : DevicesSettings {
     public companion object {
         // Independent, one per situation: a hidden coupling would look like a broken switch.
@@ -28,8 +28,8 @@ public class PrewarmPrefs @Inject constructor(
         public val WARM_UP_ROAMING: Preferences.Key<Boolean> = booleanPreferencesKey("vorwaermen_roaming")
     }
 
-    override val alarmMessagesEnabled: Flow<Boolean> get() = alarm.alarmMessagesEnabled
-    override suspend fun setAlarmMessages(on: Boolean): Unit = alarm.setAlarmMessages(on)
+    override val alertMessagesEnabled: Flow<Boolean> get() = alert.alertMessagesEnabled
+    override suspend fun setAlertMessages(on: Boolean): Unit = alert.setAlertMessages(on)
 
     // Default: only Wi-Fi. A value never set is simply absent from the DataStore.
     override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> {

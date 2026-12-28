@@ -59,7 +59,7 @@ public data class SetDetailUiState(
      * because they belong to the account: two people with the same set have
      * different alerts.
      */
-    val priceAlarms: List<PriceAlertView> = emptyList(),
+    val priceAlerts: List<PriceAlertView> = emptyList(),
     val acquisitions: List<PurchaseView> = emptyList(),
     /**
      * Total row of the purchases — calculated by the server, not here.

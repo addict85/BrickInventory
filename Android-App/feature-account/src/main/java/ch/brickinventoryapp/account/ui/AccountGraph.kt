@@ -16,7 +16,7 @@ import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
-import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
+import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
 import ch.brickinventoryapp.account.ui.screens.SharesRoute
 import ch.brickinventoryapp.account.ui.screens.TrashRoute
@@ -92,9 +92,9 @@ private fun NavGraphBuilder.settingsTarget(navigation: AccountNavigation) {
 private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
     val navController = navigation.navController
     val snackbarHostState = navigation.snackbar
-    composable<AccountTarget.PriceAlarms> {
+    composable<AccountTarget.PriceAlerts> {
         val state by navigation.session.collectAsStateWithLifecycle()
-        PriceAlarmsRoute(
+        PriceAlertsRoute(
             vm = hiltViewModel<SettingsViewModel>(),
             imageLoader = navigation.images,
             serverUrl = state.serverUrl,

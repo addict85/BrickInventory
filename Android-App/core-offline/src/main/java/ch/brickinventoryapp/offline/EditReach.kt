@@ -51,9 +51,9 @@ internal object EditReach {
         else -> null
     }
 
-    fun alarm(b: Effect): String? = when (b) {
-        is FollowUp.AlarmSet -> "${b.alarm.setNumber}|"
-        is FollowUp.AlarmRemoved -> "${b.setNumber}|"
+    fun alert(b: Effect): String? = when (b) {
+        is FollowUp.AlertSet -> "${b.alert.setNumber}|"
+        is FollowUp.AlertRemoved -> "${b.setNumber}|"
         else -> null
     }
 }

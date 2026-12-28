@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
@@ -117,7 +117,7 @@ public class SetDetailViewModel @Inject constructor(
 
     // Storage location and alert wait out the debounce period; leaving the page sends them at once.
     private val storageInput = pendingInput(writes)
-    private val alarmInput = sources.alarmInput(
+    private val alertInput = sources.alertInput(
         input = pendingInput(writes),
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
@@ -141,8 +141,8 @@ public class SetDetailViewModel @Inject constructor(
         Section.ALERTS -> sources.priceAlerts(setNumber, _setDetailState)
     }
 
-    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition): Unit =
-        alarmInput.set(setNumber, direction, raw, condition)
+    override fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition): Unit =
+        alertInput.set(setNumber, direction, raw, condition)
 
     /**
      * Change the quantity. The new number appears in the view right away; the other

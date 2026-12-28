@@ -20,7 +20,7 @@ import ch.brickinventoryapp.contract.testing.testUsingSet
 import ch.brickinventoryapp.contract.testing.testUsingSetsResponse
 import ch.brickinventoryapp.contract.testing.testVoucher
 import ch.brickinventoryapp.model.domain.AccountView
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
@@ -130,10 +130,10 @@ class UiModelFigureTest {
 
     @Test
     fun `price alert, voucher, chart and color carry their values`() {
-        val alarm = testPriceAlert(setNumber = "75192-1", direction = AlarmDirection.BELOW, threshold = 500.0).asView()
-        assertTrue(alarm.below)
-        assertFalse(testPriceAlert(direction = AlarmDirection.OVER).asView().below)
-        assertEquals(Money(5_000_000), alarm.threshold)
+        val alert = testPriceAlert(setNumber = "75192-1", direction = AlertDirection.BELOW, threshold = 500.0).asView()
+        assertTrue(alert.below)
+        assertFalse(testPriceAlert(direction = AlertDirection.OVER).asView().below)
+        assertEquals(Money(5_000_000), alert.threshold)
         val g = testVoucher(id = 3, number = "6061", pin = "1", amount = 20.0, currency = CurrencyCode("CHF")).asView()
         assertEquals(listOf(3, Money(200_000), CurrencyCode.CHF), listOf(g.id, g.amount, g.currency))
         assertEquals(Money(7_105_000), PriceChartPoint(x = "2026-01-01", y = 710.5).asView().price)

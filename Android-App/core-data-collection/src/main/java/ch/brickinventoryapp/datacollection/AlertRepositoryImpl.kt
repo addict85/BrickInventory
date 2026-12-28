@@ -6,12 +6,12 @@ import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshPaged
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataremote.api.SetsApi
 import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmFetchView
+import ch.brickinventoryapp.model.domain.AlertDirection
+import ch.brickinventoryapp.model.domain.AlertFetchView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PriceAlertView
@@ -27,18 +27,18 @@ import javax.inject.Singleton
 
 /** Price alerts via Retrofit; setting and deleting update the store. */
 @Singleton
-internal class AlarmRepositoryImpl @Inject constructor(
+internal class AlertRepositoryImpl @Inject constructor(
     private val api: SetsApi,
     private val store: OfflineStore,
     private val retry: RetryPolicy,
-) : AlarmRepository {
+) : AlertRepository {
 
-    override suspend fun getPendingAlerts(since: String?): Outcome<AlarmFetchView> =
+    override suspend fun getPendingAlerts(since: String?): Outcome<AlertFetchView> =
         safeCall { api.getPendingAlerts(since) }
-            .promised({ it.success }) { r -> AlarmFetchView(r.alerts.map { it.asView() }, r.now) }
+            .promised({ it.success }) { r -> AlertFetchView(r.alerts.map { it.asView() }, r.now) }
 
     override fun observeAlerts(setNumber: String?): Flow<Local<PriceAlertView>> =
-        store.observe(Slots.PRICE_ALARMS).map { l -> l.copy(list = l.list.filter { setNumber == null || it.setNumber == setNumber }) }
+        store.observe(Slots.PRICE_ALERTS).map { l -> l.copy(list = l.list.filter { setNumber == null || it.setNumber == setNumber }) }
 
     /** The area whose server said it has no BrickLink access; bound to it, or it would count for the next server too. */
     @Volatile
@@ -49,20 +49,20 @@ internal class AlarmRepositoryImpl @Inject constructor(
     /** The overview comes whole, without pages. */
     override suspend fun refreshAlerts(): Outcome<Unit> {
         val area = store.area()
-        return store.refreshPaged(Slots.PRICE_ALARMS, { r -> r.alerts.map { it.asView() } }, { it.alerts.size }, retry) { _ ->
+        return store.refreshPaged(Slots.PRICE_ALERTS, { r -> r.alerts.map { it.asView() } }, { it.alerts.size }, retry) { _ ->
             safeCall { api.getAllAlerts() }.mapData { r -> r.also { withoutAccessIn = area.takeIf { r.bricklinkAccess == false } } }
         }
     }
 
-    override suspend fun setPriceAlarm(
+    override suspend fun setPriceAlert(
         setNumber: String,
-        direction: AlarmDirection,
+        direction: AlertDirection,
         threshold: Money,
         condition: Condition
     ): Outcome<Unit> =
-        store.caughtUp({ r -> r.alert?.takeIf { r.success }?.let { FollowUp.AlarmSet(it.asView()) } }) {
+        store.caughtUp({ r -> r.alert?.takeIf { r.success }?.let { FollowUp.AlertSet(it.asView()) } }) {
             safeCall {
-                api.setPriceAlarm(
+                api.setPriceAlert(
                     setNumber,
                     PriceAlertRequest(direction = direction, threshold = threshold.asDouble(), condition = condition)
                 )
@@ -70,7 +70,7 @@ internal class AlarmRepositoryImpl @Inject constructor(
         }.promised({ it.success }) { }
 
     override suspend fun deletePriceAlert(setNumber: String, condition: Condition): Outcome<Unit> =
-        store.caughtUp({ r -> FollowUp.AlarmRemoved(setNumber, condition).takeIf { r.success } }) {
+        store.caughtUp({ r -> FollowUp.AlertRemoved(setNumber, condition).takeIf { r.success } }) {
             safeCall { api.deletePriceAlert(setNumber, condition.identifier) }
         }.promised({ it.success }) { }
 }

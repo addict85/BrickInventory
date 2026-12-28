@@ -96,7 +96,7 @@ internal val MORE_SECTIONS = listOf(
         "prices",
         R.string.nav_group_prices,
         listOf(
-            MoreEntry("alerts", R.string.alerts_group, Icons.Outlined.NotificationsActive, AccountTarget.PriceAlarms),
+            MoreEntry("alerts", R.string.alerts_group, Icons.Outlined.NotificationsActive, AccountTarget.PriceAlerts),
             MoreEntry("vouchers", R.string.vouchers_title, Icons.Outlined.Redeem, FinanceTarget.Vouchers),
             MoreEntry("comparison", R.string.comparison_title, Icons.AutoMirrored.Outlined.CompareArrows, CollectionTarget.Comparison),
         )

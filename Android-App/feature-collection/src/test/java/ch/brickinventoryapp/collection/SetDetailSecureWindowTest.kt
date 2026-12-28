@@ -8,7 +8,7 @@ import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.collection.ui.screens.SetDetailScreen
 import ch.brickinventoryapp.collection.ui.screens.SetDetailState
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailActions
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
@@ -41,7 +41,7 @@ class SetDetailSecureWindowTest {
 
     private object Idle : SetDetailActions {
         override fun refresh() = Unit
-        override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) = Unit
+        override fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition) = Unit
         override fun changeQuantityBy(setNumber: String, step: Int) = Unit
         override fun setSetLocation(setNumber: String, location: String) = Unit
         override fun loadLocationStock(owner: List<Int>) = Unit

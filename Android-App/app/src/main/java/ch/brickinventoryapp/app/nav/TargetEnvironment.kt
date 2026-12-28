@@ -113,7 +113,7 @@ class TargetEnvironment(
 
     override fun openSharedPdf(pdf: SharedPdf, address: String, title: String) = showSharedPdf(pdf, address, title)
 
-    override fun openPriceAlerts() = navController.navigate(AccountTarget.PriceAlarms)
+    override fun openPriceAlerts() = navController.navigate(AccountTarget.PriceAlerts)
 
     @Composable
     override fun sharesEntry(): (() -> Unit)? =

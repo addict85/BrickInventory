@@ -2,7 +2,7 @@ package ch.brickinventoryapp.collection.ui.viewmodel
 
 import ch.brickinventoryapp.collection.ui.WantedItemDetailUiState
 import ch.brickinventoryapp.model.data.ScopeFilter
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedSort
@@ -40,5 +40,5 @@ internal interface WantedItemActions {
 
     /** The detail of a wishlist item, as its page reads it: whoever shows it loads it. */
     fun wantedItemDetailOf(setNumber: String): StateFlow<WantedItemDetailUiState>
-    fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition)
+    fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition)
 }

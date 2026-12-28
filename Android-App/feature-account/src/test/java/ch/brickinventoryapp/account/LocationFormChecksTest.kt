@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.LocationsCard
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
@@ -53,11 +53,11 @@ class LocationFormChecksTest {
     private val actions = object : SettingsActions {
         override fun saveSettings(currency: CurrencyCode, condition: Condition) = Unit
         override fun saveUserDefaultCondition(condition: Condition?) = Unit
-        override fun loadAlarmOverview() = Unit
-        override fun changeAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, threshold: Money) = Unit
-        override fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) = Unit
-        override fun deleteAlarm(setNumber: String, condition: Condition) = Unit
-        override fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) = Unit
+        override fun loadAlertOverview() = Unit
+        override fun changeAlertThreshold(setNumber: String, condition: Condition, direction: AlertDirection, threshold: Money) = Unit
+        override fun setAlertThreshold(setNumber: String, condition: Condition, direction: AlertDirection, raw: String) = Unit
+        override fun deleteAlert(setNumber: String, condition: Condition) = Unit
+        override fun createAlert(setNumber: String, condition: Condition, direction: AlertDirection, raw: String) = Unit
         override fun loadOwnLocations() = Unit
         override fun createLocation(name: String) {
             created += name

@@ -79,7 +79,7 @@ internal class ManagementRepositoryImpl @Inject constructor(
                 CsvKind.PARTS     -> api.importPartsCsv(part)
                 CsvKind.MINIFIGS -> api.importMinifigsCsv(part)
                 CsvKind.WANTED_LIST -> api.importWantedCsv(part)
-                CsvKind.PRICE_ALARMS -> api.importAlertsCsv(part)
+                CsvKind.PRICE_ALERTS -> api.importAlertsCsv(part)
             }
         }.promised({ it.success }) { it.asView() }
     }

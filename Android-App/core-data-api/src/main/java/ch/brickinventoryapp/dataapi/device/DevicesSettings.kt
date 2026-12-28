@@ -7,17 +7,17 @@ public enum class PrewarmNetwork { WIFI, MOBILE, ROAMING }
 
 /**
  * Settings that concern only this device, not the account. A narrow
- * interface instead of the stores (PrewarmPrefs, AlarmPrefs) so that ViewModels can check them without Android
+ * interface instead of the stores (PrewarmPrefs, AlertPrefs) so that ViewModels can check them without Android
  * and areas know no DataStore keys.
  */
 public interface DevicesSettings {
-    public val alarmMessagesEnabled: Flow<Boolean>
-    public suspend fun setAlarmMessages(on: Boolean)
+    public val alertMessagesEnabled: Flow<Boolean>
+    public suspend fun setAlertMessages(on: Boolean)
     public fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean>
     public suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean)
 }
 
 /** Schedules the periodic price alert on or off; reports a failure back instead of throwing. */
-public interface AlarmPlanner {
+public interface AlertPlanner {
     public suspend fun schedule(on: Boolean): Throwable?
 }

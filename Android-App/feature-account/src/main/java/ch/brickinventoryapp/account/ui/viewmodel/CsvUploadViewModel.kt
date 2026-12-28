@@ -70,7 +70,7 @@ internal class CsvUploadViewModel @Inject constructor(
                     _csvUploadState.value = CsvUploadUiState(outcome = r.data)
                     when (kind) {
                         CsvImportKind.WANTED_LIST -> sync.wantedList()
-                        CsvImportKind.PRICE_ALARMS -> Unit
+                        CsvImportKind.PRICE_ALERTS -> Unit
                         CsvImportKind.PARTS -> sync.parts()
                         CsvImportKind.MINIFIGS -> sync.figures()
                         CsvImportKind.SETS -> sync.sets()

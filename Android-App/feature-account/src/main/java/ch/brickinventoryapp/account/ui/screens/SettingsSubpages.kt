@@ -29,8 +29,8 @@ import coil3.ImageLoader
 /** The notification switch wired up with the device settings. */
 @Composable
 internal fun PriceAlertToggleRoute(device: AlertMessagesViewModel = hiltViewModel()) {
-    val alertsOn by device.alarmMessagesEnabled.collectAsStateWithLifecycle()
-    PriceAlertCard(alertsOn, device::alarmMessages)
+    val alertsOn by device.alertMessagesEnabled.collectAsStateWithLifecycle()
+    PriceAlertCard(alertsOn, device::alertMessages)
 }
 
 /**
@@ -39,7 +39,7 @@ internal fun PriceAlertToggleRoute(device: AlertMessagesViewModel = hiltViewMode
  * one looks for it.
  */
 @Composable
-public fun PriceAlarmsRoute(
+public fun PriceAlertsRoute(
     vm: SettingsViewModel,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -49,14 +49,14 @@ public fun PriceAlarmsRoute(
     /** The notification switch; as a slot, because it fetches its own ViewModel. */
     reportToggle: @Composable () -> Unit = { PriceAlertToggleRoute() },
 ) {
-    val overview by vm.alarmOverview.collectAsStateWithLifecycle()
-    val alarmGone = vm.alarmDelete.value.collectAsStateWithLifecycle().value
+    val overview by vm.alertOverview.collectAsStateWithLifecycle()
+    val alertGone = vm.alertDelete.value.collectAsStateWithLifecycle().value
     UndoMessage(
-        alarmGone,
-        stringResource(R.string.alerts_deleted, alarmGone?.name ?: alarmGone?.setNumber.orEmpty()),
+        alertGone,
+        stringResource(R.string.alerts_deleted, alertGone?.name ?: alertGone?.setNumber.orEmpty()),
         snackbarHostState,
-        vm.alarmDelete::undo,
-        vm.alarmDelete::execute,
+        vm.alertDelete::undo,
+        vm.alertDelete::execute,
     )
     Subpage(
         stringResource(R.string.alerts_group),
@@ -65,7 +65,7 @@ public fun PriceAlarmsRoute(
         width = ReadingWidth.form
     ) {
         reportToggle()
-        PriceAlarmsCard(overview, vm, imageLoader, serverUrl, onSetClick)
+        PriceAlertsCard(overview, vm, imageLoader, serverUrl, onSetClick)
     }
 }
 

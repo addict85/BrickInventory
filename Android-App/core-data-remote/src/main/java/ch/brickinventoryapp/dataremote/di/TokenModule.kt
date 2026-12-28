@@ -20,8 +20,8 @@ import ch.brickinventoryapp.dataremote.account.SignInBinding
 import ch.brickinventoryapp.dataremote.account.StepBindingImpl
 import ch.brickinventoryapp.dataremote.account.WorkManagerBinding
 import ch.brickinventoryapp.dataremote.client.CurrentSession
-import ch.brickinventoryapp.dataremote.device.AlarmPrefs
-import ch.brickinventoryapp.dataremote.device.AlarmStore
+import ch.brickinventoryapp.dataremote.device.AlertPrefs
+import ch.brickinventoryapp.dataremote.device.AlertStore
 import ch.brickinventoryapp.dataremote.device.AppearancePrefs
 import ch.brickinventoryapp.dataremote.device.DeviceTrust
 import ch.brickinventoryapp.dataremote.device.FailedRedemptionLog
@@ -129,7 +129,7 @@ internal abstract class RemoteBindings {
 
     @Binds abstract fun networkTrust(p: DeviceTrust): NetworkTrust
 
-    @Binds abstract fun alarmStore(p: AlarmPrefs): AlarmStore
+    @Binds abstract fun alertStore(p: AlertPrefs): AlertStore
 
     @Binds abstract fun redemptionLog(p: FailedRedemptionLog): RedemptionLog
 

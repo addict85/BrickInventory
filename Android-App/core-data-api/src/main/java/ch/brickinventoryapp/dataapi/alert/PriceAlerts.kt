@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.dataapi.alarm
+package ch.brickinventoryapp.dataapi.alert
 
 /** One fetch of triggered price alerts; the worker every few hours, the app on opening. */
 public interface PriceAlertRepository {

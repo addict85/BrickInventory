@@ -38,7 +38,7 @@ internal class AreaLists(
         StockKind.WANTED_LIST -> applyChangeTo(Slots.WANTED_LIST, b, w)
         StockKind.MANUAL_PARTS -> applyChangeTo(Slots.MANUAL_PARTS, b, w)
         StockKind.MANUAL_FIGURES -> applyChangeTo(Slots.MANUAL_FIGURES, b, w)
-        StockKind.PRICE_ALARMS -> applyChangeTo(Slots.PRICE_ALARMS, b, w)
+        StockKind.PRICE_ALARMS -> applyChangeTo(Slots.PRICE_ALERTS, b, w)
         StockKind.STORAGE_LOCATIONS -> applyChangeTo(Slots.STORAGE_LOCATIONS, b, w)
         // Only delivered by the server, never edited locally.
         StockKind.PARTS, StockKind.FIGURES, StockKind.VOUCHERS, StockKind.METRICS,

@@ -23,9 +23,9 @@ const DOMAIN_TYPES = {
     pkg: 'ch.brickinventoryapp.model.domain.RunStatus',
     empty: 'RunStatus.UNKNOWN',
   },
-  AlarmDirection: {
-    pkg: 'ch.brickinventoryapp.model.domain.AlarmDirection',
-    empty: 'AlarmDirection.BELOW',
+  AlertDirection: {
+    pkg: 'ch.brickinventoryapp.model.domain.AlertDirection',
+    empty: 'AlertDirection.BELOW',
   },
   Design: {
     pkg: 'ch.brickinventoryapp.model.appearance.Design',

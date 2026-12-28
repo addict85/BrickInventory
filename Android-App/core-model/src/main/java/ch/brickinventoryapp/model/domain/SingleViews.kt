@@ -9,7 +9,7 @@ public const val WITHOUT_COLOR: Int = NO_COLOR
  * What the CSV import offers. An own enumeration, so that the choice in the
  * UI does not hang on the server model; [asData] translates when uploading.
  */
-public enum class CsvImportKind { SETS, PARTS, MINIFIGS, WANTED_LIST, PRICE_ALARMS }
+public enum class CsvImportKind { SETS, PARTS, MINIFIGS, WANTED_LIST, PRICE_ALERTS }
 
 /** Startup state of the server; [share] is already calculated (0..1), null without a total. */
 public data class StartStateView(
@@ -41,7 +41,7 @@ public data class VoucherView(
 public data class PriceAlertView(
     val setNumber: String,
     val condition: Condition,
-    val direction: AlarmDirection,
+    val direction: AlertDirection,
     val threshold: Money,
     val currencyCode: CurrencyCode,
     val triggered: Boolean,
@@ -53,8 +53,8 @@ public data class PriceAlertView(
     val setImgUrl: String?,
     val owns: Boolean,
 ) {
-    public val below: Boolean get() = direction == AlarmDirection.BELOW
+    public val below: Boolean get() = direction == AlertDirection.BELOW
 }
 
 /** What has triggered since the last mark; [mark] is the server's time for the next question. */
-public data class AlarmFetchView(val alerts: List<PriceAlertView>, val mark: String?)
+public data class AlertFetchView(val alerts: List<PriceAlertView>, val mark: String?)

@@ -88,7 +88,7 @@ internal fun CsvImportCard(
             CsvKind(CsvImportKind.PARTS, R.string.csv_upload_parts, R.string.csv_desc_parts, R.string.csv_format_parts),
             CsvKind(CsvImportKind.MINIFIGS, R.string.csv_upload_figs, R.string.csv_desc_figs, R.string.csv_format_figs),
             CsvKind(CsvImportKind.WANTED_LIST, R.string.csv_upload_wanted, R.string.csv_desc_wanted, R.string.csv_format_wanted),
-            CsvKind(CsvImportKind.PRICE_ALARMS, R.string.csv_upload_alerts, R.string.csv_desc_alerts, R.string.csv_format_alerts),
+            CsvKind(CsvImportKind.PRICE_ALERTS, R.string.csv_upload_alerts, R.string.csv_desc_alerts, R.string.csv_format_alerts),
         ).forEachIndexed { i, (kind, title, content, _) ->
             if (i > 0) HorizontalDivider()
             ListItem(

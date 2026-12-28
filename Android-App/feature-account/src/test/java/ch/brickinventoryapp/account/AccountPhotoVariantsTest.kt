@@ -28,7 +28,7 @@ import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataCard
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
-import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
+import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
 import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
@@ -253,7 +253,7 @@ class AccountPhotoVariantsTest {
              "name":"Titanic","image_local":"/beispiel/set2.png","owns":false}]}"""
         val vm = world.settings()
         studio.show(name, dark = dark, device = device, font = font) {
-            PriceAlarmsRoute(
+            PriceAlertsRoute(
                 vm = vm,
                 imageLoader = images,
                 serverUrl = "",
@@ -459,7 +459,7 @@ class AccountPhotoVariantsTest {
         world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[]}"""
         val vm = world.settings()
         studio.show(name, dark = dark, font = font) {
-            PriceAlarmsRoute(
+            PriceAlertsRoute(
                 vm = vm,
                 imageLoader = images,
                 serverUrl = "",

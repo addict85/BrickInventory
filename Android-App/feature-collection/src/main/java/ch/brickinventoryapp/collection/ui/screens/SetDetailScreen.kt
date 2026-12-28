@@ -193,7 +193,7 @@ internal fun SetDetailScreen(
                 PurchaseSummary(acquisitions, currency, ::fmtDate),
                 onNavigateToAcqMgmt,
             )
-            setDetailAlarmSection(setNumber, detailState.priceAlarms, state.currency, actions::setPriceAlert)
+            setDetailAlertSection(setNumber, detailState.priceAlerts, state.currency, actions::setPriceAlert)
             setDetailInstructionsSection(
                 set,
                 detailState,

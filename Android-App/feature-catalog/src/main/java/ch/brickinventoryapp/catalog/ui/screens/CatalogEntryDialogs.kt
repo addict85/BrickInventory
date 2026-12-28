@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.MemberView
@@ -19,7 +19,7 @@ import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.util.NumericInput
-import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
+import ch.brickinventoryapp.uiinventory.ui.AlertDirectionChoice
 import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
@@ -127,10 +127,10 @@ internal fun WantedItemDialog(
     /** Household accounts — without sub-accounts, the picker hides itself. */
     householdMembers: List<MemberView>,
     onDismiss: () -> Unit,
-    onWish: (Condition, AlarmDirection, String, Int?) -> Unit,
+    onWish: (Condition, AlertDirection, String, Int?) -> Unit,
 ) {
     var condition  by rememberSaveable { mutableStateOf(defaultCondition) }
-    var direction by rememberSaveable { mutableStateOf(AlarmDirection.BELOW) }
+    var direction by rememberSaveable { mutableStateOf(AlertDirection.BELOW) }
     var threshold by rememberSaveable { mutableStateOf("") }
     // Pre-filled with one's own account, exactly as in the entry dialog next to it.
     var account    by remember(householdMembers) {
@@ -152,7 +152,7 @@ internal fun WantedItemDialog(
             )
         },
         onCancel = onDismiss,
-        changed = threshold.isNotEmpty() || condition != defaultCondition || direction != AlarmDirection.BELOW,
+        changed = threshold.isNotEmpty() || condition != defaultCondition || direction != AlertDirection.BELOW,
     ) {
         Text(setName, style = MaterialTheme.typography.bodyMedium)
         // Target account as when entering; hides itself with fewer than
@@ -164,7 +164,7 @@ internal fun WantedItemDialog(
             stringResource(R.string.detail_alert),
             style = MaterialTheme.typography.labelLarge
         )
-        AlarmDirectionChoice(
+        AlertDirectionChoice(
             chosen = direction,
             onChoice = { direction = it },
         )

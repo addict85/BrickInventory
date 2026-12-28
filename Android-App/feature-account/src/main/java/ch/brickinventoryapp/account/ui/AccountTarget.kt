@@ -10,7 +10,7 @@ public sealed interface AccountTarget {
         override val rollKey: String get() = "settings"
     }
 
-    @Serializable public data object PriceAlarms : AccountTarget
+    @Serializable public data object PriceAlerts : AccountTarget
 
     @Serializable public data object StorageLocations : AccountTarget
 

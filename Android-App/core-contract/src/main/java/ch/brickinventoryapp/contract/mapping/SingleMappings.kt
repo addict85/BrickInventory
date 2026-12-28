@@ -19,7 +19,7 @@ public fun CsvImportKind.asData(): CsvKind = when (this) {
     CsvImportKind.PARTS -> CsvKind.PARTS
     CsvImportKind.MINIFIGS -> CsvKind.MINIFIGS
     CsvImportKind.WANTED_LIST -> CsvKind.WANTED_LIST
-    CsvImportKind.PRICE_ALARMS -> CsvKind.PRICE_ALARMS
+    CsvImportKind.PRICE_ALERTS -> CsvKind.PRICE_ALERTS
 }
 
 public fun CsvKind.asView(): CsvImportKind = CsvImportKind.valueOf(name)

@@ -162,13 +162,13 @@ public object Slots {
         )
 
     /** At most one alert per set and condition, as at the server. */
-    public val PRICE_ALARMS: Domain<PriceAlertView> =
+    public val PRICE_ALERTS: Domain<PriceAlertView> =
         Domain(
             StockKind.PRICE_ALARMS,
-            StoreShape(AlarmRow.serializer(), NonStockRows::alarm, NonStockRows::alarm),
+            StoreShape(AlertRow.serializer(), NonStockRows::alert, NonStockRows::alert),
             { "${it.setNumber}|${it.condition.identifier}" },
-            NonStockApplication::priceAlarms,
-            EditReach::alarm,
+            NonStockApplication::priceAlerts,
+            EditReach::alert,
         ) {
             FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
         }
@@ -387,11 +387,11 @@ public class OfflineStore(
         }
 
         /** The server sends back the saved alert; it replaces that of the set in the same condition. */
-        public data class AlarmSet(val alarm: PriceAlertView) : FollowUp {
+        public data class AlertSet(val alert: PriceAlertView) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.PRICE_ALARMS)
         }
 
-        public data class AlarmRemoved(val setNumber: String, val condition: Condition) : FollowUp {
+        public data class AlertRemoved(val setNumber: String, val condition: Condition) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.PRICE_ALARMS)
         }
     }

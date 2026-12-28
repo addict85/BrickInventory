@@ -247,7 +247,7 @@ class ModuleEdgesTest {
             ModuleEdges.appWiringViolations(
                 mapOf(
                     "di/AppModule.kt" to listOf("ch.brickinventoryapp.dataremote.device.StartDestination"),
-                    "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker"),
+                    "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker"),
                 ),
             ),
         )
@@ -280,13 +280,13 @@ class ModuleEdgesTest {
             import ch.brickinventoryapp.data.util.cleanOldPartListOn
             import xch.brickinventoryapp.data.Foreign
             val lock = ch.brickinventoryapp.security.DeviceLock { false }
-            val worker = ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker.NAME.
+            val worker = ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker.NAME.
         """.trimIndent()
         assertEquals(
             listOf(
                 "ch.brickinventoryapp.data.util.cleanOldPartListOn",
                 "ch.brickinventoryapp.security.DeviceLock",
-                "ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker.NAME",
+                "ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker.NAME",
             ),
             ModuleEdges.implementationNames(source),
         )

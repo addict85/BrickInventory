@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataremote.token
 
 import androidx.datastore.preferences.core.MutablePreferences
-import ch.brickinventoryapp.dataremote.device.AlarmPrefs
+import ch.brickinventoryapp.dataremote.device.AlertPrefs
 import ch.brickinventoryapp.dataremote.device.SessionEnd
 import ch.brickinventoryapp.dataremote.token.TokenStore.Companion.AUTH_TOKEN
 import ch.brickinventoryapp.dataremote.token.TokenStore.Companion.AUTH_TOKEN_ENC
@@ -72,7 +72,7 @@ internal class TokenWriter(
         disk.edit {
             it.removeAccount()
             // The price alert's mark belongs to the account; the next one would otherwise get its state.
-            it.remove(AlarmPrefs.ALARM_MARK)
+            it.remove(AlertPrefs.ALERT_MARK)
         }
     }
 }

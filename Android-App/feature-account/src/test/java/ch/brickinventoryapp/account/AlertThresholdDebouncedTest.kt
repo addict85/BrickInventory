@@ -4,7 +4,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.state.testing.TestServices
 import kotlinx.coroutines.Dispatchers
@@ -24,11 +24,11 @@ import org.junit.Test
  * debounced in the ViewModel: one request with the last value, only after the quiet period.
  *
  * Counter-check (patch alarm-threshold-without-debounce, measured only in
- * CI): in setAlarmThreshold() the pending job not canceled → red
+ * CI): in setAlertThreshold() the pending job not canceled → red
  * "getippte Schwelle speichert nach der Ruhezeit einmal" (two PUTs, "4" included).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class AlarmThresholdDebouncedTest {
+class AlertThresholdDebouncedTest {
 
     private val clock = TestCoroutineScheduler()
     private lateinit var paths: PathServer
@@ -62,8 +62,8 @@ class AlarmThresholdDebouncedTest {
                 testPartsRepository(t.api)
             )
         )
-        vm.setAlarmThreshold("75192-1", Condition.NEW, AlarmDirection.BELOW, "4")
-        vm.setAlarmThreshold("75192-1", Condition.NEW, AlarmDirection.BELOW, "449,90")
+        vm.setAlertThreshold("75192-1", Condition.NEW, AlertDirection.BELOW, "4")
+        vm.setAlertThreshold("75192-1", Condition.NEW, AlertDirection.BELOW, "449,90")
         clock.advanceTimeBy(500)
         assertTrue("nothing sent before the quiet period", paths.requestsTo("PUT /api/v2/sets/75192-1/alert").isEmpty())
         clock.advanceTimeBy(500)

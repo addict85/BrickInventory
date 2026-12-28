@@ -62,7 +62,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
-import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
+import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
 import ch.brickinventoryapp.account.ui.screens.StartPasswordForm
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
@@ -461,7 +461,7 @@ class ScaffoldAndFormTest {
                 )
             )
             show {
-                PriceAlarmsRoute(
+                PriceAlertsRoute(
                     vm = vm,
                     imageLoader = coil3.ImageLoader.Builder(ctx).build(),
                     serverUrl = "",
@@ -471,7 +471,7 @@ class ScaffoldAndFormTest {
                     reportToggle = {}
                 )
             }
-            wait("alerts") { vm.alarmOverview.value.loaded }
+            wait("alerts") { vm.alertOverview.value.loaded }
             // „750.00“ like every amount (de-CH), not the raw number „750.0“; the field is called „Schwelle“,
             // the direction stands selected in the choice above (N2 of the second UX review). „Steigt über“
             // , because the creation form preselects „Fällt unter“.
@@ -565,7 +565,7 @@ class ScaffoldAndFormTest {
                 )
             )
             show {
-                PriceAlarmsRoute(
+                PriceAlertsRoute(
                     vm = vm,
                     imageLoader = coil3.ImageLoader.Builder(ctx).build(),
                     serverUrl = "",
@@ -575,7 +575,7 @@ class ScaffoldAndFormTest {
                     reportToggle = {}
                 )
             }
-            wait("alerts") { vm.alarmOverview.value.loaded }
+            wait("alerts") { vm.alertOverview.value.loaded }
             val density = ctx.resources.displayMetrics.density
             val field = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().first().boundsInRoot
             // Centered on 560 dp the card starts at 360 dp; in list width (840 dp) already at 220.

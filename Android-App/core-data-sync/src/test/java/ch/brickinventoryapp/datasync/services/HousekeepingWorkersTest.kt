@@ -9,8 +9,8 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import ch.brickinventoryapp.data.testing.testPartListVault
 import ch.brickinventoryapp.data.util.PART_LIST_DEADLINE_MS
-import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
-import ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker
+import ch.brickinventoryapp.dataapi.alert.PriceAlertRepository
+import ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker
 import ch.brickinventoryapp.datasync.services.service.PartListsCleaner
 import ch.brickinventoryapp.resources.R
 import kotlinx.coroutines.runBlocking
@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
  *
  * Counter-checks (seen red):
  *   cleaner-keeps-notice   PartListsCleaner without cancel(DONE_ID) → red „the notification goes …“
- *   alarm-retry-lost       PriceAlarmWorker returns success() also for an unreachable server → red „unreachable asks again“
+ *   alarm-retry-lost       PriceAlertWorker returns success() also for an unreachable server → red „unreachable asks again“
  *   alarm-locked-leaks     message() without setPublicVersion → red „locked only the hint“
  */
 @RunWith(RobolectricTestRunner::class)
@@ -60,10 +60,10 @@ class HousekeepingWorkersTest {
         assertNull("the notification goes with it", harness.notification(DONE_ID))
     }
 
-    private fun alarmWorker(reachable: Boolean) = TestListenableWorkerBuilder<PriceAlarmWorker>(ctx)
+    private fun alertWorker(reachable: Boolean) = TestListenableWorkerBuilder<PriceAlertWorker>(ctx)
         .setWorkerFactory(object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
-                PriceAlarmWorker(
+                PriceAlertWorker(
                     appContext,
                     workerParameters,
                     object : PriceAlertRepository {
@@ -75,13 +75,13 @@ class HousekeepingWorkersTest {
 
     @Test
     fun `the price alert asks again only when the server was unreachable`() = runBlocking {
-        assertEquals(ListenableWorker.Result.success(), alarmWorker(reachable = true).doWork())
-        assertEquals("unreachable asks again", ListenableWorker.Result.retry(), alarmWorker(reachable = false).doWork())
+        assertEquals(ListenableWorker.Result.success(), alertWorker(reachable = true).doWork())
+        assertEquals("unreachable asks again", ListenableWorker.Result.retry(), alertWorker(reachable = false).doWork())
     }
 
     @Test
     fun `a price alert shows set and price only unlocked`() {
-        val n = PriceAlarmWorker.message(ctx, "10294 Titanic unter 600.–", null)
+        val n = PriceAlertWorker.message(ctx, "10294 Titanic unter 600.–", null)
         assertEquals("10294 Titanic unter 600.–", harness.text(n))
         assertEquals(NotificationCompat.VISIBILITY_PRIVATE, n.visibility)
         assertEquals("locked only the hint", ctx.getString(R.string.alert_locked), harness.text(n.publicVersion))

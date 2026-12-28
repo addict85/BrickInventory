@@ -16,7 +16,7 @@ import java.lang.reflect.Method
  *
  * Counter-checks (each alone; expected red on the named type, to be confirmed by the first run):
  *   DesignOrNothing.serialize writing `value.name` → the types with `theme`/`app_theme` ("…theme");
- *   AlarmDirectionSerializer writing the v1 word → the price-alert types ("…direction");
+ *   AlertDirectionSerializer writing the v1 word → the price-alert types ("…direction");
  *   StateSerializer (Condition) writing `name` → every type with a condition;
  *   BrickJson with `encodeDefaults = false` → not red (all fields set): that is BrickJsonTest's row.
  */

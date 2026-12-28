@@ -2,13 +2,13 @@ package ch.brickinventoryapp.datacollection.di
 
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataapi.collection.MissingPartsRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
-import ch.brickinventoryapp.datacollection.AlarmRepositoryImpl
+import ch.brickinventoryapp.datacollection.AlertRepositoryImpl
 import ch.brickinventoryapp.datacollection.MissingPartsRepositoryImpl
 import ch.brickinventoryapp.datacollection.SetFilesRepositoryImpl
 import ch.brickinventoryapp.datacollection.SetsRepositoryImpl
@@ -33,7 +33,7 @@ internal abstract class CollectionModule {
 
     @Binds abstract fun wanted(r: WantedRepositoryImpl): WantedRepository
 
-    @Binds abstract fun priceAlarms(r: AlarmRepositoryImpl): AlarmRepository
+    @Binds abstract fun priceAlerts(r: AlertRepositoryImpl): AlertRepository
 
     @Binds abstract fun setCatalog(r: SetCatalogRepositoryImpl): SetCatalogRepository
 

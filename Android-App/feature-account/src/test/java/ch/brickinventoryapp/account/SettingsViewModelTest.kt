@@ -7,7 +7,7 @@ import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.text
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
@@ -37,8 +37,8 @@ import org.junit.Test
  *
  * Counter-checks (measured on Oct 28, 2026, kotlinc against SettingsViewModel.kt
  * and HouseholdViewModel.kt):
- *   A  the check for > 0 removed from changeAlarmThreshold() → red "eine Schwelle von null geht nicht hinaus"
- *   B  `alertsNew()` removed from alarmLock() → red "ein geänderter Alarm lädt die Übersicht nach"
+ *   A  the check for > 0 removed from changeAlertThreshold() → red "eine Schwelle von null geht nicht hinaus"
+ *   B  `alertsNew()` removed from alertLock() → red "ein geänderter Alarm lädt die Übersicht nach"
  *   C  the old name left empty in renameLocation() → red "ein umbenannter Lagerort heisst auch an den Sets in der Ablage neu" ("Kiste" stayed)
  *   D  saveSettings() only pulling the sets along → red "eine andere Währung …"
  *   E  the household accounts not reloaded in accountsChanged() → red "eine eingelöste Einladung lädt Status und Haushaltskonten"
@@ -80,7 +80,7 @@ class SettingsViewModelTest {
             t.alerts(),
             t.parts()
         )
-    ).shown { it.alarmOverview }.shown { it.storageState }
+    ).shown { it.alertOverview }.shown { it.storageState }
 
     @Before
     fun setUp() {
@@ -109,7 +109,7 @@ class SettingsViewModelTest {
     @Test
     fun `a threshold of zero does not go out`() {
         val vm = vm()
-        vm.changeAlarmThreshold("75192-1", Condition.NEW, AlarmDirection.BELOW, Money.NULL)
+        vm.changeAlertThreshold("75192-1", Condition.NEW, AlertDirection.BELOW, Money.NULL)
         assertEquals("t${R.string.alerts_bad_value}", t.messages.text)
         assertTrue(paths.requestsTo("/sets/75192-1/alert").isEmpty())
     }
@@ -118,8 +118,8 @@ class SettingsViewModelTest {
     fun `a changed alert reloads the overview`() {
         // Observing the overview loads it.
         val vm = vm()
-        assertTrue("overview", vm.alarmOverview.value.loaded)
-        vm.changeAlarmThreshold("75192-1", Condition.NEW, AlarmDirection.BELOW, Money.from(450.0)!!)
+        assertTrue("overview", vm.alertOverview.value.loaded)
+        vm.changeAlertThreshold("75192-1", Condition.NEW, AlertDirection.BELOW, Money.from(450.0)!!)
         assertEquals("reloaded", 2, paths.requestsTo("GET /api/v2/alerts").size)
         assertTrue(paths.requestsTo("PUT /api/v2/sets/75192-1/alert").isNotEmpty())
     }

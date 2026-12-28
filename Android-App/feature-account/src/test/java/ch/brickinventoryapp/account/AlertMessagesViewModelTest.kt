@@ -2,7 +2,7 @@ package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.viewmodel.AlertMessagesViewModel
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.dataapi.device.AlarmPlanner
+import ch.brickinventoryapp.dataapi.device.AlertPlanner
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import ch.brickinventoryapp.dataremote.testing.text
@@ -30,7 +30,7 @@ import org.junit.Test
  * with class and message into the notification channel.
  *
  * Counter-checks (measured red as patches locally with fakes):
- *   device-alarm-not-scheduled  alarmMessages() doesn't schedule
+ *   device-alarm-not-scheduled  alertMessages() doesn't schedule
  *                                  → red „the switch saves and schedules“
  *   A  the scheduling error doesn't go into the channel
  *                                  → red „a failure when scheduling is reported“
@@ -39,14 +39,14 @@ import org.junit.Test
 class AlertMessagesViewModelTest {
 
     private class Store : DevicesSettings {
-        val alarm = MutableStateFlow(false)
-        override val alarmMessagesEnabled: Flow<Boolean> = alarm
-        override suspend fun setAlarmMessages(on: Boolean) { alarm.value = on }
-        override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = alarm
+        val alert = MutableStateFlow(false)
+        override val alertMessagesEnabled: Flow<Boolean> = alert
+        override suspend fun setAlertMessages(on: Boolean) { alert.value = on }
+        override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = alert
         override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = Unit
     }
 
-    private class Planner : AlarmPlanner {
+    private class Planner : AlertPlanner {
         val jobs = mutableListOf<Boolean>()
         var error: Throwable? = null
         override suspend fun schedule(on: Boolean): Throwable? {
@@ -66,7 +66,7 @@ class AlertMessagesViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         vm = AlertMessagesViewModel(store, planner, channel)
         collector = CoroutineScope(Dispatchers.Main).launch {
-            launch { vm.alarmMessagesEnabled.collect {} }
+            launch { vm.alertMessagesEnabled.collect {} }
         }
     }
 
@@ -78,10 +78,10 @@ class AlertMessagesViewModelTest {
 
     @Test
     fun `the switch saves and schedules`() {
-        vm.alarmMessages(true)
-        assertEquals(true, vm.alarmMessagesEnabled.value)
-        vm.alarmMessages(false)
-        assertEquals(false, vm.alarmMessagesEnabled.value)
+        vm.alertMessages(true)
+        assertEquals(true, vm.alertMessagesEnabled.value)
+        vm.alertMessages(false)
+        assertEquals(false, vm.alertMessagesEnabled.value)
         assertEquals(listOf(true, false), planner.jobs)
         assertNull("no message without a failure", channel.text)
     }
@@ -89,8 +89,8 @@ class AlertMessagesViewModelTest {
     @Test
     fun `a failure when scheduling is reported`() {
         planner.error = IllegalStateException("WorkManager is missing")
-        vm.alarmMessages(true)
-        assertEquals("the wish counts anyway", true, vm.alarmMessagesEnabled.value)
+        vm.alertMessages(true)
+        assertEquals("the wish counts anyway", true, vm.alertMessagesEnabled.value)
         assertEquals(
             Message.Resource(R.string.alert_schedule_failed, listOf("IllegalStateException: WorkManager is missing")),
             channel.message.value

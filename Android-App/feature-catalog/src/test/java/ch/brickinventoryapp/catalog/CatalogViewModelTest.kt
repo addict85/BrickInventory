@@ -18,7 +18,7 @@ import ch.brickinventoryapp.contract.testing.testWantedItemReply
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.dataremote.testing.text
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.YearCountView
@@ -53,7 +53,7 @@ import org.junit.Test
  *   catalog-search-without-debounce  setCatalogQuery() loads right away → red "die Suche wartet …"
  *   catalog-page-twice          SparsePager.fetch() without the "already loading" check → red "a page is fetched only once …"
  *   catalog-filter-keeps-role   the pager's `started` without `scrollMemory.forgetNow` → red "a filter change …"
- *   catalog-wants-without-alarm       track() without setPriceAlarm → red "merken legt den Posten an …"
+ *   catalog-wants-without-alarm       track() without setPriceAlert → red "merken legt den Posten an …"
  *   catalog-alarm-wrong-direction track() always sends "below" → red "merken legt den Posten an …"
  *   catalog-distribution-without-filter the year distribution without `themeId` → red "the year distribution …"
  *   catalog-does-not-load-on-observe  the state without the pages → red "whoever sees the catalog …"
@@ -260,21 +260,21 @@ class CatalogViewModelTest {
             success = true, wasNew = true,
             item = testWantedItem(setNumber = "10305-1", condition = Condition.USED)
         )
-        fake.responses["setPriceAlarm"] = PriceAlertResponse(success = true)
-        vm.track(WantedRequest("10305-1", Condition.USED, AlarmDirection.OVER, "120", account = null))
+        fake.responses["setPriceAlert"] = PriceAlertResponse(success = true)
+        vm.track(WantedRequest("10305-1", Condition.USED, AlertDirection.OVER, "120", account = null))
         advanceUntilIdle()
-        val alarm = synchronized(fake.arguments) { fake.arguments.single { it.first == "setPriceAlarm" }.second }
-        assertEquals("10305-1", alarm[0])
-        assertEquals(PriceAlertRequest(direction = AlarmDirection.OVER, threshold = 120.0, condition = Condition.USED), alarm[1])
+        val alert = synchronized(fake.arguments) { fake.arguments.single { it.first == "setPriceAlert" }.second }
+        assertEquals("10305-1", alert[0])
+        assertEquals(PriceAlertRequest(direction = AlertDirection.OVER, threshold = 120.0, condition = Condition.USED), alert[1])
         assertEquals(Message.Resource(R.string.wanted_added), t.messages.message.value)
     }
 
     @Test
     fun `remembering without a threshold sets no alert`() = withVm { vm ->
         fake.responses["createWantedItem"] = testWantedItemReply(success = true, wasNew = false)
-        vm.track(WantedRequest("10305-1", Condition.NEW, AlarmDirection.BELOW, "", account = null))
+        vm.track(WantedRequest("10305-1", Condition.NEW, AlertDirection.BELOW, "", account = null))
         advanceUntilIdle()
-        assertEquals(0, fake.callsOf("setPriceAlarm"))
+        assertEquals(0, fake.callsOf("setPriceAlert"))
         assertEquals(Message.Resource(R.string.wanted_already), t.messages.message.value)
     }
 }

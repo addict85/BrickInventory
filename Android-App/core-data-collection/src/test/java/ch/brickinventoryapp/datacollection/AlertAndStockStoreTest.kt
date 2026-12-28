@@ -3,7 +3,7 @@ package ch.brickinventoryapp.datacollection
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.dataremote.testing.PathServer
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -23,10 +23,10 @@ import org.junit.Test
  * the last state stays.
  *
  * Counter-checks (patch alarm-without-refresh, stock-default-without-refresh.patch):
- *   in AlarmRepositoryImpl.setPriceAlarm only `safeCall` → red “a set and a deleted alert …”
+ *   in AlertRepositoryImpl.setPriceAlert only `safeCall` → red “a set and a deleted alert …”
  *   in LocalApplication's storage locations the branch LocationDefault on `list` → red “creating, renaming …”
  */
-class AlarmAndStockStoreTest {
+class AlertAndStockStoreTest {
 
     @Volatile private var area: String? = "a"
     private val store = testOfflineStore(StorageInventory(), OutboxStorage(), { area })
@@ -34,15 +34,17 @@ class AlarmAndStockStoreTest {
         "/api/v2/alerts" to """{"success":true,"alerts":[
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Falcon"},
             {"set_number":"10294-1","condition":"U","direction":"above","threshold":440.0,"currency_code":"CHF","name":"Titanic"}]}""",
-        "/api/v2/sets/75192-1/alert" to """{"success":true,"alert":{"set_number":"75192-1","condition":"N","direction":"above","threshold":800.0}}""",
+
+               "/api/v2/sets/75192-1/alert" to """{"success":true,"alert":{"set_number":"75192-1","condition":"N","direction":"above","threshold":800.0}}""",
         "/api/v2/sets/10294-1/alert" to """{"success":true,"removed":1}""",
-        "/api/v2/storage/locations" to """{"success":true,"locations":[{"id":1,"user_id":9,"name":"Keller"},{"id":2,"user_id":9,"name":"Regal"}],
+
+               "/api/v2/storage/locations" to """{"success":true,"locations":[{"id":1,"user_id":9,"name":"Keller"},{"id":2,"user_id":9,"name":"Regal"}],
             "preset":{"id":2,"user_id":9,"name":"Regal"}}""",
         "/api/v2/storage/locations/1" to """{"success":true,"location":{"id":1,"user_id":9,"name":"Estrich"}}""",
         "/api/v2/storage/default" to """{"success":true,"preset":{"id":1,"user_id":9,"name":"Estrich"}}""",
     )
     private val api = paths.onTick()
-    private val alerts = AlarmRepositoryImpl(api, store, RetryPolicy.ONCE)
+    private val alerts = AlertRepositoryImpl(api, store, RetryPolicy.ONCE)
     private val parts = testPartsRepository(api, store)
 
     @After
@@ -52,11 +54,11 @@ class AlarmAndStockStoreTest {
     fun `a set and a deleted alert are in the store immediately`() = runBlocking {
         assertTrue(alerts.refreshAlerts() is Outcome.Success)
         assertEquals(listOf("75192-1", "10294-1"), alerts.observeAlerts().first().list.map { it.setNumber })
-        assertEquals(listOf(AlarmDirection.BELOW), alerts.observeAlerts("75192-1").first().list.map { it.direction })
+        assertEquals(listOf(AlertDirection.BELOW), alerts.observeAlerts("75192-1").first().list.map { it.direction })
 
-        alerts.setPriceAlarm("75192-1", AlarmDirection.OVER, Money.from(800.0)!!, Condition.NEW)
+        alerts.setPriceAlert("75192-1", AlertDirection.OVER, Money.from(800.0)!!, Condition.NEW)
         val set = alerts.observeAlerts("75192-1").first().list.single()
-        assertEquals(AlarmDirection.OVER to Money.from(800.0), set.direction to set.threshold)
+        assertEquals(AlertDirection.OVER to Money.from(800.0), set.direction to set.threshold)
         assertEquals("the name of the overview stays", "Falcon", set.name)
 
         alerts.deletePriceAlert("10294-1", Condition.USED)

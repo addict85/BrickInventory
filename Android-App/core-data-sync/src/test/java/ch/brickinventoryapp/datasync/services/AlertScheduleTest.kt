@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.datasync.services
 
 import android.content.ContextWrapper
-import ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker
-import ch.brickinventoryapp.datasync.services.alarm.WorkManagerAlarmPlanner
+import ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker
+import ch.brickinventoryapp.datasync.services.alert.WorkManagerAlertPlanner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -19,9 +19,9 @@ import kotlin.coroutines.CoroutineContext
  *
  * Counter-checks (measured red as patches in CI):
  *   schedule-throws         schedule() passes the error on (getOrThrow) → red „einplanen meldet …“
- *   scheduler-in-caller      WorkManagerAlarmPlanner without withContext(io) → red „der Planer wechselt …“
+ *   scheduler-in-caller      WorkManagerAlertPlanner without withContext(io) → red „der Planer wechselt …“
  */
-class AlarmScheduleTest {
+class AlertScheduleTest {
 
     /** Without an Application: WorkManager finds no configuration and throws. */
     private val withoutApp = object : ContextWrapper(null) {}
@@ -37,14 +37,14 @@ class AlarmScheduleTest {
 
     @Test
     fun `scheduling reports an error of the WorkManager instead of throwing`() {
-        assertNotNull("WorkManager without configuration and still no error?", PriceAlarmWorker.schedule(withoutApp, on = true))
-        assertNotNull(PriceAlarmWorker.schedule(withoutApp, on = false))
+        assertNotNull("WorkManager without configuration and still no error?", PriceAlertWorker.schedule(withoutApp, on = true))
+        assertNotNull(PriceAlertWorker.schedule(withoutApp, on = false))
     }
 
     @Test
     fun `the scheduler switches to its dispatcher for WorkManager`() = runBlocking {
         val io = CountingDispatcher()
-        val error = WorkManagerAlarmPlanner(withoutApp, io).schedule(true)
+        val error = WorkManagerAlertPlanner(withoutApp, io).schedule(true)
         assertNotNull(error)
         assertTrue("WorkManager ran on the caller's thread (at the switch: the main thread)", io.switch > 0)
     }

@@ -8,9 +8,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.collection.ui.screens.setDetailAlarmSection
+import ch.brickinventoryapp.collection.ui.screens.setDetailAlertSection
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
@@ -35,20 +35,20 @@ import org.robolectric.annotation.Config
  *   B  the direction chip saves even without a threshold → red “a direction alone …”
  *   C  the saved text ignores `triggered` (always “aktiv”) → red “a saved alert …”
  *   D  the saved text always says “steigt über” → red “a saved alert …”
- *   E  the direction chip saves the alert's old direction (alarm.direction) → red: the same test
+ *   E  the direction chip saves the alert's old direction (alert.direction) → red: the same test
  *   F  the saved text formats with the account's currency → red “an alert in another currency …”; its amount taken
  *      into the field → red there too (the new direction would save 900 CHF)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w420dp-h900dp")
-class SetDetailAlarmTest {
+class SetDetailAlertTest {
 
     @get:Rule
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
-    private data class Call(val direction: AlarmDirection, val raw: String, val condition: Condition)
+    private data class Call(val direction: AlertDirection, val raw: String, val condition: Condition)
 
     private val calls = mutableListOf<Call>()
 
@@ -56,7 +56,7 @@ class SetDetailAlarmTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 LazyColumn {
-                    setDetailAlarmSection("75192-1", alerts, CurrencyCode.CHF, { _, d, raw, c -> calls += Call(d, raw, c) })
+                    setDetailAlertSection("75192-1", alerts, CurrencyCode.CHF, { _, d, raw, c -> calls += Call(d, raw, c) })
                 }
             }
         }
@@ -69,7 +69,7 @@ class SetDetailAlarmTest {
         compose.onNodeWithText(ctx.getString(R.string.detail_alert_hint)).assertExists()
         compose.onNode(hasSetTextAction()).performTextInput("500")
         compose.waitForIdle()
-        assertEquals(Call(AlarmDirection.BELOW, "500", Condition.NEW), calls.last())
+        assertEquals(Call(AlertDirection.BELOW, "500", Condition.NEW), calls.last())
     }
 
     @Test
@@ -92,7 +92,7 @@ class SetDetailAlarmTest {
         compose.onNodeWithText(ctx.getString(R.string.detail_alert_chip_above)).performClick()
         compose.waitForIdle()
         val call = calls.single()
-        assertEquals(AlarmDirection.OVER, call.direction)
+        assertEquals(AlertDirection.OVER, call.direction)
         assertEquals(Condition.NEW, call.condition)
         assertTrue("threshold kept: ${call.raw}", call.raw.startsWith("900"))
     }
@@ -109,7 +109,7 @@ class SetDetailAlarmTest {
     private fun alert(currency: CurrencyCode) = PriceAlertView(
         setNumber = "75192-1",
         condition = Condition.NEW,
-        direction = AlarmDirection.BELOW,
+        direction = AlertDirection.BELOW,
         threshold = Money.from(900.0)!!,
         currencyCode = currency,
         triggered = true,

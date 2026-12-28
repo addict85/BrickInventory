@@ -2659,7 +2659,7 @@
           ]
         },
         {
-          "name": "setPriceAlarm",
+          "name": "setPriceAlert",
           "route": "PUT /api/v2/sets/{setNumber}/alert",
           "params": [
             {

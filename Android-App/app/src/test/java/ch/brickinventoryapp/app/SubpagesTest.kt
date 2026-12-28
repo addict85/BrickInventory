@@ -35,7 +35,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
-import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
+import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
@@ -389,7 +389,7 @@ class SubpagesTest {
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
         val vm = settings()
         show {
-            PriceAlarmsRoute(
+            PriceAlertsRoute(
                 vm = vm,
                 imageLoader = coil3.ImageLoader.Builder(ctx).build(),
                 serverUrl = "",
@@ -399,7 +399,7 @@ class SubpagesTest {
                 reportToggle = {}
             )
         }
-        wait("alerts") { vm.alarmOverview.value.loaded }
+        wait("alerts") { vm.alertOverview.value.loaded }
         val name = compose.onNodeWithText("Millennium Falcon", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val number = compose.onNodeWithText("75192-1", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("name ($name) above the number ($number)", name.bottom <= number.top)

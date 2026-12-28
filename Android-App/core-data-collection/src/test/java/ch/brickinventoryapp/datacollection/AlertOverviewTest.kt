@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.datacollection
 
-import ch.brickinventoryapp.datacollection.testing.testAlarmRepository
+import ch.brickinventoryapp.datacollection.testing.testAlertRepository
 import ch.brickinventoryapp.dataremote.testing.BrickApiService
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.TestApi
@@ -17,7 +17,7 @@ import retrofit2.http.PUT
  *
  * Loading, changing, deleting after confirmation, click, state words, preview image and saving on “Done” are checked, drawn, by PriceAlertsDisplayTest.
  */
-class AlarmOverviewTest {
+class AlertOverviewTest {
 
     /**
      * Executed against a test server. Counter-check: in
@@ -28,7 +28,7 @@ class AlarmOverviewTest {
         val paths = PathServer("/api/v2/alerts" to """{"success":true,"alerts":[]}""")
         try {
             runBlocking {
-                testAlarmRepository(TestApi.forTarget(paths.server)).refreshAlerts()
+                testAlertRepository(TestApi.forTarget(paths.server)).refreshAlerts()
             }
             assertEquals(listOf("GET /api/v2/alerts"), paths.requests.toList())
         } finally {

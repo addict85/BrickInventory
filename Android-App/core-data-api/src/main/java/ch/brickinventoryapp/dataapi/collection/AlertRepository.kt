@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataapi.collection
 
-import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmFetchView
+import ch.brickinventoryapp.model.domain.AlertDirection
+import ch.brickinventoryapp.model.domain.AlertFetchView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PriceAlertView
@@ -14,12 +14,12 @@ import kotlinx.coroutines.flow.Flow
  * marker `triggered` is set by the server's price run, hence every view fetches
  * [refreshAlerts] on opening and shows what the store then has.
  */
-public interface AlarmRepository {
+public interface AlertRepository {
     /**
      * What has triggered since [since]. Never stored: the response applies exactly once —
      * read twice, the same notification would come twice.
      */
-    public suspend fun getPendingAlerts(since: String?): Outcome<AlarmFetchView>
+    public suspend fun getPendingAlerts(since: String?): Outcome<AlertFetchView>
 
     /** The alerts from the store; with [setNumber] only those of this set. */
     public fun observeAlerts(setNumber: String? = null): Flow<Local<PriceAlertView>>
@@ -33,9 +33,9 @@ public interface AlarmRepository {
      */
     public suspend fun marketPricesArrive(): Boolean
 
-    public suspend fun setPriceAlarm(
+    public suspend fun setPriceAlert(
         setNumber: String,
-        direction: AlarmDirection,
+        direction: AlertDirection,
         threshold: Money,
         condition: Condition = Condition.NEW
     ): Outcome<Unit>

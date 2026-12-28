@@ -134,9 +134,9 @@ internal fun WantedItemDetailScreen(
             //
             // The same section as in the set detail: the same entry in price_alerts under the same
             // key, and /sets/:sn/alert requires no ownership.
-            setDetailAlarmSection(
+            setDetailAlertSection(
                 wantedItem.setNumber,
-                detail.priceAlarms,
+                detail.priceAlerts,
                 appState.currency,
                 actions::setPriceAlert,
                 outerGap = false,

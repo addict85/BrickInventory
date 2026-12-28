@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.collection.ui.viewmodel
 
-import ch.brickinventoryapp.collection.ui.PriceAlarmInput
+import ch.brickinventoryapp.collection.ui.PriceAlertInput
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.dataapi.account.AcquisitionsRepository
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataapi.collection.MissingPartsRepository
 import ch.brickinventoryapp.dataapi.collection.UnsentMissing
 import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
@@ -29,7 +29,7 @@ public class SetDetailSources @Inject constructor(
     private val catalog: SetCatalogRepository,
     private val prices: PriceHistoryRepository,
     private val purchases: AcquisitionsRepository,
-    private val alerts: AlarmRepository,
+    private val alerts: AlertRepository,
     private val missing: MissingPartsRepository,
 ) {
     /** [owners]: the set's owners, whose storage locations the location field suggests. */
@@ -95,15 +95,15 @@ public class SetDetailSources @Inject constructor(
     internal suspend fun priceAlerts(setNumber: String, state: MutableStateFlow<SetDetailUiState>) {
         alerts.refreshAlerts()
         val list = alerts.observeAlerts(setNumber).first().list
-        state.update { it.copy(priceAlarms = list) }
+        state.update { it.copy(priceAlerts = list) }
     }
 
     /** Setting an alert goes to the same alerts the section shows. */
-    internal fun alarmInput(
+    internal fun alertInput(
         input: PendingInput,
         report: (String?) -> Unit,
         describe: (Outcome.Failure) -> String?,
         saved: (setNumber: String) -> Unit
     ) =
-        PriceAlarmInput(input = input, alerts = alerts, report = report, describe = describe, saved = saved)
+        PriceAlertInput(input = input, alerts = alerts, report = report, describe = describe, saved = saved)
 }

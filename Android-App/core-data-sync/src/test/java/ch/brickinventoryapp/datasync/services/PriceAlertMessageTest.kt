@@ -3,7 +3,7 @@ package ch.brickinventoryapp.datasync.services
 import android.app.Notification
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker
+import ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker
 import ch.brickinventoryapp.resources.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +27,7 @@ class PriceAlertMessageTest {
 
     @Test
     fun `on the lock screen neither set nor price is shown`() {
-        val n = PriceAlarmWorker.message(ctx, "75192-1: CHF 612.00 (unter CHF 650.00)", null)
+        val n = PriceAlertWorker.message(ctx, "75192-1: CHF 612.00 (unter CHF 650.00)", null)
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         val public = n.publicVersion
         assertNotNull("without a fallback version Android only shows “content hidden” or everything", public)

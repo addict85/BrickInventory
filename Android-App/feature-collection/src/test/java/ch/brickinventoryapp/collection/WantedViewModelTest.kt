@@ -7,7 +7,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.WantedRequest
@@ -195,18 +195,18 @@ class WantedViewModelTest {
         val vm = vm()
         vm.loadWantedItemDetail("10294-1")
         assertTrue("detail loaded", !vm.wantedItemDetailState.value.fetch.loading)
-        assertEquals(Money.from(500.0), vm.wantedItemDetailState.value.priceAlarms.single().threshold)
+        assertEquals(Money.from(500.0), vm.wantedItemDetailState.value.priceAlerts.single().threshold)
         val before = paths.requestsTo("GET /api/v2/alerts").size
 
-        vm.setPriceAlert("10294-1", AlarmDirection.BELOW, "4", Condition.NEW)
-        vm.setPriceAlert("10294-1", AlarmDirection.BELOW, "450", Condition.NEW)
+        vm.setPriceAlert("10294-1", AlertDirection.BELOW, "4", Condition.NEW)
+        vm.setPriceAlert("10294-1", AlertDirection.BELOW, "450", Condition.NEW)
         // Saved, the server holds 450; the state reads the store only when loading,
         // without a reload it would stay at 500.
         paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[{"set_number":"10294-1","condition":"N","direction":"below","threshold":450.0}]}"""
         clock.advanceTimeBy(900)
         assertEquals("only the last input is saved", 1, paths.requestsTo("PUT /api/v2/sets/10294-1/alert").size)
         assertTrue("nachgeladen", paths.requestsTo("GET /api/v2/alerts").size > before)
-        assertEquals("saved and reloaded", Money.from(450.0), vm.wantedItemDetailState.value.priceAlarms.single().threshold)
+        assertEquals("saved and reloaded", Money.from(450.0), vm.wantedItemDetailState.value.priceAlerts.single().threshold)
         val stored = runBlocking { t.alerts().observeAlerts("10294-1").first().list }
         assertEquals("in the store", listOf(Money.from(450.0)), stored.map { it.threshold })
     }

@@ -134,7 +134,7 @@ internal data class CsvUploadUiState(
  * instead of just an empty list: otherwise the section would briefly claim on
  * building that there are no alerts.
  */
-public data class AlarmOverviewUiState(
+public data class AlertOverviewUiState(
     val alerts: List<PriceAlertView> = emptyList(),
     val loaded: Boolean = false,
     /** Without market prices no alert can fire, so none can be created. */

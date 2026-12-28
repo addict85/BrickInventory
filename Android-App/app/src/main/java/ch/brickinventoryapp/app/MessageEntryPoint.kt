@@ -5,7 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import ch.brickinventoryapp.app.link.appStart
-import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
+import ch.brickinventoryapp.dataapi.alert.PRICE_ALERT_SET_EXTRA
 import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.state.ui.LinkInbox
 import dagger.hilt.android.AndroidEntryPoint

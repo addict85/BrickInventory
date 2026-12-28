@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.catalog.ui.WantedRequest
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.address.BrickLinkUrls
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
@@ -431,11 +431,11 @@ private fun ColumnScope.CatalogDetails(
 @Composable
 private fun wantedItemText(m: WantedItemView): String {
     val condition = stringResource(if (m.condition == Condition.USED) R.string.condition_used else R.string.condition_new)
-    val alarm = m.alarm?.let { a ->
+    val alert = m.alert?.let { a ->
         stringResource(
-            if (a.direction == AlarmDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
+            if (a.direction == AlertDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
             fmtMoney(a.threshold, m.currency)
         )
     }
-    return listOfNotNull(condition, alarm).joinToString(", ")
+    return listOfNotNull(condition, alert).joinToString(", ")
 }

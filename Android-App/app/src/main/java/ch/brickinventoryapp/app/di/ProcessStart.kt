@@ -17,11 +17,11 @@ import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpPlaintextInstructions
 import ch.brickinventoryapp.dataapi.language.AppLanguage
-import ch.brickinventoryapp.dataremote.device.AlarmStore
+import ch.brickinventoryapp.dataremote.device.AlertStore
 import ch.brickinventoryapp.dataremote.device.LanguageStore
 import ch.brickinventoryapp.dataremote.device.TokenAdoption
 import ch.brickinventoryapp.dataremote.di.Scopes
-import ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker
+import ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -123,7 +123,7 @@ internal class LockReceivers @Inject constructor(
 internal class LeftoversStart @Inject constructor(
     private val scopes: Scopes,
     private val tokenAdoption: Lazy<TokenAdoption>,
-    private val alerts: Lazy<AlarmStore>,
+    private val alerts: Lazy<AlertStore>,
     private val clock: Clock,
 ) : StartStep {
     override fun run(app: Application) {
@@ -133,8 +133,8 @@ internal class LeftoversStart @Inject constructor(
             // Reset app data or a „Force Stop“ discard the jobs; the switch would otherwise stand on "on"
             // without effect. KEEP leaves a scheduled job unchanged.
             catchUnlessCancelled {
-                if (alerts.get().alarmMessagesEnabled.first()) {
-                    PriceAlarmWorker.schedule(app, true)?.let { AppLog.warning("PriceAlert", "Fetch not scheduled", it) }
+                if (alerts.get().alertMessagesEnabled.first()) {
+                    PriceAlertWorker.schedule(app, true)?.let { AppLog.warning("PriceAlert", "Fetch not scheduled", it) }
                 }
             }
         }

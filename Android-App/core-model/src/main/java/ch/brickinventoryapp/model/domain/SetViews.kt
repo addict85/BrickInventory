@@ -61,12 +61,12 @@ public data class WantedItemView(
     val marketPrice: Money? = null,
     val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val owned: Boolean = false,
-    val alarm: WantedItemAlarmView? = null,
+    val alert: WantedItemAlertView? = null,
     val priceComparisonUrl: String? = null,
 )
 
-public data class WantedItemAlarmView(
-    val direction: AlarmDirection = AlarmDirection.BELOW,
+public data class WantedItemAlertView(
+    val direction: AlertDirection = AlertDirection.BELOW,
     val threshold: Money = Money.NULL,
     val triggered: Boolean = false,
 )

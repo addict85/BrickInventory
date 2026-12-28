@@ -59,8 +59,8 @@ class PreviewWarmerTest {
     private var afterRequest: () -> Unit = {}
 
     private val prefs = object : DevicesSettings {
-        override val alarmMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
-        override suspend fun setAlarmMessages(on: Boolean) = Unit
+        override val alertMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
+        override suspend fun setAlertMessages(on: Boolean) = Unit
         override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = flowOf(allowed.getValue(network))
         override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = Unit
     }

@@ -48,7 +48,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
+import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.nav.AppTarget
 import ch.brickinventoryapp.app.testing.Examples
@@ -501,9 +501,9 @@ class FormsAndMarginsTest {
                 world.t.alerts(),
                 testPartsRepository(world.t.api)
             )
-        ).also { it.loadAlarmOverview() }
+        ).also { it.loadAlertOverview() }
         show {
-            PriceAlarmsRoute(
+            PriceAlertsRoute(
                 vm = vm,
                 imageLoader = SampleImages.loader(ctx),
                 serverUrl = "",
@@ -513,7 +513,7 @@ class FormsAndMarginsTest {
                 reportToggle = {}
             )
         }
-        wait("price alerts") { vm.alarmOverview.value.loaded && vm.alarmOverview.value.alerts.isNotEmpty() }
+        wait("price alerts") { vm.alertOverview.value.loaded && vm.alertOverview.value.alerts.isNotEmpty() }
         // One choice each in the alert and in the creation form, not once more as a field name.
         assertEquals(
             "“Fällt unter” twice",

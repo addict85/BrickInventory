@@ -199,7 +199,7 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     public suspend fun getAllAlerts(): Response<PriceAlertsResponse>
 
     @PUT("api/v2/sets/{setNumber}/alert")
-    public suspend fun setPriceAlarm(
+    public suspend fun setPriceAlert(
         @Path("setNumber") setNumber: String,
         @Body request: PriceAlertRequest,
     ): Response<PriceAlertResponse>

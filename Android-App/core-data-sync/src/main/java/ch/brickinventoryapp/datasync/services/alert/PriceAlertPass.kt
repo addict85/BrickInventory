@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.datasync.services.alarm
+package ch.brickinventoryapp.datasync.services.alert
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,11 +8,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
-import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.alert.PRICE_ALERT_SET_EXTRA
+import ch.brickinventoryapp.dataapi.alert.PriceAlertRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataapi.session.Credentials
-import ch.brickinventoryapp.dataremote.device.AlarmStore
+import ch.brickinventoryapp.dataremote.device.AlertStore
 import ch.brickinventoryapp.dataremote.device.StartDestination
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.numbersLocale
@@ -27,8 +27,8 @@ import javax.inject.Inject
 internal class PriceAlertPass @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val appLanguage: LocalizedLanguage,
-    private val alerts: AlarmRepository,
-    private val alarm: AlarmStore,
+    private val alerts: AlertRepository,
+    private val alert: AlertStore,
     private val access: Credentials,
     private val startDestination: StartDestination,
 ) : PriceAlertRepository {
@@ -38,24 +38,24 @@ internal class PriceAlertPass @Inject constructor(
      * the server was unreachable: off or signed out is a finished run, a retry would be in vain.
      */
     override suspend fun pass(): Boolean {
-        if (!alarm.alarmMessagesEnabled.first()) return true
+        if (!alert.alertMessagesEnabled.first()) return true
         if (access.tokenNow().isBlank()) return true
 
-        val mark = alarm.alarmMark.first()
-        return when (val e = AlarmFetch.fetch(mark) { since -> alerts.getPendingAlerts(since) }) {
-            is AlarmFetch.Outcome.Failed -> false
+        val mark = alert.alertMark.first()
+        return when (val e = AlertFetch.fetch(mark) { since -> alerts.getPendingAlerts(since) }) {
+            is AlertFetch.Outcome.Failed -> false
 
-            is AlarmFetch.Outcome.Marked -> {
-                alarm.setAlarmMark(e.newMark)
+            is AlertFetch.Outcome.Marked -> {
+                alert.setAlertMark(e.newMark)
                 true
             }
 
-            is AlarmFetch.Outcome.Fetched -> {
+            is AlertFetch.Outcome.Fetched -> {
                 show(e.messages)
                 // ALWAYS store it, even without a notification — otherwise the
                 // next run would query from the old timestamp again and
                 // bring in the same notification a second time.
-                alarm.setAlarmMark(e.newMark)
+                alert.setAlertMark(e.newMark)
                 true
             }
         }
@@ -81,7 +81,7 @@ internal class PriceAlertPass @Inject constructor(
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         mgr.createNotificationChannel(
             NotificationChannel(
-                PriceAlarmWorker.CHANNEL,
+                PriceAlertWorker.CHANNEL,
                 context.getString(R.string.alert_channel_name),
                 // DEFAULT, not HIGH: a price alert is important, but
                 // not urgent — it shouldn't slide over the screen
@@ -113,10 +113,10 @@ internal class PriceAlertPass @Inject constructor(
                 // intent completely, so there's nothing left to add.
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val n = PriceAlarmWorker.message(context, AlarmFetch.text(a, below, over, numbers), tap)
+            val n = PriceAlertWorker.message(context, AlertFetch.text(a, below, over, numbers), tap)
             // The set number as the ID: two notifications for the same set
             // overwrite each other instead of stacking.
-            nm.notify(PriceAlarmWorker.CHANNEL + a.setNumber + a.condition, i + 1, n)
+            nm.notify(PriceAlertWorker.CHANNEL + a.setNumber + a.condition, i + 1, n)
         }
     }
 }

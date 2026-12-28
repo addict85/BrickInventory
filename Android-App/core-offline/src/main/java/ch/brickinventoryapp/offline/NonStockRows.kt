@@ -37,12 +37,12 @@ internal object NonStockRows {
         balanceCheckedAt = parseInstant(row.balanceCheckedAt)
     )
 
-    fun alarm(a: PriceAlertView) = AlarmRow(
+    fun alert(a: PriceAlertView) = AlertRow(
         a.setNumber, a.condition, a.direction, a.threshold.asDouble(), a.currencyCode, a.triggered,
         time(a.lastAt), a.lastPrice?.asDouble(), a.name, a.imageLocal, a.imageUrl, a.setImgUrl, a.owns
     )
 
-    fun alarm(row: AlarmRow) = PriceAlertView(
+    fun alert(row: AlertRow) = PriceAlertView(
         setNumber = row.setNumber, condition = row.condition, direction = row.direction,
         threshold = row.threshold.asMoneyRequired(), currencyCode = row.currencyCode, triggered = row.triggered,
         lastAt = parseInstant(

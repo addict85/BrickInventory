@@ -11,7 +11,7 @@ import ch.brickinventoryapp.contract.testing.testInstruction
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.contract.testing.testVoucher
 import ch.brickinventoryapp.contract.testing.testWantedItem
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
@@ -35,7 +35,7 @@ import org.junit.Test
  * Counter-checks (patch store-form-fields-swapped, discarded-silent.patch):
  *   in Ablagezeilen.set avg and max of the purchase price swapped → red “every field …”
  *   in OfflineStore's decode discarded = 0 → red “an unreadable row is counted …”
- *   pitest: the flag getters of BrickLinkRow, InstructionRow, WantedRow, WantedAlarmRow, PartRow, StockRow and
+ *   pitest: the flag getters of BrickLinkRow, InstructionRow, WantedRow, WantedAlertRow, PartRow, StockRow and
  *   VoucherRow return a constant → red “every flag keeps the side it was stored with” (KILLED, SURVIVED before)
  */
 class StoreShapeTest {
@@ -62,7 +62,7 @@ class StoreShapeTest {
             setNumber = "20001-1", condition = Condition.USED, createdAt = "2021-02-02", userId = 7, name = "Schiff", year = 2001, numParts = 900, imageUrl = "u", imageLocal = "l", marketPrice = 12.5,
             currency = CurrencyCode.CHF, owned = true,
             alarm = WantedItemAlert(
-                direction = AlarmDirection.OVER,
+                direction = AlertDirection.OVER,
                 threshold = 30.0,
                 triggered = true
             ),
