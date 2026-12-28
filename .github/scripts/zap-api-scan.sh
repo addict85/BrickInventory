@@ -28,7 +28,6 @@ fi
 
 work=$(mktemp -d)
 chmod 777 "$work"
-node ../.github/scripts/zap-openapi.js docs/openapi-v2.json "$work/openapi.json" "$BASE"
 cp ../.github/zap-api-rules.tsv "$work/rules.tsv"
 
 # ZAP also calls paths the description leaves out, the logout among them. In this throwaway database an access
@@ -44,10 +43,20 @@ SQL
 
 export ZAP_AUTH_HEADER_VALUE="Bearer $token"
 status=0
-docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
-  "$ZAP_IMAGE" zap-api-scan.py -t openapi.json -f openapi -c rules.tsv -I \
-  -r zap-api.html -J zap-api.json \
-  -z '-config scanner.maxScanDurationInMins=25 -config scanner.maxRuleDurationInMins=3' || status=$?
+# Two parts, both always run: the uploads with one request at a time (why: zap-openapi.js), everything else in parallel.
+scan() {
+  local part=$1 minutes=$2 options=${3:-} result=0
+  node ../.github/scripts/zap-openapi.js docs/openapi-v2.json "$work/openapi-$part.json" "$BASE" "$part"
+  echo "ZAP API, part $part:"
+  docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
+    "$ZAP_IMAGE" zap-api-scan.py -t "openapi-$part.json" -f openapi -c rules.tsv -I \
+    -r "zap-api-$part.html" -J "zap-api-$part.json" \
+    -z "$options -config scanner.maxScanDurationInMins=$minutes -config scanner.maxRuleDurationInMins=3" ||
+    result=$?
+  [ "$result" -eq 0 ] || status=$result
+}
+scan rest 25
+scan uploads 15 '-config scanner.threadPerHost=1'
 
 # An access lost during the scan leaves nothing but refusals, and those look like a clean result.
 if ! opens; then
@@ -56,6 +65,6 @@ if ! opens; then
 fi
 
 mkdir -p "$RUNNER_TEMP/zap-api"
-cp "$work"/zap-api.html "$work"/zap-api.json "$RUNNER_TEMP/zap-api/" 2>/dev/null || true
+cp "$work"/zap-api-*.html "$work"/zap-api-*.json "$RUNNER_TEMP/zap-api/" 2>/dev/null || true
 # 0: clean or warnings only (-I); 1: a FAIL rule in zap-api-rules.tsv hit; anything else: ZAP broke.
 exit "$status"
