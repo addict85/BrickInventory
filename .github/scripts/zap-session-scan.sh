@@ -31,7 +31,7 @@ cp ../.github/zap-rules.tsv "$work/rules.tsv"
 export ZAP_AUTH_HEADER=Cookie ZAP_AUTH_HEADER_VALUE="$cookie"
 status=0
 docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER -e ZAP_AUTH_HEADER_VALUE \
-  "$ZAP_IMAGE" zap-baseline.py -t "$BASE/" -c rules.tsv -I -m 5 \
+  "$ZAP_IMAGE" zap-baseline.py -t "$BASE/" -c rules.tsv -I -P 18090 -m 5 \
   -r zap-web.html -J zap-web.json || status=$?
 
 mkdir -p "$RUNNER_TEMP/zap-web"

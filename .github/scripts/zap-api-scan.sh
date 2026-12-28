@@ -49,7 +49,7 @@ scan() {
   node ../.github/scripts/zap-openapi.js docs/openapi-v2.json "$work/openapi-$part.json" "$BASE" "$part"
   echo "ZAP API, part $part:"
   docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
-    "$ZAP_IMAGE" zap-api-scan.py -t "openapi-$part.json" -f openapi -c rules.tsv -I \
+    "$ZAP_IMAGE" zap-api-scan.py -t "openapi-$part.json" -f openapi -c rules.tsv -I -P 18090 \
     -r "zap-api-$part.html" -J "zap-api-$part.json" \
     -z "$options -config scanner.maxScanDurationInMins=$minutes -config scanner.maxRuleDurationInMins=3" ||
     result=$?
