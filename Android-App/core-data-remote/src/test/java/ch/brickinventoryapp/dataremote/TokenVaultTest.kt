@@ -40,7 +40,7 @@ import java.io.IOException
  * the same disk.
  *
  * Counter-checks (Robolectric, each measured red once):
- *   plaintext-stays-after-save  saveAuthToken() without remove(AUTH_TOKEN) → red
+ *   A                           write() without remove(AUTH_TOKEN) → red
  *                                   “saving stores only encrypted now”
  *   logout-leaves-ciphertext      clearSession() without remove(AUTH_TOKEN_ENC) → red
  *                                   “sign-out removes both entries”

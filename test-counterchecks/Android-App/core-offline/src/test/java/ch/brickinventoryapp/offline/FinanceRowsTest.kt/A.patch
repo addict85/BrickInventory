@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/FinanceRowsTest.kt
+Breaks: FinanceRows.profit() swaps the cost without a market price and the value without a purchase price
+Red: every field of the finance compartments survives the store
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/FinanceRows.kt
+@@ -199,7 +199,7 @@ internal object FinanceRows {
+             GainSumsView(
+                 t.purchase, t.current, t.pnlPercent, t.foreignCurrencyPrices, t.grandTotal, t.positions,
+                 t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.baselineCost,
+-                t.baselineMarketValue, t.baselinePnlAmount, t.costWithoutMarketPrice, t.marketValueWithoutPurchasePrice
++                t.baselineMarketValue, t.baselinePnlAmount, t.marketValueWithoutPurchasePrice, t.costWithoutMarketPrice
+             )
+         },
+         row.sets.map { g ->

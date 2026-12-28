@@ -44,6 +44,7 @@ import java.time.Instant
  * Counter-checks (measured red as patches, :core-offline:testDebugUnitTest):
  *   finance-row-prices-swapped   in FinanceRows.profit() current and baseline price swapped →
  *                                red „every field of the finance compartments …“
+ *   A                            in FinanceRows.profit() the two one-sided sums swapped → red, the same test
  *   history-replaces-all-periods adoptOne() writes only the new row → red „a period replaces only itself“
  *   overview-row-cards-swapped   in OverviewRows.overview() cost basis and P&L swapped → red „every field …“
  *   flag getters constant        pitest: ValuationSetRow.noPrice/mixed, CardsRow.costPartial/valuePartial,

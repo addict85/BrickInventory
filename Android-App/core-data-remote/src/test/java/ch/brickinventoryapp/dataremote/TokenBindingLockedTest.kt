@@ -40,7 +40,7 @@ import javax.inject.Provider
  * Real TokenStore on Robolectric, a restart is a new instance.
  *
  * Counter-checks (Robolectric, each measured red once):
- *   switch-after-save        saveServerUrl decides via tokenNow() again →
+ *   A                        saveServerUrl decides via tokenNow() again →
  *                                red “a locked keystore …” (the token of A is still there)
  *   discarded-token-forgotten  no job for the discarded token → red, the same test
  *                                („A wird nachgeholt abgemeldet“)
