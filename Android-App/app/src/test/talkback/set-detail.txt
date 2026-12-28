@@ -5,6 +5,8 @@ Button | action: Bild vergrössern | Millennium Falcon
 Jahr 2017
 Minifiguren 7
 Thema Star Wars
+Button | Teile & Minifiguren anzeigen
+Inhalt
 Marktpreis · CHF 812.50
 Kaufpreis · CHF 700.00
 Gewinn / Verlust · +CHF 112.50 · +16.1%
@@ -18,20 +20,3 @@ CHF 780
 01.08.2026
 01.10.2026
 Button | Preisvergleich
-Erfasst am
-14.03.2026
-Inhalt
-Button | Teile & Minifiguren anzeigen
-Lagerort
-DropdownList | Kein Lagerort
-Anzahl · 1
-Button | Anzahl verringern
-Button | Anzahl erhöhen
-Kaufpreis
-1 Stück
-Neuware
-CHF 700.00
-Button | Kaufpreise bearbeiten
-heading | Set-Details
-Setnummer
-75192-1
