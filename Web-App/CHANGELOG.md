@@ -23,6 +23,8 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-29
+
 ### Fixed
 
 - Build list of a set: the bar with the count of missing pieces and “BrickLink XML” stands at the end of the list and no
@@ -389,7 +391,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/addict85/BrickInventory/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/addict85/BrickInventory/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
