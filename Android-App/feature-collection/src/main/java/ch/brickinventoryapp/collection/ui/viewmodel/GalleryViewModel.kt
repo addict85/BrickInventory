@@ -117,10 +117,10 @@ public class GalleryViewModel @Inject constructor(
     private val tilePrices: Flow<Map<String, TilePrice>> = figures.tilePrices(account, merge(session.servers(), again))
 
     /** A deleted set that can still be brought back — the snackbar's „Rückgängig“. */
-    public data class ReservedDelete(val setNumber: String, val name: String, val set: SetView? = null)
+    public data class MarkedDeletion(val setNumber: String, val name: String, val set: SetView? = null)
 
-    private val _reserved = MutableStateFlow<ReservedDelete?>(null)
-    public val marked: StateFlow<ReservedDelete?> = _reserved.asStateFlow()
+    private val _marked = MutableStateFlow<MarkedDeletion?>(null)
+    public val marked: StateFlow<MarkedDeletion?> = _marked.asStateFlow()
 
     /**
      * The gallery without the set pending deletion: the store keeps it until the
@@ -131,10 +131,10 @@ public class GalleryViewModel @Inject constructor(
             // The themes of a whole collection are collected and sorted off the main thread.
             galleryState(
                 filters,
-                listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
+                listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loading)) },
                 stats.onStart { emit(null) }
             ).flowOn(area.compute),
-            _reserved,
+            _marked,
             sets.observeWaiting().onStart { emit(emptySet()) }
         ) { st, v, w -> withWaiting(withoutReserved(st, v), w) }
             .stateIn(
@@ -142,7 +142,7 @@ public class GalleryViewModel @Inject constructor(
                 WHILE_SHOWN,
                 // Loading until the listing answers: a default of „loaded“ would report an empty gallery drawn.
                 GalleryUiState(
-                    fetch = Load.Loads,
+                    fetch = Load.Loading,
                     galleryQuery = search.value,
                     galleryTheme = theme.value,
                     gallerySort = SetSort.from(sorting.value)
@@ -194,27 +194,27 @@ public class GalleryViewModel @Inject constructor(
     public fun markForDeletion(setNumber: String, name: String) {
         executeDelete()
         val set = galleryState.value.sets.firstOrNull { it.setNumber == setNumber }
-        _reserved.value = ReservedDelete(setNumber, name, set)
+        _marked.value = MarkedDeletion(setNumber, name, set)
     }
 
     /**
      * The set pending deletion remains; it was in the store the whole time.
      * [only]: only this one — the snackbar of a superseded deletion does not bring back the next one.
      */
-    public fun undo(only: ReservedDelete? = null) {
-        val v = _reserved.value ?: return
+    public fun undo(only: MarkedDeletion? = null) {
+        val v = _marked.value ?: return
         if (only != null && v != only) return
-        _reserved.value = null
+        _marked.value = null
     }
 
     /**
      * [only]: only this one. When the snackbar of a superseded deletion ends, it must not
      * carry out the new one — otherwise it would be deleted without „Rückgängig“.
      */
-    public fun executeDelete(only: ReservedDelete? = null) {
-        val v = _reserved.value ?: return
+    public fun executeDelete(only: MarkedDeletion? = null) {
+        val v = _marked.value ?: return
         if (only != null && v != only) return
-        _reserved.value = null
+        _marked.value = null
         deleteSet(v.setNumber, successReport = false)
     }
 
@@ -236,7 +236,7 @@ public class GalleryViewModel @Inject constructor(
 }
 
 // The key figures likewise: next to two tiles there would otherwise still be „3 Sets“.
-private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.ReservedDelete?): GalleryUiState =
+private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.MarkedDeletion?): GalleryUiState =
     if (v == null) {
         st
     } else {

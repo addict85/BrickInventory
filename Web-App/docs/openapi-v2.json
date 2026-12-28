@@ -6189,7 +6189,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DELETE_api_v2_trash_id"
+                  "$ref": "#/components/schemas/KeyDeposit"
                 }
               }
             }
@@ -6469,7 +6469,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "week",
+                "month",
+                "year",
+                "max"
+              ]
             }
           }
         ],
@@ -6645,7 +6650,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "week",
+                "month",
+                "year",
+                "max"
+              ]
             }
           },
           {
@@ -7302,7 +7312,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "set",
+                "manual"
+              ]
             }
           },
           {
@@ -8420,7 +8433,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "set",
+                "manual"
+              ]
             }
           }
         ],
@@ -14155,6 +14171,22 @@
                       "null"
                     ]
                   },
+                  "gift_card_balance_lookup": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "brickinstructions_scans": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
                   "currency": {
                     "type": [
                       "string",
@@ -16026,7 +16058,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "week",
+                "month",
+                "year",
+                "max"
+              ]
             }
           }
         ],
@@ -21329,6 +21366,12 @@
           },
           "request_bound": {
             "type": "boolean"
+          },
+          "request_attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
@@ -21344,6 +21387,22 @@
           "scope",
           "ip_range",
           "rotated_at"
+        ],
+        "additionalProperties": {}
+      },
+      "AttestationRefusal": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "permanent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason",
+          "permanent"
         ],
         "additionalProperties": {}
       },
@@ -22985,6 +23044,14 @@
           "csv_skipped",
           "csv_quantity_invalid",
           "csv_no_set_number",
+          "csv_price_invalid",
+          "csv_price_ambiguous",
+          "csv_price_negative",
+          "csv_price_too_high",
+          "csv_price_currency",
+          "csv_condition_unknown",
+          "csv_date_invalid",
+          "csv_too_many_fields",
           "import_timeout",
           "import_quota",
           "field_required",
@@ -23067,6 +23134,7 @@
           "theme_invalid",
           "daily_limit_area",
           "unknown_task",
+          "smtp_sender_invalid",
           "smtp_not_configured",
           "smtp_certificate",
           "smtp_no_starttls",
@@ -26619,6 +26687,9 @@
           },
           "currency": {
             "type": "string"
+          },
+          "request_proof_origin": {
+            "type": "string"
           }
         },
         "required": [
@@ -29153,6 +29224,27 @@
         ],
         "additionalProperties": {}
       },
+      "KeyDeposit": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "attestation": {
+            "$ref": "#/components/schemas/AttestationRefusal"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "additionalProperties": {}
+      },
       "KeyNonce": {
         "type": "object",
         "properties": {
@@ -29298,6 +29390,15 @@
           },
           "request_key_bound": {
             "type": "boolean"
+          },
+          "request_key_attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "request_key_refusal": {
+            "$ref": "#/components/schemas/AttestationRefusal"
           }
         },
         "required": [
@@ -32066,6 +32167,15 @@
           },
           "request_key_bound": {
             "type": "boolean"
+          },
+          "request_key_attested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "request_key_refusal": {
+            "$ref": "#/components/schemas/AttestationRefusal"
           }
         },
         "required": [
@@ -32938,6 +33048,9 @@
             "items": {
               "$ref": "#/components/schemas/PriceAlert"
             }
+          },
+          "bricklink_access": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -33677,6 +33790,16 @@
               "type": "string"
             }
           },
+          "ignored": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "purchase_price",
+                "condition"
+              ]
+            }
+          },
           "dropped": {
             "type": "array",
             "items": {
@@ -33914,6 +34037,11 @@
             "const": true
           },
           "unbound_families": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unattested_families": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -36838,6 +36966,9 @@
             "items": {
               "$ref": "#/components/schemas/Voucher"
             }
+          },
+          "balance_lookup_off": {
+            "type": "boolean"
           }
         },
         "required": [

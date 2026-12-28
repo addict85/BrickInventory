@@ -18,7 +18,7 @@ import ch.brickinventoryapp.collection.ui.screens.SetDetailScreen
 import ch.brickinventoryapp.collection.ui.screens.SetDetailState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailActions
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetView
@@ -61,19 +61,19 @@ class PriceComparisonActionTest {
     private val compare get() = ctx.getString(R.string.detail_compare)
 
     private object NoEntry : EntryActions {
-        override fun confirmAddBarcode(wish: EntryRequest) = Unit
+        override fun confirmAddBarcode(request: EntryRequest) = Unit
         override fun cancelBarcode() = Unit
         override fun cancelCheck() = Unit
     }
 
     private object NoDetail : SetDetailActions {
         override fun refresh() = Unit
-        override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) = Unit
+        override fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition) = Unit
         override fun changeQuantityBy(setNumber: String, step: Int) = Unit
         override fun setSetLocation(setNumber: String, location: String) = Unit
         override fun loadLocationStock(owner: List<Int>) = Unit
         override fun uploadInstruction(setNumber: String, file: FileRef) = Unit
-        override fun deleteInstruction(setNumber: String, instrId: Int) = Unit
+        override fun deleteInstruction(setNumber: String, instructionId: Int) = Unit
     }
 
     private fun scan(source: ScannerOrigin) {

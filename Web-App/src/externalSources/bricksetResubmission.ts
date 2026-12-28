@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { jobKind, nextTimeOfDay, type JobKindRegistration, type Handler } from '../jobQueue';
-import type { ForeignSourcesContext } from './context';
+import type { ExternalSourcesContext } from './context';
 
 /** One job per set, due at the configured time of day. `versuch` counts across
  * jobs: after 30 days without quota Brickset gives up. */
@@ -25,14 +25,14 @@ export function bricksetJobKind(run: Handler<'brickset'>['run']): JobKindRegistr
 const key = (sn: string) => `brickset:${sn}`;
 
 /** Soon (disruption on the remote side) or at the time of day. */
-export async function bricksetDueFrom(k: ForeignSourcesContext, soon: boolean): Promise<Date> {
+export async function bricksetDueFrom(k: ExternalSourcesContext, soon: boolean): Promise<Date> {
   if (soon) return new Date(k.clock.now() + 30 * 60_000);
   const time = await k.jobState.dailyTimeOfDay(BRICKSET_TIME_OF_DAY.setting, BRICKSET_TIME_OF_DAY.preset);
   return nextTimeOfDay(time, k.clock.date());
 }
 
 /** @returns vorgemerkt false if it was already queued BRICKSET_AT_MOST times */
-export async function bricksetReserve(k: ForeignSourcesContext, sn: string, error: string, soon = false) {
+export async function bricksetReserve(k: ExternalSourcesContext, sn: string, error: string, soon = false) {
   const r = await k.jobQueue.resubmission.rememberBefore(
     'brickset',
     key(sn),
@@ -46,25 +46,25 @@ export async function bricksetReserve(k: ForeignSourcesContext, sn: string, erro
   return { ...r, atMost: BRICKSET_AT_MOST };
 }
 
-export function bricksetForgotten(k: ForeignSourcesContext, sn: string): Promise<void> {
+export function bricksetForgotten(k: ExternalSourcesContext, sn: string): Promise<void> {
   return k.jobQueue.resubmission.forget(key(sn));
 }
 
 /** Without a number, all; the kind's pause (quota exhausted) ends as well. */
-export async function bricksetNow(k: ForeignSourcesContext, sn?: string): Promise<void> {
+export async function bricksetNow(k: ExternalSourcesContext, sn?: string): Promise<void> {
   await k.jobQueue.endPause('brickset');
   await k.jobQueue.resubmission.now('brickset', sn ? key(sn) : undefined);
 }
 
-export function bricksetPrefer(k: ForeignSourcesContext, dueBy: Date): Promise<void> {
+export function bricksetPrefer(k: ExternalSourcesContext, dueBy: Date): Promise<void> {
   return k.jobQueue.resubmission.prefer('brickset', dueBy);
 }
 
-export function bricksetNumbers(k: ForeignSourcesContext) {
+export function bricksetNumbers(k: ExternalSourcesContext) {
   return k.jobQueue.resubmission.numbers('brickset');
 }
 
-export async function bricksetWaiting(k: ForeignSourcesContext) {
+export async function bricksetWaiting(k: ExternalSourcesContext) {
   return (await k.jobQueue.resubmission.waiting('brickset')).map(row => {
     const n = BricksetPayload.safeParse(row.payload);
     return {

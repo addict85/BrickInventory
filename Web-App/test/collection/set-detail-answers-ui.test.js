@@ -8,6 +8,7 @@
  *   A  in openModal() `fromCache` always undefined → red: “without a connection the collection copy
  *      opens”
  *   B  detailFailed() treats every failure as 404 → red: “a server error is shown, not offered for adding”
+ *   H  the else branch with marketFromTile() removed in set-detail.js → red: “without a connection …” (no price)
  *
  * Counter-checks (19.12.2026, intended):
  *   C  changeQuantity() ignores `degraded` → red: “a save without market price says the price follows”
@@ -86,9 +87,17 @@ const toasts = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getEle
 const isOpen = (/** @type {import('../helpers/ui').UiDocument} */ d) =>
   d.getElementById('set-modal').classList.contains('open');
 
-test('without a connection the collection copy opens', async () => {
+test('without a connection the collection copy opens with the market price of its tile', async () => {
   let offline = false;
-  const { answers } = server();
+  const known = { ...set(1), tile_price: 120, tile_source: 'market', tile_pnl_pct: 20, avg_purchase_price: 100 };
+  const { answers } = server({
+    answers: {
+      '/v2/sets': { success: true, sets: [known], total: 1, themes: [] },
+      [`/v2/sets/${SN}/price-history`]: () => {
+        throw new TypeError('Failed to fetch');
+      },
+    },
+  });
   const real = /** @type {Function} */ (answers[`/v2/sets/${SN}`]);
   answers[`/v2/sets/${SN}`] = (/** @type {string} */ u, /** @type {any} */ r) => {
     if (offline) throw new TypeError('Failed to fetch');
@@ -102,6 +111,8 @@ test('without a connection the collection copy opens', async () => {
     assert.ok(await waitFor(() => /Offline|offline|Verbindung/.test(toasts(o.d))), toasts(o.d));
     assert.ok(isOpen(o.d), 'the dialog stays open');
     assert.equal(o.d.getElementById('m-tit').textContent, 'Galaxy Explorer');
+    const market = () => o.d.getElementById('m-market-rows')?.textContent || '';
+    assert.ok(await waitFor(() => /120/.test(market())), market());
   } finally {
     o.w.close();
   }
@@ -109,7 +120,9 @@ test('without a connection the collection copy opens', async () => {
 
 test('a server error is shown, not offered for adding', async () => {
   const { answers } = server({
-    answers: { [`/v2/sets/${SN}`]: { $status: 500, success: false, error: 'Datenbank weg', code: 'internal' } },
+    answers: {
+      [`/v2/sets/${SN}`]: { $status: 500, success: false, error: 'Datenbank weg', code: 'internal' },
+    },
   });
   const o = await openSet(answers);
   try {

@@ -6,28 +6,28 @@ import * as brickset from './bricksetResubmission';
 import * as apiQuotaService from './apiQuota';
 import * as rateLimiter from './rateLimiter';
 import { buildSources, type ClientsAccess, type Sources } from './sources';
-import { access, type ForeignSourcesDependencies, type ForeignSourcesContext } from './context';
+import { access, type ExternalSourcesDependencies, type ExternalSourcesContext } from './context';
 
-export type { ForeignSourcesDependencies, ForeignSourcesContext } from './context';
+export type { ExternalSourcesDependencies, ExternalSourcesContext } from './context';
 
 /** Read at call time, not at construction: a test replaces a client even after
  * the services already exist (test/helpers/sources.js testSources). */
-function withFallback(real: Sources, spare: Partial<Sources> | undefined): Sources {
-  if (!spare) return real;
+function withFallback(real: Sources, overrides: Partial<Sources> | undefined): Sources {
+  if (!overrides) return real;
   const from = {} as Sources;
   for (const n of Object.keys(real) as (keyof Sources)[])
-    Object.defineProperty(from, n, { enumerable: true, get: () => (n in spare ? spare[n] : real[n]) });
+    Object.defineProperty(from, n, { enumerable: true, get: () => (n in overrides ? overrides[n] : real[n]) });
   return from;
 }
 
-export function createForeignSources(a: ForeignSourcesDependencies, inspect?: Inspect<ForeignSourcesContext>) {
-  const k: ForeignSourcesContext = buildContext(a, access);
+export function createExternalSources(a: ExternalSourcesDependencies, inspect?: Inspect<ExternalSourcesContext>) {
+  const k: ExternalSourcesContext = buildContext(a, access);
   inspect?.(k);
   const throttle = rateLimiter.throttleRebrickable(k.apiTick, k.clock);
-  const legoOn = () => a.legoComRequests?.() !== false;
+  const legoOn = () => a.config.legoComRequests;
   const quota = {
     quotaStatus: bound(k)(apiQuotaService.quotaOverview),
-    ...bindAll(k, apiQuotaService, ['quotaFree', 'setQuotaBack']),
+    ...bindAll(k, apiQuotaService, ['quotaFree', 'resetQuota']),
     quotaLimit: bound(k)(apiQuotaService.sourceLimit),
   };
   const clients: ClientsAccess = {
@@ -38,14 +38,19 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
     ...bindAll(k, brickset, ['bricksetReserve', 'bricksetForgotten']),
   };
   const services = {
-    /** The clients of this access; a test replaces individual ones via `spare`. */
-    sources: withFallback(buildSources(clients, legoOn), a.spare),
-    /** Callers refuse before they queue or throttle anything: the sources would refuse anyway. */
-    legoComRequests: legoOn,
+    /** The clients of this access; a test replaces individual ones via `overrides`. */
+    sources: withFallback(
+      buildSources(clients, legoOn, () => a.config.imageUserAgent),
+      a.overrides,
+    ),
+    /** The operator's switch (.env) and the administrator's: callers refuse before they queue or throttle anything. */
+    balanceLookupOn: async () => legoOn() && (await k.settings.globalSetting('gift_card_balance_lookup')),
+    /** Scans of brickinstructions.com; not one of LEGO's hosts, so only the administrator's switch counts. */
+    instructionScansOn: () => k.settings.globalSetting('brickinstructions_scans'),
     throttle,
     quotaStatus: quota.quotaStatus,
     quotaFree: quota.quotaFree,
-    setQuotaBack: quota.setQuotaBack,
+    resetQuota: quota.resetQuota,
     quotaLimit: quota.quotaLimit,
     consumeRebrickableDaily: bound(k)(rateLimiter.consumeRebrickableDaily),
     /** The resubmission of the sets for which Brickset had no quota left. */
@@ -62,4 +67,4 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   return Object.assign(services, { over: (_db: Database) => services });
 }
 
-export type ExternalSourcesServices = ReturnType<typeof createForeignSources>;
+export type ExternalSourcesServices = ReturnType<typeof createExternalSources>;

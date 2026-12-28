@@ -61,7 +61,7 @@ public class HouseholdViewModel @Inject constructor(
      */
     public fun loadHousehold() {
         viewModelScope.launch {
-            _householdState.update { it.copy(fetch = Load.Loads) }
+            _householdState.update { it.copy(fetch = Load.Loading) }
             val r = household.refreshHousehold()
             val stored = household.observeHousehold().first()
             _householdState.update {
@@ -83,7 +83,7 @@ public class HouseholdViewModel @Inject constructor(
 
     public fun createHouseholdInvite() {
         viewModelScope.launch {
-            _householdState.update { it.copy(fetch = Load.Loads) }
+            _householdState.update { it.copy(fetch = Load.Loading) }
             when (val r = household.createHouseholdInvite()) {
                 is Outcome.Success -> _householdState.update {
                     it.copy(
@@ -110,7 +110,7 @@ public class HouseholdViewModel @Inject constructor(
     public fun checkHouseholdInvite(code: String) {
         val trimmed = code.trim()
         viewModelScope.launch {
-            _householdState.update { it.copy(fetch = Load.Loads) }
+            _householdState.update { it.copy(fetch = Load.Loading) }
             when (val r = household.checkHouseholdInvite(trimmed)) {
                 is Outcome.Success -> _householdState.update {
                     it.copy(fetch = Load.Data(Unit), pendingInvite = PendingInvite(trimmed, r.data))
@@ -131,7 +131,7 @@ public class HouseholdViewModel @Inject constructor(
     }
 
     private suspend fun redeemWith(code: String, proof: StepUpProof): Outcome.Failure? {
-        _householdState.update { it.copy(fetch = Load.Loads) }
+        _householdState.update { it.copy(fetch = Load.Loading) }
         return when (val r = household.redeemHouseholdInvite(code, proof)) {
             is Outcome.Success -> {
                 _householdState.update { it.copy(fetch = Load.Data(Unit), redeemed = it.redeemed + 1) }

@@ -12,7 +12,7 @@ import ch.brickinventoryapp.resources.R
 /** A match closes the dialog and needs no text; every other result trusts nothing and says why. */
 internal fun scanError(finding: CodeCheck?): Int? = when (finding) {
     null, CodeCheck.MATCHES -> null
-    CodeCheck.FITS_NOT -> R.string.cert_scan_mismatch
+    CodeCheck.DOES_NOT_MATCH -> R.string.cert_scan_mismatch
     CodeCheck.UNKNOWN_VERSION -> R.string.cert_scan_unknown_version
     CodeCheck.NOT_A_CODE -> R.string.cert_scan_not_code
     CodeCheck.WITHOUT_LEAF -> R.string.cert_scan_without_leaf
@@ -23,7 +23,7 @@ internal fun findingAfter(accepted: Boolean, input: String, fingerprint: String)
     if (accepted) {
         null
     } else {
-        Transcript.of(input, fingerprint).takeIf { it != Transcript.MATCHES } ?: Transcript.FITS_NOT
+        Transcript.of(input, fingerprint).takeIf { it != Transcript.MATCHES } ?: Transcript.DOES_NOT_MATCH
     }
 
 /**
@@ -37,8 +37,8 @@ internal fun closable(input: String) =
 @Composable
 internal fun transcriptError(finding: Transcript?, counted: Int): String? = when (finding) {
     null, Transcript.MATCHES -> null
-    Transcript.EMPTY, Transcript.TO_SHORT -> stringResource(R.string.cert_input_too_short, counted, Transcript.NEEDED)
-    Transcript.FITS_NOT -> stringResource(R.string.cert_input_wrong)
+    Transcript.EMPTY, Transcript.TOO_SHORT -> stringResource(R.string.cert_input_too_short, counted, Transcript.NEEDED)
+    Transcript.DOES_NOT_MATCH -> stringResource(R.string.cert_input_wrong)
 }
 
 /** Where the transcript comes from: the web app does not know keys of a public CA, only the browser does. */

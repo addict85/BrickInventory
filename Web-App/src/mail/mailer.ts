@@ -7,16 +7,8 @@ import { failDomain } from '../infra/errorTexts';
 import { mailTexts, type MailTexts } from './texts';
 const setting = (k: MailContext, key: string) => k.settings.globalValue(key, '');
 
-// Re-exported so callers and tests keep a single address.
-export { MAIL_THEMES, mailTheme, emailTemplate } from './template';
-export {
-  reportSmtpLegacySetting,
-  linkForConsole,
-  maskAddress,
-  isSingleRecipient,
-  sendMail,
-  testSmtp,
-} from './transport';
+// Re-exported so the callers keep a single address.
+export { reportSmtpLegacySetting, reportUnusableSender, sendMail } from './transport';
 export * from './accountMails';
 export * from './alertMail';
 export * from './signInMail';
@@ -39,9 +31,8 @@ export async function mailReady(
 
 export type AccountNotice = keyof MailTexts['notice'];
 
-/** No secrets; a link only for cancelling or releasing, sent to the account itself. `household` names the accounts that see
- * this collection: an intruder could have added themselves there. */
-/** What "forgot password" ended besides the password. */
+/** What "forgot password" ended besides the password. `household` names the accounts that see this
+ * collection: an intruder could have added themselves there. */
 export type ResetSideEffects = {
   household: string[];
   invitations: number;
@@ -60,7 +51,7 @@ type NoticeDetails = {
   until?: string | undefined;
   /** Plain text of a link (cancelling an announcement, releasing a sign-in); only to the target. */
   cancelToken?: string | undefined;
-  releaseToken?: string | undefined;
+  loginApprovalToken?: string | undefined;
   /** "This wasn't me": locks the account (src/account/accountLock.ts). */
   lockToken?: string | undefined;
   address?: string | undefined;
@@ -104,9 +95,9 @@ function noticeLink(base: string | null, o: NoticeDetails, L: MailTexts): { url:
   if (base && o.cancelToken)
     // German on purpose: page address (routes/pages.ts) in mails already sent
     return { url: `${base}/uebernahme-abbrechen#token=${o.cancelToken}`, button: L.noticeMail.cancelButton };
-  if (base && o.releaseToken)
+  if (base && o.loginApprovalToken)
     // German on purpose: page address (routes/pages.ts)
-    return { url: `${base}/anmeldung-freigeben#token=${o.releaseToken}`, button: L.noticeMail.releaseButton };
+    return { url: `${base}/anmeldung-freigeben#token=${o.loginApprovalToken}`, button: L.noticeMail.releaseButton };
   if (base && o.lockToken) return { url: `${base}/konto-sperren#token=${o.lockToken}`, button: L.lockButton };
   return null;
 }
@@ -138,7 +129,7 @@ export async function sendAccountNoticeMail(
 }
 
 // In the account's language, like all mails.
-export async function sendPasswordResetMail(k: MailContext, to: string, token: string, baseUrl: string, lang = 'de') {
+export async function sendPasswordResetMail(k: MailContext, to: string, token: string, baseUrl: string, lang = 'en') {
   const theme = await mailTheme(k);
   const url = `${baseUrl}/reset-password#token=${token}`;
   const L = mailTexts(lang).reset(url);
@@ -162,7 +153,7 @@ export async function sendPasswordResetMail(k: MailContext, to: string, token: s
 }
 
 /** A rejection while checking the server throws; sending itself reports how it went. */
-export async function sendSmtpTest(k: MailContext, to: string, lang = 'de') {
+export async function sendSmtpTest(k: MailContext, to: string, lang = 'en') {
   const verify = await testSmtp(k);
   if ('code' in verify) failDomain('invalid', verify.code, 'vars' in verify ? verify.vars : undefined);
   const L = mailTexts(lang).smtpTest;

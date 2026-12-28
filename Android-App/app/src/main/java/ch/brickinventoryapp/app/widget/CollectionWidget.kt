@@ -1,19 +1,21 @@
 package ch.brickinventoryapp.app.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalSize
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
@@ -38,7 +40,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.LegacyNames
-import ch.brickinventoryapp.app.MainActivity
+import ch.brickinventoryapp.app.link.LinkEntryPoint
+import ch.brickinventoryapp.app.link.appStart
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
@@ -51,6 +54,7 @@ import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.ui.APP_LINK_SCHEME
 import ch.brickinventoryapp.ui.theme.Spacing
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -101,7 +105,7 @@ interface WidgetAccess {
 }
 
 /**
- * Fetches the numbers hourly via the repositories — with their disk storage
+ * Fetches the numbers every few hours via the repositories — with their disk storage
  * as fallback when the server is silent.
  */
 @HiltWorker
@@ -172,7 +176,19 @@ internal class WidgetContent(
     val stale: Boolean,
 )
 
-/** Collection value, P&L today and in total; a tap opens the app. */
+/**
+ * Where a tap on the widget leads: to the finances, as a link like the launcher shortcuts, so the app's lock and
+ * sign-in stand in front as for every link. Signed out the widget shows no numbers, and the tap just opens the app.
+ */
+internal fun widgetTap(ctx: Context, loggedIn: Boolean): Intent =
+    if (loggedIn) {
+        Intent(Intent.ACTION_VIEW, "$APP_LINK_SCHEME://finance".toUri(), ctx, LinkEntryPoint::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    } else {
+        appStart(ctx)
+    }
+
+/** Collection value, P&L today and in total; a tap opens the finances they come from. */
 class CollectionWidget : GlanceAppWidget() {
     // Glance lays out for the largest size that fits: small only the value, from the default
     // size on both P&L rows, tall with the label and a larger value.
@@ -188,11 +204,11 @@ class CollectionWidget : GlanceAppWidget() {
         // The texts in the app's language, not the system's; without Hilt (a broken install) the system's.
         val ctx = access?.appLanguage()?.localizedContext(context) ?: context
         val content = widgetContent(ctx, numbers, show, Clock.System.now(), ZoneId.systemDefault())
-        provideContent { GlanceTheme { Content(content) } }
+        provideContent { GlanceTheme { Content(content, widgetTap(context, loggedIn)) } }
     }
 
     @Composable
-    private fun Content(c: WidgetContent) {
+    private fun Content(c: WidgetContent, tap: Intent) {
         val size = LocalSize.current
         val wide = size.width >= MEDIUM.width
         val rows = wide && size.height >= MEDIUM.height
@@ -205,7 +221,7 @@ class CollectionWidget : GlanceAppWidget() {
         }
         Column(
             GlanceModifier.fillMaxSize().background(colors.widgetBackground)
-                .cornerRadius(16.dp).padding(Spacing.medium).clickable(actionStartActivity<MainActivity>()),
+                .cornerRadius(16.dp).padding(Spacing.medium).clickable(actionStartActivity(tap)),
         ) {
             Row(GlanceModifier.fillMaxWidth()) {
                 Text(

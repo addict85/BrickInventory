@@ -2,7 +2,7 @@
 // element; without IntersectionObserver the window's scroll asks instead.
 
 /** Lead time, so a page is there before the end becomes visible. */
-const LEAD_PX = 600;
+export const LEAD_PX = 600;
 /** @type {WeakSet<Element>} */
 const _watched = new WeakSet();
 

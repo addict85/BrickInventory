@@ -1,0 +1,15 @@
+Counter-check E of Web-App/test/ops/backup-restore-db.test.js
+Breaks: the owner stays exempt from the row rules after a restore
+Red: what was revoked since the backup does not come back, except with --keep-access
+
+diff --git a/Web-App/scripts/ops/revoke-restored-access.sql b/Web-App/scripts/ops/revoke-restored-access.sql
+index b6f7147d..cb0d85c0 100644
+--- a/Web-App/scripts/ops/revoke-restored-access.sql
++++ b/Web-App/scripts/ops/revoke-restored-access.sql
+@@ -35,5 +35,5 @@ BEGIN
+               WHERE attrelid = 'public.users'::regclass AND attname = 'session_version' AND NOT attisdropped) THEN
+     UPDATE public.users SET session_version = session_version + 1;
+   END IF;
+-  IF forced THEN ALTER TABLE public.users FORCE ROW LEVEL SECURITY; END IF;
++  
+ END $$;

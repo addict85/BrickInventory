@@ -22,6 +22,8 @@
 </div>
 <p class="mon-intro" data-i18n="monitor.intro">Was der Server im Hintergrund holt und rechnet: Kontingente der Dienste, Zwischenspeicher und anstehende Aufträge.</p>
 
+<p class="info-note" id="mon-backup"><strong data-i18n="monitor.last_backup">Letzte Sicherung</strong>: <span id="cs-backup">—</span></p>
+
 <section class="card mon-part" aria-labelledby="mon-t-quotas">
   <h2 class="mon-title" id="mon-t-quotas" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="monitor.api_calls">Kontingente heute</span></h2>
   <p class="mon-hint" data-i18n="monitor.api_calls_hint">API-Aufrufe seit Mitternacht und die Tagesgrenze je Dienst.</p>
@@ -42,8 +44,8 @@
     <div><dt data-i18n="monitor.parts_cached">Teile im Katalog</dt><dd id="mon-db-parts">—</dd></div>
     <div><dt data-i18n="monitor.inventory_parts">Teile in Set-Inventaren</dt><dd id="mon-db-inventory">—</dd></div>
     <div><dt data-i18n="monitor.bl_mapped">BrickLink-Nummern zugeordnet</dt><dd id="mon-db-bl">—</dd></div>
-    <div><dt data-i18n="monitor.last_backup">Letzte Sicherung</dt><dd id="cs-backup">—</dd></div>
     <div><dt data-i18n="monitor.unbound_accesses">Ungebundene App-Zugänge</dt><dd id="cs-unbound">—</dd></div>
+    <div hidden><dt data-i18n="monitor.unattested_accesses">App-Zugänge ohne Gerätenachweis</dt><dd id="cs-unattested">—</dd></div>
   </dl>
   <div class="mon-actions danger-zone" role="group" aria-labelledby="mon-danger-title">
     <h3 class="mon-danger-title" id="mon-danger-title" data-i18n="monitor.danger_zone">Zwischenspeicher leeren</h3>

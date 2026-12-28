@@ -6,7 +6,7 @@ diff --git a/.github/scripts/docker/github-release.sh b/.github/scripts/docker/g
 --- a/.github/scripts/docker/github-release.sh
 +++ b/.github/scripts/docker/github-release.sh
 @@ -19,7 +19,7 @@
-   echo "Von Hand: \`cosign verify docker.io/addict85/brickinventory:$VERSION --certificate-identity https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-publish.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
+   echo "By hand: \`cosign verify docker.io/addict85/brickinventory:$VERSION --certificate-identity https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-publish.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
  } >> "$NOTES"
  if gh release view "v$VERSION" >/dev/null 2>&1; then
 -  gh release edit "v$VERSION" --notes-file "$NOTES" --latest="$LATEST"

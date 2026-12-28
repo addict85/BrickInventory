@@ -58,6 +58,7 @@ public data class AppToken(
     @SerialName("ip_range") val ipRange: String?,
     @SerialName("rotated_at") val rotatedAt: String,
     @SerialName("request_bound") val requestBound: Boolean = false,
+    @SerialName("request_attested") val requestAttested: Boolean? = null,
 )
 
 @Serializable
@@ -131,6 +132,8 @@ public data class LoginResponse(
     @SerialName("token_info") val tokenInfo: TokenInfo? = null,
     @SerialName("cookie_missing") val cookieMissing: Boolean,
     @SerialName("request_key_bound") val requestKeyBound: Boolean = false,
+    @SerialName("request_key_attested") val requestKeyAttested: Boolean? = null,
+    @SerialName("request_key_refusal") val requestKeyRefusal: AttestationRefusal? = null,
 )
 
 @Serializable

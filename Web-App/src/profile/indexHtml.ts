@@ -1,12 +1,12 @@
 /** data-theme already in the delivered HTML, so the page doesn't first flash the default theme. */
 import fs from 'node:fs';
 import { WEB_DIR } from '../infra/appPaths';
-import { LANGUAGES } from '../infra/errorTexts';
+import { LANGUAGES, type Language } from '../infra/errorTexts';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DESIGNS } from '../settings';
 import { stampAssetsCached } from '../infra/assetStamp';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { ProfileContext } from './context';
 import { processWide } from '../infra/processWide';
 
@@ -98,7 +98,7 @@ async function currentTheme(k: ProfileContext, userId?: number): Promise<string>
   }
   if (Z.theme !== null && k.clock.now() - Z.themeAt < THEME_TTL_MS) return Z.theme;
   // The start page still loads with a disrupted database, then classic and uncached.
-  const read = await attempts('index-html:theme', k.settings.globalValue('app_theme'));
+  const read = await attempt('index-html:theme', k.settings.globalValue('app_theme'));
   if (!read.ok) return 'classic';
   const stored = read.value;
   const chosen: string = stored && DESIGNS.includes(stored) ? stored : 'classic';
@@ -184,13 +184,17 @@ export function releaseThemeStyles(html: string, theme: string): string {
   });
 }
 
-/** Without a session (login page) 'de'. */
-async function currentLang(k: ProfileContext, userId?: number): Promise<{ lang: string; own: boolean }> {
-  if (!userId) return { lang: 'de', own: false };
-  // Only the user's own setting: without it German applies, not a global default.
+/** The account's own choice, otherwise [requested], the browser's language: i18n.js picks the same one then, and
+ * the page does not load a second dictionary. */
+async function currentLang(
+  k: ProfileContext,
+  requested: string,
+  userId?: number,
+): Promise<{ lang: string; own: boolean }> {
+  if (!userId) return { lang: requested, own: false };
   // A read error goes to startPageHtml(), which then serves the file unchanged.
   const language = String((await k.settings.userSettings(userId)).language ?? '');
-  return LANGS.includes(language) ? { lang: language, own: true } : { lang: 'de', own: false };
+  return LANGS.includes(language) ? { lang: language, own: true } : { lang: requested, own: false };
 }
 
 // Theme and language already in the HTML.
@@ -201,7 +205,7 @@ export async function setGlobalTheme(k: ProfileContext, theme: string): Promise<
   forgetTheme();
 }
 
-export async function startPageHtml(k: ProfileContext, userId?: number): Promise<string> {
+export async function startPageHtml(k: ProfileContext, userId?: number, requested: Language = 'en'): Promise<string> {
   const html = await readIndex(k.config.production);
   try {
     const theme = await currentTheme(k, userId);
@@ -217,7 +221,7 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
     if (userId == null) out = out.replace(/<html\b/i, '<html data-signed-out');
 
     // data-i18n-locale marks the tag so no script path needs guessing.
-    const { lang, own } = await currentLang(k, userId);
+    const { lang, own } = await currentLang(k, requested, userId);
     // The account's choice for i18n.js on a device that has none stored yet, instead of the browser's.
     if (own) out = out.replace(/<html\b/i, `<html data-account-lang="${lang}"`);
     if (lang !== 'de') {

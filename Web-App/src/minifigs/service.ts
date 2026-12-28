@@ -10,22 +10,22 @@ function catalogParts(k: MinifigsContext, figNumber: string): Promise<CatalogRow
 
 /** If BrickLink numbers are missing, enrichment runs before the response; a follow-up
  * job loads the images afterwards so the response doesn't wait on them. */
-export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
+export async function partsOfMinifig(k: MinifigsContext, figNumber: string) {
   // Minifigs carry no version suffix, but a 'fig-' prefix instead.
   // A read error is not "unknown minifig" (not_found): it is rethrown.
-  const invId = await kx.catalog.inventoryForCandidates([figNumber, figNumber.replace('fig-', '')]);
+  const invId = await k.catalog.inventoryForCandidates([figNumber, figNumber.replace('fig-', '')]);
   if (!invId) return { parts: [], source: 'not_found' };
 
-  const partRows = await kx.minifigParts.inventoryPartsOfMinifig(invId);
+  const partRows = await k.minifigParts.inventoryPartsOfMinifig(invId);
 
-  let catalogRows = await catalogParts(kx, figNumber);
+  let catalogRows = await catalogParts(k, figNumber);
   if (!catalogRows.length || catalogRows.some(r => !r.bl_part_number || r.bl_part_number === r.part_number)) {
-    const parentSet = await kx.minifigParts.setWithMinifig(figNumber);
+    const parentSet = await k.minifigParts.setWithMinifig(figNumber);
     const enrich = parentSet
-      ? kx.catalogSync.enrichSetMinifigs(parentSet.set_number)
-      : kx.catalogSync.enrichSetParts(figNumber);
+      ? k.catalogSync.enrichSetMinifigs(parentSet.set_number)
+      : k.catalogSync.enrichSetParts(figNumber);
     await enrich.catch(logAndContinue('figs:enrich'));
-    catalogRows = await catalogParts(kx, figNumber);
+    catalogRows = await catalogParts(k, figNumber);
   }
   const byPart = new Map(catalogRows.map(r => [`${r.part_number}|${r.color_id}`, r]));
   const parts = partRows.map(p => {
@@ -37,7 +37,7 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
     };
   });
   setImmediate(() => {
-    kx.jobQueue
+    k.jobQueue
       .enqueue(
         'images',
         { set_number: figNumber, only_images: true },

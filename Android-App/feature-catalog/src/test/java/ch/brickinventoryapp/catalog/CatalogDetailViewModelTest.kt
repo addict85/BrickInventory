@@ -44,7 +44,7 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-checks (JUnit locally, each measured red once):
  *   detail-fetches-eagerly    `detail` with SharingStarted.Eagerly → red „nothing is fetched before someone observes“
- *   detail-error-swallowed    fetched() emits Loads on failure → red „without a reason the spinner would stay“
+ *   detail-error-swallowed    fetched() emits Loading on failure → red „without a reason the spinner would stay“
  *   detail-retry-ignored      merge() without `again` → red „the new attempt clears the old error“
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -86,7 +86,7 @@ class CatalogDetailViewModelTest {
     private fun TestScope.settle(vm: CatalogDetailViewModel) {
         repeat(SETTLE_TRIES) {
             advanceUntilIdle()
-            if (vm.detail.value !is Load.Loads) return
+            if (vm.detail.value !is Load.Loading) return
             Thread.sleep(SETTLE_PAUSE_MS)
         }
     }

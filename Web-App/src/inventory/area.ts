@@ -34,8 +34,8 @@ function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<Invento
     (db: Database) => access(db, a.readContract),
     (k: InventoryContext) => ({
       ...bindAll(k.db, renumber),
-      bookDailyEntry: bound(k)(acquisitions.addPurchaseAtTag),
-      entryAtSameTag: bound(k)(acquisitions.purchaseAtSameTag),
+      bookDailyEntry: bound(k)(acquisitions.addPurchaseOnDay),
+      purchaseOnSameDay: bound(k)(acquisitions.purchaseOnSameDay),
       setEstimatedPrice: bound(k)(acquisitions.setEstimatedPrice),
       acquisitionsInAccountCurrency: bound(k)(acquisitions.acquisitionsInAccountCurrency),
       ...bindAll(k, inventoryExportService),

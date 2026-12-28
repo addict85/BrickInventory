@@ -7,7 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { startPageHtml } from './indexHtml';
+import type { Language } from '../infra/errorTexts';
 import type { ProfileContext } from './context';
+import { OFFLINE_LISTS } from '../contract/offlineLists';
 import { WEB_DIR } from '../infra/appPaths';
 import { withoutMissingFile } from '../infra/error';
 
@@ -15,11 +17,6 @@ import { withoutMissingFile } from '../infra/error';
 const PREFIX = 'bim-shell-';
 /** The kept lists; not versioned, a deploy keeps them. The same name as in public/js/generic/offline-data.js. */
 const DATA_CACHE = 'bim-data';
-/** The read-only lists of the collection. An allowlist on purpose: a route with a secret, a token or a
- * voucher code can never land in the cache by being added later. */
-const OFFLINE_LISTS =
-  /^\/api\/v2\/(sets|parts|minifigs|wanted|stats|storage|storage\/locations|sets\/household-members|parts\/(manual|colors|categories|stats)|minifigs\/(manual|stats)|finance\/(overview|valuation|curve|parts-valuation|minifigs-valuation))$/;
-
 /** With SERVICE_WORKER=0: replaces an installed worker, empties its caches and unregisters it. */
 const KILL = `// Switched off by the operator (SERVICE_WORKER=0): remove the offline start and its caches.
 self.addEventListener('install', () => self.skipWaiting());
@@ -56,7 +53,7 @@ function serviceWorkerScript(signedOutPage: string, chunks: string[], enabled: b
   return `// Offline start of BrickInventory, version ${version} (src/profile/serviceWorker.ts).
 const CACHE = '${PREFIX}${version}';
 const DATA = '${DATA_CACHE}';
-const LISTS = ${OFFLINE_LISTS.toString()};
+const LISTS = new Set(${JSON.stringify(OFFLINE_LISTS.map(r => r.slice('GET '.length)))});
 const ASSETS = ${JSON.stringify(assets)};
 const KNOWN = new Set(ASSETS);
 // Bumped when the page drops the data: an answer that left before is not stored after it.
@@ -113,7 +110,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(r).catch(() => caches.open(CACHE).then(c => c.match('/')).then(m => m || Response.error())));
     return;
   }
-  if (LISTS.test(url.pathname)) {
+  if (LISTS.has(url.pathname)) {
     // Only the page's own cookie session: a request with a bearer token (another client) goes past.
     if (r.headers.has('authorization')) return;
     e.respondWith(listFirstFromNetwork(r));
@@ -125,7 +122,8 @@ self.addEventListener('fetch', e => {
 `;
 }
 
-/** For GET /sw.js: built from the signed-out start page as the server renders it now. */
-export async function serviceWorkerText(k: ProfileContext): Promise<string> {
-  return serviceWorkerScript(await startPageHtml(k), await appChunks(), k.config.serviceWorker);
+/** For GET /sw.js: built from the signed-out start page as the server renders it now for a browser of this
+ * language, because the worker fetches and keeps that page with the same Accept-Language. */
+export async function serviceWorkerText(k: ProfileContext, requested: Language): Promise<string> {
+  return serviceWorkerScript(await startPageHtml(k, undefined, requested), await appChunks(), k.config.serviceWorker);
 }

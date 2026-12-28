@@ -1,6 +1,6 @@
 /** Every service takes the context; rules without a database live in rules.ts. */
 import type { Database } from '../../db/database';
-import { bindAll, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as household from './household';
 import { access, type HouseholdDependencies, type HouseholdContext } from './context';
@@ -28,15 +28,15 @@ export function createHousehold(a: Omit<HouseholdDependencies, 'compartments'>, 
       ...bindAll(k, household, [
         'scopeIds',
         'scopeFrom',
-        'writeAreaFrom',
+        'writeScopeFrom',
         'seesAccount',
         'writeTarget',
         'writeTargetOrNull',
         'moveSource',
-        'attachOwners',
-        'atHouseholdChange',
+        'onHouseholdChange',
         'listenOnChanges',
       ]),
+      attachOwners: bound(k)(household.attachOwners),
     }),
     inspect,
   );

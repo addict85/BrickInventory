@@ -31,14 +31,7 @@ internal fun GalleryFilter(uiState: GalleryState, events: GalleryEvents, onClose
     val themes = uiState.gallery.galleryThemes
     val theme = uiState.gallery.galleryTheme
     val onTheme = events.theme
-    // Only reset what differs: every change reloads the list.
-    val reset: () -> Unit = {
-        if (FilterCount.account(members, account) > 0) onAccount(ScopeFilter.ALL)
-        if (FilterCount.storage(locations, storage) > 0) onStorage("")
-        if (theme.isNotBlank()) onTheme("")
-    }
-    val active = FilterCount.gallery(members, account, locations, storage, theme)
-    FilterSheetFrame(onClose = onClose, resetOn = reset.takeIf { active > 0 }) {
+    FilterSheetFrame(onClose = onClose, onReset = { uiState.resetFilters(events) }.takeIf { uiState.activeFilters() > 0 }) {
         AccountFilterSection(members, account, onAccount)
         LocationFilterSection(locations, storage, onStorage)
         if (themes.isNotEmpty()) {
@@ -48,6 +41,17 @@ internal fun GalleryFilter(uiState: GalleryState, events: GalleryEvents, onClose
             }
         }
     }
+}
+
+/** How many filters besides the search narrow the list. */
+internal fun GalleryState.activeFilters(): Int =
+    FilterCount.gallery(glance.householdMembers, accountChoice(), storageChoice(), gallery.galleryTheme)
+
+/** Takes back account, storage location and theme; only what differs, since every change reloads the list. */
+internal fun GalleryState.resetFilters(events: GalleryEvents) {
+    if (accountChoice() != ScopeFilter.ALL) events.account(ScopeFilter.ALL)
+    if (storageChoice().isNotBlank()) events.storageLocation("")
+    if (gallery.galleryTheme.isNotBlank()) events.theme("")
 }
 
 /** The gallery's account scope and chosen storage location. */

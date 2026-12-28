@@ -76,17 +76,17 @@ internal class SetsRepositoryImpl @Inject constructor(
             )
         )
 
-    override suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> = store.serialized {
-        val setNumber = wish.setNumber
-        val request = wish.asRequest()
+    override suspend fun addSet(request: EntryRequest): Outcome<SetRecorded> = store.serialized {
+        val setNumber = request.setNumber
+        val body = request.asRequest()
         val before = store.area()
         var row: SetView? = null
         val r = store.write(
-            Editing.RecordSet(wish),
+            Editing.RecordSet(request),
             { AddSetResponse(success = true, action = "gepuffert", setNumber = setNumber) },
             ::refreshSets
         ) { key ->
-            safeCall { api.addSet(request, key) }.also { a ->
+            safeCall { api.addSet(body, key) }.also { a ->
                 if (a is Outcome.Success && a.data.success) row = api.galleryRow(a.data.setNumber)
             }
         }

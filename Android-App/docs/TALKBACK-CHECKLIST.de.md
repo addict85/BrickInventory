@@ -2,6 +2,8 @@
 
 *Deutsch · [English](TALKBACK-CHECKLIST.md)*
 
+> **Noch keine Ergebnisse.** Niemand ist diese Liste bisher auf einem Gerät durchgegangen; die Tabelle am Ende ist leer.
+
 Die automatischen Prüfungen (Accessibility Test Framework in den Robolectric-Tests, Lint) finden fehlende
 Beschriftungen, zu kleine Tippziele und schwachen Kontrast. Ob sich die App mit TalkBack *bedienen* lässt –
 Reihenfolge, Ansagen, Rückmeldungen –, zeigt nur ein Durchgang am Gerät. Diese Liste führt durch die
@@ -10,6 +12,22 @@ Hauptabläufe; die Ergebnisse kommen in die Tabelle am Ende.
 Die erwarteten Ansagen sind sinngemäss: TalkBack ergänzt je nach Version Rolle («Schaltfläche»,
 «Bearbeitungsfeld»), Zustand («ausgewählt», «aus») und Hinweise («Zum Aktivieren doppelt tippen»).
 Geprüft wird, dass der **Inhalt** stimmt, nicht der genaue Wortlaut.
+
+## Kurzfassung: 30 Minuten
+
+Der Weg eines normalen Tages, in dieser Reihenfolge. Je Zeile: geht / geht mit Mühe / geht nicht.
+
+| Min. | Schritte | Die Frage |
+| --- | --- | --- |
+| 0–5 | Vorbereitung 1, 3, 4 | |
+| 5–10 | 1.1, 1.5–1.9 | Kannst du dich anmelden, ohne hinzusehen? |
+| 10–15 | 2.1–2.3, 2.5 | Findest du ein Set über den Namen? |
+| 15–20 | 3.1, 3.4–3.6 | Kannst du eine Anzahl ändern, löschen und **„Rückgängig“ rechtzeitig erreichen**? |
+| 20–25 | 4.1, 4.2, 4.5 | Kannst du ein Set hinzufügen und hörst du, dass es geklappt hat? |
+| 25–30 | 5.2, 5.4, 6.1, 6.2 | Verstehst du ein Teil und den Wert der Sammlung? |
+
+Einen der Wege mit dunklem Bildschirm gehen (TalkBack-Einstellung zum Ausblenden des Bildschirms). Das Ergebnis in die
+Tabelle am Ende eintragen, in der Spalte der App-Fassung mit dem Zusatz „kurz“.
 
 ## Vorbereitung
 

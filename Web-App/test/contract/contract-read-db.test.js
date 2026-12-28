@@ -373,7 +373,10 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
       status.push(`${r.path}: kein Wert für einen Platzhalter`);
       continue;
     }
-    const request = [...r.query.filter(q => q.required).map(q => `${q.name}=60`), EXTRA.get(r.path)]
+    const request = [
+      ...r.query.filter(q => q.required).map(q => `${q.name}=${q.name === 'period' ? 'max' : 60}`),
+      EXTRA.get(r.path),
+    ]
       .filter(Boolean)
       .join('&');
     const response = await fetch(basis + path + (request ? '?' + request : ''));

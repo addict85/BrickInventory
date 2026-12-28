@@ -71,7 +71,7 @@ function certificate({ subject, issuer, public_key, signer, ca = false, extensio
     whole(Math.floor(Math.random() * 2 ** 40) + 1),
     ECDSA_SHA256,
     name(issuer),
-    seq(time(from ?? new Date(Date.now() - 86_400_000)), time(until ?? new Date(Date.now() + 365 * 86_400_000))),
+    seq(time(from ?? new Date(Date.now() - 86_400_000)), time(until ?? new Date(Date.now() + 3650 * 86_400_000))),
     name(subject),
     public_key.export({ format: 'der', type: 'spki' }),
     ...(ext.length ? [context(3, seq(...ext))] : []),

@@ -9,6 +9,8 @@
  *   B  inThread() in pdfDrawing.ts calls runJob() directly → red: “the pages are embedded in a worker thread”
  *   C  the `fs.promises.rm(pagesDir, …)` in buildInstructionPdf() removed → red: “no work files remain”
  *   D  fetchPages() stops after the first page (`break` after pages.push) → red: “one page per image”
+ *   E  the instructionScansOn() check removed from findBrickinstructions() or, alone, from
+ *      buildInstructionPdf() → red: “switched off, as on a new installation …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -69,6 +71,21 @@ test('instruction pages become a PDF in their own job', { concurrency: 1, timeou
     },
   });
   const ins = _req('src/instructions/instructions.js');
+
+  await t.test(
+    'switched off, as on a new installation: neither the search nor a queued job asks the site',
+    async () => {
+      assert.equal(await ins.scrapeInstructionsFromFallback(SN), 0);
+      await ins.buildInstructionPdf({
+        set_number: SN,
+        base_url: 'https://lego.brickinstructions.com/instructions/79000/79911',
+        page_url: 'https://lego.brickinstructions.com/lego_instructions/set/79911/',
+      });
+      assert.deepEqual(asked, []);
+      assert.equal(fs.existsSync(target), false);
+      await db.run(`INSERT INTO global_settings (key, value) VALUES ('brickinstructions_scans', '1')`);
+    },
+  );
 
   await t.test('the fallback only queues the job', async () => {
     assert.equal(await ins.scrapeInstructionsFromFallback(SN), 1);

@@ -10,6 +10,7 @@
  *      /api/v2/finance/parts-valuation (one bl_mapping query per part)
  *   E  partCacheKeys() translates through the shared memory (5,000 numbers) again → red: only “a stock larger
  *      than the number memory” for /api/v2/parts/manual (5,009 statements)
+ *   F  the prices seeded in EUR, while the accounts keep their default → red: “the collections have market prices”
  * Counter-checks (planned, verify in test phase):
  *   A  readMinifigs(): conditionCountsOfManualMinifigs() called once per figure → red: GET /api/v2/minifigs
  *   B  noteQuery() removed from txQueries (db/transaction.ts) → red: “every answer names its count” (0 for /sets)
@@ -24,10 +25,11 @@ const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
+const { DEFAULT_CURRENCY } = _req('src/contract/currencies.js');
 const { holdsSet, holdsPart, holdsMinifig, catalogSet } = require('../helpers/inventory');
 
 /** Statements one request may send at most; the summary and the guards take a share of it. */
-const UPPER_LIMIT = 40;
+const UPPER_LIMIT = 24;
 /** A second, larger collection may cost this many statements more (a cache refreshed on the way). */
 const SLACK = 2;
 /** More different parts than any bounded memory holds (SUPPLEMENT_MAX in blLookup.ts is 5,000). */
@@ -72,12 +74,27 @@ test('read endpoints keep their query budget', { concurrency: 1 }, async t => {
       await holdsSet(db, uid, sn, 1, { price: 20 + i, addedAt: `2026-0${1 + (i % 9)}-1${i % 9}T10:00:00Z` });
       await db.run(
         `INSERT INTO price_cache (set_number, condition, currency_code, min_price, avg_price, max_price, qty_avg_price, total_quantity, fetched_at)
-         VALUES ($1,'N','EUR',10,30,50,30,5,NOW()) ON CONFLICT DO NOTHING`,
-        [sn],
+         VALUES ($1,'N',$2,10,30,50,30,5,NOW()) ON CONFLICT DO NOTHING`,
+        [sn, DEFAULT_CURRENCY],
+      );
+      await db.run(
+        `INSERT INTO price_history (set_number, condition, currency_code, avg_price, recorded_at)
+         SELECT $1, 'N', $2, 20 + m, NOW() - make_interval(months => m) FROM generate_series(0, 3) m`,
+        [sn, DEFAULT_CURRENCY],
       );
       await holdsPart(db, uid, `qbp${P}-${i}`, { colorId: i % 4, quantity: 2 + i, price: 0.1 });
+      await db.run(
+        `INSERT INTO part_price_cache (part_number, color_id, condition, currency_code, avg_price)
+         SELECT $1, $2, c, $3, 0.2 FROM (VALUES ('N'), ('U')) x(c) ON CONFLICT DO NOTHING`,
+        [`qbp${P}-${i}`, i % 4, DEFAULT_CURRENCY],
+      );
       await holdsPart(db, uid, `qbs${P}-${i}`, { setNumber: sn, colorId: 1, quantity: 4 });
       await holdsMinifig(db, uid, `qbf${P}-${name.length}-${i}`, { quantity: 1, price: 3 });
+      await db.run(
+        `INSERT INTO minifig_price_cache (fig_number, condition, currency_code, avg_price)
+         SELECT $1, c, $2, 4 FROM (VALUES ('N'), ('U')) x(c) ON CONFLICT DO NOTHING`,
+        [`qbf${P}-${name.length}-${i}`, DEFAULT_CURRENCY],
+      );
       await holdsMinifig(db, uid, `qbg${P}-${name.length}-${i}`, { setNumber: sn });
       await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1, $2, 'N')`, [uid, `w${sn}`]);
     }
@@ -117,6 +134,18 @@ test('read endpoints keep their query budget', { concurrency: 1 }, async t => {
     assert.ok(header !== null && Number(header) > 0, `${path}: every answer names its count, got ${header}`);
     return Number(header);
   };
+
+  // Without prices in the accounts' currency the finance endpoints answer early and every count below is too good.
+  await t.test('the collections have market prices', async () => {
+    for (const [base, sets] of /** @type {[string, number][]} */ ([
+      [bases.small, 3],
+      [bases.large, 30],
+    ])) {
+      const o = await (await fetch(`${base}/api/v2/finance/overview`)).json();
+      assert.deepEqual([o.currency, o.positions.valued], [DEFAULT_CURRENCY, 3 * sets], JSON.stringify(o.positions));
+      assert.ok(o.chart.points.length >= 3, `${o.chart.points.length} months`);
+    }
+  });
 
   for (const path of ENDPOINTS)
     await t.test(path, async () => {

@@ -29,7 +29,7 @@ import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uishell.auth.AppLockChoice
-import ch.brickinventoryapp.uishell.auth.LocalAppLock
+import ch.brickinventoryapp.uishell.auth.AppLocks
 
 /**
  * Set up a server: via QR code or by hand, https only. If an
@@ -60,6 +60,8 @@ public fun SetupScreen(
     onEdit: () -> Unit = {},
     /** „Open a shared collection“: a guest needs no server of their own; null while the device holds no share. */
     onOpenShares: (() -> Unit)? = null,
+    /** The app locks of this device; without them (preview, test) the card is missing, as in the settings. */
+    locks: AppLocks? = null,
 ) {
     var url          by rememberSaveable { mutableStateOf(currentUrl) }
     // The error only after leaving the field or the first „Weiter“: „https:“ is no error while typing.
@@ -127,7 +129,7 @@ public fun SetupScreen(
         pinned = { ContinueButton(input, ::save) },
     ) { wide ->
         if (!wide) Spacer(Modifier.height(Spacing.huge))
-        ScanChoice(main = url.isBlank() || error != null, scanInvalid = scanInvalid) {
+        ScanChoice(main = input.scanFirst, scanInvalid = scanInvalid) {
             scanInvalid = false
             showScanner = true
         }
@@ -147,7 +149,7 @@ public fun SetupScreen(
             }, onAnyway = { onSaveAnyway(addresses.normalize(url)) })
         }
         SharesEntry(onOpenShares)
-        SetupFooter()
+        SetupFooter(locks)
     }
 }
 
@@ -167,8 +169,8 @@ private fun SharesEntry(open: (() -> Unit)?) {
  */
 @Composable
 private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) {
-    MainButton(
-        main = main,
+    ChoiceButton(
+        filled = main,
         onClick = onScan,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     ) {
@@ -208,14 +210,13 @@ private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) 
 
 /** App lock and build number below the address card. */
 @Composable
-private fun ColumnScope.SetupFooter() {
+private fun ColumnScope.SetupFooter(locks: AppLocks?) {
     // Offered here because hardly anyone searches the settings after setup.
-    // Without a provider (preview, test) the card is missing, as in the settings.
-    LocalAppLock.current?.let { lock ->
+    locks?.let {
         Spacer(Modifier.height(Spacing.large))
         AppCard {
             Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                AppLockChoice(lock)
+                AppLockChoice(it)
                 Text(
                     stringResource(R.string.app_lock_set_up),
                     style = MaterialTheme.typography.bodySmall,
@@ -235,16 +236,6 @@ private fun ColumnScope.SetupFooter() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
-    }
-}
-
-/** Filled as the main action, otherwise tonal: there is always only ONE filled action. */
-@Composable
-private fun MainButton(main: Boolean, onClick: () -> Unit, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
-    if (main) {
-        Button(onClick = onClick, modifier = modifier, content = content)
-    } else {
-        FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
     }
 }
 

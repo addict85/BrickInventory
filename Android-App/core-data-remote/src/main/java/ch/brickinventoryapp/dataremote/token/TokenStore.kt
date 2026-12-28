@@ -97,19 +97,19 @@ public class TokenStore @Inject constructor(
         tokenLimit.write(newSession = newOrigin) {
             // Decided via the disk, not via memory: with a locked
             // keystore memory reports "", but the token is still there (VaultFinding).
-            val plate = disk.readPrefs()
+            val prefs = disk.readPrefs()
             // Before everything else: if it cannot be stored, everything stays with the old server.
             val address = details.encrypt(ADDRESS, normalized)
             val oldAddress = serverUrlNow()
-            val origin = details.value(plate, ORIGIN) ?: mirrors.origin.value ?: oldAddress
-            val hasToken = plate[AUTH_TOKEN_ENC] != null || tokenNow().isNotBlank()
+            val origin = details.value(prefs, ORIGIN) ?: mirrors.origin.value ?: oldAddress
+            val hasToken = prefs[AUTH_TOKEN_ENC] != null || tokenNow().isNotBlank()
             val other = hasToken &&
                 (
                     !NetworkPolicy.sameOrigin(origin, normalized) ||
                         !NetworkPolicy.sameServer(oldAddress, normalized)
                     )
             if (other) {
-                parts.redemptions.orphaned(plate, oldAddress)?.let { catchUnlessCancelled { redemption.get().scheduleWork(it) } }
+                parts.redemptions.orphaned(prefs, oldAddress)?.let { catchUnlessCancelled { redemption.get().scheduleWork(it) } }
                 mirrors.token.set("")
                 mirrors.setOrigin(null)
             }

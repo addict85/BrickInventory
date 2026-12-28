@@ -56,8 +56,8 @@
     <string name="login_username_or_email_missing">Enter your user name or e-mail</string>
     <string name="login_password_missing">Enter your password</string>
     <string name="login_code_missing">Enter the code from your authenticator app</string>
-    <string name="login_code">Code from your authenticator app</string>
-    <string name="login_code_hint">Or one of your recovery codes</string>
+    <string name="login_code">One-time code</string>
+    <string name="login_code_hint">From your authenticator app, or a recovery code</string>
     <string name="login_refused">Wrong username, password or code.</string>
     <string name="login_have_code">I have a code</string>
     <string name="login_passkey">Sign in with a passkey</string>
@@ -798,6 +798,10 @@
     <string name="tokens_binding_pending">This device is being bound to your sign-in…</string>
     <string name="tokens_binding_failed">This device could not be bound to your sign-in within the time allowed. A copied access would work without this device, and the server may soon refuse it. Sign in again to bind it.</string>
     <string name="tokens_binding_relogin">Sign in again</string>
+    <string name="binding_refused_device">This device cannot prove its key, so the server does not bind it to your sign-in. Once the server requires signed requests, you are signed out here ten minutes after each sign-in. Ask the operator of the server to allow such devices (setting REQUEST_KEY_WITHOUT_ATTESTATION).</string>
+    <string name="binding_refused_app">The server does not know this version of the app, so it does not bind this device to your sign-in. Once the server requires signed requests, you are signed out here ten minutes after each sign-in. Ask the operator of the server to add the app’s certificate (setting PASSKEY_ANDROID_CERTIFICATES).</string>
+    <string name="binding_refused_patch">The server asks for a newer Android security update than this device has, so it does not bind it to your sign-in. Install the latest system update and sign in again afterwards. If there is none, ask the operator of the server to lower the requirement (setting ATTESTATION_PATCH_MINIMUM).</string>
+    <string name="tokens_unproven">Without device proof</string>
     <string name="tokens_reload">Refresh</string>
     <string name="tokens_current">This device</string>
     <string name="login_full_access">Sign in with administrator rights</string>
@@ -991,6 +995,8 @@
     <string name="alerts_intro">Create alerts here, change their limit price and direction, or remove them.</string>
     <string name="alerts_empty">No price alert yet. Create one below or in the detail view of a set.</string>
     <string name="alerts_armed">Active</string>
+    <string name="alerts_waiting">Waiting for market prices</string>
+    <string name="alerts_no_access">Without BrickLink access no market prices arrive, so a price alert can never go off. The administrator enters the access in the web app.</string>
     <string name="alerts_fired">Triggered</string>
     <string name="alerts_last">last %1$s</string>
     <string name="alerts_bad_value">The limit price must be greater than 0.</string>
@@ -1000,6 +1006,7 @@
     <string name="secret_copy_warning">On this Android version, the keyboard and the copy preview see what you copy, including number and PIN. The app clears the clipboard again after one minute.</string>
     <string name="vouchers_empty">No vouchers yet</string>
     <string name="vouchers_empty_hint">Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.</string>
+    <string name="vouchers_empty_hint_no_query">Store LEGO gift cards with number, PIN and amount. The total then appears here.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Add voucher</string>
     <string name="vouchers_edit">Edit voucher</string>
@@ -1460,12 +1467,14 @@
         <item quantity="other">In the collection, %1$s copies</item>
     </plurals>
     <string name="source_code">Source code (AGPL-3.0)</string>
+    <string name="about_updates_yourself">This version (%1$s) comes without a store and does not announce updates, security updates included. Look for a newer one now and then under “Releases” at the source code, or let a tool such as Obtainium do it.</string>
     <string name="about_data_sources">Set, part and price data: Rebrickable, Brickset and BrickLink, through your server. BrickInventory uses their APIs but is not endorsed or certified by these providers.</string>
     <string name="about_trademark">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.</string>
     <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->
     <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
+    <string name="privacy_text_no_store">The app talks to:\n• your own server, which stores everything you enter;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nThis version contains no Google services: the app reads barcodes itself on the device, it does not recognise printed numbers, and passkeys need Android 14 or later.\nNo tracking, no advertising, no analytics.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d of %2$d set</item>
         <item quantity="other">%1$d of %2$d sets</item>

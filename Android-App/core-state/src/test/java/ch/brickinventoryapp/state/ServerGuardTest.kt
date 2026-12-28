@@ -33,7 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *   C  `ourServer` without isSameOrigin (only serverUrl.isNotBlank()) → red
  *      „a foreign host gets neither token nor language“
  *   D  the retry removed → red „a request without a token reaches for the new one“
- *   E  the 401 report without `tokenSentAlong` → red “a 401 without a token does not sign out” and „the token goes only to the server that issued it“
+ *   E  the 401 report without `tokenSent` → red “a 401 without a token does not sign out” and
+ *      „the token goes only to the server that issued it“
  *   F  the server's path left out while rewriting the placeholder → red “the placeholder is rewritten to the server including path”
  *   G  ownHeaders() not called → red “the own server gets language and version”
  *   I  the check connectionAllowed() removed in the guard → red
@@ -101,10 +102,10 @@ class ServerGuardTest {
 
     private fun basis() = server.url("/").toString().trimEnd('/')
 
-    private fun client(situation: AccessState, api: Boolean = true, development: Boolean = true) = OkHttpClient.Builder()
+    private fun client(state: AccessState, api: Boolean = true, development: Boolean = true) = OkHttpClient.Builder()
         .addInterceptor(
             ServerGuard(
-                situation,
+                state,
                 api,
                 development,
                 sessionExpired = { expired.incrementAndGet() },
@@ -169,16 +170,16 @@ class ServerGuardTest {
     @Test
     fun `the token goes only to the server that issued it`() {
         codes["/api/v2/sets"] = 401
-        val situation = State(basis(), origin = "http://anderer.example:3000")
-        assertEquals(401, fetch(client(situation), "http://localhost:3000/api/v2/sets"))
+        val state = State(basis(), origin = "http://anderer.example:3000")
+        assertEquals(401, fetch(client(state), "http://localhost:3000/api/v2/sets"))
         assertNull("the old token went to the new server", requestsTo("/api/v2/sets").single().second)
         assertEquals("without a token a 401 is no expiry", 0, expired.get())
     }
 
     @Test
     fun `a self-set header with the token is dropped for a foreign origin`() {
-        val situation = State(basis(), origin = "http://anderer.example:3000")
-        client(situation).newCall(
+        val state = State(basis(), origin = "http://anderer.example:3000")
+        client(state).newCall(
             Request.Builder().url(basis() + "/api/v2/csv")
                 .header("Authorization", "Bearer $TOKEN").build()
         ).execute().close()
@@ -188,8 +189,8 @@ class ServerGuardTest {
     /** A swap that outlives the server change carries the old server's token. */
     @Test
     fun `a self-set header with an older token is dropped for a foreign origin`() {
-        val situation = State(basis(), origin = "http://anderer.example:3000")
-        client(situation).newCall(
+        val state = State(basis(), origin = "http://anderer.example:3000")
+        client(state).newCall(
             Request.Builder().url("http://localhost:3000/api/v2/auth/rotate-token")
                 .header("Authorization", "Bearer vom-alten-server").build()
         ).execute().close()
@@ -262,8 +263,8 @@ class ServerGuardTest {
     fun `a request without a token reaches for the new one`() {
         // The first read doesn't yet return a token, the second returns the freshly stored one.
         codes["/api/v2/sets"] = 401
-        val situation = State(basis(), tokens = ArrayDeque(listOf("", TOKEN)))
-        fetch(client(situation), "http://localhost:3000/api/v2/sets")
+        val state = State(basis(), tokens = ArrayDeque(listOf("", TOKEN)))
+        fetch(client(state), "http://localhost:3000/api/v2/sets")
         val sent = requestsTo("/api/v2/sets")
         assertEquals(listOf(null, "Bearer $TOKEN"), sent.map { it.second })
         assertEquals("after following up the 401 is genuine", 1, expired.get())
@@ -272,8 +273,8 @@ class ServerGuardTest {
     @Test
     fun `a 401 without a token does not sign out`() {
         codes["/api/v2/auth/login"] = 401
-        val situation = State(basis(), tokens = ArrayDeque(listOf("")))
-        assertEquals(401, fetch(client(situation), "http://localhost:3000/api/v2/auth/login"))
+        val state = State(basis(), tokens = ArrayDeque(listOf("")))
+        assertEquals(401, fetch(client(state), "http://localhost:3000/api/v2/auth/login"))
         assertEquals(0, expired.get())
     }
 

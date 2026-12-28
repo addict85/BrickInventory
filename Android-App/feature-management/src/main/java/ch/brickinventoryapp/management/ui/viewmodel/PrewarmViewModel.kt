@@ -30,7 +30,7 @@ public class PrewarmViewModel @Inject constructor(
     public val prewarm: StateFlow<Map<PrewarmNetwork, Boolean>> = combine(
         PrewarmNetwork.entries.map { network -> settings.warmUpAllowed(network) },
     ) { values -> PrewarmNetwork.entries.zip(values.toList()).toMap() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(ABO_FOLLOW_UP_MS), WARM_UP_DEFAULT)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS), WARM_UP_DEFAULT)
 
     public fun prewarm(network: PrewarmNetwork, allowed: Boolean) {
         viewModelScope.launch { settings.warmUpSet(network, allowed) }
@@ -53,6 +53,6 @@ public class PrewarmViewModel @Inject constructor(
             mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false)
 
         /** A rotation doesn't end the subscription; only leaving the page lets the store rest. */
-        private const val ABO_FOLLOW_UP_MS = 5_000L
+        private const val SUBSCRIPTION_GRACE_MS = 5_000L
     }
 }

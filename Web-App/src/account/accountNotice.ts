@@ -29,7 +29,7 @@ type Details = {
   until?: string | undefined;
   resolved?: ResetSideEffects | undefined;
   cancelToken?: string | undefined;
-  releaseToken?: string | undefined;
+  loginApprovalToken?: string | undefined;
   address?: string | undefined;
 };
 
@@ -46,19 +46,19 @@ function reportAccountChange(
 }
 
 async function reportAccountChangeFor(
-  kx: AccountContext,
+  k: AccountContext,
   uid: number,
   kind: AccountNotice,
   details: Details,
   server?: MailServer,
 ): Promise<boolean> {
-  const mail = server ? kx.mail.throughServer(server) : kx.mail;
+  const mail = server ? k.mail.throughServer(server) : k.mail;
   if (!(await mail.mailConfigured())) return false;
-  const k = await kx.accounts.profileRow(uid);
-  if (!k?.email) return false;
-  const lang = (await kx.settings.foreignUserValue(uid, 'language')) ?? 'de';
-  const household = await kx.household.parentNamesOf(uid);
-  const r = await mail.mailAccountNotice(k.email, k.username, kind, {
+  const recipient = await k.accounts.profileRow(uid);
+  if (!recipient?.email) return false;
+  const lang = await k.settings.foreignAccountLanguage(uid);
+  const household = await k.household.parentNamesOf(uid);
+  const r = await mail.mailAccountNotice(recipient.email, recipient.username, kind, {
     lang,
     household,
     ...(details.name ? { passkey: details.name } : {}),
@@ -68,15 +68,15 @@ async function reportAccountChangeFor(
     until: details.until,
     resolved: details.resolved,
     cancelToken: details.cancelToken,
-    releaseToken: details.releaseToken,
-    lockToken: LOCK_LINK.has(kind) ? lockToken(kx, uid) : undefined,
+    loginApprovalToken: details.loginApprovalToken,
+    lockToken: LOCK_LINK.has(kind) ? lockToken(k, uid) : undefined,
     address: details.address,
   });
   return r.success;
 }
 
 /** In the background: the response does not wait for the mail server, and an error does not undo the change. */
-export function hintInBackground(
+export function notifyInBackground(
   k: AccountContext,
   uid: number,
   kind: AccountNotice,
@@ -91,7 +91,7 @@ export function hintInBackground(
 
 /** To all administrators: nobody should appoint an administrator or dismantle protection unnoticed.
  * `server`: through this mail server instead of the saved one. */
-export function adminHintInBackground(
+export function notifyAdminsInBackground(
   k: AccountContext,
   kind: AccountNotice,
   details: Details,
@@ -109,11 +109,9 @@ export async function joinHousehold(k: AccountContext, uid: number, code: string
   const r = await k.household.redeemInvitation(uid, code);
   const me = await k.accounts.profileRow(uid);
   if (me?.email) {
-    const language = await k.settings
-      .userValue(uid, 'language', 'de')
-      .catch(reportAndDeliver('settings:language', 'de'));
+    const language = await k.settings.accountLanguage(uid).catch(reportAndDeliver('settings:language', undefined));
     void k.mail
-      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, String(language ?? 'de'), lockToken(k, uid))
+      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, language, lockToken(k, uid))
       .catch(logAndContinue('household:notice-mail'));
   }
   return r;

@@ -188,8 +188,8 @@ must(/release-check\.py bundle .* tools\/release-certificate\.sha256/.test(read(
 must(index(signing.jobs.check, 'verify') >= 0 && json(signing.jobs.check.needs) === json('sign'), 'the bundle is not checked after signing');
 const cert = read('Android-App/tools/release-certificate.sha256')
   .split('\n')
-  .map(z => z.split('#')[0].trim())
-  .find(z => /^[0-9a-f]{64}$/.test(z));
+  .map(z => /^([0-9a-f]{64})\s+# play$/.exec(z)?.[1])
+  .find(Boolean);
 must(read('docs/ANDROID-RELEASE.md').includes(`SHA-256 ${cert}`), 'docs/ANDROID-RELEASE.md does not name the certificate');
 must(read('.github/scripts/release/publish.sh').includes('tools/release-certificate.sha256'), 'publish.sh does not name the app certificate');
 

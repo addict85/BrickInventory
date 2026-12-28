@@ -83,7 +83,7 @@ fun BrickInventoryRoute(
     // The start of the sign-in stays as long as it runs: another one would rebuild the graph
     // and end its ViewModel in the middle of the QR sign-in.
     val loginStart = remember(root) { startDest as? LoginTarget ?: LoginTarget.Setup }
-    val bottomNavItems = tabTheBar()
+    val bottomNavItems = bottomBarTabs()
 
     // A notification, app link or shortcut opens its target — here, because the NavController
     // only exists in this composition. A target that needs a sign-in waits until there is one.
@@ -170,7 +170,7 @@ internal fun startRoute(target: StartTarget): Any = when (target) {
  * own; the price comparison only opens toppreise.ch and sits as an action on set detail and scan result instead.
  */
 @Composable
-internal fun tabTheBar(): List<Tab> {
+internal fun bottomBarTabs(): List<Tab> {
     val collection = stringResource(R.string.nav_collection)
     val finances = stringResource(R.string.nav_finance)
     val catalog = stringResource(R.string.nav_catalog)

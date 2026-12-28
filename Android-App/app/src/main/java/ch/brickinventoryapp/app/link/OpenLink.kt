@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import ch.brickinventoryapp.app.toTab
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.openAddSet
+import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.share.ui.PendingShareLink
 import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.share.ui.ShareTarget
@@ -21,6 +22,7 @@ internal fun NavController.navigateTo(link: AppLink, shareLinks: ShareLinks) {
         AppLink.Scan -> onGallery(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_SEARCH))
         AppLink.AddSet -> openAddSet()
         AppLink.Wanted -> toTab(CollectionTarget.Wanted)
+        AppLink.Finance -> toTab(FinanceTarget.Finance)
         // A guest share needs no sign-in: it opens on top of whatever the app shows, setup included.
         is AppLink.Share -> {
             val id = shareLinks.put(PendingShareLink(link.host, link.token, link.fp, link.handoff))

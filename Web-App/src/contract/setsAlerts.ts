@@ -33,4 +33,6 @@ export const PriceAlertResponse = z.looseObject({
 export const PriceAlertsResponse = z.looseObject({
   success: z.boolean(),
   alerts: z.array(PriceAlert),
+  /** Only in the overview: whether market prices (and so alerts) can arrive at all. */
+  bricklink_access: z.boolean().optional(),
 });

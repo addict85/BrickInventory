@@ -59,7 +59,7 @@ public fun LoadState(
 ) {
     when (display) {
         LoadingIndicator.LIST -> content()
-        LoadingIndicator.LOADS -> loading()
+        LoadingIndicator.LOADING -> loading()
         LoadingIndicator.ERROR -> StateHint(modifier) { ErrorHint(error, onAgain, errorClass, errorAction) }
         LoadingIndicator.NO_HITS -> StateHint(modifier, noHits)
         LoadingIndicator.EMPTY -> StateHint(modifier, empty)
@@ -186,4 +186,10 @@ private val STATUS_CODE = Regex("\\b[1-5]\\d\\d\\b")
 @Composable
 public fun NoHitsHint(text: String = stringResource(R.string.common_no_results)) {
     HintText(Icons.Default.SearchOff, text, stringResource(R.string.common_no_results_hint))
+}
+
+/** [NoHitsHint] naming what was searched for; with filters alone there is no text to quote. */
+@Composable
+public fun NoHitsForSearch(search: String) {
+    NoHitsHint(if (search.isBlank()) stringResource(R.string.common_no_results) else stringResource(R.string.gallery_no_results, search))
 }

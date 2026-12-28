@@ -42,7 +42,7 @@ public data class CatalogMetaView(val themes: List<CatalogThemeView>, val yearMi
 /** A page of the catalog; [total] counts all hits of the filter. */
 public data class CatalogPageView(val sets: List<CatalogSetView>, val total: Int)
 
-/** What a barcode resulted in; [setNumber] empty means not found, [unsafe] a guessed match. */
+/** What a barcode resulted in; [setNumber] empty means not found, [uncertain] a guessed match. */
 public data class BarcodeView(
     val setNumber: String,
     val name: String? = null,
@@ -52,7 +52,7 @@ public data class BarcodeView(
     val minifigs: Int? = null,
     val imageUrl: String? = null,
     val imageLocal: String? = null,
-    val unsafe: Boolean = false,
+    val uncertain: Boolean = false,
 )
 
 public data class CatalogThemeView(

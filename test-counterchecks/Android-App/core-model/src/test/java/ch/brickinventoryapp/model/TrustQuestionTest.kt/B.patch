@@ -10,7 +10,7 @@ index d2ef085..3b316ed 100644
  
      /** The same question about the same chain, asked by another connection. */
      public fun sameAs(other: CertificateUnresolved): Boolean =
--        key == other.key && kind == other.kind && fingerprint == other.fingerprint && sheet == other.sheet
+-        key == other.key && kind == other.kind && fingerprint == other.fingerprint && leaf == other.leaf
 +        key == other.key && kind == other.kind && fingerprint == other.fingerprint
  
      /**

@@ -39,16 +39,16 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class WorkManagerCsvImportRunner @Inject constructor(
     @param:ApplicationContext private val ctx: Context,
-    private val areas: Scopes,
+    private val scopes: Scopes,
 ) : CsvImportRunner {
-    private val lane = areas.io.limitedParallelism(1)
+    private val lane = scopes.io.limitedParallelism(1)
 
     override fun start() {
-        areas.application.launch(lane) { catchUnlessCancelled { CsvImportWorker.schedule(ctx) } }
+        scopes.application.launch(lane) { catchUnlessCancelled { CsvImportWorker.schedule(ctx) } }
     }
 
     override fun stop() {
-        areas.application.launch(lane) { catchUnlessCancelled { WorkManager.getInstance(ctx).cancelUniqueWork(CsvImportWorker.NAME) } }
+        scopes.application.launch(lane) { catchUnlessCancelled { WorkManager.getInstance(ctx).cancelUniqueWork(CsvImportWorker.NAME) } }
     }
 }
 

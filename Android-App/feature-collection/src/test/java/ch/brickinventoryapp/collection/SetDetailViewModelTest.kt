@@ -9,7 +9,7 @@ import ch.brickinventoryapp.datacollection.account.testing.testHouseholdReposito
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.text
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.Money
@@ -261,15 +261,15 @@ class SetDetailViewModelTest {
     fun `a saved price alert is reloaded`() {
         val vm = vm()
         loaded(vm)
-        assertTrue(vm.setDetailState.value.priceAlarms.isEmpty())
+        assertTrue(vm.setDetailState.value.priceAlerts.isEmpty())
         val before = paths.requestsTo("GET /api/v2/alerts").size
-        vm.setPriceAlert("75192-1", AlarmDirection.BELOW, "450", Condition.NEW)
+        vm.setPriceAlert("75192-1", AlertDirection.BELOW, "450", Condition.NEW)
         paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[{"set_number":"75192-1","condition":"N","direction":"below","threshold":450.0}]}"""
         clock.advanceTimeBy(900)
         assertEquals(1, paths.requestsTo("PUT /api/v2/sets/75192-1/alert").size)
         // The state reads the store only when loading: without a reload it would stay empty.
         assertTrue("reloaded", paths.requestsTo("GET /api/v2/alerts").size > before)
-        assertEquals(listOf(Money.from(450.0)), vm.setDetailState.value.priceAlarms.map { it.threshold })
+        assertEquals(listOf(Money.from(450.0)), vm.setDetailState.value.priceAlerts.map { it.threshold })
     }
 
     private fun priceFetches() = paths.requests.count { Regex("""^GET /api/v2/sets/75192-1/price(\?|$)""").containsMatchIn(it) }
@@ -306,7 +306,7 @@ class SetDetailViewModelTest {
     @Test
     fun `an instruction that is too large, unreadable or of another type says so and sends nothing`() {
         val cases = listOf(
-            Read.ToLarge to "t${R.string.csv_upload_too_big}",
+            Read.TooLarge to "t${R.string.csv_upload_too_big}",
             Read.Content(null, ByteArray(3)) to "t${R.string.csv_upload_unreadable}",
             Read.Content("application/msword", ByteArray(3)) to "t${R.string.instr_upload_wrong_type}",
         )

@@ -8,9 +8,9 @@
  *      createRebrickable(z) and read in getRbKey() instead of `z` (the last
  *      one wins) → red: “two clients …”
  *      (both fetches carried “key zweiter”)
- *   B  in createForeignSources() `key: async () => ''` → red: “via the
+ *   B  in createExternalSources() `key: async () => ''` → red: “via the
  *      services fetches carry …” (no fetch, result null)
- *   C  in createForeignSources() `count: async () => ({ allowed: true, count: 0,
+ *   C  in createExternalSources() `count: async () => ({ allowed: true, count: 0,
  *      limit: 0 })` → red: the same test (the counter stands still)
  *
  * Rebrickable itself is not asked: https.get is a dummy.

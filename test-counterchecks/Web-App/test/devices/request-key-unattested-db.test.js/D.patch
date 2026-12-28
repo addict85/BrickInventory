@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/devices/request-key-unattested-db.test.js
+Breaks: a temporary refusal binds the key too
+Red: a temporary refusal binds nothing, even with the setting
+
+diff --git a/Web-App/src/devices/requestProof.ts b/Web-App/src/devices/requestProof.ts
+index 7dd71906..b51bfca9 100644
+--- a/Web-App/src/devices/requestProof.ts
++++ b/Web-App/src/devices/requestProof.ts
+@@ -166,7 +166,7 @@ async function requestKeyOf(k: DevicesContext, f: Family, chain: readonly string
+     return { attested: true, ...(await attestedKey(k, f, chain, false)) };
+   } catch (e) {
+     const key =
+-      k.config.requestKeyWithoutAttestation && refusalFrom(e)?.permanent === true ? unattestedKey(chain) : null;
++      k.config.requestKeyWithoutAttestation && true ? unattestedKey(chain) : null;
+     if (!key) throw e;
+     return { key, attested: false };
+   }

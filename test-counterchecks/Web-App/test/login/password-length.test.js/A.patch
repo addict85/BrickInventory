@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/login/password-length.test.js
+Breaks: a password that is a number is not measured as text
+Red: the rule itself also holds for what is not a string
+
+diff --git a/Web-App/src/account/credentials/passwordRule.ts b/Web-App/src/account/credentials/passwordRule.ts
+--- a/Web-App/src/account/credentials/passwordRule.ts
++++ b/Web-App/src/account/credentials/passwordRule.ts
+@@ -10,7 +10,7 @@
+ export { PASSWORD_MIN_CHARS };
+ 
+ export function passwordTooShort(password: unknown): boolean {
+-  return String(password ?? '').length < PASSWORD_MIN_CHARS;
++  return (password as string).length < PASSWORD_MIN_CHARS;
+ }
+ 
+ /** argon2id reads the whole password; the limit only keeps oversized inputs away

@@ -20,7 +20,7 @@ import {
   blMappingTable,
 } from '../../catalog/readPort';
 
-export function stockColors(db: DbInterface, uids: number[], fromSummary: boolean) {
+export function heldColors(db: DbInterface, uids: number[], fromSummary: boolean) {
   type Color = { color_name: string | null; color_hex: string | null; unique_parts: number; total_quantity: number };
   if (fromSummary)
     return db.all<Color>(
@@ -141,15 +141,16 @@ export async function stats(db: DbInterface, uids: number[], fromSummary: boolea
   // Part types and colors count set parts AND individually logged parts, because the
   // list below shows both. The total stays without individual parts;
   // those are added as manual_parts (breakdown in the tile).
+  // Grouped per source before the union: the sorts then hold a few thousand kinds, not every row of a household.
+  const kinds = (column: 'part_number' | 'color_id') =>
+    `SELECT COUNT(${column})::int FROM (
+       SELECT ${column} FROM parts_summary WHERE user_id = ANY($1) GROUP BY ${column}
+       UNION SELECT ${column} FROM ${partsTable()} parts WHERE user_id = ANY($1) AND source = 'manual' GROUP BY ${column}) k`;
   const r = fromSummary
     ? await db.get<Raw>(
         `
-      WITH arten AS (
-        SELECT part_number, color_id FROM parts_summary WHERE user_id = ANY($1)
-        UNION
-        SELECT part_number, color_id FROM ${partsTable()} parts WHERE user_id = ANY($1) AND source = 'manual')
-      SELECT (SELECT COUNT(DISTINCT part_number) FROM arten)::int AS unique_parts,
-             (SELECT COUNT(DISTINCT color_id) FROM arten)::int    AS unique_colors,
+      SELECT (${kinds('part_number')}) AS unique_parts,
+             (${kinds('color_id')}) AS unique_colors,
              (SELECT COALESCE(SUM(total_quantity), 0) FROM parts_summary WHERE user_id = ANY($1)) AS total_parts`,
         [uids],
       )

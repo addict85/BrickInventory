@@ -4,7 +4,7 @@ import { Compartments } from './cache';
 
 export const REASONS = {
   accountLimit: 'the slots counted across processes live as advisory locks on this process’s own connection',
-  pageQueue: 'the database pool belongs to this process; one account’s catalog pages wait for it here',
+  pageQueue: 'the database pool belongs to this process; one account’s heavy reads wait for it here',
   cdnQueue: 'the CDN connections of the image proxy belong to this process; one account’s fetches wait here',
   pdfProcess: 'child processes share this machine’s memory; every access waits for the same few places',
   pdfBudget: 'pdf-lib’s decoder is one class per process; its limit and the running budget belong there',

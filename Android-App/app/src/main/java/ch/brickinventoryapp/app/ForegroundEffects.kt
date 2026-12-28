@@ -10,7 +10,7 @@ import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.StrictDataState
-import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
+import ch.brickinventoryapp.dataapi.alert.PriceAlertRepository
 import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -27,7 +27,7 @@ internal class ForegroundEffects @Inject constructor(
     @ApplicationContext private val ctx: Context,
     private val appLock: AppLock,
     private val stepGuard: DevicesStepProtection,
-    private val priceAlarms: PriceAlertRepository,
+    private val priceAlerts: PriceAlertRepository,
     private val strict: StrictDataState,
     private val lockWipe: LockWipe,
     private val appPin: AppPinMode,
@@ -42,9 +42,9 @@ internal class ForegroundEffects @Inject constructor(
             if (strict.locked()) appLock.lockNow() else if (!appLock.locked.value) lockWipe.restore()
         }
         redrawWidget(owner)
-        // Asked on coming to the front, not only in the hourly job; the server's mark prevents duplicate notifications.
+        // Asked on coming to the front, not only in the periodic job; the server's mark prevents duplicate notifications.
         owner.lifecycleScope.launch {
-            catchUnlessCancelled { priceAlarms.pass() }
+            catchUnlessCancelled { priceAlerts.pass() }
                 .onFailure { AppLog.warning("PriceAlert", "Fetch on open failed", it) }
         }
     }

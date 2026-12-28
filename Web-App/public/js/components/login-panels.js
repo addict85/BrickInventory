@@ -1,6 +1,6 @@
 // The panels of the login mask (login, register, forgot password, forced change, forced second
 // factor) and what decides which login methods it offers. session.js runs the login itself.
-import { tabStored } from '../core/storage.js';
+import { stored, tabStored } from '../core/storage.js';
 import { emit, subscribe } from '../core/events.js';
 import { LANG, tText, translateWithin } from '../../i18n.js';
 import { api, emptyCache } from '../generic/api.js';
@@ -184,6 +184,11 @@ byId('btn-forgot')?.addEventListener('click', async () => {
   byId('forgot-success').hidden = false;
   byId('forgot-success').textContent = d.message || tText('reset.link_sent');
 });
+/** Once a code let someone in on this device, its field stands open from the start. That names no account. */
+const CODE_USED = 'loginWithCode';
+export const codeUsedHere = () => stored.get(CODE_USED) === '1';
+export const rememberCodeUsed = () => stored.set(CODE_USED, '1');
+
 /**
  * The code row offers "Passkey statt Code verwenden" itself; a second passkey button below the form
  * would be two passkey choices side by side. The attribute keeps #btn-passkey's own hidden state.
@@ -204,7 +209,7 @@ export function showLogin(o = {}) {
   const screen = loginScreen();
   byId('lp').value = '';
   byId('lc').value = '';
-  showCodeRow(false);
+  showCodeRow(codeUsedHere());
   // A shown password does not stay visible for the next login.
   if (byId('lp').type !== 'password') {
     byId('lp').type = 'password';

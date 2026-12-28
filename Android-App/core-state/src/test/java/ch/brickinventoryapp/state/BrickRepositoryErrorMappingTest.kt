@@ -154,13 +154,13 @@ class BrickRepositoryErrorMappingTest {
      */
     @Test
     fun `a rejected http request is not a network error and not temporary`() = runTest {
-        val situation = object : AccessState {
+        val state = object : AccessState {
             override fun serverUrl() = server.url("/").toString()
             override fun token() = "geheim"
             override fun tokenOrigin(): String? = NetworkPolicy.origin(serverUrl())
             override fun generation() = 0L
         }
-        val guard = ServerGuard(situation, false, development = false, sessionExpired = {})
+        val guard = ServerGuard(state, false, development = false, sessionExpired = {})
         val e = error(buildRepo(guard = guard).getMe())
         assert(e == Outcome.Failure.Plaintext) { "kind was $e" }
         assert(!e.transient) { "a second attempt would go to http just the same" }

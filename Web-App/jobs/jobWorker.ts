@@ -1,6 +1,6 @@
-/** The job worker: claims rows, starts runs (jobClaim.ts, jobDispatch.ts) and keeps the pump going; lease and
- * failure handling live in jobLease.ts and jobFailure.ts. */
-import { JobMove, type JobsServices } from '../src/jobQueue';
+/** The job worker: claims rows, starts runs and keeps the pump going (jobClaim.ts); one run with its lease and
+ * its failure is jobDispatch.ts. */
+import type { JobsServices } from '../src/jobQueue';
 import { reportError } from '../src/infra/error';
 import { DEFAULT } from '../src/infra/config';
 import { log } from '../src/infra/log';
@@ -16,7 +16,7 @@ export interface WorkerOptions {
 }
 
 /** Several workers share the work via SKIP LOCKED; the NOTIFY on enqueueing wakes earlier than the tick. */
-function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = {}) {
+function createWorker(d: JobsServices, handlers: HandlerTable, o: WorkerOptions = {}) {
   // The start passes the configured values (startup/jobsProcess.ts); tests create workers without them.
   const parallel = Math.max(1, o.parallel ?? DEFAULT.jobParallel);
   const deadlineSec = o.deadlineSec ?? DEFAULT.jobDeadlineSec;
@@ -29,11 +29,11 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   // At the end of every round: the heartbeat depends on it (startup/jobsProcess.ts).
   let lastRound = Number.NEGATIVE_INFINITY;
 
-  const claimer = createClaimer(d, editor, { parallel, deadlineSec, running, isEnded: () => ended });
-  const receiptsAndStart = () => claimAndStart(claimer);
+  const claimer = createClaimer(d, handlers, { parallel, deadlineSec, running, isEnded: () => ended });
+  const claimNext = () => claimAndStart(claimer);
 
   async function processOne(): Promise<boolean> {
-    const l = await receiptsAndStart();
+    const l = await claimNext();
     if (!l) return false;
     await l.done;
     return true;
@@ -54,7 +54,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   async function round(): Promise<void> {
     try {
       while (!ended && running.size < parallel) {
-        const l = await receiptsAndStart();
+        const l = await claimNext();
         if (!l) break;
         void l.done.finally(() => {
           void pump();
@@ -76,7 +76,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     if (started) return;
     started = true;
     lastRound = performance.now();
-    deregister = [d.atNewJob(woken), d.atJobStatus(s => d.checkMembership(running.values(), s))];
+    deregister = [d.onNewJob(woken), d.onJobStatus(s => d.checkMembership(running.values(), s))];
     tick = setInterval(woken, o.tickMs ?? 5000);
     tick.unref();
     void pump();
@@ -94,4 +94,4 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   return { processOne, launch, stop, running: () => running.size, lastRound: () => lastRound };
 }
 
-export { JobMove, createWorker };
+export { createWorker };

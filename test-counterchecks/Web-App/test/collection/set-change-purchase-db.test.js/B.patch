@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/collection/set-change-purchase-db.test.js
+Breaks: the market price for the stored condition, not the new one
+Red: a cleared price is the market price of the new condition
+
+diff --git a/Web-App/src/sets/service.ts b/Web-App/src/sets/service.ts
+--- a/Web-App/src/sets/service.ts
++++ b/Web-App/src/sets/service.ts
+@@ -179,7 +179,7 @@
+   const condition = body.condition == null ? null : conditionOf(body.condition);
+   let price = body.purchase_price;
+   if (price === null) {
+-    const priced = condition ?? (await repo.stateNewestSetEntry(k.db, ownerId, sn))?.condition ?? null;
++    const priced = (await repo.stateNewestSetEntry(k.db, ownerId, sn))?.condition ?? null;
+     // Before the transaction: a network call.
+     price = await k.finances.currentMarketPrice(sn, ownerId, priced);
+   }

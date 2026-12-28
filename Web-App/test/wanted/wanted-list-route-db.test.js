@@ -7,7 +7,7 @@
  *   b) <INVENTORY> check removed                    → 1 red
  *   c) BL number taken raw instead of mapped        → 4 red
  *   d) BL color taken instead of the mapped one     → 4 red
- *   e) (14.11.2026) in the wanted creator for sets `ifPresent: 'aufstocken'`
+ *   e) (14.11.2026) in the wanted creator for sets `ifPresent: 'top_up'`
  *      omitted → 9 red (`aufgestockt` 0: the second time said “exists”)
  *   f) (11.12.2026) the open item's log row without `code` (the former German `error`) → 9 red
  *      (“Without a reason the row shows only the number”; the bar would read German in English)
@@ -74,7 +74,11 @@ const XML = list(
 async function uploadIt(base, xml, query = '') {
   const fd = new FormData();
   fd.append('file', new Blob([xml], { type: 'text/xml' }), 'wanted.xml');
-  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, { method: 'POST', body: fd });
+  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, {
+    method: 'POST',
+    headers: { 'accept-language': 'de' },
+    body: fd,
+  });
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 
@@ -86,7 +90,11 @@ async function uploadIt(base, xml, query = '') {
 async function uploadStream(base, xml, query) {
   const fd = new FormData();
   fd.append('file', new Blob([xml], { type: 'text/xml' }), 'wanted.xml');
-  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, { method: 'POST', body: fd });
+  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, {
+    method: 'POST',
+    headers: { 'accept-language': 'de' },
+    body: fd,
+  });
   const raw = await r.text();
   const lines = raw
     .split('\n')
@@ -386,7 +394,11 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
     const r = await (async () => {
       const fd = new FormData();
       fd.append('file', new Blob([XML], { type: 'text/xml' }), 'wanted.xml');
-      return fetch(`${srv.base}/api/v2/wanted-list/import/xml`, { method: 'POST', body: fd });
+      return fetch(`${srv.base}/api/v2/wanted-list/import/xml`, {
+        method: 'POST',
+        headers: { 'accept-language': 'de' },
+        body: fd,
+      });
     })();
     assert.match(r.headers.get('content-type') || '', /application\/json/);
     const raw = await r.text();

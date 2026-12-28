@@ -228,6 +228,10 @@ export const queryField = {
   toggle: z.enum(['0', '1', 'true', 'false']).transform(v => v === '1' || v === 'true'),
   /** Which household accounts a list shows (src/household: scopeKind). */
   accounts: z.union([z.enum(['all', 'own', 'subs', '']), z.string().regex(/^\d{1,10}$/)]),
+  /** The time a value curve covers; without it everything (`max`). */
+  period: z.enum(['week', 'month', 'year', 'max']),
+  /** Pieces that came with a set, or those entered by hand; without it both. */
+  pieceSource: z.enum(['set', 'manual']),
   /** An account as owner or target; empty means "the own one". */
   account: z.string().regex(/^\d{0,10}$/),
 };
@@ -246,6 +250,9 @@ export const PAGE = { page: queryField.number(), page_size: queryField.number() 
 /** Keyset pages: `cursor` empty for the first page, then next_cursor of the previous one; `with_total`
  * counts again instead of carrying the first page's total. Older clients keep paging with PAGE. */
 export const KEYSET = { cursor: queryField.text(2000), with_total: queryField.toggle };
+/** A list that still answers whole to a caller that names neither page_size nor cursor (contractRouter.ts). */
+// compat: unpaged-lists
+export const WHOLE_LIST: Pick<Route, 'legacy'> = { legacy: { entry: 'unpaged-lists', unpaged: true } };
 /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
 export const NEXT_CURSOR = { next_cursor: z.string().nullable().optional() };
 /** What a page says about the whole list (src/infra/page.ts). */

@@ -4,8 +4,8 @@ import crypto from 'node:crypto';
 import * as V from '../../infra/validate';
 import * as repo from '../repository/accesses';
 import type { TokenScope } from '../repository/accesses';
-import { hintInBackground } from '../accountNotice';
-import { countFailedAttempt, toManyFailedAttempts } from './tokenFailedAttempts';
+import { notifyInBackground } from '../accountNotice';
+import { countFailedAttempt, tooManyFailedAttempts } from './tokenFailedAttempts';
 import { inSystemContext } from '../../infra/accountContext';
 import {
   cacheState,
@@ -20,7 +20,7 @@ import {
 import type { AccountContext } from '../context';
 import { reportError } from '../../infra/error';
 import { failDomain } from '../../infra/errorTexts';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 
 export type { TokenScope, TokenUser };
 
@@ -33,7 +33,7 @@ export function tokenDigest(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-const TAG_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 
 /** Device accesses have no fixed end; this deadline limits how long a forgotten device stays valid. */
 
@@ -44,7 +44,7 @@ const ROTATION_REQUIRED_DAYS = 60;
 /** In case the response of the swap gets lost. */
 export const OVERLAP_MS = 5 * 60 * 1000;
 /** This long after the end of the overlap an old token counts as a straggler, not as a copy. */
-export const REUSE_GRACE_PERIOD_S = 60;
+const REUSE_GRACE_PERIOD_S = 60;
 
 /** `null` means "unlimited", not "expired immediately". */
 function deadlineReached(moment: string | Date | null | undefined, now: number): boolean {
@@ -52,12 +52,13 @@ function deadlineReached(moment: string | Date | null | undefined, now: number):
 }
 
 const daysSince = (moment: string | Date | null | undefined, now: number): number =>
-  moment ? (now - new Date(moment).getTime()) / TAG_MS : 0;
+  moment ? (now - new Date(moment).getTime()) / DAY_MS : 0;
 
 export function rotationDue(u: TokenUser, now: number): boolean {
   return daysSince(u.rotated_at, now) >= ROTATION_DUE_DAYS;
 }
 
+/** @internal only tests read it */
 export function rotationRequired(u: TokenUser, now: number): boolean {
   return u.never_expires === true && daysSince(u.rotated_at, now) >= ROTATION_REQUIRED_DAYS;
 }
@@ -115,7 +116,7 @@ export async function checkToken(
   }
 
   // Only after the cache: whoever has a valid token in the cache is never slowed down.
-  if (await toManyFailedAttempts(k, o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
+  if (await tooManyFailedAttempts(k, o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
   const hashed = tokenDigest(token);
   const row: TokenUser | undefined = await k.accesses.validToken(hashed);
   if (!row) {
@@ -144,7 +145,7 @@ async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
   if (!row) return false;
   emptyTokenCache(k);
   log.warn(`[tokens] replaced token used again — family of account ${row.user_id} locked`);
-  hintInBackground(k, row.user_id, 'token_reused', row.label ?? undefined);
+  notifyInBackground(k, row.user_id, 'token_reused', row.label ?? undefined);
   return true;
 }
 
@@ -162,9 +163,9 @@ function _touchLastUsed(k: AccountContext, entry: CacheEntry, ip?: string | null
   const now = k.clock.now();
   const u = entry.user;
   const lastUsed = u.last_used ? new Date(u.last_used).getTime() : 0;
-  const target = now + k.config.tokenIdleDays * TAG_MS;
-  const deadlineLags = u.sliding === true && !!u.expires_at && new Date(u.expires_at).getTime() < target - TAG_MS;
-  if ((now - lastUsed < TAG_MS && !deadlineLags) || entry.writing) return;
+  const target = now + k.config.tokenIdleDays * DAY_MS;
+  const deadlineLags = u.sliding === true && !!u.expires_at && new Date(u.expires_at).getTime() < target - DAY_MS;
+  if ((now - lastUsed < DAY_MS && !deadlineLags) || entry.writing) return;
   entry.writing = true;
   void k.accesses
     .touchToken(entry.dbKey, k.config.tokenIdleDays, ipArea(ip))
@@ -178,11 +179,6 @@ function _touchLastUsed(k: AccountContext, entry: CacheEntry, ip?: string | null
     .finally(() => {
       entry.writing = false;
     });
-}
-
-/** Without this a "%" as tokenId deletes all tokens of the user at once. */
-export function escapeLike(s: unknown): string {
-  return String(s ?? '').replace(/([%_\\])/g, '\\$1');
 }
 
 /** Choices of the QR dialog; above TOKEN_MAX_DAYS they are cut to it (tokenDays). There is no
@@ -259,29 +255,29 @@ export interface Swap {
 }
 
 /** A second swap so shortly after is concurrent (409), not a lost response. */
-export const SWAP_LOCK_S = 30;
+const SWAP_LOCK_S = 30;
 
 /** The old one then applies at most OVERLAP_MS. A second swap replaces the unused
  * successor only from the same network (otherwise a copy: the family ends) and only after SWAP_LOCK_S. */
-export async function rotateToken(kx: AccountContext, previous: string, ip?: string | null): Promise<Swap | null> {
+export async function rotateToken(k: AccountContext, previous: string, ip?: string | null): Promise<Swap | null> {
   const oldHash = tokenDigest(previous);
   const fresh = crypto.randomBytes(32).toString('hex');
   const newHash = tokenDigest(fresh);
   // The swap comes without a session: the old token is the only credential.
   const r = await inSystemContext('tokentausch', () =>
-    repo.swapToken(kx.db, {
+    repo.swapToken(k.db, {
       previous: oldHash,
       fresh: newHash,
-      idleDays: kx.config.tokenIdleDays,
+      idleDays: k.config.tokenIdleDays,
       area: ipArea(ip),
       overlapS: OVERLAP_MS / 1000,
       lockS: SWAP_LOCK_S,
     }),
   );
-  if (r.outcome === 'swapped' || r.outcome === 'copy') emptyTokenCache(kx);
+  if (r.outcome === 'swapped' || r.outcome === 'copy') emptyTokenCache(k);
   if (r.outcome === 'copy') {
     log.warn(`[tokens] second swap from another network — family of account ${r.user_id} locked`);
-    hintInBackground(kx, Number(r.user_id), 'token_reused', r.label ?? undefined);
+    notifyInBackground(k, Number(r.user_id), 'token_reused', r.label ?? undefined);
   }
   if (r.outcome === 'running') failDomain('conflict', 'token_swap_running');
   if (r.outcome !== 'swapped') return null;
@@ -314,14 +310,14 @@ export async function revokeAllTokens(k: AccountContext, userId: number): Promis
 export async function tokensCleanup(k: AccountContext) {
   const without: string[] = [];
   const step = async (what: string, work: () => Promise<number>) => {
-    const r = await attempts(`tokens:${what}`, work);
+    const r = await attempt(`tokens:${what}`, work);
     if (!r.ok) without.push(what);
     return r.ok ? r.value : 0;
   };
   // Safety net beside migration 0126: a row without a fixed end gets one.
   const g = await step('without-end', () => k.accesses.boundUnlimited(k.config.tokenMaxDays));
   if (g) log.info(`[tokens] ${g} tokens without a fixed end capped at ${k.config.tokenMaxDays} days`);
-  const m = await step('old-rows', () => k.accesses.pullOldRowsAfter(k.config.tokenIdleDays));
+  const m = await step('old-rows', () => k.accesses.migrateOldRows(k.config.tokenIdleDays));
   if (m) log.info(`[tokens] ${m} tokens without expiry set to the sliding period of ${k.config.tokenIdleDays} days`);
   const expired = await step('expired', () => k.accesses.deleteExpired());
   const n = await step('unused', () => k.accesses.deleteUnused(k.config.tokenIdleDays));

@@ -19,7 +19,8 @@ const cdnAddress = (url: string) => {
   return raw ? decodeURIComponent(raw) : url;
 };
 
-/** Only verified image sources from the catalog (src/catalogSync/imageState.ts). */
+/** Only verified image sources from the catalog (src/catalogSync/imageState.ts).
+ * @internal only tests read it */
 export const imagesFromCatalog = (k: InstructionsContext, parts: PdfPart[]) =>
   k.catalogSync.imagesFromCatalog(parts, isMinifig);
 

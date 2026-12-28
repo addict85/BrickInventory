@@ -32,7 +32,7 @@ import java.io.File
  *
  * Counter-checks (measured red as patches, Robolectric, in CI):
  *   preview-in-cache           the store under cacheDir → red “the store lies under filesDir”
- *   network-state-hotspot-as-wifi   a metered Wi-Fi counts as Wi-Fi → red “a metered Wi-Fi …”
+ *   B                               a metered Wi-Fi counts as Wi-Fi → red “a metered Wi-Fi …”
  *   network-state-without-roaming       roaming never detected → red “abroad …”
  *   prewarm-default-mobile    default for mobile true → red “by default warming happens only on Wi-Fi”
  */
@@ -48,7 +48,7 @@ class PreviewDeviceTest {
         override fun decrypt(saved: String) = saved
     }
 
-    private fun situation(transport: Int, vararg capable: Int): NetworkState.Kind {
+    private fun kindOf(transport: Int, vararg capable: Int): NetworkState.Kind {
         val cm = ctx.getSystemService(ConnectivityManager::class.java)
         // Created empty: neither NOT_METERED nor NOT_ROAMING, only what the case sets.
         val nc = ShadowNetworkCapabilities.newInstance()
@@ -71,14 +71,14 @@ class PreviewDeviceTest {
         val internet = NetworkCapabilities.NET_CAPABILITY_INTERNET
         assertEquals(
             NetworkState.Kind.WIFI,
-            situation(NetworkCapabilities.TRANSPORT_WIFI, internet, NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            kindOf(NetworkCapabilities.TRANSPORT_WIFI, internet, NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         )
         assertEquals(
             "A phone's hotspot is Wi-Fi with a data plan",
             NetworkState.Kind.MOBILE,
-            situation(NetworkCapabilities.TRANSPORT_WIFI, internet)
+            kindOf(NetworkCapabilities.TRANSPORT_WIFI, internet)
         )
-        assertEquals(NetworkState.Kind.NO_NETWORK, situation(NetworkCapabilities.TRANSPORT_WIFI))
+        assertEquals(NetworkState.Kind.NO_NETWORK, kindOf(NetworkCapabilities.TRANSPORT_WIFI))
     }
 
     @Test
@@ -86,9 +86,9 @@ class PreviewDeviceTest {
         val internet = NetworkCapabilities.NET_CAPABILITY_INTERNET
         assertEquals(
             NetworkState.Kind.MOBILE,
-            situation(NetworkCapabilities.TRANSPORT_CELLULAR, internet, NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+            kindOf(NetworkCapabilities.TRANSPORT_CELLULAR, internet, NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
         )
-        assertEquals(NetworkState.Kind.ROAMING, situation(NetworkCapabilities.TRANSPORT_CELLULAR, internet))
+        assertEquals(NetworkState.Kind.ROAMING, kindOf(NetworkCapabilities.TRANSPORT_CELLULAR, internet))
     }
 
     @Test

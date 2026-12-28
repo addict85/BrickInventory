@@ -69,14 +69,14 @@ class UnlockWakesReadTest {
     }
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val areas = mutableListOf<CoroutineScope>()
+    private val scopes = mutableListOf<CoroutineScope>()
     private val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "wake-${System.nanoTime()}.preferences_pb") }
     private val vault = LockableVault()
 
     @After
-    fun tearDown() = areas.forEach { it.cancel() }
+    fun tearDown() = scopes.forEach { it.cancel() }
 
-    private fun scope() = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
+    private fun scope() = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
 
     private fun start(wipe: LockWipe) =
         testTokenStore(store, vault, TestDevice(ctx, store, testTrustCipher()), scope(), wipe, lock = DeviceLock { vault.locked })

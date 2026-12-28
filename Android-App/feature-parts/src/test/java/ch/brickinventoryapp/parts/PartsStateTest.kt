@@ -81,7 +81,7 @@ class PartsStateTest {
     fun `a never loaded source shows nothing and empties nothing`() = runTest {
         val st = partsState(
             flowOf(PartsFilter()),
-            flowOf(Revalidated(lists.copy(state = null), Load.Loads)),
+            flowOf(Revalidated(lists.copy(state = null), Load.Loading)),
             flowOf(PartsExtras(ok(null), ok(emptyList()), ok(emptyList()), ok(emptyList()))),
             Dispatchers.Unconfined,
         ).first()

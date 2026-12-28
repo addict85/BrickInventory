@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/collection/csv-prices.test.js
+Breaks: a number like 1.299 counts as unclear no more, its sign is a decimal one
+Red: the other prices of the file settle an ambiguous one
+
+diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
+--- a/Web-App/src/contract/csvValues.ts
++++ b/Web-App/src/contract/csvValues.ts
+@@ -32,7 +32,7 @@
+   const last = signs.at(-1) as Sign | undefined;
+   if (!last) return null;
+   if (signs.length > 1) return new Set(signs).size > 1 ? last : null;
+-  return /^[1-9]\d{0,2}[.,]\d{3}$/.test(digits) ? 'unclear' : last;
++  return last;
+ }
+ 
+ /** What the other prices of the file say: one program wrote them all. Null if they say nothing or disagree. */

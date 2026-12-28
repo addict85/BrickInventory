@@ -6,7 +6,7 @@ import { APP_ROOT, IMAGES_DIR, IMG_PROXY_CACHE_DIR } from '../infra/appPaths';
 import path from 'node:path';
 import { Cache } from '../infra/cache';
 import { imageFilePresent } from './imageGuard';
-import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
+import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/externalAddresses';
 import { onceDecoded } from '../infra/validate';
 
 // Negative hits are rechecked after 10 min so that freshly created ones appear.
@@ -54,7 +54,7 @@ export async function preloadImageLocals(localPaths: Iterable<string | null | un
   );
 }
 
-export function resolveImageLocal(localPath: string | null | undefined) {
+export function resolveImageLocal<T extends string | null | undefined>(localPath: T): string | T {
   if (!localPath) return localPath;
   const t = thumbOf(localPath);
   if (!t) return localPath;
@@ -106,7 +106,8 @@ export async function imageIfPresent(publicRelPath: string) {
  * www.bricklink.com needs it (getPic.asp?…), there it is only sorted. */
 const WITHOUT_REQUEST_PART = ['cdn.rebrickable.com', 'images.brickset.com', 'img.bricklink.com'];
 
-/** The address the proxy fetches and stores by; null if unreadable. */
+/** The address the proxy fetches and stores by; null if unreadable.
+ * @internal only tests read it */
 export function proxyAddress(url: string): string | null {
   let u: URL;
   try {

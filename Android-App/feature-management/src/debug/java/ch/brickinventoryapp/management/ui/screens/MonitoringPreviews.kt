@@ -36,6 +36,7 @@ private fun Monitoring(mon: MonitoringUiState, background: BackgroundUiState = B
 
 @Preview(name = "monitoring", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Preview(name = "monitoring-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "monitoring-font200", widthDp = 411, heightDp = 891, locale = "de-rCH", fontScale = 2f)
 @Preview(name = "monitoring-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun MonitoringPreview() = PreviewFrame { Monitoring(MonitoringUiState()) }
@@ -43,7 +44,7 @@ private fun MonitoringPreview() = PreviewFrame { Monitoring(MonitoringUiState())
 @Preview(name = "monitoring-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun MonitoringLoadingPreview() = PreviewFrame {
-    Monitoring(MonitoringUiState(settingsFetch = Load.Loads), BackgroundUiState(fetch = Load.Loads))
+    Monitoring(MonitoringUiState(settingsFetch = Load.Loading), BackgroundUiState(fetch = Load.Loading))
 }
 
 @Preview(name = "monitoring-error", widthDp = 411, heightDp = 891, locale = "de-rCH")

@@ -7,7 +7,7 @@
  * Counter-checks (measured 13.11.2026, each on its own):
  *   A  factorCodeLocked() always delivers false → red: “above the limit
  *      even a correct one-time code does not apply”
- *   B  in checkCredentials() the call hintInBackground(…,
+ *   B  in checkCredentials() the call notifyInBackground(…,
  *      'second_factor_locked') deleted → red: “the owner learns of it
  *      immediately, once”
  *   C  checkCode() checks nothing at all with withOneTimeCode=false (return
@@ -105,7 +105,7 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
   });
 
   await t.test('the owner learns of it immediately, once', async () => {
-    // hintInBackground sends without await; only a second look shows that it stays at one mail.
+    // notifyInBackground sends without await; only a second look shows that it stays at one mail.
     await until(() => mails.some(m => m.kind === 'second_factor_locked'));
     await signIn(WRONG);
     assert.deepEqual(

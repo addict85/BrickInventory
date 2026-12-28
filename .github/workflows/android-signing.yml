@@ -1,4 +1,4 @@
-name: Android-Signieren
+name: Android signing
 
 # Signs the unsigned app bundle of a build run with the upload key and checks it together with the
 # release APK of the same build. Only as a reusable workflow: android.yml calls it with a probe key,
@@ -9,11 +9,11 @@ on:
   workflow_call:
     inputs:
       real:
-        description: 'true: Upload-Schlüssel aus dem Environment release'
+        description: 'true: upload key from the environment release'
         type: boolean
         required: true
       run:
-        description: 'Der Baulauf mit dem Artefakt apk-unsigniert; leer heisst dieser Lauf'
+        description: 'The build run with the artifact apk-unsigniert; empty means this run'
         type: string
         default: ''
       commit:
@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   sign:
-    name: Bundle signieren
+    name: Sign the bundle
     runs-on: ubuntu-24.04
     environment: ${{ inputs.real && 'release' || '' }}
     permissions:
@@ -43,13 +43,13 @@ jobs:
     outputs:
       sum_bundle: ${{ steps.signed.outputs.sum_bundle }}
     steps:
-      - name: Signierskripte holen
+      - name: Fetch the signing scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.workflow_sha }}
           sparse-checkout: .github/scripts/release
           persist-credentials: false
-      - name: Unsigniertes Bundle holen
+      - name: Fetch the unsigned bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk-unsigniert
@@ -57,19 +57,19 @@ jobs:
           run-id: ${{ inputs.run || github.run_id }}
           github-token: ${{ github.token }}
       # Only what the build job measured right after the build is signed.
-      - name: Bundle gegen die Prüfsumme des Baujobs
+      - name: Compare the bundle with the build job's checksum
         env: { AAB: '${{ inputs.sha256_aab }}' }
         run: bash .github/scripts/release/sums.sh "$AAB" "$RUNNER_TEMP/input/bundle/release/app-release.aab"
-      - name: Environment ist geschützt
+      - name: Environment is protected
         if: inputs.real
         env: { GH_TOKEN: '${{ github.token }}', ENVIRONMENT: release }
         run: bash .github/scripts/release/env-protected.sh
-      - name: Rulesets ohne Umgehung
+      - name: Rulesets without a bypass
         if: inputs.real
         env: { READ_TOKEN: '${{ secrets.REGELN_LESETOKEN }}', DEFAULT_TOKEN: '${{ github.token }}' }
         run: bash .github/scripts/release/rulesets-no-bypass.sh
       # Only this step names a signing secret, and only the upload key: the app signing key is never in GitHub.
-      - name: Upload-Schlüssel bereitstellen
+      - name: Provide the upload key
         id: keys
         env:
           REAL: ${{ inputs.real }}
@@ -78,14 +78,14 @@ jobs:
           UPLOAD_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_PASS: ${{ secrets.UPLOAD_KEY_PASSWORT }}
         run: bash .github/scripts/release/release-keys.sh
-      - name: Signieren
+      - name: Sign
         id: signed
         env:
           REAL: ${{ inputs.real }}
           UPLOAD_EXPECTED: ${{ vars.ANDROID_UPLOAD_ZERT_SHA256 }}
         run: bash .github/scripts/release/sign.sh
       # Only the result moves on, not the key. A probe-signed bundle is no installable package.
-      - name: Signiertes Bundle übergeben
+      - name: Hand over the signed bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: bundle-signiert
@@ -95,7 +95,7 @@ jobs:
 
   # Project code without secrets: tools and data of the built commit check what goes to Play.
   check:
-    name: Bundle und APK prüfen
+    name: Check the bundle and the APK
     needs: sign
     runs-on: ubuntu-24.04
     permissions:
@@ -107,17 +107,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { ref: '${{ inputs.commit }}', persist-credentials: false }
-      - name: Unsigniertes APK holen
+      - name: Fetch the unsigned APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk-unsigniert
           path: Android-App/app/build/outputs
           run-id: ${{ inputs.run || github.run_id }}
           github-token: ${{ github.token }}
-      - name: Signiertes Bundle holen
+      - name: Fetch the signed bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: bundle-signiert, path: Android-App/app/build/signed }
-      - name: Bundle und APK prüfen
+      - name: Check the bundle and the APK
         id: verify
         env: { APK_SUM: '${{ inputs.sha256_apk }}', AAB_SUM: '${{ needs.sign.outputs.sum_bundle }}' }
         run: bash ../.github/scripts/release/release-verify.sh

@@ -8,7 +8,7 @@ type StoredSession = { sessionVersion?: number; signedInAt?: number } & Record<s
 // German on purpose: stored names of earlier versions
 const LEGACY = { sitzungsVersion: 'sessionVersion', angemeldetAm: 'signedInAt' } as const;
 
-export function adoptLegacySessionNames(s: StoredSession): void {
+function adoptLegacySessionNames(s: StoredSession): void {
   for (const [old, now] of Object.entries(LEGACY)) {
     if (!(old in s)) continue;
     if (typeof s[now] !== 'number' && typeof s[old] === 'number') s[now] = s[old] as number;

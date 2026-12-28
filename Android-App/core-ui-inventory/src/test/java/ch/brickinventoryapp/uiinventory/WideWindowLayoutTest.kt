@@ -71,7 +71,7 @@ class WideWindowLayoutTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Box(Modifier.width(1000.dp).testTag("bar")) {
-                    SearchWithFilter(value = "", onValue = {}, placeholder = "Suchen", activeFilter = 0, onFilter = {}, scanOn = {})
+                    SearchWithFilter(value = "", onValue = {}, placeholder = "Suchen", activeFilter = 0, onFilter = {}, onScanNumber = {})
                 }
             }
         }

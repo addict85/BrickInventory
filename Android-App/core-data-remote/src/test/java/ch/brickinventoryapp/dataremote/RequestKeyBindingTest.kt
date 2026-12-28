@@ -2,6 +2,7 @@ package ch.brickinventoryapp.dataremote
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.contract.AttestationRefusal
 import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataremote.account.BindingJournal
 import ch.brickinventoryapp.dataremote.account.BindingSchedule
@@ -10,9 +11,11 @@ import ch.brickinventoryapp.dataremote.account.RequestBindingImpl
 import ch.brickinventoryapp.dataremote.api.DeviceApi
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.dataremote.testing.completingConverter
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.trust.SigningFailed
 import ch.brickinventoryapp.security.RequestKeyStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
@@ -30,12 +33,13 @@ import java.util.concurrent.TimeUnit
 /**
  * After signing in the access is bound to the request key: the server's nonce becomes the attestation challenge,
  * the chain goes out with purpose "request". A failed attempt is retried until the server's ten minutes are over,
- * also after the process died; then the state says so and only a new sign-in helps.
+ * also after the process died; then the state says so and only a new sign-in helps. A refusal for good ends the
+ * attempts at once and keeps its cause.
  *
  * Counter-checks (each measured red once):
  *   A  `purpose` not sent → red "the chain goes out as the request key" (the server would bind the step key)
  *   B  the nonce passed undecoded (as text bytes) → red in the same test (challenge differs)
- *   C  a chain of one certificate deposited anyway → red "without attestation nothing goes to the server"
+ *   C  a chain of one certificate held back → red "without attestation the key's own certificate …"
  *   D  key.discard() on a refusal → red "a refusal keeps the key"
  *   E  journal.keepChain() left out → red "a failed first deposit binds later with the same key" (a new nonce and
  *      a second key: a lost answer would have left the bound key replaced)
@@ -46,6 +50,10 @@ import java.util.concurrent.TimeUnit
  *      (the deposit scheduled again); the chain cache dropped → red "a sign-in the server did not bind …" (two keys)
  *   J  the signing probe in usableChain() removed → red "a key that cannot sign is never bound" (the sign-in sends
  *      the chain, the server binds it, and every request after sign-in ends the session)
+ *   K  a refusal's `permanent` ignored → red "a refusal for good ends the attempts …" (and tells to sign in again)
+ *   L  every refusal taken for good → red "a refusal for now goes on with a new key"
+ *   M  an older server's refusal of a single certificate retried → red "an older server that takes no key …"
+ *   N  refusedAtSignIn not read in afterSignIn() → red "a key refused for good at sign-in …"
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -90,7 +98,7 @@ class RequestKeyBindingTest {
 
     /** A new instance on the same file stands for a new process. */
     private fun binding(key: FakeKey) =
-        RequestBindingImpl(api, key, BindingJournal(lazy { prefs }) { now }, schedule, Dispatchers.Unconfined)
+        RequestBindingImpl(api, key, BindingJournal(lazy { prefs }) { now }, schedule, BrickJson, Dispatchers.Unconfined)
 
     private fun twoCertificates() = FakeKey(listOf(byteArrayOf(10, 11), byteArrayOf(12)))
 
@@ -123,13 +131,87 @@ class RequestKeyBindingTest {
     }
 
     @Test
-    fun `without attestation nothing goes to the server`() = runBlocking {
+    fun `without attestation the key's own certificate goes to the server, which decides`() = runBlocking {
+        val b = binding(FakeKey(listOf(byteArrayOf(10, 11)))).apply { afterSignIn() }
+        server.enqueue(nonceResponse())
+        server.enqueue(TestApi.response("""{"success":true,"attested":false}"""))
+        assertEquals("the operator allows such devices", BindingStep.DONE, b.attempt())
+        assertEquals(BindingState.NONE, b.state())
+        server.takeRequest()
+        val chain = JSONObject(server.takeRequest().body.readUtf8()).getJSONArray("chain")
+        assertEquals(listOf("Cgs="), List(chain.length()) { chain.getString(it) })
+    }
+
+    private fun refusal(attestation: String) = TestApi.response(
+        """{"success":false,"code":"device_key_attestation","error":"nicht angenommen"$attestation}""",
+        400
+    )
+
+    @Test
+    fun `a refusal for good ends the attempts and names its cause`() = runBlocking {
+        val causes = mapOf(
+            "no_attestation" to BindingState.REFUSED_DEVICE,
+            "foreign_app" to BindingState.REFUSED_APP,
+            "patch_level" to BindingState.REFUSED_PATCH,
+            "a_reason_of_tomorrow" to BindingState.REFUSED_DEVICE,
+        )
+        for ((reason, state) in causes) {
+            val b = binding(twoCertificates()).apply { afterSignIn() }
+            val before = server.requestCount
+            server.enqueue(nonceResponse())
+            server.enqueue(refusal(""","attestation":{"reason":"$reason","permanent":true}"""))
+            assertEquals(reason, BindingStep.GIVEN_UP, b.attempt())
+            assertEquals("$reason, said once", state, b.refusals.first())
+            now += TimeUnit.MINUTES.toMillis(11)
+            assertEquals("$reason, not \"sign in again\" after the window", state, binding(twoCertificates()).state())
+            assertEquals(BindingStep.GIVEN_UP, b.attempt())
+            assertEquals("no further request", before + 2, server.requestCount)
+        }
+        binding(twoCertificates()).afterSignIn()
+        assertEquals("the next sign-in tries again", BindingState.PENDING, binding(twoCertificates()).state())
+    }
+
+    @Test
+    fun `a refusal for now goes on with a new key`() = runBlocking {
+        val key = twoCertificates()
+        val b = binding(key).apply { afterSignIn() }
+        for (attestation in listOf(""","attestation":{"reason":"server_not_ready","permanent":false}""", "")) {
+            server.enqueue(nonceResponse())
+            server.enqueue(refusal(attestation))
+            assertEquals(BindingStep.AGAIN, b.attempt())
+            assertEquals(BindingState.PENDING, b.state())
+        }
+        assertEquals("each attempt with its own nonce", 2, key.created)
+    }
+
+    @Test
+    fun `an older server that takes no key without attestation is not asked again`() = runBlocking {
         val b = binding(FakeKey(listOf(byteArrayOf(1)))).apply { afterSignIn() }
         server.enqueue(nonceResponse())
-        assertEquals(BindingStep.DONE, b.attempt())
-        server.takeRequest()
-        assertEquals("no deposit", null, server.takeRequest(200, TimeUnit.MILLISECONDS))
-        assertEquals("re-login would not help, so nothing is shown", BindingState.NONE, b.state())
+        server.enqueue(refusal(""))
+        assertEquals(BindingStep.GIVEN_UP, b.attempt())
+        assertEquals(BindingState.REFUSED_DEVICE, b.state())
+    }
+
+    @Test
+    fun `a key refused for good at sign-in is not deposited again`() = runBlocking {
+        val key = twoCertificates()
+        val b = binding(key)
+        b.signedInWith(bound = false, AttestationRefusal("foreign_app", permanent = true))
+        b.afterSignIn()
+        assertEquals(0, schedule.started)
+        assertEquals(BindingState.REFUSED_APP, b.state())
+        assertEquals(BindingState.REFUSED_APP, b.refusals.first())
+
+        server.enqueue(nonceResponse())
+        b.chainForSignIn()
+        b.signedInWith(bound = false, AttestationRefusal("expired", permanent = false))
+        server.enqueue(nonceResponse())
+        b.chainForSignIn()
+        assertEquals("the refused key is not offered again", 2, key.created)
+        b.afterSignIn()
+        assertEquals("only for now: deposited as before", 1, schedule.started)
+        assertEquals(BindingState.PENDING, b.state())
     }
 
     @Test
@@ -248,7 +330,8 @@ class RequestKeyBindingTest {
 
         val b = binding(key).apply { afterSignIn() }
         server.enqueue(nonceResponse())
-        assertEquals(BindingStep.DONE, b.attempt())
+        assertEquals(BindingStep.GIVEN_UP, b.attempt())
+        assertEquals("a new sign-in would end the same way", BindingState.REFUSED_DEVICE, b.state())
         server.takeRequest()
         server.takeRequest()
         assertEquals("no deposit either", null, server.takeRequest(200, TimeUnit.MILLISECONDS))

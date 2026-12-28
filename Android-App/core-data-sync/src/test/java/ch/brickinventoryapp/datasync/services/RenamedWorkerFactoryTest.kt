@@ -6,7 +6,7 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
-import ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker
+import ch.brickinventoryapp.datasync.services.alert.PriceAlertWorker
 import ch.brickinventoryapp.datasync.services.service.PartListsCleaner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,6 +21,7 @@ import org.robolectric.annotation.Config
  *
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  createWorker passes workerClassName instead of the mapped name to the delegate → red „Hilt gets the current name“
+ *   D  the row of the latest former name of PriceAlertWorker removed → red „Hilt gets the current name“
  *
  * Counter-checks (not measured):
  *   B  the reflection fallback removed (delegate result returned as is) → red „a worker without Hilt …“
@@ -53,7 +54,8 @@ class RenamedWorkerFactoryTest {
     @Test
     fun `Hilt gets the current name`() {
         create("ch.brickinventoryapp.services.alarm.PriceAlarmWorker")
-        assertEquals(listOf(PriceAlarmWorker::class.java.name), asked)
+        create("ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker")
+        assertEquals(List(2) { PriceAlertWorker::class.java.name }, asked)
     }
 
     @Test

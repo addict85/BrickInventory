@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/security/aborted-request-db.test.js
+Breaks: an impossible announcement is booked
+Red: announcement no file can have
+
+diff --git a/Web-App/src/account/http/requestLimits.ts b/Web-App/src/account/http/requestLimits.ts
+index 76028dab..1ad26fe3 100644
+--- a/Web-App/src/account/http/requestLimits.ts
++++ b/Web-App/src/account/http/requestLimits.ts
+@@ -95,7 +95,7 @@ export function accountGate(kind: Gate) {
+ export function bookedUpload(maxFileBytes: number, config: UploadLimits, space: UploadSpace) {
+   return async (req: Request, res: Response, next: NextFunction) => {
+     const length = Number(req.headers['content-length']) || maxFileBytes;
+-    if (length > maxFileBytes + FORM_ENVELOPE_BYTES) failDomain('too_large', 'file_too_large');
++    if (length < 0) failDomain('too_large', 'file_too_large');
+     if (releaseOnClose(res, await reserveUpload(length, config, space, userId(req) ?? undefined))) next();
+   };
+ }

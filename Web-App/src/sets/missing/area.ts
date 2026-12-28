@@ -7,8 +7,8 @@ export function createSetMissing(a: SetsDependencies, inspect?: Inspect<SetsCont
   return buildArea(
     a,
     () => ({}),
-    (sk: SetsContext) => ({
-      ...bindAll(sk, missingParts, ['readMissingParts', 'writeMissingParts']),
+    (k: SetsContext) => ({
+      ...bindAll(k, missingParts, ['readMissingParts', 'writeMissingParts']),
     }),
     inspect,
   );

@@ -6,15 +6,16 @@ import * as repo from '../repository/sets';
 import { setResponses, viewerOf } from '../read';
 import type { SetsContext } from '../context';
 
-/** More changed sets than this cost the client more as single rows than as the paged list. */
+/** More changed sets than this cost the client more as single rows than as the paged list.
+ * @internal only tests read it */
 export const MAX_SET_CHANGES = 1000;
 
 const RESET = { reset: true, cursor: null, sets: [], removed: [] };
 
 /** The rows of the set list changed since [since], read through the list's own query; `removed` are the set
  * numbers that left it. */
-export function setsChangesQuery(sk: SetsContext, userIdChoice: Viewer | Scope, since: string | null | undefined) {
-  return readTogether(sk, async t => {
+export function setsChangesQuery(k: SetsContext, userIdChoice: Viewer | Scope, since: string | null | undefined) {
+  return readTogether(k, async t => {
     const uids = asIds(await t.household.scopeFrom(userIdChoice));
     const from = parsedChangesCursor(since, uids);
     if (from === null) return RESET;

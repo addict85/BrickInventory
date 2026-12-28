@@ -135,7 +135,7 @@ public fun VouchersCard(
                     )
                 }
                 // Like the web app: under the list, only where there are cards to query.
-                if (uiState.vouchers.isNotEmpty()) {
+                if (uiState.vouchers.isNotEmpty() && !uiState.balanceLookupOff) {
                     BoxRow(
                         stringResource(R.string.vouchers_remove_empty),
                         uiState.removeEmpty,
@@ -152,7 +152,7 @@ public fun VouchersCard(
             uiState = uiState,
             pdfSelected = pdfUri != null,
             onField = actions::setField,
-            onPdfChoose = { selection.launch(arrayOf("application/pdf")) },
+            onChoosePdf = { selection.launch(arrayOf("application/pdf")) },
             onSave = {
                 sent = true
                 actions.save(pdfUri)
@@ -192,6 +192,7 @@ private fun GuardedVoucherCard(
         ),
         plaintext = uiState.plaintext[g.id],
         balanceRunning = uiState.balanceRunning == g.id,
+        balanceLookupOff = uiState.balanceLookupOff,
         modifier = modifier,
     )
 }
@@ -227,18 +228,18 @@ private fun VoucherRaster(
  * 30 seconds, four cards take a good minute and a half.
  */
 @Composable
-private fun BalanceRunRow(jobRun: BalanceRun, onCancel: () -> Unit) {
+private fun BalanceRunRow(balanceRun: BalanceRun, onCancel: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         Text(
-            if (jobRun.waitSec > 0) {
-                stringResource(R.string.vouchers_balance_wait, jobRun.waitSec.toString(), jobRun.number)
+            if (balanceRun.waitSeconds > 0) {
+                stringResource(R.string.vouchers_balance_wait, balanceRun.waitSeconds.toString(), balanceRun.number)
             } else {
                 stringResource(
                     R.string.vouchers_balance_progress,
-                    (jobRun.done + 1).toString(),
-                    jobRun.total.toString(),
-                    jobRun.number
+                    (balanceRun.done + 1).toString(),
+                    balanceRun.total.toString(),
+                    balanceRun.number
                 )
             },
             style = MaterialTheme.typography.bodySmall,
@@ -268,7 +269,7 @@ private fun EmptyOrError(uiState: VoucherUiState, onAgain: () -> Unit, onAdd: ()
             HintText(
                 Icons.Default.Redeem,
                 stringResource(R.string.vouchers_empty),
-                stringResource(R.string.vouchers_empty_hint)
+                stringResource(if (uiState.balanceLookupOff) R.string.vouchers_empty_hint_no_query else R.string.vouchers_empty_hint)
             )
             // One primary step, worded as on the web page and in the other empty lists.
             Button(onClick = onAdd) { Text(stringResource(R.string.vouchers_add)) }
@@ -295,7 +296,7 @@ internal fun VoucherAdd(onClick: () -> Unit) {
  * not as a button above the list.
  */
 @Composable
-internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, exportOn: () -> Unit, guard: StepGuard) {
+internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, onExport: () -> Unit, guard: StepGuard) {
     var open by rememberSaveable { mutableStateOf(false) }
     val guarded = protectedStep(guard)
     val description = stringResource(R.string.vouchers_menu_cd)
@@ -304,16 +305,18 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
             IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, description) }
         }
         DropdownMenu(open, { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.vouchers_balance_all)) },
-                leadingIcon = { Icon(Icons.Default.Sync, null) },
-                // A balance can only be queried with a PIN; if a query is already running, it waits.
-                enabled = uiState.balanceRun == null && uiState.vouchers.any { !it.pin.isNullOrBlank() },
-                onClick = {
-                    open = false
-                    onBalanceAll()
-                },
-            )
+            if (!uiState.balanceLookupOff) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.vouchers_balance_all)) },
+                    leadingIcon = { Icon(Icons.Default.Sync, null) },
+                    // A balance can only be queried with a PIN; if a query is already running, it waits.
+                    enabled = uiState.balanceRun == null && uiState.vouchers.any { !it.pin.isNullOrBlank() },
+                    onClick = {
+                        open = false
+                        onBalanceAll()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.vouchers_export)) },
                 leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
@@ -322,7 +325,7 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
                 enabled = uiState.vouchers.isNotEmpty(),
                 onClick = {
                     open = false
-                    guarded(exportOn)
+                    guarded(onExport)
                 },
             )
         }

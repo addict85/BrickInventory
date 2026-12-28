@@ -6,10 +6,10 @@ diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/
 --- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
 +++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
 @@ -88,7 +88,6 @@
-         scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
+         scope.launch { outbox.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
          scope.launch { reportConflicts() }
          // Whatever is still waiting from last time goes out at startup, and what a sign-out kept at the next sign-in.
--        scope.launch { situation.signedIn().collect { situation.scheduleLeftover() } }
+-        scope.launch { outbox.signedIn().collect { outbox.scheduleLeftover() } }
      }
  
      private suspend fun report(e: ReconcileEvent) {

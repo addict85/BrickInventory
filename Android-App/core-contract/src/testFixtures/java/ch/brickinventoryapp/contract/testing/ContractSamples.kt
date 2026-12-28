@@ -19,6 +19,7 @@ import ch.brickinventoryapp.contract.ApiLimits
 import ch.brickinventoryapp.contract.ApiLimitsResponse
 import ch.brickinventoryapp.contract.AppThemeResponse
 import ch.brickinventoryapp.contract.AppToken
+import ch.brickinventoryapp.contract.AttestationRefusal
 import ch.brickinventoryapp.contract.Backup
 import ch.brickinventoryapp.contract.BackupRestored
 import ch.brickinventoryapp.contract.BalanceReply
@@ -181,6 +182,7 @@ import ch.brickinventoryapp.contract.JobsDatabaseInstrQueue
 import ch.brickinventoryapp.contract.JobsResponse
 import ch.brickinventoryapp.contract.JobsResponseProxyHint
 import ch.brickinventoryapp.contract.JobsResponseProxyHintVars
+import ch.brickinventoryapp.contract.KeyDeposit
 import ch.brickinventoryapp.contract.KeyNonceResponse
 import ch.brickinventoryapp.contract.LogEntries
 import ch.brickinventoryapp.contract.LogEntriesEntriesEntry
@@ -373,7 +375,7 @@ import ch.brickinventoryapp.contract.WantedXmlResultRebrickable
 import ch.brickinventoryapp.contract.Withdrawn
 import ch.brickinventoryapp.contract.YearCount
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.RunStatus
@@ -581,6 +583,7 @@ fun testAppToken(
     ipRange: String? = null,
     rotatedAt: String = "",
     requestBound: Boolean = false,
+    requestAttested: Boolean? = null,
 ): AppToken = AppToken(
     tokenId = tokenId,
     label = label,
@@ -595,6 +598,15 @@ fun testAppToken(
     ipRange = ipRange,
     rotatedAt = rotatedAt,
     requestBound = requestBound,
+    requestAttested = requestAttested,
+)
+
+fun testAttestationRefusal(
+    reason: String = "",
+    permanent: Boolean = false,
+): AttestationRefusal = AttestationRefusal(
+    reason = reason,
+    permanent = permanent,
 )
 
 fun testBackup(
@@ -2313,12 +2325,14 @@ fun testGuestShare(
     showPurchasePrices: Boolean = false,
     expiresAt: String = "",
     currency: String = "",
+    requestProofOrigin: String = "",
 ): GuestShare = GuestShare(
     ownerName = ownerName,
     views = views,
     showPurchasePrices = showPurchasePrices,
     expiresAt = expiresAt,
     currency = currency,
+    requestProofOrigin = requestProofOrigin,
 )
 
 fun testGuestShareResponse(
@@ -3161,6 +3175,16 @@ fun testJobsResponseProxyHintVars(
     count = count,
 )
 
+fun testKeyDeposit(
+    success: Boolean = false,
+    attested: Boolean? = null,
+    attestation: AttestationRefusal? = null,
+): KeyDeposit = KeyDeposit(
+    success = success,
+    attested = attested,
+    attestation = attestation,
+)
+
 fun testKeyNonceResponse(
     success: Boolean = false,
     nonce: String = "",
@@ -3219,6 +3243,8 @@ fun testLoginResponse(
     tokenInfo: TokenInfo? = null,
     cookieMissing: Boolean = false,
     requestKeyBound: Boolean = false,
+    requestKeyAttested: Boolean? = null,
+    requestKeyRefusal: AttestationRefusal? = null,
 ): LoginResponse = LoginResponse(
     success = success,
     token = token,
@@ -3229,6 +3255,8 @@ fun testLoginResponse(
     tokenInfo = tokenInfo,
     cookieMissing = cookieMissing,
     requestKeyBound = requestKeyBound,
+    requestKeyAttested = requestKeyAttested,
+    requestKeyRefusal = requestKeyRefusal,
 )
 
 fun testManualFigsResponse(
@@ -4244,7 +4272,7 @@ fun testPnlTotals(
 fun testPriceAlert(
     setNumber: String = "",
     condition: Condition = Condition.NEW,
-    direction: AlarmDirection = AlarmDirection.BELOW,
+    direction: AlertDirection = AlertDirection.BELOW,
     threshold: Double = 0.0,
     currencyCode: CurrencyCode = CurrencyCode.NONE,
     triggered: Boolean = false,
@@ -4284,9 +4312,11 @@ fun testPriceAlertResponse(
 fun testPriceAlertsResponse(
     success: Boolean = false,
     alerts: List<PriceAlert> = emptyList(),
+    bricklinkAccess: Boolean? = null,
 ): PriceAlertsResponse = PriceAlertsResponse(
     success = success,
     alerts = alerts,
+    bricklinkAccess = bricklinkAccess,
 )
 
 fun testPriceChartData(
@@ -4562,12 +4592,14 @@ fun testQuantityChanged(
     quantity: Int? = null,
     trash: Int = 0,
     degraded: List<String> = emptyList(),
+    ignored: List<String> = emptyList(),
     dropped: List<QuantityChangedDroppedEntry> = emptyList(),
 ): QuantityChanged = QuantityChanged(
     success = success,
     quantity = quantity,
     trash = trash,
     degraded = degraded,
+    ignored = ignored,
     dropped = dropped,
 )
 
@@ -4666,10 +4698,12 @@ fun testRemovedPart(
 fun testRequestBindingResponse(
     success: Boolean = false,
     unboundFamilies: Int = 0,
+    unattestedFamilies: Int = 0,
     requiredFrom: String? = null,
 ): RequestBindingResponse = RequestBindingResponse(
     success = success,
     unboundFamilies = unboundFamilies,
+    unattestedFamilies = unattestedFamilies,
     requiredFrom = requiredFrom,
 )
 
@@ -5679,12 +5713,14 @@ fun testVoucherList(
     page: Int = 0,
     pageSize: Int = 0,
     vouchers: List<Voucher> = emptyList(),
+    balanceLookupOff: Boolean = false,
 ): VoucherList = VoucherList(
     success = success,
     total = total,
     page = page,
     pageSize = pageSize,
     vouchers = vouchers,
+    balanceLookupOff = balanceLookupOff,
 )
 
 fun testVoucherPdfGrant(
@@ -5780,7 +5816,7 @@ fun testWantedItem(
 )
 
 fun testWantedItemAlert(
-    direction: AlarmDirection = AlarmDirection.BELOW,
+    direction: AlertDirection = AlertDirection.BELOW,
     threshold: Double = 0.0,
     triggered: Boolean = false,
 ): WantedItemAlert = WantedItemAlert(

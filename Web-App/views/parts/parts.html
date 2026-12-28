@@ -15,7 +15,7 @@
           <div class="import-toggle">
             <label for="part-csv-file" class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="part-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importPartsCsv" /></label>
             <a class="import-entry" id="btn-csv-template" href="#" data-i18n="import.template_download" data-ico="import">CSV-Vorlage herunterladen</a>
-            <label class="import-entry cursor-pointer"><span data-wanted-icon="1"></span><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-part" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" data-kind="part" /></label>
+            <label class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-part" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" data-kind="part" /></label>
             <a class="import-entry" href="#/daten" data-click="openView" data-arg="data" data-i18n="import.all_data" data-ico="data">Alles zu Import und Export</a>
           </div>
         </details>
@@ -31,13 +31,13 @@
       <!-- Colour, category and location behind „Filter (n)“ with visible labels; active ones as chips below. -->
       <div class="filter-bar filter-row parts-filter-bar">
           <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false" aria-controls="parts-filter-more"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="parts-filter-number" hidden></span></button>
-          <input class="search-field" type="text" id="parts-search" placeholder="Teile suchen…" data-i18n="parts.search" data-i18n-attr="placeholder" data-i18n-aria="parts.search_aria" aria-label="Teile suchen">
-          <select class="w-auto" id="parts-spare" aria-label="Ersatzteile" data-i18n="parts.spare_label" data-i18n-attr="aria-label">
+          <input class="search-field" type="text" id="parts-search" data-server-search placeholder="Teile suchen…" data-i18n="parts.search" data-i18n-attr="placeholder" data-i18n-aria="parts.search_aria" aria-label="Teile suchen">
+          <select class="w-auto" id="parts-spare" data-server-search aria-label="Ersatzteile" data-i18n="parts.spare_label" data-i18n-attr="aria-label">
             <option value="" data-i18n="parts.filter.all">Alle Teile</option>
             <option value="0" data-i18n="parts.filter.no_spare">Ohne Ersatzteile</option>
             <option value="1" data-i18n="parts.filter.spare">Nur Ersatzteile</option>
           </select>
-          <select class="w-auto" id="parts-order" aria-label="Reihenfolge" data-i18n="parts.order_label" data-i18n-attr="aria-label">
+          <select class="w-auto" id="parts-order" data-server-search aria-label="Reihenfolge" data-i18n="parts.order_label" data-i18n-attr="aria-label">
             <option value="color" data-i18n="parts.order.color">Nach Farbe gruppiert</option>
             <option value="name" data-i18n="parts.order.name">Nach Name</option>
             <option value="quantity" data-i18n="parts.order.qty">Nach Anzahl</option>
@@ -50,8 +50,8 @@
             <option value="table" data-i18n="parts.view.table">Tabelle</option>
           </select>
           <div class="vtgl" role="group" aria-label="Ansicht" data-i18n="parts.view_label" data-i18n-attr="aria-label">
-            <button type="button" class="vb active" aria-pressed="true" data-click="chooseView" data-arg="parts-view" data-arg2="grid" aria-label="Karten" data-i18n="parts.view.grid" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
-            <button type="button" class="vb" aria-pressed="false" data-click="chooseView" data-arg="parts-view" data-arg2="table" aria-label="Tabelle" data-i18n="parts.view.table" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+            <button type="button" class="vb active" aria-pressed="true" data-click="chooseView" data-arg="parts-view" data-arg2="grid" data-server-search aria-label="Karten" data-i18n="parts.view.grid" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
+            <button type="button" class="vb" aria-pressed="false" data-click="chooseView" data-arg="parts-view" data-arg2="table" data-server-search aria-label="Tabelle" data-i18n="parts.view.table" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
           </div>
       </div>
       <div class="filter-more" id="parts-filter-more" hidden>

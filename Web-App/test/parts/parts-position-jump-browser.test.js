@@ -11,7 +11,7 @@
  *      “Keine Teile …” instead of the group)
  *   D  openParts() always calls loadBothLists() → red: “back from a detail and from another tab …” (the
  *      list loaded again)
- *   E  partsState.cursor not taken from next_cursor → red: “the jump …” (the second page never asked)
+ *   E  the pager's cursor not taken from next_cursor (list-pager.js) → red: “the jump …” (the second page never asked)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.

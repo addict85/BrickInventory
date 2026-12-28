@@ -22,10 +22,10 @@ function logWarning(context: string, e: unknown) {
 }
 
 /** With a substitute value, where the caller keeps computing. */
-export function reportAndDeliver<T>(context: string, spare: T) {
+export function reportAndDeliver<T>(context: string, fallback: T) {
   return (e: unknown): T => {
     continueDespiteError(context, e);
-    return spare;
+    return fallback;
   };
 }
 
@@ -47,11 +47,11 @@ function isDatabaseError(e: unknown): boolean {
 
 /** An already missing file is the goal, not an error. */
 export function withoutMissingFile(context: string): (e: unknown) => void;
-export function withoutMissingFile<T>(context: string, spare: T): (e: unknown) => T;
-export function withoutMissingFile<T>(context: string, spare?: T) {
+export function withoutMissingFile<T>(context: string, fallback: T): (e: unknown) => T;
+export function withoutMissingFile<T>(context: string, fallback?: T) {
   return (e: unknown): T | undefined => {
     if (errorCode(e) !== 'ENOENT') continueDespiteError(context, e);
-    return spare;
+    return fallback;
   };
 }
 
@@ -77,10 +77,22 @@ export function errorCode(e: unknown): string | undefined {
   return typeof c === 'string' || typeof c === 'number' ? String(c) : undefined;
 }
 
+/** No connection of the pool became free in time, or the database did not take one: nothing ran yet, and the
+ * same request succeeds once the others are through. pg-pool names it only by these texts. */
+export function noConnection(e: unknown): boolean {
+  const text = errorMessage(e);
+  return (
+    text === 'timeout exceeded when trying to connect' || text === 'Connection terminated due to connection timeout'
+  );
+}
+
 /** split() always delivers a first element; TypeScript does not know that. */
 export function textBefore(s: string, separator: string): string {
   return s.split(separator)[0] ?? '';
 }
+
+/** For a job that answers in a stored language: takes the place of the request in publicError(). */
+export const speaking = (language: unknown) => ({ headers: { 'accept-language': language } });
 
 /** The closing line of a stream that failed: its headers are out, so the refusal travels as data. */
 export function failedRow(e: unknown, context: string, req?: { headers?: Record<string, unknown> }) {

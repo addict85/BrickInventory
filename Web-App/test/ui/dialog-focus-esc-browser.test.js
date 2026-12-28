@@ -1,9 +1,12 @@
 /**
  * A dialog opened directly (without a triggering control) returns the focus to the heading after Esc,
- * in the real browser, in the household on the phone.
+ * in the real browser, in the household on the phone. Esc inside a section of the set dialog closes the
+ * dialog and leaves the section open, there and for the next set.
  *
  * Counter-checks (measured 04.11.2026, each on its own, bundle rebuilt):
  *   A  fallback to the heading in dialogs.js gone → red: “focus after Esc on direct call”
+ *   B  escapePressed() looks for `details[open]` again → red: “Esc in a section closes the dialog” (the
+ *      section closes instead and stays closed)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -68,6 +71,27 @@ test('focus after Esc', { timeout: 300_000 }, async t => {
       await b.evaluate(`document.activeElement?.closest('h1')?.dataset.tabTitle ?? document.activeElement?.tagName`),
       'gallery',
     );
+  });
+
+  await t.test('Esc in a section closes the dialog, not the section', async () => {
+    await b.evaluate(`location.hash = '#/sammlung/set/10294-1'; true`);
+    const open = `document.getElementById('set-modal')?.classList.contains('open') && !document.querySelector('#set-modal .skeleton-row')
+      && !!document.getElementById('m-qty')`;
+    await until(open, 'set dialog');
+    await b.evaluate(`document.getElementById('m-qty').focus(); true`);
+    const inSection = `document.activeElement?.closest('details.m-section')?.id`;
+    assert.ok(await b.evaluate(inSection), 'the quantity stands in a section');
+    for (const type of ['rawKeyDown', 'keyUp'])
+      await b.tab('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await until(`!document.getElementById('set-modal').classList.contains('open')`, 'the dialog closes');
+    await b.evaluate(`location.hash = '#/sammlung/set/10300-1'; true`);
+    await until(open, 'the next set');
+    assert.deepEqual(
+      await b.evaluate(`[...document.querySelectorAll('#set-modal details.m-section:not([open])')].map(d => d.id)`),
+      [],
+      'no section closed by the key',
+    );
+    await b.evaluate(`document.querySelector('#set-modal [data-dialog-close]').click(); true`);
   });
 
   await font('');

@@ -3,7 +3,7 @@ package ch.brickinventoryapp.app.widget
 import ch.brickinventoryapp.app.LegacyNames
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
 import kotlinx.serialization.SerialName
@@ -80,13 +80,13 @@ fun widgetValues(z: WidgetNumbers, show: Boolean): Triple<String, String, String
     } else {
         Triple(
             z.value?.let { fmtMoney(it, z.currency) } ?: "—",
-            gvText(z.today, z.todayPercent, z.currency),
-            gvText(z.total, z.totalPercent, z.currency),
+            profitText(z.today, z.todayPercent, z.currency),
+            profitText(z.total, z.totalPercent, z.currency),
         )
     }
 
 /** An amount with sign and, if known, the percentage next to it. */
-fun gvText(amount: Double?, percent: Double?, currency: CurrencyCode): String {
+fun profitText(amount: Double?, percent: Double?, currency: CurrencyCode): String {
     if (amount == null) return "—"
     val sign = if (amount > 0.005) "+" else ""
     val money = sign + fmtMoney(amount, currency)
@@ -94,7 +94,7 @@ fun gvText(amount: Double?, percent: Double?, currency: CurrencyCode): String {
 }
 
 /**
- * The worker fetches hourly; numbers older than a day mean it has been stuck (offline, battery
+ * The worker fetches every few hours (WidgetWorker); numbers older than a day mean it has been stuck (offline, battery
  * saver), and a value on the home screen should not look current then.
  */
 const val WIDGET_STALE_AFTER_MS = 24L * 60 * 60 * 1000
@@ -114,7 +114,7 @@ fun widgetAge(state: Long, now: Long, zone: ZoneId, locale: Locale): WidgetAge {
     val stamp = if (today) {
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(fetched)
     } else {
-        fmtDatum(fetched.toLocalDate().toString(), locale)
+        fmtDate(fetched.toLocalDate().toString(), locale)
     }
     return WidgetAge(stamp, stale = now - state > WIDGET_STALE_AFTER_MS)
 }

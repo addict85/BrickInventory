@@ -3,9 +3,9 @@
  * the way two processes do it via the table api_cadence.
  *
  * Counter-checks (measured on 28.10.2026):
- *   A  the call of waitOnTick removed in waitForSlot() → red: “two
+ *   A  the call of waitForTick removed in waitForSlot() → red: “two
  *      throttles share the rhythm”
- *   B  in the UPDATE of waitOnTick GREATEST(api_cadence.next_at, …) replaced by
+ *   B  in the UPDATE of waitForTick GREATEST(api_cadence.next_at, …) replaced by
  *      clock_timestamp() → red: the same test
  *   (measured again on 30.10.2026 with the check „not before k beats“: A and B red)
  *

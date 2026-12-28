@@ -3,6 +3,10 @@ package ch.brickinventoryapp.account
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,9 +20,11 @@ import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.util.AppVersion
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
+import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -41,12 +47,15 @@ import java.lang.reflect.Proxy
  *   the design choice in the device card → red “the design and the way to the account …”
  *   the row to the account without its onClick → red the same check (openAccount not called)
  *   the logout button back at the end → red “signing out is not offered here …”
+ *   D  the privacy text of the store build for every build → red “a build without a store does not name …”
  * Counter-checks for the source link (08.12.2026, run locally):
  *   the button's onClick emptied → red “the source link opens the published code …” (no intent)
  *   openExtern() with http instead of the resource → red the same check (no intent)
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  the Text with about_trademark removed from PrivacyCard → red “the privacy card names the data
  *      sources and the LEGO trademark …”
+ *
+ *   C  the condition on storeUpdates removed, or the Text with it → red “only a build without a store …”
  *
  * Counter-checks (not measured):
  *   B  the Text with about_data_sources removed → red the same check
@@ -61,7 +70,10 @@ class SettingsGroupsTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     private inline fun <reified T> none(): T =
-        Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, _, _ -> null } as T
+        Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { self, method, args ->
+            // Compose compares the parameters when the content is drawn again.
+            if (method.name == "equals") self === args[0] else null
+        } as T
 
     /** Top edge of the first node showing [id]; card titles may be set in capitals. */
     private fun top(id: Int): Float {
@@ -80,25 +92,27 @@ class SettingsGroupsTest {
         override fun chooseDesign(own: Design?) { opened += "design:$own" }
     }
 
-    private fun show() {
+    private fun show(version: () -> AppVersion = { AppVersion("1.2.3", 1) }) {
         compose.setContent {
-            BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SettingsScreen(
-                    uiState = SettingsState(
-                        AppUiState(serverUrl = "https://brick.example.org"),
-                        "system",
-                        Design.CLASSIC,
-                        false,
-                        false,
-                        false,
-                        false,
-                        accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)
-                    ),
-                    actions = none<SettingsActions>(),
-                    appearance = none<AppearanceActions>(),
-                    exits = exits,
-                    scrollState = rememberScrollState(),
-                )
+            CompositionLocalProvider(LocalAppVersion provides version()) {
+                BrickInventoryManagerTheme(theme = Design.CLASSIC) {
+                    SettingsScreen(
+                        uiState = SettingsState(
+                            AppUiState(serverUrl = "https://brick.example.org"),
+                            "system",
+                            Design.CLASSIC,
+                            false,
+                            false,
+                            false,
+                            false,
+                            accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)
+                        ),
+                        actions = none<SettingsActions>(),
+                        appearance = none<AppearanceActions>(),
+                        exits = exits,
+                        scrollState = rememberScrollState(),
+                    )
+                }
             }
         }
         compose.waitForIdle()
@@ -132,6 +146,25 @@ class SettingsGroupsTest {
         val sources = top(R.string.about_data_sources)
         assertTrue("data sources below the source link", link < sources)
         assertTrue("trademark below the data sources", sources < top(R.string.about_trademark))
+    }
+
+    @Test
+    fun `only a build without a store tells its user to look for updates`() {
+        var version by mutableStateOf(AppVersion("1.2.3", 1, storeUpdates = false))
+        show { version }
+        compose.onNode(hasText(ctx.getString(R.string.about_updates_yourself, "1.2.3"))).assertExists()
+        version = AppVersion("1.2.3", 1)
+        compose.onNode(hasText(ctx.getString(R.string.about_updates_yourself, "1.2.3"))).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a build without a store does not name Google services it does not have`() {
+        var version by mutableStateOf(AppVersion("1.2.3", 1, storeUpdates = false))
+        show { version }
+        compose.onNode(hasText(ctx.getString(R.string.privacy_text_no_store))).assertExists()
+        compose.onNode(hasText(ctx.getString(R.string.privacy_text))).assertDoesNotExist()
+        version = AppVersion("1.2.3", 1)
+        compose.onNode(hasText(ctx.getString(R.string.privacy_text))).assertExists()
     }
 
     @Test

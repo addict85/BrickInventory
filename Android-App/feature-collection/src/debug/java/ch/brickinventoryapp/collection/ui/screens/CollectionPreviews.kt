@@ -86,7 +86,7 @@ private fun GalleryEmptyPreview() = PreviewFrame { Gallery(GalleryUiState()) }
 
 @Preview(name = "gallery-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun GalleryLoadingPreview() = PreviewFrame { Gallery(GalleryUiState(fetch = Load.Loads)) }
+private fun GalleryLoadingPreview() = PreviewFrame { Gallery(GalleryUiState(fetch = Load.Loading)) }
 
 @Preview(name = "gallery-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
@@ -133,7 +133,7 @@ private fun WantedEmptyPreview() = PreviewFrame { Wanted(WantedUiState()) }
 
 @Preview(name = "wanted-list-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun WantedLoadingPreview() = PreviewFrame { Wanted(WantedUiState(fetch = Load.Loads)) }
+private fun WantedLoadingPreview() = PreviewFrame { Wanted(WantedUiState(fetch = Load.Loading)) }
 
 @Preview(name = "wanted-list-offline", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable

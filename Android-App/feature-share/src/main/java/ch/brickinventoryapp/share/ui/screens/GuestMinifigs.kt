@@ -35,6 +35,7 @@ import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.detailKey
+import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.parts.MINIFIG_COLUMN
 import ch.brickinventoryapp.uiinventory.parts.ManualFigTile
@@ -86,7 +87,7 @@ public fun GuestMinifigs(
     actions: GuestMinifigsActions,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    var searchInput by remember(state.search) { mutableStateOf(state.search) }
+    var searchInput by rememberTypedText(state.search)
     var showFilter by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         SearchWithFilter(
@@ -123,7 +124,7 @@ public fun GuestMinifigs(
             }
         }
     }
-    if (showFilter) FilterSheetFrame(onClose = { showFilter = false }, resetOn = null) { ViewSection(state.view, actions.list.view) }
+    if (showFilter) FilterSheetFrame(onClose = { showFilter = false }, onReset = null) { ViewSection(state.view, actions.list.view) }
 }
 
 private fun FigureOrder.label(): Int = when (this) {

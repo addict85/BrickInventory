@@ -28,7 +28,7 @@ export function setsPerYear(db: DbInterface) {
 
 export interface CatalogChoice {
   q: string;
-  themesIds: number[] | null;
+  themeIds: number[] | null;
   ofYear?: number | null;
   untilYear?: number | null;
 }
@@ -50,8 +50,8 @@ function catalogWhere(l: CatalogReadContract, f: CatalogChoice, params: unknown[
         OR ${l.aliasMatches('rb.set_num', `$${params.length}`)})`,
     );
   }
-  if (f.themesIds) {
-    params.push(f.themesIds);
+  if (f.themeIds) {
+    params.push(f.themeIds);
     where.push(`rb.theme_id = ANY($${params.length})`);
   }
   if (f.ofYear) {

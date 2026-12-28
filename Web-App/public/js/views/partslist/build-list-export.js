@@ -7,7 +7,7 @@ import { byId, buttonBusy } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
 import { buildWantedXmlPieces } from '../../components/bricklink-xml.js';
 
-import { buildList } from '../../components/build-list-state.js';
+import { buildList, shortfallOf } from '../../components/build-list-state.js';
 
 /** @typedef {import('../../components/build-list-state.js').PlPart} PlPart */
 /** @typedef {import('../../components/build-list-state.js').MissingPart} MissingPart */
@@ -162,16 +162,14 @@ function missingParts() {
   /** @type {MissingPart[]} */
   const missing = [];
   inputs.forEach(inp => {
-    const need = parseInt(inp.dataset.need ?? '', 10) || 0;
-    const have = parseInt(inp.value, 10) || 0;
-    const diff = need - have;
-    if (diff <= 0) return;
+    const qty = shortfallOf(inp);
+    if (!qty) return;
     missing.push({
       type: inp.dataset.type || 'P',
       part: inp.dataset.part ?? '',
       color: blColorOf(inp),
       colorName: inp.dataset.colorName || '',
-      qty: diff,
+      qty,
     });
   });
   return missing;
@@ -284,9 +282,10 @@ async function plExportBricklink() {
 
   // BrickLink rejects a file above BL_UPLOAD_MAX_BYTES entirely. One chunk opens in the tab for copying as
   // before; several are downloaded — one tab per chunk would be a popup storm.
-  deliverWantedXml(pieces);
-
-  toast(tText('pl.bl_exported', { n: exportable.length }), 'success');
+  if (exportable.length) {
+    deliverWantedXml(pieces);
+    toast(tText('pl.bl_exported', { n: exportable.length }), 'success');
+  }
   if (pieces.length > 1) toast(tText('pl.bl_split', { n: pieces.length }), 'info');
   // Last and as a message of its own, so that it does not get lost next to the success message: what is missing has to be
   // read.

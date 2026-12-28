@@ -11,12 +11,12 @@ export interface IdempotencyDependencies {
 
 export const access = (db: Database) => ({
   repository: {
-    ...bindAll(db, repository, ['receipts', 'entry']),
+    ...bindAll(db, repository, ['claimKey', 'entry']),
     withEffectNote: bound(db)(repository.withEffectNote),
     ...bindAll(db, repository, [
       'finish',
       'deleteRunning',
-      'deleteOtherPrints',
+      'deleteOtherFingerprints',
       'deleteOlderThan',
       'oldResponses',
       'replaceResponse',

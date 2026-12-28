@@ -2,7 +2,10 @@
 
 *[Deutsch](USABILITY-TEST.de.md) · English*
 
-A moderated test with 3–5 people, 45–60 minutes each. It checks whether first-time users solve the core tasks
+> **No results yet.** This test has not been done with anybody. Until it has, the project claims no usability figures.
+
+A moderated test with 3–5 people. The **short version** takes 30 minutes per person and needs nothing but a computer
+with the demo; the full version takes 45–60 minutes. It checks whether first-time users solve the core tasks
 of the web app and the Android app without help, and yields a SUS score as a reference number for
 later rounds. The accessibility of the app is checked separately in
 [`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.md).
@@ -10,6 +13,27 @@ later rounds. The accessibility of the app is checked separately in
 The cards, questionnaire and observation sheet are written for German-speaking participants; the
 German version of this page holds the wording to read out. For participants in another language, switch
 the interface language and translate the cards with the same meaning.
+
+## Short version: 30 minutes
+
+Enough to find the big problems, and to lift the ceiling that the [review standard](REVIEW-STANDARD.md#grade) sets for
+an interface nobody has tried. One person watches, one uses; three people are better than one.
+
+**Before (5 min, once):** start the demo as in [Setup](#setup); export a CSV with 10 sets (`meine-sets.csv`); print the
+observation sheet; sign the browser in as `leer`. No mail server, no phone, no recording needed.
+
+| Min. | Step |
+|---|---|
+| 0–3 | Welcome. "We are testing the app, not you. Please say aloud what you think." Write down: collects bricks? used such an app before? No names. |
+| 3–23 | Tasks 1, 2 (account `leer`), then sign in as `demo`: 3, 4, 7. Read each card out once; at most 4 minutes each, then go on. |
+| 23–27 | The person fills in the ten SUS statements alone. |
+| 27–30 | Two questions: "What was hardest?" "What did you expect that was not there?" |
+
+**While watching:** do not help, do not explain, do not defend. When the person asks, answer "What would you
+try?". Write down the first click, every detour and the words the person uses.
+
+**After (10 min):** fill in the [results](#results-template) and file every problem of severity 3–4, or seen twice, as
+an issue. Then replace the note at the top of this page by date, version and number of people.
 
 ## Goals
 

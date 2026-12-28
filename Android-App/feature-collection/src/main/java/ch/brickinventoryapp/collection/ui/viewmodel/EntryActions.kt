@@ -8,7 +8,7 @@ import ch.brickinventoryapp.uistate.ScannerOrigin
  * interface they can be shown and tested with a fixed state.
  */
 public interface EntryActions {
-    public fun confirmAddBarcode(wish: EntryRequest)
+    public fun confirmAddBarcode(request: EntryRequest)
     public fun cancelBarcode()
     public fun cancelCheck()
 }

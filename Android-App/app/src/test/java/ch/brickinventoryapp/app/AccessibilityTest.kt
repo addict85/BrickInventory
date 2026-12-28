@@ -60,7 +60,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.csv.CsvImportBanner
 import ch.brickinventoryapp.account.csv.CsvProgress
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
+import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
 import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
@@ -203,16 +203,16 @@ class AccessibilityTest {
                 serverUrl = "",
                 imageLoader = images,
                 onScanBarcode = {},
-                onOnlyLose = { loose = it },
+                onLooseOnly = { loose = it },
                 onWithSubAccounts = { below = it },
                 hasSubAccounts = true
             )
         }
-        val onlyLose = ctx.getString(R.string.partslist_only_loose)
+        val looseOnly = ctx.getString(R.string.partslist_only_loose)
         val withBelow = ctx.getString(R.string.partslist_include_subs)
-        checkToggle(onlyLose, Role.Checkbox, false)
+        checkToggle(looseOnly, Role.Checkbox, false)
         checkToggle(withBelow, Role.Checkbox, false)
-        compose.onNode(hasText(onlyLose) and isToggleable()).performClick()
+        compose.onNode(hasText(looseOnly) and isToggleable()).performClick()
         compose.onNode(hasText(withBelow) and isToggleable()).performClick()
         compose.waitForIdle()
         assertEquals("a tap on the row toggles “loose only”", true, loose)
@@ -506,7 +506,7 @@ class AccessibilityTest {
     @Test
     fun `emergency codes are read out character by character`() {
         show {
-            SecondFactorRequiredMask(SecondFactorUiState(active = true, codes = listOf("i9j0-k1l2")), {}, {}, {}, {})
+            SecondFactorRequiredForm(SecondFactorUiState(active = true, codes = listOf("i9j0-k1l2")), {}, {}, {}, {})
         }
         compose.onNodeWithContentDescription("i 9 j 0 - k 1 l 2").fetchSemanticsNode("codes read out as a word")
     }

@@ -54,7 +54,7 @@ test('instructions as a job', { concurrency: 1 }, async t => {
     ..._req('src/jobQueue/service.js'),
     ...require('../helpers/sources').testArea('jobQueue').jobs,
   });
-  const { JobMove } = _req('jobs/jobWorker.js');
+  const { JobMove } = _req('src/jobQueue/index.js');
   const pause = () => A.readPause('instructions');
   const inSec = async () => {
     const p = await pause();
@@ -96,7 +96,7 @@ test('instructions as a job', { concurrency: 1 }, async t => {
       seen.slice(0, 4).map(s => Math.round(s / 60)),
       [5, 10, 15, 20],
     );
-    const morgen = Q.nextTag(new Date());
+    const morgen = Q.nextDayStart(new Date());
     assert.ok(Math.abs(seen[4] - (morgen - Date.now()) / 1000) < 5, 'after the fourth lock until_at tomorrow');
     fetching.error_message = null;
     fetching.outside = false;

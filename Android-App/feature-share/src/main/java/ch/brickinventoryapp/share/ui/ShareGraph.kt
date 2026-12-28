@@ -72,7 +72,7 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
         ReceivedScreen(
             shares,
             onOpen = { nav.navigate(ShareTarget.View(it)) },
-            onRemove = vm::removeReserve,
+            onRemove = vm::unmarkDeletion,
             onBack = { nav.popBackStack() },
             removed = removed,
             onUndo = vm.removal::undo,
@@ -91,7 +91,7 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
             onRetry = vm::open,
             // The share's page goes with it; the list takes its place and offers „undo“ there.
             onRemove = {
-                received.removeReserve(vm.id)
+                received.unmarkDeletion(vm.id)
                 nav.navigate(ShareTarget.Received) {
                     popUpTo<ShareTarget.View> { inclusive = true }
                     launchSingleTop = true

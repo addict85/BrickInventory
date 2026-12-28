@@ -2,6 +2,7 @@ package ch.brickinventoryapp.datasync
 
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
 import ch.brickinventoryapp.offline.testing.testOfflineStore
@@ -21,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
  * the disk holds domain edits in the frozen form 1, the request arises only when sending.
  *
  * Counter-checks:
- *   A  `@POST("api/v2/sets")` in SetsApi back to `api/v1/sets` → red “the set goes to v2”
+ *   A  path() in BatchItems.kt back to `api/v1` → red “the set goes to v2”
  *   B  in ServerSender the owner of DeleteWantedItem dropped → red “the deletion names …”
  *   C  (20.12.2026) ServerSender.sendBatch treating a 404 like any failure (all „later“) → red “items stored before
  *      the move …” (LATER instead of DONE): a server without the batch route must still get every item
@@ -66,7 +67,7 @@ class OutboxAfterV2Test {
         val api = TestApi.forTarget(server)
         // The rows' own clock: dated 1..3, they are minutes old, not decades (Reconcile holds items past the key's life).
         val store = testOfflineStore(room.stock, room.outbox, { "a" }, clock = { 60_000L })
-        val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
+        val sync = Reconcile(store, room.outbox, ServerSender(api, api, store, BrickJson, testSession))
 
         assertEquals(ReconcileOutcome.DONE, sync.send())
 

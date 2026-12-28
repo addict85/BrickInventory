@@ -98,6 +98,7 @@ export default {
   'monitor.bl_mapped': 'Numeri BrickLink associati',
   'monitor.last_backup': 'Ultimo backup',
   'monitor.unbound_accesses': 'Accessi app non vincolati',
+  'monitor.unattested_accesses': 'Accessi app senza prova del dispositivo',
   'monitor.unbound_due': '{n} (obbligatorio dal {day})',
   'monitor.unbound_never': '{n} (firma non richiesta)',
   'monitor.backup_today': 'oggi',
@@ -167,6 +168,15 @@ export default {
     'L’eccezione «non verificare il certificato» non esiste più. Per un certificato autofirmato inserisci qui il certificato (PEM) o la sua impronta SHA-256, altrimenti l’invio non riesce.',
   'settings.smtp.tls_fp': 'Impronta SHA-256 del certificato del server (facoltativa)',
   'settings.smtp.tls_ca': 'Certificato proprio o CA propria in PEM (per certificati autofirmati)',
+  'settings.lookups': 'Richieste a siti senza interfaccia',
+  'settings.lookups_hint':
+    'Questi siti non offrono un’interfaccia per tali richieste e possono bloccarle in qualsiasi momento. Verifica le loro condizioni prima di attivarle.',
+  'settings.lookup_balance': 'Consultare presso LEGO il saldo delle carte regalo LEGO',
+  'settings.lookup_scans':
+    'Caricare le istruzioni scansionate da brickinstructions.com quando nessun’altra fonte ne ha',
+  'settings.lookup_saved': 'Salvato',
+  'settings.smtp.from_unusable':
+    'Con questo mittente non parte nessuna e-mail. Inserisci un indirizzo, con o senza nome davanti: BrickInventory <noreply@example.org>',
   'settings.smtp.from': 'Mittente (From)',
   'settings.smtp.test_to': 'Invia e-mail di prova a',
   'settings.smtp.test_to_ph': 'nome@example.org',

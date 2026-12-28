@@ -49,8 +49,8 @@ class BarcodeDialogOriginTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     private class Recorder : EntryActions {
-        var wish: EntryRequest? = null
-        override fun confirmAddBarcode(wish: EntryRequest) { this.wish = wish }
+        var request: EntryRequest? = null
+        override fun confirmAddBarcode(request: EntryRequest) { this.request = request }
         override fun cancelBarcode() = Unit
         override fun cancelCheck() = Unit
     }
@@ -83,7 +83,7 @@ class BarcodeDialogOriginTest {
     private fun confirm(actions: Recorder): EntryRequest? {
         compose.onNodeWithText(ctx.getString(R.string.barcode_add)).performClick()
         compose.waitForIdle()
-        return actions.wish
+        return actions.request
     }
 
     @Test

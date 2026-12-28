@@ -67,6 +67,7 @@ export async function emitJobStatus(k: JobsContext, userId: number) {
   await IMPORT_STATE.report(k.db.notification, String(userId)).catch(logAndContinue('import-job:notify'));
 }
 
+/** @internal only tests read it */
 export const ORPHANED_MIN = 10;
 
 export async function jobGet(k: JobsContext, userId: number) {
@@ -188,6 +189,6 @@ export async function isAborted(k: JobsContext, userId: number): Promise<boolean
 }
 
 /** Wakes when a process wrote an account's state; returns the unsubscribe. */
-export function atImportStatus(k: JobsContext, f: (account?: string) => void): () => void {
+export function onImportStatus(k: JobsContext, f: (account?: string) => void): () => void {
   return IMPORT_STATE.listen(k.db.notification, f);
 }

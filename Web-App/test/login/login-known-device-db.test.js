@@ -68,7 +68,7 @@ test('known login: bound to the device, stored as a fingerprint', { concurrency:
       `UPDATE rate_limit_attempts SET first_at = NOW() - interval '2 days', last_at = NOW() - interval '2 days'
         WHERE key LIKE 'login-known-device|%|konto:${uid}'`,
     );
-    await limiter.cleanLoginCounterOn();
+    await limiter.cleanUpLoginCounters();
     assert.equal(await limiter.knownLogin(DEVICE, name), true);
   });
 

@@ -7,6 +7,7 @@
  *   B  the pattern on `SHA1:` instead of `SHA256:` → red “a bundle with the upload certificate passes”
  *   C  in bundle() the `if not app` return deleted → red “a bundle with the app signing certificate is rejected”
  *      (the case without a stored value)
+ *   D  one digit changed in release-certificate.sha256 → red “every server carries the certificates of the stored file”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -57,4 +58,10 @@ test('the stored file names the app signing certificate', () => {
   const stored = path.join(TOOLS, 'release-certificate.sha256');
   assert.equal(check('bundle', keytool(APP), stored), 1);
   assert.equal(check('bundle', keytool(UPLOAD), stored), 0);
+});
+
+test('every server carries the certificates of the stored file', () => {
+  const generator = path.join(TOOLS, '../../Web-App/scripts/generate/generate-app-certificates.js');
+  const r = spawnSync(process.execPath, [generator, '--check'], { encoding: 'utf8', timeout: 30_000 });
+  assert.equal(r.status, 0, r.stderr);
 });

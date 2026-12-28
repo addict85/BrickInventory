@@ -6,7 +6,7 @@ import ch.brickinventoryapp.dataremote.token.TokenStatus
 import ch.brickinventoryapp.dataremote.token.TokenStore
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.trust.CertificateUnresolved.Kind
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.PinTrust
@@ -152,7 +152,7 @@ class ServerProofClientTest {
         assertTrue(fetch())
         assertNull("no dialog", question.open.value)
         assertEquals(listOf("/brick/api/v2/auth/server-proof", "/brick/api/v2/sets"), seen.map { it.path })
-        assertEquals(ownLeaf, pins.map[sheetPinKey(key())])
+        assertEquals(ownLeaf, pins.map[leafPinKey(key())])
 
         val sent = seen.first()
         val whole = sent.requestLine + sent.headers + sent.body.clone().readUtf8()

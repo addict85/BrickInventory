@@ -50,8 +50,8 @@
     <string name="login_username_or_email_missing">Saisis ton nom d’utilisateur ou ton e-mail</string>
     <string name="login_password_missing">Saisis ton mot de passe</string>
     <string name="login_code_missing">Saisis le code de ton application d’authentification</string>
-    <string name="login_code">Code de ton application d’authentification</string>
-    <string name="login_code_hint">Ou l’un de tes codes de récupération</string>
+    <string name="login_code">Code à usage unique</string>
+    <string name="login_code_hint">Depuis ton application d’authentification, ou un code de récupération</string>
     <string name="login_refused">Nom d’utilisateur, mot de passe ou code incorrect.</string>
     <string name="login_have_code">J’ai un code</string>
     <string name="login_passkey">Se connecter avec une clé d’accès</string>
@@ -810,6 +810,10 @@
     <string name="tokens_binding_pending">Cet appareil est en cours de liaison à ta connexion…</string>
     <string name="tokens_binding_failed">Cet appareil n’a pas pu être lié à ta connexion dans le délai imparti. Un accès copié fonctionnerait sans cet appareil, et le serveur pourrait bientôt le refuser. Reconnecte-toi pour le lier.</string>
     <string name="tokens_binding_relogin">Se reconnecter</string>
+    <string name="binding_refused_device">Cet appareil ne peut pas prouver sa clé, c’est pourquoi le serveur ne le lie pas à ta connexion. Dès que le serveur exigera des requêtes signées, il te déconnectera ici dix minutes après chaque connexion. Demande à l’exploitant du serveur d’autoriser ces appareils (réglage REQUEST_KEY_WITHOUT_ATTESTATION).</string>
+    <string name="binding_refused_app">Le serveur ne connaît pas cette version de l’app, c’est pourquoi il ne lie pas cet appareil à ta connexion. Dès qu’il exigera des requêtes signées, il te déconnectera ici dix minutes après chaque connexion. Demande à l’exploitant du serveur d’ajouter le certificat de l’app (réglage PASSKEY_ANDROID_CERTIFICATES).</string>
+    <string name="binding_refused_patch">Le serveur exige une mise à jour de sécurité Android plus récente que celle de cet appareil, c’est pourquoi il ne le lie pas à ta connexion. Installe la dernière mise à jour du système, puis reconnecte-toi. S’il n’y en a pas, demande à l’exploitant du serveur d’abaisser l’exigence (réglage ATTESTATION_PATCH_MINIMUM).</string>
+    <string name="tokens_unproven">Sans preuve de l’appareil</string>
     <string name="tokens_reload">Actualiser</string>
     <string name="tokens_current">Cet appareil</string>
     <string name="login_full_access">Se connecter avec les droits d’administrateur</string>
@@ -1005,6 +1009,8 @@
     <string name="alerts_intro">Crée des alertes ici, modifie leur prix limite et leur sens, ou supprime-les.</string>
     <string name="alerts_empty">Pas encore d’alerte de prix. Crées-en une ci-dessous ou dans la vue détaillée d’un set.</string>
     <string name="alerts_armed">Active</string>
+    <string name="alerts_waiting">Attend les prix du marché</string>
+    <string name="alerts_no_access">Sans accès BrickLink, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher. L’administrateur saisit l’accès dans la web app.</string>
     <string name="alerts_fired">Déclenchée</string>
     <string name="alerts_last">dernière %1$s</string>
     <string name="alerts_bad_value">Le prix limite doit être supérieur à 0.</string>
@@ -1014,6 +1020,7 @@
     <string name="secret_copy_warning">Sur cette version d’Android, le clavier et l’aperçu de copie voient ce que tu copies, y compris le numéro et le PIN. L’app vide le presse-papiers après une minute.</string>
     <string name="vouchers_empty">Pas encore de bons</string>
     <string name="vouchers_empty_hint">Enregistre des cartes-cadeaux LEGO avec numéro et PIN. L’app demande le solde à LEGO, et le total apparaît ensuite ici.</string>
+    <string name="vouchers_empty_hint_no_query">Enregistre des cartes-cadeaux LEGO avec numéro, PIN et montant. Le total apparaît ensuite ici.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Ajouter un bon</string>
     <string name="vouchers_edit">Modifier le bon</string>
@@ -1042,7 +1049,7 @@
     <string name="app_lock_new_key">Une empreinte ou un visage a été ajouté depuis la dernière fois, ou le verrouillage est nouveau. Confirme une fois avec ton code, ton schéma ou ton mot de passe ; ensuite, ton empreinte fonctionne de nouveau.</string>
     <string name="app_lock_unlock">Déverrouiller</string>
     <string name="app_lock_strict">Verrouiller aussi les données</string>
-    <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après votre empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
+    <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après ton empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
     <string name="app_pin_title">Code PIN de l’app</string>
     <string name="app_pin_hint">Pour les téléphones sans verrouillage d’écran : l’app et ses données sur ce téléphone ne s’ouvrent qu’avec ce code PIN. Après 10 essais erronés, les données du téléphone sont effacées et tu es déconnecté·e.</string>
     <string name="app_pin_new">Nouveau PIN (6 à 12 chiffres)</string>
@@ -1493,10 +1500,12 @@
         <item quantity="other">Dans la collection, %1$s exemplaires</item>
     </plurals>
     <string name="source_code">Code source (AGPL-3.0)</string>
+    <string name="about_updates_yourself">Cette version (%1$s) est distribuée sans store et n’annonce pas les mises à jour, même de sécurité. Regarde de temps en temps sous « Releases » du code source s’il en existe une plus récente, ou confie cela à un outil comme Obtainium.</string>
     <string name="about_data_sources">Données des sets, pièces et prix : Rebrickable, Brickset et BrickLink, via ton serveur. BrickInventory utilise leurs interfaces, sans être soutenu ni certifié par ces fournisseurs.</string>
     <string name="about_trademark">LEGO® est une marque du Groupe LEGO, qui ne parraine, n’autorise ni n’approuve cette app.</string>
     <string name="privacy_title">Confidentialité</string>
     <string name="privacy_text">L’app communique avec :\n• ton propre serveur, qui enregistre tout ce que tu saisis ;\n• les services Google Play pour le scan des codes-barres et les clés d’accès ; la reconnaissance de texte (ML Kit) fonctionne sur l’appareil, et l’app a désactivé son canal de statistiques d’utilisation vers Google ;\n• le serveur d’une collection partagée, quand tu ouvres un partage : uniquement avec ton accès invité, et l’app garde les données partagées seulement en mémoire ;\n• d’autres sites web (BrickLink, notices) uniquement quand tu touches un lien, dans le navigateur.\nPas de suivi, pas de publicité, pas d’analyse.</string>
+    <string name="privacy_text_no_store">L’app communique avec :\n• ton propre serveur, qui enregistre tout ce que tu saisis ;\n• le serveur d’une collection partagée, quand tu ouvres un partage : uniquement avec ton accès invité, et l’app garde les données partagées seulement en mémoire ;\n• d’autres sites web (BrickLink, notices) uniquement quand tu touches un lien, dans le navigateur.\nCette version ne contient aucun service Google : l’app lit elle-même les codes-barres sur l’appareil, ne reconnaît pas les numéros imprimés, et les clés d’accès demandent Android 14 ou plus récent.\nPas de suivi, pas de publicité, pas d’analyse.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d set sur %2$d</item>
         <item quantity="many">%1$d sets sur %2$d</item>

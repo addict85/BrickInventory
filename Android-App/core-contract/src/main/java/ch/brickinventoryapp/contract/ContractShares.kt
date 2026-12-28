@@ -520,6 +520,7 @@ public data class GuestShare(
     @SerialName("show_purchase_prices") val showPurchasePrices: Boolean,
     @SerialName("expires_at") val expiresAt: String,
     @SerialName("currency") val currency: String = "",
+    @SerialName("request_proof_origin") val requestProofOrigin: String = "",
 )
 
 @Serializable

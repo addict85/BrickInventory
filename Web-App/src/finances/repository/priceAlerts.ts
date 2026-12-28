@@ -8,7 +8,7 @@ import { userSettingsTable } from '../../settings/readPort';
 import { accountAddressContext, unseal } from '../../infra/personalData';
 
 /** An alert as overview and detail read it; `owns` from OWNS (is the set in the viewer's scope). */
-export type AlarmRow = Columns<
+export type AlertRow = Columns<
   'price_alerts',
   | 'set_number'
   | 'condition'
@@ -20,10 +20,9 @@ export type AlarmRow = Columns<
   | 'last_price'
 > & { owns: boolean };
 
-/** The app makes the row clickable based on this; $3 is the scope. */
 /** If the target already has an alert (e.g. on an owned set), its own applies;
  * otherwise the primary key would abort moving it together with the wishlist item. */
-export async function transferAlarm(db: DbInterface, toId: number, ofId: number, sn: string, c: string) {
+export async function transferAlert(db: DbInterface, toId: number, ofId: number, sn: string, c: string) {
   await db.run(
     `UPDATE price_alerts SET user_id=$1 WHERE user_id=$2 AND set_number=$3 AND condition=$4
                    AND NOT EXISTS (SELECT 1 FROM price_alerts z WHERE z.user_id=$1 AND z.set_number=$3 AND z.condition=$4)`,
@@ -32,10 +31,11 @@ export async function transferAlarm(db: DbInterface, toId: number, ofId: number,
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [ofId, sn, c]);
 }
 
-/** `$3` is the list of set numbers the scope holds (HoldingsReadModel.ownedSetNumbers). */
+/** The app makes the row clickable based on this; `$3` is the list of set numbers the scope holds
+ * (HoldingsReadModel.ownedSetNumbers). */
 const OWNS = '(a.set_number = ANY($3::text[])) AS owns';
 
-export function writeAlarm(
+export function writeAlert(
   db: DbInterface,
   userId: number,
   setNumber: string,
@@ -55,7 +55,7 @@ export function writeAlarm(
 }
 
 /** The whole row as it was before an import overwrote it. */
-export function restoreAlarm(
+export function restoreAlert(
   db: DbInterface,
   userId: number,
   setNumber: string,
@@ -90,12 +90,12 @@ export function restoreAlarm(
   );
 }
 
-export function removeAlarm(db: DbInterface, userId: number, setNumber: string, c: string) {
+export function removeAlert(db: DbInterface, userId: number, setNumber: string, c: string) {
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [userId, setNumber, c]);
 }
 
 export function alertsForSet(db: DbInterface, userId: number, setNumber: string, owned: string[]) {
-  return db.all<AlarmRow>(
+  return db.all<AlertRow>(
     `SELECT set_number, condition, direction, threshold, currency_code,
             triggered, last_triggered_at, last_price, ${OWNS}
        FROM price_alerts a WHERE user_id=$1 AND set_number=$2 ORDER BY condition`,
@@ -105,7 +105,7 @@ export function alertsForSet(db: DbInterface, userId: number, setNumber: string,
 
 export function alertsInScope(db: DbInterface, userId: number, owned: string[]) {
   return db.all<
-    AlarmRow & Columns<'rb_sets', 'name' | 'set_img_url'> & Columns<'set_catalog', 'image_local' | 'image_url'>
+    AlertRow & Columns<'rb_sets', 'name' | 'set_img_url'> & Columns<'set_catalog', 'image_local' | 'image_url'>
   >(
     `SELECT DISTINCT ON (a.set_number, a.condition)
             a.set_number, a.condition, a.direction, a.threshold, a.currency_code,
@@ -126,7 +126,7 @@ export function databaseNow(db: DbInterface) {
 }
 
 export function alertsOfAccount(db: DbInterface, userId: number, mark: Date, owned: string[]) {
-  return db.all<AlarmRow>(
+  return db.all<AlertRow>(
     `SELECT set_number, condition, direction, threshold, currency_code,
             triggered, last_triggered_at, last_price, ${OWNS}
        FROM price_alerts a
@@ -149,14 +149,15 @@ export async function allActiveAlerts(db: DbInterface, setNumbers: string[]) {
       'user_id' | 'set_number' | 'condition' | 'direction' | 'threshold' | 'currency_code' | 'triggered'
     > &
       Columns<'users', 'email' | 'username'> & {
-        language: NonNullable<Tables['user_settings']['value']>;
+        /** Null: the account chose none. */
+        language: Tables['user_settings']['value'] | null;
         market_price: number | null;
         set_name: string | null;
       }
   >(
     `SELECT a.user_id, a.set_number, a.condition, a.direction, a.threshold,
             a.currency_code, a.triggered, u.email, u.username,
-            COALESCE(us.value, 'de') AS language,
+            us.value AS language,
             ${marketPriceSql('pc')} AS market_price, rb.name AS set_name
        FROM price_alerts a
        JOIN ${usersTable()} u ON u.id = a.user_id
@@ -172,7 +173,7 @@ export async function allActiveAlerts(db: DbInterface, setNumbers: string[]) {
 }
 
 /** The alerts whose price went back to the other side, in one statement. */
-export function setAlarmsBack(db: DbInterface, alerts: { user_id: number; set_number: string; condition: string }[]) {
+export function resetAlerts(db: DbInterface, alerts: { user_id: number; set_number: string; condition: string }[]) {
   if (!alerts.length) return Promise.resolve({ changes: 0 });
   return db.run(
     `UPDATE price_alerts a SET triggered = FALSE
@@ -182,13 +183,7 @@ export function setAlarmsBack(db: DbInterface, alerts: { user_id: number; set_nu
   );
 }
 
-export function resolveAlarmFrom(
-  db: DbInterface,
-  user_id: number,
-  set_number: string,
-  condition: string,
-  price: number,
-) {
+export function markTriggered(db: DbInterface, user_id: number, set_number: string, condition: string, price: number) {
   return db.run(
     `UPDATE price_alerts SET triggered = TRUE, last_triggered_at = NOW(), last_price = $4
         WHERE user_id=$1 AND set_number=$2 AND condition=$3`,

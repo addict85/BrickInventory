@@ -1,7 +1,7 @@
 # Node as in the Dockerfile and the packages from the lock file; install scripts only for esbuild,
 # as in the image. Used by every job that runs the web app's scripts.
-name: Web-Werkzeuge
-description: Node 26 und die Pakete aus Web-App/package-lock.json
+name: Web tools
+description: Node 26 and the packages from Web-App/package-lock.json
 runs:
   using: composite
   steps:
@@ -10,7 +10,7 @@ runs:
         node-version: '26'
         cache: npm # zizmor: ignore[cache-poisoning] dependency cache from the lock file, ships nothing
         cache-dependency-path: Web-App/package-lock.json
-    - name: Abhängigkeiten installieren
+    - name: Install the dependencies
       shell: bash
       working-directory: Web-App
       run: npm ci --ignore-scripts && npm rebuild esbuild

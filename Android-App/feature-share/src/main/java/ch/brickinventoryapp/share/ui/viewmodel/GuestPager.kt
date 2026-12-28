@@ -102,9 +102,11 @@ internal class GuestSingle<T>(
     val state: StateFlow<Loaded<T>> = _state.asStateFlow()
     private var job: Job? = null
 
-    fun reload() {
+    /** [pause] lets a typed search wait for the next key, as [GuestPager.reload]. */
+    fun reload(pause: Long = 0L) {
         job?.cancel()
         job = scope.launch {
+            if (pause > 0) delay(pause)
             _state.update { it.copy(loading = true, failure = null) }
             when (val r = fetch()) {
                 is ShareResult.Ok -> _state.value = Loaded(r.value, loading = false)

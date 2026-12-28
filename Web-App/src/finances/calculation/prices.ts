@@ -240,7 +240,7 @@ const olderThan = (row: CacheRow, ttlHours: number, now: number) =>
 
 /** Only the cache, so a list never waits for BrickLink. A price counts until replaced (the TTL only marks
  * it due), or totals would drift during the day. The other condition is the fallback. */
-export function priceFromStock(
+export function priceFromCachedRows(
   read: (condition: 'N' | 'U') => CacheRow | null | undefined,
   condition: 'N' | 'U',
   ttlHours: number,
@@ -261,7 +261,7 @@ export function priceFromStock(
   return { ...WITHOUT_PRICE, from_cache: false, pending: true };
 }
 
-export function setPriceFromStock(
+export function setPriceFromCachedRows(
   setNumber: string,
   condition: 'N' | 'U',
   ttlHours: number,
@@ -276,7 +276,7 @@ export function setPriceFromStock(
     )
   )
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };
-  return priceFromStock(c => pre.cache.get(`${setNumber}|${c}`), condition, ttlHours, now, seen);
+  return priceFromCachedRows(c => pre.cache.get(`${setNumber}|${c}`), condition, ttlHours, now, seen);
 }
 
 export function partKey(blNumber: string, rbColorId: number, colorOf: (rbColorId: number) => number | null): string {
@@ -284,7 +284,7 @@ export function partKey(blNumber: string, rbColorId: number, colorOf: (rbColorId
 }
 
 export async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number) {
-  const results = new Array(tasks.length);
+  const results = new Array<T>(tasks.length);
   let idx = 0;
   async function worker() {
     while (idx < tasks.length) {

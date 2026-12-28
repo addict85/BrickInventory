@@ -50,8 +50,8 @@
     <string name="login_username_or_email_missing">Inserisci il tuo nome utente o la tua e-mail</string>
     <string name="login_password_missing">Inserisci la tua password</string>
     <string name="login_code_missing">Inserisci il codice della tua app di autenticazione</string>
-    <string name="login_code">Codice della tua app di autenticazione</string>
-    <string name="login_code_hint">Oppure uno dei tuoi codici di recupero</string>
+    <string name="login_code">Codice monouso</string>
+    <string name="login_code_hint">Dalla tua app di autenticazione, oppure un codice di recupero</string>
     <string name="login_refused">Nome utente, password o codice errati.</string>
     <string name="login_have_code">Ho un codice</string>
     <string name="login_passkey">Accedi con una passkey</string>
@@ -810,6 +810,10 @@
     <string name="tokens_binding_pending">Questo dispositivo viene associato al tuo accesso…</string>
     <string name="tokens_binding_failed">Non è stato possibile associare questo dispositivo al tuo accesso entro il tempo previsto. Un accesso copiato funzionerebbe senza questo dispositivo e il server potrebbe presto rifiutarlo. Accedi di nuovo per associarlo.</string>
     <string name="tokens_binding_relogin">Accedi di nuovo</string>
+    <string name="binding_refused_device">Questo dispositivo non può dimostrare la sua chiave, perciò il server non lo associa al tuo accesso. Quando il server richiederà richieste firmate, ti disconnetterà qui dieci minuti dopo ogni accesso. Chiedi al gestore del server di ammettere questi dispositivi (impostazione REQUEST_KEY_WITHOUT_ATTESTATION).</string>
+    <string name="binding_refused_app">Il server non conosce questa versione dell’app, perciò non associa questo dispositivo al tuo accesso. Quando richiederà richieste firmate, ti disconnetterà qui dieci minuti dopo ogni accesso. Chiedi al gestore del server di aggiungere il certificato dell’app (impostazione PASSKEY_ANDROID_CERTIFICATES).</string>
+    <string name="binding_refused_patch">Il server richiede un aggiornamento di sicurezza Android più recente di quello di questo dispositivo, perciò non lo associa al tuo accesso. Installa l’ultimo aggiornamento di sistema e poi accedi di nuovo. Se non ce n’è uno, chiedi al gestore del server di abbassare il requisito (impostazione ATTESTATION_PATCH_MINIMUM).</string>
+    <string name="tokens_unproven">Senza prova del dispositivo</string>
     <string name="tokens_reload">Aggiorna</string>
     <string name="tokens_current">Questo dispositivo</string>
     <string name="login_full_access">Accedi con diritti di amministratore</string>
@@ -1005,6 +1009,8 @@
     <string name="alerts_intro">Crea qui gli avvisi, modificane prezzo limite e direzione oppure rimuovili.</string>
     <string name="alerts_empty">Ancora nessun avviso di prezzo. Creane uno qui sotto o nella vista dettagliata di un set.</string>
     <string name="alerts_armed">Attivo</string>
+    <string name="alerts_waiting">In attesa dei prezzi di mercato</string>
+    <string name="alerts_no_access">Senza accesso BrickLink non arrivano prezzi di mercato, quindi un avviso di prezzo non può mai scattare. L’amministratore inserisce l’accesso nella web app.</string>
     <string name="alerts_fired">Scattato</string>
     <string name="alerts_last">ultimo %1$s</string>
     <string name="alerts_bad_value">Il prezzo limite deve essere maggiore di 0.</string>
@@ -1014,6 +1020,7 @@
     <string name="secret_copy_warning">Su questa versione di Android, la tastiera e l’anteprima di copia vedono ciò che copi, compresi numero e PIN. L’app svuota gli appunti dopo un minuto.</string>
     <string name="vouchers_empty">Ancora nessun buono</string>
     <string name="vouchers_empty_hint">Salva le carte regalo LEGO con numero e PIN. L’app chiede il saldo a LEGO e il totale appare poi qui.</string>
+    <string name="vouchers_empty_hint_no_query">Salva le carte regalo LEGO con numero, PIN e importo. Il totale appare poi qui.</string>
     <string name="vouchers_total">Totale</string>
     <string name="vouchers_add">Aggiungi buono</string>
     <string name="vouchers_edit">Modifica buono</string>
@@ -1493,10 +1500,12 @@
         <item quantity="other">Nella collezione, %1$s esemplari</item>
     </plurals>
     <string name="source_code">Codice sorgente (AGPL-3.0)</string>
+    <string name="about_updates_yourself">Questa versione (%1$s) è distribuita senza store e non segnala gli aggiornamenti, nemmeno quelli di sicurezza. Controlla ogni tanto sotto «Releases» del codice sorgente se ce n’è una più recente, oppure affidati a uno strumento come Obtainium.</string>
     <string name="about_data_sources">Dati di set, pezzi e prezzi: Rebrickable, Brickset e BrickLink, tramite il tuo server. BrickInventory usa le loro interfacce, ma non è sostenuto né certificato da questi fornitori.</string>
     <string name="about_trademark">LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questa app.</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">L’app comunica con:\n• il tuo server, che salva tutto ciò che inserisci;\n• i servizi Google Play per la scansione dei codici a barre e le passkey; il riconoscimento del testo (ML Kit) funziona sul dispositivo e l’app ha disattivato il suo canale di statistiche d’uso verso Google;\n• il server di una collezione condivisa, quando apri una condivisione: solo con il tuo accesso ospite, e l’app tiene i dati condivisi solo in memoria;\n• altri siti web (BrickLink, istruzioni) solo quando tocchi un link, nel browser.\nNessun tracciamento, nessuna pubblicità, nessuna analisi.</string>
+    <string name="privacy_text_no_store">L’app comunica con:\n• il tuo server, che salva tutto ciò che inserisci;\n• il server di una collezione condivisa, quando apri una condivisione: solo con il tuo accesso ospite, e l’app tiene i dati condivisi solo in memoria;\n• altri siti web (BrickLink, istruzioni) solo quando tocchi un link, nel browser.\nQuesta versione non contiene servizi Google: l’app legge da sé i codici a barre sul dispositivo, non riconosce i numeri stampati, e le passkey richiedono Android 14 o successivo.\nNessun tracciamento, nessuna pubblicità, nessuna analisi.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d set di %2$d</item>
         <item quantity="many">%1$d set di %2$d</item>

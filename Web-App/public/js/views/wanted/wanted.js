@@ -1,16 +1,7 @@
 import { registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import {
-  emptyState,
-  reportHits,
-  byId,
-  XML_ICON_SVG,
-  buttonBusy,
-  resetButton,
-  setHtml,
-  elementById,
-} from '../../generic/dom.js';
+import { emptyState, reportHits, byId, buttonBusy, resetButton, elementById } from '../../generic/dom.js';
 import { readAmount } from '../../generic/format.js';
 import { setNumberFieldValid } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
@@ -27,7 +18,7 @@ import {
 } from '../../components/wanted-list.js';
 import { subscribe } from '../../core/events.js';
 import { attachSetSuggest } from '../../components/set-suggest.js';
-import { isGuest } from '../../core/share-mode.js';
+import { listPager } from '../../components/list-pager.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { viewState } from '../../core/view-state.js';
 import { windowRows } from '../../components/windowed-rows.js';
@@ -50,7 +41,7 @@ function wantedParams() {
   const so = byId('mksort')?.value;
   if (so) p.set('sort', so);
   addScopeParam(p, 'wanted');
-  return p.toString();
+  return p;
 }
 
 /** Clear search and condition; the sort order is not a filter and stays. */
@@ -64,73 +55,29 @@ function resetWantedFilter() {
 // wishlist no longer arrives in one answer and one wall of rows.
 const WANTED_PAGE_SIZE = 100;
 const wantedPages = viewState(() => ({
-  /** The next page's cursor: '' before the first, null after the last. @type {string | null} */
-  cursor: /** @type {string | null} */ (''),
-  page: 0,
-  total: 0,
-  done: false,
-  loading: false,
   /** @type {import('../../components/windowed-rows.js').Windowed | null} */
   window: null,
-  /** @type {IntersectionObserver | null} */
-  observer: null,
 }));
 const wantedGuard = loadGuard();
+/** The filters plus the page to fetch. @param {URLSearchParams} page */
+const withFilters = page => new URLSearchParams([...wantedParams(), ...page]).toString();
+/** @param {URLSearchParams} page @param {AbortSignal} signal */
+const requestWanted = (page, signal) => api('GET', `/v2/wanted?${withFilters(page)}`, null, { signal });
 
-/** Filters plus the page to fetch. */
-function wantedPageParams() {
-  const p = new URLSearchParams(wantedParams());
-  if (isGuest()) p.set('page', String(wantedPages.page + 1));
-  else p.set('cursor', wantedPages.cursor ?? '');
-  p.set('page_size', String(WANTED_PAGE_SIZE));
-  return p.toString();
-}
-
-/** One page more; the first one draws the list, later ones join its window.
- * @param {boolean} first */
-async function loadWantedPage(first) {
-  if (wantedPages.loading || wantedPages.done) return;
-  wantedPages.loading = true;
-  const target = byId('mk-list');
-  // The question mark lives here, not in wantedParams(): frontend-api-paths reads the path from this line.
-  const d = await wantedGuard.whenCurrent(
-    api('GET', `/v2/wanted?${wantedPageParams()}`, null, { signal: wantedGuard.signal() }),
-  );
-  if (d === undefined || !target) return;
-  wantedPages.loading = false;
-  const box = elementById('mk-box', HTMLDetailsElement);
-  if (frameFailed(target, d, { again: 'loadWanted', keep: !first || wantedList.items.length > 0 })) {
-    // The open form pushed the error message below the fold.
-    if (box && !box.dataset.decided) box.open = false;
-    return;
-  }
-  adoptWantedPage(d, first);
-  if (!first && wantedPages.window?.connected()) wantedPages.window.grow(wantedList.items.length);
-  else drawWanted(box);
-  watchWantedEnd();
-}
-
-/**
- * @param {import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/wanted'>} d @param {boolean} first
- */
-function adoptWantedPage(d, first) {
-  const batch = d.item || [];
-  wantedPages.page++;
-  wantedPages.total = d.total ?? wantedPages.total;
-  wantedList.items = first ? batch : wantedList.items.concat(batch);
-  wantedPageEnd(batch.length, 'next_cursor' in d ? d.next_cursor : null);
-}
-
-/** A guest pages by count; an account by cursor, until none follows.
- * @param {number} found @param {string | null | undefined} next */
-function wantedPageEnd(found, next) {
-  if (isGuest()) {
-    wantedPages.done = found < WANTED_PAGE_SIZE;
-    return;
-  }
-  wantedPages.cursor = next ?? null;
-  if (wantedPages.cursor === null) wantedPages.done = true;
-}
+const wantedPager = listPager({
+  view: 'wanted',
+  list: 'mk-list',
+  end: 'mk-sentinel',
+  size: WANTED_PAGE_SIZE,
+  guard: wantedGuard,
+  request: requestWanted,
+  entries: d => d.item ?? [],
+  arrived: d => {
+    wantedList.items = wantedList.items.concat(d.item ?? []);
+    if (wantedPages.window?.connected()) wantedPages.window.grow(wantedList.items.length);
+    else drawWanted(null);
+  },
+});
 
 /** @param {HTMLDetailsElement | null} box */
 function drawWanted(box) {
@@ -145,10 +92,10 @@ function drawWanted(box) {
   }
   // Two empty-state messages: "No wanted items yet" says something about the list, "Nothing found" about
   // the filter — otherwise an unsuccessful search would look like a cleared list. Sorting doesn't count as a filter.
-  const filter = new URLSearchParams(wantedParams());
+  const filter = wantedParams();
   filter.delete('sort');
   const filtered = !!filter.toString();
-  const total = Math.max(wantedPages.total, items.length);
+  const total = Math.max(wantedPager.state.total, items.length);
   if (filtered) reportHits(items.length ? tText('match.wanted', { n: total }) : noHitsText());
   wantedPages.window = null;
   if (!items.length) {
@@ -164,22 +111,9 @@ function drawWanted(box) {
     estimate: 96,
     onRange: (a, b) => {
       if (byId('tab-wanted')?.classList.contains('active'))
-        showListPosition('mk-position', a, b, Math.max(wantedPages.total, wantedList.items.length));
+        showListPosition('mk-position', a, b, Math.max(wantedPager.state.total, wantedList.items.length));
     },
   });
-}
-
-/** The next page loads before the end comes into view. */
-function watchWantedEnd() {
-  const end = byId('mk-sentinel');
-  if (!end || wantedPages.observer || typeof IntersectionObserver !== 'function') return;
-  wantedPages.observer = new IntersectionObserver(
-    es => {
-      if (es.some(e => e.isIntersecting) && byId('tab-wanted')?.classList.contains('active')) loadWantedPage(false);
-    },
-    { rootMargin: '600px' },
-  );
-  wantedPages.observer.observe(end);
 }
 
 /** Load and draw the list. */
@@ -187,15 +121,22 @@ async function loadWanted() {
   const target = byId('mk-list');
   if (!target) return;
   wantedGuard.start();
-  wantedPages.cursor = '';
-  wantedPages.page = 0;
-  wantedPages.total = 0;
-  wantedPages.done = false;
-  wantedPages.loading = false;
+  wantedPager.reset();
   // An error state also carries .empty-state; it steps aside for the skeleton, otherwise a retry looked like the old error.
   if (!wantedList.items.length && !target.querySelector('.mk-row, .empty-state:not(.error-state)'))
     frameLoading(target, { kind: 'rows', count: 4 });
-  await loadWantedPage(true);
+  const d = await wantedGuard.whenCurrent(requestWanted(wantedPager.nextPage(), wantedGuard.signal()));
+  if (d === undefined) return;
+  const box = elementById('mk-box', HTMLDetailsElement);
+  if (frameFailed(target, d, { again: 'loadWanted', keep: wantedList.items.length > 0 })) {
+    // The open form pushed the error message below the fold.
+    if (box && !box.dataset.decided) box.open = false;
+    return;
+  }
+  wantedList.items = d.item ?? [];
+  wantedPager.took(d);
+  drawWanted(box);
+  wantedPager.watch();
 }
 
 /** "Nothing found", with the search text when there is one. */
@@ -348,7 +289,3 @@ registerActions({ stopDeleteWantedItem });
 
 // A change from the detail dialog or a takeover: the list as it is now.
 subscribe('wantedChanged', () => loadWanted());
-
-// The wanted-list import (wanted-xml.js) loads on the first file, its buttons show from the start: the icon
-// goes into its own <span> without data-i18n, which a language switch would empty.
-for (const el of document.querySelectorAll('[data-wanted-icon]')) setHtml(el, XML_ICON_SVG);

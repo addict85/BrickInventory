@@ -37,7 +37,7 @@ internal const val FINGERPRINT_TYPE_IN = 32
  * whoever copied `AB:CD:…` with its colons has typed fewer hex digits than it looks.
  */
 public enum class Transcript {
-    EMPTY, TO_SHORT, FITS_NOT, MATCHES;
+    EMPTY, TOO_SHORT, DOES_NOT_MATCH, MATCHES;
 
     public companion object {
         /** That many hex characters from the end of the fingerprint; colons and spaces don't count. */
@@ -51,10 +51,10 @@ public enum class Transcript {
             val typed = raw.uppercase().filter { it.isLetterOrDigit() }
             return when {
                 typed.isEmpty() -> EMPTY
-                typed.any { it !in "0123456789ABCDEF" } -> FITS_NOT
-                typed.length < FINGERPRINT_TYPE_IN -> TO_SHORT
+                typed.any { it !in "0123456789ABCDEF" } -> DOES_NOT_MATCH
+                typed.length < FINGERPRINT_TYPE_IN -> TOO_SHORT
                 fingerprintReadable(fp).replace(":", "").endsWith(typed) -> MATCHES
-                else -> FITS_NOT
+                else -> DOES_NOT_MATCH
             }
         }
     }

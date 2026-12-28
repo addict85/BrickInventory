@@ -57,7 +57,7 @@ import java.util.concurrent.atomic.AtomicInteger
  *   B  stop() leaving current as it is → red „a sign-out during the download …“
  *   pdf-ready-silent      AndroidPdfNotifier.ready() posts nothing → red „the tap notification …“
  *   pdf-job-error-lost    applyChange drops the server's sentence (Job(null)) → red „the server's sentence …“
- *   pdf-no-polling        questionAbUntilDone gives up at once (Timeout) → red „without a stream …“
+ *   pdf-no-polling        pollUntilDone gives up at once (Timeout) → red „without a stream …“
  *   pdf-old-job-writes    follow() without the „newer job“ check → red „an older worker …“
  *   pdf-start-failure     start() returns on a failed start without fail() → red: generate() times out
  */
@@ -99,7 +99,7 @@ class PdfExportTest {
         start()
     }
 
-    private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val harness: WorkerHarness = WorkerHarness { ctx, name, params ->
         if (name == PdfExportWorker::class.java.name) PdfExportWorker(ctx, params, manager, TestAppLanguage) else null
     }
@@ -108,7 +108,7 @@ class PdfExportTest {
         testSetFilesRepository(TestApi.forTarget(server)),
         testPdfJobStream(redirectingClient(server)),
         vault,
-        Scopes(area, Dispatchers.IO, Dispatchers.Unconfined),
+        Scopes(scope, Dispatchers.IO, Dispatchers.Unconfined),
         harness.ctx,
         Clock.System,
     )
@@ -126,7 +126,7 @@ class PdfExportTest {
 
     @After
     fun tearDown() {
-        area.cancel()
+        scope.cancel()
         server.shutdown()
     }
 
@@ -202,7 +202,7 @@ class PdfExportTest {
 
     @Test
     fun `a sign-out during the download leaves no file, no notification and no job behind`() {
-        val session = SessionWorkers(manager, harness.ctx, Scopes(area, Dispatchers.IO, Dispatchers.Unconfined))
+        val session = SessionWorkers(manager, harness.ctx, Scopes(scope, Dispatchers.IO, Dispatchers.Unconfined))
         atDownload = { runBlocking { withTimeout(10_000) { session.stop() } } }
         runBlocking {
             manager.commission(job)

@@ -4,7 +4,7 @@ import { processWide } from '../../infra/processWide';
  * version, foreign revocation via NOTIFY), they should notice immediately and not only at the next tick. */
 const accessChange = processWide('accessListeners', () => event('zugangsAenderung'));
 
-export function atAccessChange(f: () => unknown): () => void {
+export function onAccessChange(f: () => unknown): () => void {
   return accessChange.listen(f);
 }
 

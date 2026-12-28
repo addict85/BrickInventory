@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TokenBindingLockedTest.kt
+Breaks: the server switch asks only memory whether there is a token
+Red: a locked keystore during a server switch leaves no token from A behind
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenStore.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenStore.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenStore.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenStore.kt
+@@ -102,7 +102,7 @@ public class TokenStore @Inject constructor(
+             val address = details.encrypt(ADDRESS, normalized)
+             val oldAddress = serverUrlNow()
+             val origin = details.value(prefs, ORIGIN) ?: mirrors.origin.value ?: oldAddress
+-            val hasToken = prefs[AUTH_TOKEN_ENC] != null || tokenNow().isNotBlank()
++            val hasToken = tokenNow().isNotBlank()
+             val other = hasToken &&
+                 (
+                     !NetworkPolicy.sameOrigin(origin, normalized) ||

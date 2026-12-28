@@ -22,8 +22,8 @@ public interface SetCreator {
     ): Flow<SetCreateStep>
 
     /** With purchase currency and date; a creator that does not know them sends without. */
-    public fun create(wish: EntryRequest): Flow<SetCreateStep> =
-        create(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
+    public fun create(request: EntryRequest): Flow<SetCreateStep> =
+        create(request.setNumber, request.quantity, request.purchasePrice, request.condition, request.owner, request.storageLocation)
 }
 
 /** What the server reports during creation; the last step is Done, Failure or NoConnection. */

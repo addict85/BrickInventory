@@ -1,4 +1,4 @@
-name: Android-Herkunft
+name: Android provenance
 
 # Attests the upload-signed app bundle of a tag, exactly the bytes that go to Google Play. Only as a
 # reusable workflow, called by the job `attest` in android-release.yml: the issuer in the attestation is
@@ -24,14 +24,14 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - name: Signiertes Bundle holen
+      - name: Fetch the signed bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: bundle-signiert
           path: ${{ runner.temp }}/signiert
 
       # Every job of a run can replace artifacts: only what the signing job emitted is attested.
-      - name: Gegen die Prüfsumme des Signierjobs
+      - name: Compare with the signing job's checksum
         id: checksums
         env:
           AAB_EXPECTED: ${{ inputs.sha256_aab }}
@@ -40,7 +40,7 @@ jobs:
           printf '%s' "$AAB_EXPECTED" | grep -Eq '^[0-9a-f]{64}$' || { echo "::error::The signing job reported no checksum."; exit 1; }
           printf '%s  %s\n' "$AAB_EXPECTED" "$RUNNER_TEMP/signiert/bundle/release/app-release.aab" | sha256sum -c -
 
-      - name: Herkunft bescheinigen
+      - name: Attest provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/signiert/bundle/release/app-release.aab

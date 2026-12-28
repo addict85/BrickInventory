@@ -20,8 +20,8 @@ public class PartListVault(private val cipher: StoreCipher) {
     @Inject public constructor(store: StoreKey) : this(StoreCipher { store.forTarget(PURPOSE) })
 
     /** Stores [pdf] encrypted; only the renaming makes the new list visible. */
-    public fun put(intern: File, extern: File?, pdf: ByteArray): File {
-        val target = partListsStore(intern, extern)
+    public fun put(internalDir: File, externalDir: File?, pdf: ByteArray): File {
+        val target = partListsStore(internalDir, externalDir)
         val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeBytes(cipher.encrypt(pdf, PURPOSE))
         if (!tmp.renameTo(target)) {
@@ -32,8 +32,8 @@ public class PartListVault(private val cipher: StoreCipher) {
     }
 
     /** The plaintext or null if there is no (readable) parts list. */
-    public fun read(intern: File): ByteArray? {
-        val file = File(File(intern, "pdf"), PART_LIST_FILE)
+    public fun read(internalDir: File): ByteArray? {
+        val file = File(File(internalDir, "pdf"), PART_LIST_FILE)
         if (!file.isFile) return null
         // A locked keystore throws (StoreCipher): the provider then reports „no file“ instead of crashing.
         return runCatching { cipher.decrypt(file.readBytes(), PURPOSE) }.getOrNull()
@@ -43,8 +43,8 @@ public class PartListVault(private val cipher: StoreCipher) {
      * The plaintext's size without decrypting: a target app asks for it before opening, and decrypting the whole
      * inventory twice per hand-off only to count bytes cost memory and time. Null if there is no list.
      */
-    public fun size(intern: File): Long? {
-        val file = File(File(intern, "pdf"), PART_LIST_FILE)
+    public fun size(internalDir: File): Long? {
+        val file = File(File(internalDir, "pdf"), PART_LIST_FILE)
         if (!file.isFile) return null
         return runCatching {
             RandomAccessFile(file, "r").use { f ->
@@ -60,7 +60,7 @@ public class PartListVault(private val cipher: StoreCipher) {
 }
 
 /** Whether a parts list lies on the device; without one no app needs the read grant any more. */
-public fun hasPartList(intern: File): Boolean = File(File(intern, "pdf"), PART_LIST_FILE).isFile
+public fun hasPartList(internalDir: File): Boolean = File(File(internalDir, "pdf"), PART_LIST_FILE).isFile
 
 /**
  * Copies at most [length] bytes from [content] starting at [offset] into [target] and returns

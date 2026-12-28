@@ -162,6 +162,8 @@ test('loading more only happens in the visible parts tab', async () => {
   );
   try {
     const pages = () => calls.filter(a => /\/api\/v2\/parts\?/.test(a.url) && /exclude_manual/.test(a.url)).length;
+    // jsdom has no layout: two pages fill the screen, from then on only the observer brings the end near.
+    d.getElementById('parts-sentinel').getBoundingClientRect = () => ({ top: pages() < 2 ? 0 : 5000 });
     await switchTab(w, 'parts');
     assert.ok(await waitFor(() => pages() >= 2), 'The first page does not fill the screen, the second does not come');
     await settle();

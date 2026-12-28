@@ -14,6 +14,7 @@ const assert = require('node:assert/strict');
 const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
 const C = _req('src/contract/csvFormat.js');
+const { csvSharedInput, amountReader } = _req('src/contract/csvValues.js');
 
 test('export: formulas defused, separators and quotes quoted', () => {
   const csv = C.toCsv(
@@ -62,7 +63,13 @@ test('read in: BOM, semicolon, a dangerous column, blank rows as skipped', async
   const comma = await C.csvReadIn('a,b\n1,2\n');
   assert.equal(comma.delimiter, ',');
   assert.deepEqual(comma.records, [{ a: '1', b: '2' }]);
-  assert.deepEqual(await C.csvReadIn(''), { records: [], delimiter: ',', skipped: [], rows: [] });
+  assert.deepEqual(await C.csvReadIn(''), {
+    records: [],
+    delimiter: ',',
+    skipped: [],
+    rows: [],
+    overlong: new Set(),
+  });
   const own = await C.csvRowsFromRequest("name\n'=SUM(A1)\n");
   assert.deepEqual(own.records, [{ name: "'=SUM(A1)" }]);
   assert.deepEqual(own.cleaned, [{ name: '=SUM(A1)' }], 'the own export reads back unchanged');
@@ -76,15 +83,18 @@ test('skipped rows, German headers and the import report', () => {
   assert.equal(C.csvAny({ a: '', b: 'x' }, 'a', 'b'), '');
   assert.equal(C.csvFirst({ a: '', b: 'x' }, 'a', 'b'), 'x');
   assert.equal(C.csvAny({}, 'a'), undefined);
-  assert.deepEqual(C.csvSharedInput({ Anzahl: '2', Preis: '', erfassungsdatum: '3.2.2024', zustand: ' u ' }), {
-    quantity: '2',
-    unit_price: '',
-    acquired_at: '2024-02-03',
-    condition: 'U',
-  });
-  assert.deepEqual(C.csvSharedInput({}), {
+  assert.deepEqual(
+    csvSharedInput({ Anzahl: '2', Preis: '1.5', erfassungsdatum: '3.2.2024', zustand: ' u ' }, amountReader([])),
+    {
+      quantity: '2',
+      unit_price: 1.5,
+      acquired_at: '2024-02-03',
+      condition: 'U',
+    },
+  );
+  assert.deepEqual(csvSharedInput({}, amountReader([])), {
     quantity: undefined,
-    unit_price: undefined,
+    unit_price: null,
     acquired_at: null,
     condition: null,
   });

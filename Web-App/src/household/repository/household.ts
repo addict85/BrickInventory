@@ -70,7 +70,7 @@ export async function parentNames(db: DbInterface, uid: number): Promise<string[
   );
 }
 
-export async function cleanInvitationsOn(db: DbInterface): Promise<void> {
+export async function cleanUpInvitations(db: DbInterface): Promise<void> {
   await db.get('SELECT sys_household_invites_cleanup()');
 }
 
@@ -88,7 +88,7 @@ export async function insertInvitation(
 }
 
 /** Claim a valid invitation for `sub`; returns the inviting account or null. */
-export async function receiptsInvitation(db: DbInterface, tokenHash: string, sub: number): Promise<number | null> {
+export async function claimInvitation(db: DbInterface, tokenHash: string, sub: number): Promise<number | null> {
   const r = await db.get<{ main: number | null }>('SELECT sys_household_invite_redeem($1, $2) AS main', [
     tokenHash,
     sub,
@@ -96,7 +96,7 @@ export async function receiptsInvitation(db: DbInterface, tokenHash: string, sub
   return r?.main == null ? null : number(r.main);
 }
 
-export async function inviterToCode(db: DbInterface, tokenHash: string): Promise<number | null> {
+export async function inviterByCode(db: DbInterface, tokenHash: string): Promise<number | null> {
   const r = await db.get<{ main: number | null }>('SELECT sys_household_inviter($1) AS main', [tokenHash]);
   return r?.main == null ? null : number(r.main);
 }

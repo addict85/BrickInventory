@@ -101,7 +101,8 @@ test('4. the alert mail carries the same envelope as the others', async t => {
   const _req = require('../helpers/sources').buildAndRequire();
   const db = await require('../helpers/db').dataOrSkip(t, _req);
   if (!db) return;
-  const { buildAlertMail, emailTemplate } = _req('src/mail/mailer.js');
+  const { buildAlertMail } = _req('src/mail/mailer.js');
+  const { emailTemplate } = _req('src/mail/template.js');
   const mail = await buildAlertMail({
     lang: 'en',
     username: 'anna',

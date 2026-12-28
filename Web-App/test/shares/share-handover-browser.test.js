@@ -75,7 +75,7 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
   /** The intent:// navigations the page asked for while `step` ran, once the page shows `ready`.
    * @param {() => Promise<any>} step
    */
-  const attempts = async (step, ready = 'share-request') => {
+  const attempt = async (step, ready = 'share-request') => {
     const from = b.eventList.length;
     await step();
     await until(visible(ready), ready);
@@ -92,7 +92,7 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
   const tap = async (/** @type {string} */ id, ready = 'share-request') => {
     const offered = await b.evaluate(`!document.getElementById('${id}').closest('[hidden]')`);
     if (!offered) return null;
-    const [link] = await attempts(() => b.evaluate(`document.getElementById('${id}').click(); true`), ready);
+    const [link] = await attempt(() => b.evaluate(`document.getElementById('${id}').click(); true`), ready);
     return link ?? null;
   };
   const button = () => tap('share-app-link');
@@ -107,7 +107,7 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
   await t.test("the invitation's link hands over once, its fallback carries tried=1", async () => {
     await browser(ANDROID);
     const { token } = await newShare();
-    const tried = await attempts(go(`${origin}/share#t=${token}`));
+    const tried = await attempt(go(`${origin}/share#t=${token}`));
     assert.equal(tried.length, 1, JSON.stringify(tried));
     const first = parts(tried[0]);
     assert.match(first.data, new RegExp(`^share/127\\.0\\.0\\.1:${port}\\?h=[A-Za-z0-9_-]{40,}$`));
@@ -121,23 +121,23 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
   });
 
   await t.test('a reload does not try again', async () => {
-    assert.deepEqual(await attempts(() => b.tab('Page.reload')), []);
+    assert.deepEqual(await attempt(() => b.tab('Page.reload')), []);
     assert.ok(await button(), 'the button is still offered');
   });
 
   await t.test('the fallback keeps the button and does not try again', async () => {
     await browser(ANDROID);
     const { token } = await newShare();
-    const [tried] = await attempts(go(`${origin}/share#t=${token}`));
+    const [tried] = await attempt(go(`${origin}/share#t=${token}`));
     // What Chrome does when the app does not open: it loads the fallback in this tab (here a fragment change).
-    assert.deepEqual(await attempts(go(parts(tried).fallback)), []);
+    assert.deepEqual(await attempt(go(parts(tried).fallback)), []);
     assert.equal(parts(await button()).fallback, `${origin}/share#t=${token}&web=1`);
   });
 
   await t.test('web=1 neither tries nor offers the app', async () => {
     await browser(ANDROID);
     const { token } = await newShare();
-    assert.deepEqual(await attempts(go(`${origin}/share#t=${token}&web=1`)), []);
+    assert.deepEqual(await attempt(go(`${origin}/share#t=${token}&web=1`)), []);
     assert.equal(await button(), null);
   });
 
@@ -145,7 +145,7 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     for (const ua of [IPHONE, DESKTOP]) {
       await browser(ua);
       const { token } = await newShare();
-      assert.deepEqual(await attempts(go(`${origin}/share#t=${token}`)), [], ua);
+      assert.deepEqual(await attempt(go(`${origin}/share#t=${token}`)), [], ua);
       assert.equal(await button(), null, ua);
     }
   });
@@ -164,12 +164,12 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     await b.tab('Emulation.setUserAgentOverride', { userAgent: ANDROID, acceptLanguage: 'de-DE' });
     await b.tab('Page.navigate', { url: 'about:blank' });
     await until(`location.href === 'about:blank'`, 'blank page');
-    const tried = await attempts(go(`${origin}/share#t=${token}`), 'share-viewer');
+    const tried = await attempt(go(`${origin}/share#t=${token}`), 'share-viewer');
     assert.equal(tried.length, 1, JSON.stringify(tried));
     assert.equal(parts(tried[0]).fallback, `${origin}/share#t=${token}&tried=1`);
     const link = await tap('share-viewer-app', 'share-viewer');
     assert.ok(link, 'the viewer offers the app');
     assert.equal(parts(link).fallback, `${origin}/share#t=${token}&web=1`);
-    assert.deepEqual(await attempts(go(parts(tried[0]).fallback), 'share-viewer'), [], 'the fallback does not try');
+    assert.deepEqual(await attempt(go(parts(tried[0]).fallback), 'share-viewer'), [], 'the fallback does not try');
   });
 });

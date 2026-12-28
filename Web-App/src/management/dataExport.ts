@@ -152,6 +152,8 @@ const GLOBAL_IMPORT = [
   'registration_enabled',
   'default_price_condition',
   'voucher_country',
+  'gift_card_balance_lookup',
+  'brickinstructions_scans',
   ...DAILY_JOBS.map(j => `job_time_${j.name}`),
 ].filter(k => !isSensitive(k));
 const ACCOUNT_IMPORT = ['currency', 'user_default_condition'];
@@ -169,7 +171,7 @@ function withVoucherCountry(raw: GlobalImport | undefined): GlobalImport | undef
 }
 
 /** All or nothing for invalid values; @returns how many were written. */
-async function importGlobal(kx: ManagementContext, uid: number, global: GlobalImport): Promise<number> {
+async function importGlobal(k: ManagementContext, uid: number, global: GlobalImport): Promise<number> {
   if (GLOBAL_IMPORT.some(k => global[k] !== undefined && !isValidGlobalValue(k, global[k])))
     failDomain('invalid', 'value_invalid');
   const changed: string[] = [];
@@ -177,16 +179,16 @@ async function importGlobal(kx: ManagementContext, uid: number, global: GlobalIm
   for (const key of GLOBAL_IMPORT.filter(k => global[k] !== undefined)) {
     // Masked values from older exports must not overwrite real keys.
     if (SECRET_KEYS.has(key) && isMasked(global[key])) continue;
-    if (String(global[key]) !== String((await kx.settings.globalValue(key)) ?? '')) changed.push(key);
-    await kx.settings.setGlobalValue(key, global[key]);
+    if (String(global[key]) !== String((await k.settings.globalValue(key)) ?? '')) changed.push(key);
+    await k.settings.setGlobalValue(key, global[key]);
     imported++;
   }
   if (changed.length)
-    await kx.accountAdmin.rememberAdminAction(uid, uid, 'settings_changed', `Import: ${changed.join(', ')}`);
+    await k.accountAdmin.rememberAdminAction(uid, uid, 'settings_changed', `Import: ${changed.join(', ')}`);
   return imported;
 }
 
-export async function importConfig(kx: ManagementContext, uid: number, admin: boolean, file: Buffer) {
+export async function importConfig(k: ManagementContext, uid: number, admin: boolean, file: Buffer) {
   const read = jsonOrNull(file.toString('utf-8'));
   const checked = read ? ConfigExport.safeParse(read.value) : null;
   if (!checked?.success) failDomain('invalid', 'json_invalid');
@@ -194,14 +196,14 @@ export async function importConfig(kx: ManagementContext, uid: number, admin: bo
   const global = withVoucherCountry(raw);
   let imported = 0;
   const smtpSkipped = global ? Object.keys(global).filter(isSensitive) : [];
-  if (global && admin) imported += await importGlobal(kx, uid, global);
+  if (global && admin) imported += await importGlobal(k, uid, global);
   // Central place: an imported currency change triggers the price job.
   for (const key of ACCOUNT_IMPORT.filter(k => account?.[k] !== undefined)) {
-    await kx.settings.setUserSetting(uid, key, account![key]);
+    await k.settings.setUserSetting(uid, key, account![key]);
     imported++;
   }
   // Only admins: otherwise every account could clear the price cache with a one-line file.
-  if (admin) await rescheduleJobs(kx);
+  if (admin) await rescheduleJobs(k);
   // The UI words the scope in the reader's language (settings.import_scope.*).
   if (!admin) return { imported, scope: 'user' as const, smtp_skipped: [] };
   return { imported, scope: 'all' as const, smtp_skipped: smtpSkipped };

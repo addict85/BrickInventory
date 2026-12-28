@@ -38,7 +38,7 @@ internal class AreaLists(
         StockKind.WANTED_LIST -> applyChangeTo(Slots.WANTED_LIST, b, w)
         StockKind.MANUAL_PARTS -> applyChangeTo(Slots.MANUAL_PARTS, b, w)
         StockKind.MANUAL_FIGURES -> applyChangeTo(Slots.MANUAL_FIGURES, b, w)
-        StockKind.PRICE_ALARMS -> applyChangeTo(Slots.PRICE_ALARMS, b, w)
+        StockKind.PRICE_ALARMS -> applyChangeTo(Slots.PRICE_ALERTS, b, w)
         StockKind.STORAGE_LOCATIONS -> applyChangeTo(Slots.STORAGE_LOCATIONS, b, w)
         // Only delivered by the server, never edited locally.
         StockKind.PARTS, StockKind.FIGURES, StockKind.VOUCHERS, StockKind.METRICS,
@@ -72,7 +72,7 @@ internal class AreaLists(
      * but not silently: their number stands in [Local.discarded] and goes into the [log].
      */
     fun <T : Any> decode(domain: Domain<T>, l: Local<LocalRow>): Local<T> {
-        val read = l.list.mapNotNull { z -> decodeOne(domain, z) }
+        val read = l.list.mapNotNull { row -> decodeOne(domain, row) }
         val discarded = l.list.size - read.size
         if (discarded > 0) reportUnreadable(domain, discarded, l.list.size)
         return Local(read, l.state, discarded)
@@ -81,8 +81,8 @@ internal class AreaLists(
     fun reportUnreadable(domain: Domain<*>, discarded: Int, of: Int) =
         log("Store ${domain.kind}: $discarded of $of rows unreadable, discarded")
 
-    fun <T : Any> decodeOne(domain: Domain<T>, z: LocalRow): T? =
-        runCatching { domain.form.decode(json, z.content, z.shape) }.getOrNull()
+    fun <T : Any> decodeOne(domain: Domain<T>, row: LocalRow): T? =
+        runCatching { domain.form.decode(json, row.content, row.shape) }.getOrNull()
 
     fun <T : Any> incremental(domain: Domain<T>, order: Comparator<in T>?): () -> IncrementalList<T> =
         { IncrementalList(domain, this, order) }

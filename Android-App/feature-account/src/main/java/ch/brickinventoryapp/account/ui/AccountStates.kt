@@ -28,7 +28,7 @@ public data class AccountUiState(
     val save: Operation = Operation.Done,
     /** What saving achieved. */
     val message: Message? = null,
-    /** Start-password mask: the server requires the second factor, show the code field. */
+    /** Start-password form: the server requires the second factor, show the code field. */
     val codeNeeded: Boolean = false,
 )
 
@@ -49,7 +49,7 @@ public data class SecondFactorUiState(
     val fetch: Load<Unit> = Load.Data(Unit),
     /** null = not yet loaded. */
     val active: Boolean? = null,
-    val codesRemaining: Int = 0,
+    val codesLeft: Int = 0,
     /** Set during setup, until the first code is confirmed. */
     val secret: String? = null,
     val otpauth: String? = null,
@@ -134,14 +134,16 @@ internal data class CsvUploadUiState(
  * instead of just an empty list: otherwise the section would briefly claim on
  * building that there are no alerts.
  */
-public data class AlarmOverviewUiState(
+public data class AlertOverviewUiState(
     val alerts: List<PriceAlertView> = emptyList(),
     val loaded: Boolean = false,
+    /** Without market prices no alert can fire, so none can be created. */
+    val marketPricesArrive: Boolean = true,
 )
 
 /** The trash page: the list as the server sends it, and which entry is coming back right now. */
 internal data class TrashUiState(
-    val fetch: Load<Unit> = Load.Loads,
+    val fetch: Load<Unit> = Load.Loading,
     val entries: List<TrashItemView> = emptyList(),
     /** Id of the entry being restored or deleted: its buttons wait, a second tap would send twice. */
     val restoring: Int? = null,

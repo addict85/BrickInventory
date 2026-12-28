@@ -107,14 +107,14 @@ internal class VoucherBalances(
     private suspend fun queryOne(g: VoucherView, previous: Int, total: Int): BalanceQuery {
         repeat(GAP_ATTEMPTS) {
             state.update {
-                it.copy(balanceRunning = g.id, balanceRun = BalanceRun(done = previous, total = total, number = g.number, waitSec = 0))
+                it.copy(balanceRunning = g.id, balanceRun = BalanceRun(done = previous, total = total, number = g.number, waitSeconds = 0))
             }
             when (val r = repo.balance(g.id)) {
                 is Outcome.Success -> {
                     val d = r.data
                     if (d.success) return if (d.removed) BalanceQuery.REMOVED else BalanceQuery.DONE
-                    if (d.reason == "abstand" && (d.waitSec ?: 0) > 0) {
-                        waitVisible(d.waitSec ?: 0, g.number)
+                    if (d.reason == "abstand" && (d.waitSeconds ?: 0) > 0) {
+                        waitVisible(d.waitSeconds ?: 0, g.number)
                     } else {
                         messages.show(d.error ?: texts.text(R.string.err_generic))
                         // Bot protection applies to everyone, the account limit to this account:
@@ -135,7 +135,7 @@ internal class VoucherBalances(
 
     private suspend fun waitVisible(seconds: Int, number: String) {
         for (rest in seconds downTo 1) {
-            state.update { it.copy(balanceRun = it.balanceRun?.copy(waitSec = rest, number = number)) }
+            state.update { it.copy(balanceRun = it.balanceRun?.copy(waitSeconds = rest, number = number)) }
             delay(1000)
         }
     }

@@ -12,7 +12,7 @@ they are upper bounds per container, not measured consumption.
 | CPU | 64-bit, 2 cores (`linux/amd64` or `linux/arm64`) | 4 cores |
 | RAM | 4 GB (the defaults are sized for a Raspberry Pi 4 with 4 GB) | 8 GB for many accounts or large collections |
 | Disk | 30 GB free | 60 GB or more, on an SSD |
-| Software | Docker Engine with the Compose v2 plugin (`docker compose`) | the same, plus `cosign` for `scripts/ops/check-image.sh` |
+| Software | Docker Engine with the Compose v2 plugin (`docker compose`) | the same; `cosign` is optional, `scripts/ops/check-image.sh` otherwise runs it as a container |
 | Network | outbound HTTPS to the data sources ([THIRD-PARTY-DATA.md](../../../docs/THIRD-PARTY-DATA.md)); inbound 443 (and 80 for Let's Encrypt) | |
 
 ## Platforms
@@ -54,7 +54,7 @@ of parallel hashes follows the CPU quota (`BCRYPT_WORKERS`).
 | What | Where (default) | Bound |
 | --- | --- | --- |
 | Images of app, PostgreSQL and Caddy, per version kept (`docker image ls` shows the size) | Docker | `docker image prune` after updates |
-| Database (collection, catalog, price history) | `PG_DATA_DIR` (`./pgdata18`) | catalog of all sets and parts plus price history; `PRICE_HISTORY_KEEP_DAYS` (1095) trims |
+| Database (collection, catalog, price history) | `PG_DATA_DIR` (`./pgdata18`) | catalog of all sets and parts plus price history; `PRICE_HISTORY_KEEP_DAYS` (1095) trims, and prices older than 90 days thin out to one a week |
 | Image cache | `APP_DATA_DIR` (`./data`) | `IMAGE_CACHE_MAX_MB` (2048) |
 | Uploaded files (own instructions, voucher PDFs) | `APP_DATA_DIR` | `UPLOAD_TOTAL_MB` (20480), per account `UPLOAD_QUOTA_MB` (2048) |
 | Downloaded instruction PDFs | `APP_DATA_DIR` | no fixed bound; grows with the number of distinct sets in all collections |

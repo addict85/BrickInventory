@@ -1,13 +1,13 @@
 /**
  * The server answers every failed login without a code alike, for accounts with and without a second
  * factor (no hint which names have one). “Sign in with a one-time code” is offered from the start; after
- * such an answer the page shows an error naming both causes (wrong password or missing code), opens the
- * code field as optional and leaves the focus on the password. Whoever has no factor signs in with the
+ * such an answer the page names both causes (wrong password or missing code), opens the code field as
+ * optional and puts the cursor there. Whoever has no factor signs in with the
  * right password.
  *
  * Counter-checks (each alone, bundle rebuilt):
  *   A  (17.12.2026) askSecondFactor() back to the blue #login-hint without formError() → red: “a wrong
- *      password is an error …” (no error text, field not marked, focus in the code field)
+ *      password is an error …” (no error text, field not marked)
  *   C  (07.12.2026) rule #btn-passkey[data-code-asked] removed from styles.css → red: “a wrong password is an
  *      error …” (two passkey buttons)
  *   D  showCodeRow() no longer shows #lc-open when the row closes → red: “a corrected name closes
@@ -52,14 +52,14 @@ test('login without a second factor after one mistyped password', { timeout: 180
     await app.until(shown('lc-row'), 'code field');
     const look = await app.b.evaluate(`({ error: document.getElementById('lerr').textContent,
       hint: ${visible('login-hint')},
-      marked: document.getElementById('lp').getAttribute('aria-invalid'),
+      marked: document.getElementById('lc').getAttribute('aria-invalid'),
       offer: ${visible('lc-open')}, passkey: ${visible('btn-passkey')}, focus: document.activeElement?.id })`);
     // After logging out the form speaks the browser's language, which may be either.
-    assert.match(look.error, /^(Anmeldung fehlgeschlagen\.|Sign-in failed\.)/);
+    assert.match(look.error, /^(Mit diesen Angaben allein|These details alone)/);
     // The code row has its own passkey choice; a second one below the form would be one too many.
     assert.deepEqual(
       { ...look, error: '' },
-      { error: '', hint: false, marked: 'true', offer: false, passkey: false, focus: 'lp' },
+      { error: '', hint: false, marked: 'true', offer: false, passkey: false, focus: 'lc' },
     );
   });
 

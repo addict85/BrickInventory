@@ -11,11 +11,15 @@ import { withStepUp } from '../generic/confirm-prompt.js';
 const voucherListState = viewState(() => ({
   /** @type {import('../../../frontend-types/contract').Voucher[]} */
   vouchers: [],
+  /** Whether this server asks LEGO for balances (operator and administrator can both switch it off). */
+  balanceLookup: true,
 }));
 export const vouchers = () => voucherListState.vouchers;
-/** @param {import('../../../frontend-types/contract').Voucher[]} list */
-export function setVouchers(list) {
+export const balanceLookup = () => voucherListState.balanceLookup;
+/** @param {import('../../../frontend-types/contract').Voucher[]} list @param {boolean} asksLego */
+export function setVouchers(list, asksLego) {
   voucherListState.vouchers = list;
+  voucherListState.balanceLookup = asksLego;
 }
 
 /** Number and PIN in plaintext per id: the server's list only carries the mask,
@@ -38,7 +42,7 @@ export async function fetchPlaintext(id) {
 }
 
 /**
- * The server asks for a proof once per window (src/account/http/revealRelease.ts); inside it the call goes through.
+ * The server asks for a proof once per window (src/account/http/revealApproval.ts); inside it the call goes through.
  * @template T @param {(proof: Record<string, unknown>) => Promise<T>} call @returns {Promise<T | null>} null when cancelled
  */
 export function revealing(call) {

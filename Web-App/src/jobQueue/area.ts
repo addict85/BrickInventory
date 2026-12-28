@@ -37,7 +37,7 @@ function createQueue(deps: JobsDependencies, inspect?: Inspect<JobsContext>) {
       registerKind: (registration: JobKindRegistration) => kinds.register(registration),
       registeredKinds: () => kinds.all(),
       checkPayload: kinds.check.bind(kinds) as Kinds['check'],
-      supplementListJob: bound(k)(service.supplementListJob),
+      extendListJob: bound(k)(service.extendListJob),
       ...bindAll(k, service, [
         'setProgress',
         'done',
@@ -45,8 +45,8 @@ function createQueue(deps: JobsDependencies, inspect?: Inspect<JobsContext>) {
         'moved',
         'endPause',
         'countKind',
-        'atJobStatus',
-        'atNewJob',
+        'onJobStatus',
+        'onNewJob',
         'checkMembership',
       ]),
       enqueue: bound(k)(service.enqueue),
@@ -56,9 +56,9 @@ function createQueue(deps: JobsDependencies, inspect?: Inspect<JobsContext>) {
         rememberBefore: bound(k)(resubmission.rememberBefore),
         ...bindAll(k, resubmission, ['forget', 'now', 'prefer', 'waiting', 'numbers']),
       },
-      // The worker plans a kind's next run after each run (jobs/jobFailure.ts).
+      // The worker plans a kind's next run after each run (jobs/jobDispatch.ts).
       planNext: bound(k)(planNext),
-      // Lease, claim and return for the worker (jobs/jobLease.ts, jobs/jobWorker.ts).
+      // Lease, claim and return for the worker (jobs/jobDispatch.ts, jobs/jobClaim.ts).
       heartbeat: k.jobs.heartbeat,
       claimJob: k.jobs.claimJob,
       giveBack: k.jobs.giveBack,

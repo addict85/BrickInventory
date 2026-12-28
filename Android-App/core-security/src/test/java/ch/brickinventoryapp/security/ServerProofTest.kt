@@ -34,7 +34,7 @@ class ServerProofTest {
     private class Case(val token: String, val id: String, val nonce: String, val key: String, val spki: String, val proof: String) {
         fun request(token: String = this.token) = ServerProof(token, Fixed(Base64.getUrlDecoder().decode(nonce)))
         fun question(key: String = this.key, leaf: String = spki) =
-            CertificateUnresolved(key, "root", CertificateUnresolved.Kind.FIRST_CONTACT, sheet = leaf, publicChain = true)
+            CertificateUnresolved(key, "root", CertificateUnresolved.Kind.FIRST_CONTACT, leaf = leaf, publicChain = true)
     }
 
     private val cases = Json.parseToJsonElement(File("../../shared/server-proof.json").readText())

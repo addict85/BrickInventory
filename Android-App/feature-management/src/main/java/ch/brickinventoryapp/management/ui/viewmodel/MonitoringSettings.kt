@@ -65,8 +65,8 @@ internal class MonitoringDefaults(private val page: MonitoringPage) {
         _settingsNew.value = false
     }
 
-    fun defaultStateChoose(condition: Condition) = page.saved(onSuccess = { _settingsNew.value = true }) { setDefaultState(condition) }
-    fun designChoose(theme: Design) = page.saved(onSuccess = { _settingsNew.value = true }) { setDesign(theme) }
+    fun chooseDefaultState(condition: Condition) = page.saved(onSuccess = { _settingsNew.value = true }) { setDefaultState(condition) }
+    fun chooseDesign(theme: Design) = page.saved(onSuccess = { _settingsNew.value = true }) { setDesign(theme) }
 
     /** The default from /settings/theme. An older server does not know `default` yet; there, the effective theme was the default. */
     suspend fun loadDesignDefault() {

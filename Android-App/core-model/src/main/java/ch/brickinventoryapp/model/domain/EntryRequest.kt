@@ -37,6 +37,6 @@ public data class SetRecorded(
     val name: String? = null,
     val created: Boolean = false,
     val present: Boolean = false,
-    val catalogOpen: Boolean = false,
+    val catalogPending: Boolean = false,
     val supplementPending: Boolean = false,
 )

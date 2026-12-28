@@ -29,9 +29,9 @@ internal class AppFileReader @Inject constructor(
     override suspend fun readAtMost(file: FileRef, limit: Long): Read? = withContext(io) {
         val uri = file.value.toUri()
         catchUnlessCancelled {
-            if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.ToLarge
-            val one = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
-            val bytes = one.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
+            if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.TooLarge
+            val input = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
+            val bytes = input.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.TooLarge
             Read.Content(ctx.contentResolver.getType(uri), bytes)
         }.getOrNull()
     }
@@ -57,15 +57,15 @@ internal class AppFileReader @Inject constructor(
 internal const val FILE_AT_MOST = 50L * 1024 * 1024
 
 /** Up to [limit] bytes and one more as a probe; null if the stream is longer. The rest stays unread. */
-internal fun readLimited(one: InputStream, limit: Long): ByteArray? {
-    val from = ByteArrayOutputStream()
+internal fun readLimited(input: InputStream, limit: Long): ByteArray? {
+    val output = ByteArrayOutputStream()
     val buffer = ByteArray(64 * 1024)
     var read = 0L
     while (true) {
-        val n = one.read(buffer, 0, minOf(buffer.size.toLong(), limit + 1 - read).toInt())
-        if (n < 0) return from.toByteArray()
+        val n = input.read(buffer, 0, minOf(buffer.size.toLong(), limit + 1 - read).toInt())
+        if (n < 0) return output.toByteArray()
         read += n
         if (read > limit) return null
-        from.write(buffer, 0, n)
+        output.write(buffer, 0, n)
     }
 }

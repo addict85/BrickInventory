@@ -12,7 +12,7 @@ const path = require('node:path');
 const { buildAndRequire, ROOT } = require('../helpers/sources');
 
 buildAndRequire();
-const { editor } = require(path.join(ROOT, 'dist/jobs/startJobs.js'));
+const { handlers } = require(path.join(ROOT, 'dist/jobs/startJobs.js'));
 
 test('the catalog reconciliation gets the import process', async () => {
   /** @type {unknown[][]} */
@@ -26,7 +26,7 @@ test('the catalog reconciliation gets the import process', async () => {
   };
   const stummel = { inTransaction: () => false, transaction: async () => {} };
   const d = require(path.join(ROOT, 'dist/startup/wiring.js')).buildServices(stummel);
-  await editor(d).csv_sync.run({ onStart: true }, {});
+  await handlers(d).csv_sync.run({ onStart: true }, {});
   const workerPath = /** @type {string} */ (calls[0]?.[3]);
   assert.match(String(workerPath), /[\\/]jobs[\\/]csvImportWorker\.js$/);
   assert.ok(fs.existsSync(workerPath), `${path} is missing`);

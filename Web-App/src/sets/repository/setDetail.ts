@@ -64,7 +64,7 @@ export function firstCatalogHits(db: DbInterface, numbers: string[]) {
   );
 }
 
-export function catalogCacheAfterNumber(db: DbInterface, setNumber: string) {
+export function catalogCacheByNumber(db: DbInterface, setNumber: string) {
   return firstCatalogHits(db, [setNumber]);
 }
 
@@ -106,8 +106,8 @@ export function inventoryMinifigsForSet(db: DbInterface, invId: number) {
   );
 }
 
-export function setInField(db: DbInterface, setNumber: string, scope: number[]) {
-  return db.get<Hit>(`SELECT 1 AS da FROM ${setsTable()} sets WHERE set_number = $1 AND user_id = ANY($2) LIMIT 1`, [
+export function setInScope(db: DbInterface, setNumber: string, scope: number[]) {
+  return db.get<Hit>(`SELECT 1 AS hit FROM ${setsTable()} sets WHERE set_number = $1 AND user_id = ANY($2) LIMIT 1`, [
     setNumber,
     scope,
   ]);
@@ -127,7 +127,7 @@ export function setOfAccount(db: DbInterface, uid: number, setNumber: string) {
   ]);
 }
 
-export function addInstructionOne(
+export function insertInstruction(
   db: DbInterface,
   uid: number,
   setNumber: string,

@@ -3,7 +3,7 @@ package ch.brickinventoryapp.security
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -152,12 +152,12 @@ internal class CertificatePrompt : CertificateQuestion {
         decide(pins) { CertificateCode.check(payload, it) }
 
     override fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck =
-        decide(pins) { if (it.kind in PUBLIC_CHAIN) CertificateCode.checkLeaf(leaf, it) else CodeCheck.FITS_NOT }
+        decide(pins) { if (it.kind in PUBLIC_CHAIN) CertificateCode.checkLeaf(leaf, it) else CodeCheck.DOES_NOT_MATCH }
 
     /** The one place where a code's verdict becomes a pin; a deviation from a code never does. */
     private fun decide(pins: PinStore, check: (CertificateUnresolved) -> CodeCheck): CodeCheck {
-        val f = _open.value ?: return CodeCheck.FITS_NOT
-        if (!f.confirmable) return CodeCheck.FITS_NOT
+        val f = _open.value ?: return CodeCheck.DOES_NOT_MATCH
+        if (!f.confirmable) return CodeCheck.DOES_NOT_MATCH
         return check(f).also { if (it == CodeCheck.MATCHES) adopt(pins, f) }
     }
 
@@ -173,7 +173,7 @@ internal class CertificatePrompt : CertificateQuestion {
 
     private fun remember(pins: PinStore, f: CertificateUnresolved) {
         pins.rememberPin(f.storeKey, f.fingerprint)
-        f.sheet?.let { pins.rememberPin(sheetPinKey(f.key), it) }
+        f.leaf?.let { pins.rememberPin(leafPinKey(f.key), it) }
     }
 
     override fun discard() {

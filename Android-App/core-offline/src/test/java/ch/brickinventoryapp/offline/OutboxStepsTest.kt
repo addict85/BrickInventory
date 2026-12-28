@@ -95,7 +95,7 @@ class OutboxStepsTest {
 
         outbox.waits(id)
         assertEquals(listOf(OutboxItem(id, Editing.SetQuantity("10305-1", 1), 5, 0, "k1")), restarted().all("a"))
-        assertEquals(emptyList<OutboxItem>(), restarted().begun("a"))
+        assertEquals(emptyList<OutboxItem>(), restarted().started("a"))
     }
 
     private fun missing(set: String, quantity: Int) = Editing.SetMissing(set, MissingParts(minifigs = mapOf("sw0001" to quantity)))
@@ -151,7 +151,7 @@ class OutboxStepsTest {
 
         store.held.giveUpAll()
 
-        assertEquals(emptyList<OutboxItem>(), restarted().all("a") + restarted().begun("a"))
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a") + restarted().started("a"))
         assertEquals(emptyList<HeldItem>(), restarted().held("a").first())
         assertEquals("the other account's edit waits for its sign-in", listOf("k3"), restarted().all("b").map { it.key })
     }

@@ -55,7 +55,7 @@ class CatalogEntryDialogsTest {
 
     @Test
     fun `adding from the catalog starts at the default location and asks for the owner`() {
-        var wish: EntryRequest? = null
+        var request: EntryRequest? = null
         show {
             CatalogAddDialog(
                 "Millennium Falcon",
@@ -64,14 +64,14 @@ class CatalogEntryDialogsTest {
                 listOf("Regal A"),
                 locationDefault = "Regal A",
                 onDismiss = {},
-                onAdd = { wish = it }
+                onAdd = { request = it }
             )
         }
         assertTrue("owner row not shown", shown(ownerRow))
         assertTrue("location: “Regal A” not shown", shown("Regal A"))
         confirm(R.string.catalog_add_confirm)
-        assertEquals("owner", 1, wish?.owner)
-        assertEquals("location", "Regal A", wish?.storageLocation)
+        assertEquals("owner", 1, request?.owner)
+        assertEquals("location", "Regal A", request?.storageLocation)
     }
 
     @Test

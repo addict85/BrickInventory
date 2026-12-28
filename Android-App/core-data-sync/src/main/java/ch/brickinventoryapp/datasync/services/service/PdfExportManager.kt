@@ -47,7 +47,7 @@ internal class PdfExportManager @Inject constructor(
     private val files: SetFilesRepository,
     private val stream: PdfJobStream,
     private val partListVault: PartListVault,
-    private val areas: Scopes,
+    private val scopes: Scopes,
     @param:ApplicationContext private val context: Context,
     private val clock: Clock,
 ) {
@@ -67,7 +67,7 @@ internal class PdfExportManager @Inject constructor(
             current = ""
             _state.value = PdfExportState.Running(PdfProgress(PdfStep.STARTING))
         }
-        job = areas.application.launch(areas.io) { start(request) }
+        job = scopes.application.launch(scopes.io) { start(request) }
     }
 
     private suspend fun start(request: PartListJob) {
@@ -99,21 +99,21 @@ internal class PdfExportManager @Inject constructor(
         }
         publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.IMAGES_LOAD)))
         catchUnlessCancelled {
-            val jobRun = JobRun(jobId, clock)
+            val watch = JobWatch(jobId, clock)
             // Alongside the waiting, a ticker: from the server's estimate (etaSeconds ≈
             // missing images), the remaining time every second, but only while it's still being created.
             val reason = coroutineScope {
                 val ticker = launch {
                     while (isActive) {
                         delay(1000)
-                        val deadline = jobRun.deadlineMs
-                        if (jobRun.created && deadline > 0L) {
+                        val deadline = watch.deadlineMs
+                        if (watch.created && deadline > 0L) {
                             val rest = ((deadline - clock.now() + 999) / 1000L).toInt()
                             publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.CREATED, rest)))
                         }
                     }
                 }
-                try { waitOnJob(jobId, jobRun) } finally { ticker.cancel() }
+                try { waitOnJob(jobId, watch) } finally { ticker.cancel() }
             }
             if (reason != null) {
                 publish(jobId, PdfExportState.Error(reason))
@@ -144,7 +144,7 @@ internal class PdfExportManager @Inject constructor(
             current = ""
             _state.value = PdfExportState.Idle
         }
-        withContext(areas.io) { PdfExportWorker.cancel(context) }
+        withContext(scopes.io) { PdfExportWorker.cancel(context) }
     }
 
     /** Runs [action] only while [jobId] is the current job, and lets no [stop] in between; otherwise null. */
@@ -159,39 +159,39 @@ internal class PdfExportManager @Inject constructor(
     }
 
     /** Waits for completion via SSE, otherwise via polling. Null means done, otherwise the reason. */
-    private suspend fun waitOnJob(jobId: String, jobRun: JobRun): PdfFailure? {
-        var outbox: Outbox? = null
+    private suspend fun waitOnJob(jobId: String, watch: JobWatch): PdfFailure? {
+        var end: JobEnd? = null
         stream.observe(jobId).takeWhile { e ->
             when (e) {
                 is PdfJobStream.Event.State -> {
-                    outbox = applyChange(e.state, jobRun)
-                    outbox == null
+                    end = applyChange(e.state, watch)
+                    end == null
                 }
                 PdfJobStream.Event.Gone -> false
                 is PdfJobStream.Event.Rejected -> {
-                    outbox = Outbox(PdfFailure.Fetch(e.error))
+                    end = JobEnd(PdfFailure.Fetch(e.error))
                     false
                 }
             }
         }.collect { }
-        return (outbox ?: questionAbUntilDone(jobId, jobRun)).reason
+        return (end ?: pollUntilDone(jobId, watch)).reason
     }
 
     /** Null: still running. */
-    private fun applyChange(state: PdfJobStatus, jobRun: JobRun): Outbox? {
-        jobRun.rememberDeadline(state.restSeconds)
+    private fun applyChange(state: PdfJobStatus, watch: JobWatch): JobEnd? {
+        watch.rememberDeadline(state.restSeconds)
         return when (state.status) {
             RunStatus.DONE -> {
-                jobRun.created = false
-                publish(jobRun.jobId, PdfExportState.Running(PdfProgress(PdfStep.COMPLETION)))
-                Outbox(null)
+                watch.created = false
+                publish(watch.jobId, PdfExportState.Running(PdfProgress(PdfStep.COMPLETION)))
+                JobEnd(null)
             }
             RunStatus.ERROR -> {
-                jobRun.created = false
-                Outbox(PdfFailure.Job(state.error))
+                watch.created = false
+                JobEnd(PdfFailure.Job(state.error))
             }
             RunStatus.RUNNING -> {
-                jobRun.created = true
+                watch.created = true
                 null
             }
             RunStatus.IDLE, RunStatus.WAITING, RunStatus.CANCELLED, RunStatus.UNKNOWN -> null
@@ -199,7 +199,7 @@ internal class PdfExportManager @Inject constructor(
     }
 
     /** Fallback without a stream: query every 3s, at most ten minutes, at most ten errors in a row. */
-    private suspend fun questionAbUntilDone(jobId: String, jobRun: JobRun): Outbox {
+    private suspend fun pollUntilDone(jobId: String, watch: JobWatch): JobEnd {
         var error = 0
         val until = clock.now() + 10 * 60 * 1000L
         var last: Outcome.Failure = Outcome.Failure.Timeout
@@ -208,22 +208,22 @@ internal class PdfExportManager @Inject constructor(
             when (val r = files.getPdfJobStatus(jobId)) {
                 is Outcome.Success -> {
                     error = 0
-                    applyChange(r.data, jobRun)?.let { return it }
+                    applyChange(r.data, watch)?.let { return it }
                 }
                 is Outcome.Failure -> {
                     last = r
-                    if (++error >= 10) return Outbox(PdfFailure.Fetch(r))
+                    if (++error >= 10) return JobEnd(PdfFailure.Fetch(r))
                 }
             }
         }
-        return Outbox(PdfFailure.Fetch(last))
+        return JobEnd(PdfFailure.Fetch(last))
     }
 
     /** How a job ended: [reason] null means done. */
-    private class Outbox(val reason: PdfFailure?)
+    private class JobEnd(val reason: PdfFailure?)
 
     /** What a single job knows about its own time; new for each job. */
-    private class JobRun(val jobId: String, private val clock: Clock) {
+    private class JobWatch(val jobId: String, private val clock: Clock) {
         /** When the PDF will be done according to the first estimate, 0 without an estimate. */
         @Volatile var deadlineMs = 0L
 

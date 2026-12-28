@@ -29,8 +29,8 @@ import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.description
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -276,7 +276,7 @@ private fun InviteHandOver(c: String) {
             onClick = { partsCodes(context, shareTitle, listOf(c)) },
             modifier = Modifier.weight(1f),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand()
+            border = secondaryButtonBorder()
         ) {
             Icon(Icons.Default.Share, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
@@ -288,7 +288,7 @@ private fun InviteHandOver(c: String) {
                 onClick = { SecretClipboard.copy(context, invitationLabel, c) },
                 modifier = Modifier.weight(1f),
                 colors = secondaryButtonColors(),
-                border = secondaryButtonRand()
+                border = secondaryButtonBorder()
             ) {
                 Icon(Icons.Default.ContentCopy, null, Modifier.size(withFont(18.dp)))
                 Spacer(Modifier.width(Spacing.small))

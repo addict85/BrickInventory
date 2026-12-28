@@ -46,7 +46,7 @@ public class DevicesViewModel @Inject constructor(
 
     override fun loadDevices() {
         viewModelScope.launch {
-            _devicesState.update { it.copy(fetch = Load.Loads, binding = binding.state()) }
+            _devicesState.update { it.copy(fetch = Load.Loading, binding = binding.state()) }
             when (val r = account.getTokens()) {
                 is Outcome.Success -> _devicesState.update { it.copy(fetch = Load.Data(Unit), devices = r.data) }
                 is Outcome.Failure -> _devicesState.update { it.copy(fetch = loadError(r)) }

@@ -259,8 +259,9 @@ function escapePressed(ev, dialog) {
   }
   if (comboboxOpen(active)) return;
   // An open disclosure menu inside the dialog ("More actions") closes first, like any menu per APG;
-  // only the next Escape closes the dialog.
-  const menu = active?.closest('details[open]');
+  // only the next Escape closes the dialog. A section is no menu: closed here it would stay closed for
+  // every set opened later (set-detail.js remembers it).
+  const menu = active?.closest('details.more-menu[open]');
   if (menu instanceof HTMLDetailsElement && dialog.contains(menu)) {
     ev.preventDefault();
     ev.stopPropagation();

@@ -104,7 +104,7 @@ Example: the Android app adds an item to the wanted list (`POST /api/v2/wanted`)
    `src/http/errorKind.ts` picks the status and `errorResponse` writes it in the caller's language.
 9. **Side work** (fetching prices, images, instructions) is a job: the service enqueues it, the
    `jobs` process runs it (`jobs/jobWorker.ts`, the area's `jobs.ts`) and talks to the outside only
-   through `src/infra/fetch.ts` with a fixed host list (`src/infra/foreignAddresses.ts`).
+   through `src/infra/fetch.ts` with a fixed host list (`src/infra/externalAddresses.ts`).
 
 ### Browser UI
 
@@ -162,7 +162,7 @@ Invariants no tool checks: [`Android-App/INVARIANTS.md`](../Android-App/INVARIAN
 | add a setting | `Web-App/src/infra/config.ts` (+ `configEnvironment.ts`), `.env.example`, `compose.yaml` `x-settings` |
 | change a UI text | `Web-App/public/locales/*.js`; `Android-App/core-resources/src/main/res/values*/strings.xml`; words from [`ui-glossary.md`](ui-glossary.md) |
 | add a migration | `Web-App/db/migrations/`, rules in [MIGRATIONS.md](../Web-App/docs/ops/MIGRATIONS.md) |
-| call an external service | `Web-App/clients/`, host list `src/infra/foreignAddresses.ts`, via `src/externalSources` |
+| call an external service | `Web-App/clients/`, host list `src/infra/externalAddresses.ts`, via `src/externalSources` |
 | add a background job | the area's `jobs.ts` (`JobKindRegistration`) |
 | understand a security decision | [`docs/SECURITY-DESIGN.md`](SECURITY-DESIGN.md), [`security-flows.md`](security-flows.md), [`REVIEW-GUIDE.md`](REVIEW-GUIDE.md) |
 | see why the code is like this | `git log -p -- <file>`; architecture decisions in `Web-App/docs/adr/` |

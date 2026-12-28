@@ -21,7 +21,7 @@ import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.state.testing.StorageStore
 import ch.brickinventoryapp.state.ui.CollectionWarmUp
 import ch.brickinventoryapp.state.ui.ScopeService
-import ch.brickinventoryapp.state.ui.imageAddressesTheCollection
+import ch.brickinventoryapp.state.ui.collectionImageAddresses
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,7 +74,7 @@ class CollectionWarmUpTest {
             val viewport = ScopeService(StorageStore(), testHouseholdRepository(api), parts)
             val addresses = runBlocking {
                 for (v in listOf(ScopeFilter.View.GALLERY, ScopeFilter.View.PARTS, ScopeFilter.View.MINIFIGS)) viewport.setAccount(v, "own")
-                imageAddressesTheCollection(
+                collectionImageAddresses(
                     testSetsRepository(api),
                     parts,
                     testMinifigsRepository(api),
@@ -100,15 +100,15 @@ class CollectionWarmUpTest {
         }
     }
 
-    /** The app start: [situation] decides whether warming may start; the lists come from [paths]. */
-    private fun TestScope.warmUp(paths: PathServer, situation: NetworkState.Kind): CollectionWarmUp {
+    /** The app start: [networkKind] decides whether warming may start; the lists come from [paths]. */
+    private fun TestScope.warmUp(paths: PathServer, networkKind: NetworkState.Kind): CollectionWarmUp {
         val api = paths.onTick()
         val parts = testPartsRepository(api)
         val root = File(System.getProperty("java.io.tmpdir"), "bim-start-${System.nanoTime()}")
         val memory = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } }
         val settings = object : DevicesSettings {
-            override val alarmMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
-            override suspend fun setAlarmMessages(on: Boolean) = Unit
+            override val alertMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
+            override suspend fun setAlertMessages(on: Boolean) = Unit
             override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = flowOf(network == PrewarmNetwork.WIFI)
             override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = Unit
         }
@@ -116,7 +116,7 @@ class CollectionWarmUpTest {
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(404).message("x")
                 .body("".toResponseBody("image/jpeg".toMediaType())).build()
         }.build()
-        val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, settings, images, testPowerState())
+        val prewarmer = PreviewPrewarmer(memory, testNetworkState { networkKind }, settings, images, testPowerState())
         val credentials = object : Credentials {
             override suspend fun serverUrlNow() = "https://brick.example"
             override suspend fun tokenNow() = "token"

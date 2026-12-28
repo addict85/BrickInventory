@@ -9,6 +9,8 @@
  *      (the created set stays as a row without copies, no trash entry)
  *   C  withdrawEntry() deleting the whole row → red: “the run is taken back” (10305-1 loses the copy it
  *      had before the import)
+ *   E  journalOfRun() without FOR UPDATE and undoSetCsvImport() without lockInventories() → red: “the run is
+ *      taken back” (both undos answer 200)
  *   D  forgetJournal() not called after the undo → red: “a second undo is refused” (200 instead of 409)
  *
  * Adding runs for real; Rebrickable (testSources) is provided. Prerequisite: test DB via TEST_DATABASE_URL.
@@ -65,9 +67,10 @@ test('CSV import: undo the last run', { concurrency: 1 }, async t => {
   const undo = () => fetch(`${base}/api/v2/sets/import/csv/undo`, { method: 'POST' });
 
   await t.test('the run is taken back', async () => {
-    const r = await undo();
-    assert.equal(r.status, 200);
-    const j = await r.json();
+    // Twice at once: only one of the two takes something back.
+    const both = await Promise.all([undo(), undo()]);
+    assert.deepEqual(both.map(r => r.status).sort(), [200, 409]);
+    const j = await /** @type {Response} */ (both.find(r => r.status === 200)).json();
     assert.deepEqual({ removed: j.sets_removed, reduced: j.sets_reduced }, { removed: 1, reduced: 1 });
     assert.equal(
       (

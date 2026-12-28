@@ -7,7 +7,7 @@
  *   A  in POST /auth/login the scope taken from the request unchanged → red: “a bare password
  *      mints only app” (scope voll, the admin list answers 200)
  *   B  tokenScope() always 'app' → red: “with the code the scope is voll”
- *   C  stepProtectionAtInbox() without requireRelease → stays green: the admin guard
+ *   C  stepProtectionAtEntry() without requireApproval → stays green: the admin guard
  *      itself asks for the step approval (asAdmin / released, measured)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

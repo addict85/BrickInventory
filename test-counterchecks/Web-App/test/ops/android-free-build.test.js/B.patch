@@ -11,6 +11,6 @@ diff --git a/.github/scripts/foss/sign-apk.sh b/.github/scripts/foss/sign-apk.sh
  printf '%s  %s\n' "$IN_SUM" "$IN/app-release-unsigned.apk" | sha256sum -c -
 -if [ -z "${FOSS_BASE64:-}${FOSS_KS_PASS:-}${FOSS_ALIAS:-}${FOSS_PASS:-}${EXPECTED_CERT:-}" ]; then
 +if [ -z "${FOSS_BASE64:-}" ]; then
-   echo "::notice title=Keine freie Fassung::No key of the free build is stored in the environment release (docs/RELEASING.md): this version ships through Google Play only."
+   echo "::notice title=No free version::No key of the free build is stored in the environment release (docs/RELEASING.md): this version ships through Google Play only."
    exit 0
  fi

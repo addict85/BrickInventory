@@ -3,6 +3,7 @@ import { tText, languageLocale } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { byId, queryOne } from '../generic/dom.js';
 import { toast } from '../generic/messages.js';
+import { loggedInAccount } from '../core/state.js';
 import { viewState } from '../core/view-state.js';
 import { registerTarget } from '../core/targets.js';
 
@@ -16,7 +17,8 @@ const STEPS = [
   { id: 'base_url', name: 'es.step.basis_url', hint: 'es.hint.basis_url' },
   { id: 'https', name: 'es.step.https', hint: 'es.hint.https' },
   { id: 'ca', name: 'es.step.ca', hint: 'es.hint.ca' },
-  { id: 'account', name: 'es.step.account', hint: 'es.hint.account' },
+  // Only an administrator learns whether the start password was replaced (accountConfigured() on the server).
+  { id: 'account', name: 'es.step.account_exists', adminName: 'es.step.account', hint: 'es.hint.account' },
   { id: 'source', name: 'es.step.source', hint: 'es.hint.source' },
 ];
 
@@ -36,7 +38,7 @@ function buildRows() {
     dot.className = 'es-dot';
     dot.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
-    name.textContent = tText(s.name);
+    name.className = 'es-name';
     const value = document.createElement('span');
     value.className = 'es-value';
     const hint = document.createElement('span');
@@ -72,11 +74,14 @@ function show(d) {
 
   buildRows();
   byId('es-list').hidden = !!d.done;
-  for (const s of STEPS)
+  for (const s of STEPS) {
+    const name = queryOne('.es-name', byId('es-' + s.id));
+    if (name) name.textContent = tText((loggedInAccount?.isAdmin && s.adminName) || s.name);
     showStep(
       s.id,
       (d.steps || []).find(x => x.id === s.id),
     );
+  }
 
   byId('es-ca-fp').textContent = d.ca?.existing ? d.ca.cert_sha256 || d.ca.fp_hex || '' : tText('es.ca_none');
   byId('es-ca-time').textContent = d.ca?.valid_until

@@ -2,8 +2,8 @@
 import type express from 'express';
 import { pathParam } from '../../src/http/httpResponse';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
-import { accessGuards, accountGate, signedInUserId, isAdmin, released } from '../../src/account/http';
-import { privateFolder, privateReceive, reserveUpload, checkReceivedFile } from '../../src/http/fileUpload';
+import { accessGuards, accountGate, bookedUpload, signedInUserId, isAdmin, approved } from '../../src/account/http';
+import { privateFolder, privateReceive, checkReceivedFile } from '../../src/http/fileUpload';
 import { INSTRUCTION_ROOT } from '../../src/sets';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -12,13 +12,9 @@ type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'instruct
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
-/** Ownership and quota BEFORE writing, otherwise up to 50 MB would sit on the disk; the booked bytes count
- * for concurrent uploads until the response is done. */
-const uploadPrecheck = (d: Deps) => async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  const uid = signedInUserId(req);
-  if (!(await d.sets.setBelongsAccount(uid, pathParam(req, 'setNumber')))) notFound();
-  const length = Number(req.headers['content-length']) || MAX_BYTES;
-  res.on('close', await reserveUpload(length, d.config, d.sets.uploads, uid));
+/** Ownership BEFORE writing, otherwise up to 50 MB would sit on the disk for a foreign set. */
+const ownSet = (d: Deps) => async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+  if (!(await d.sets.setBelongsAccount(signedInUserId(req), pathParam(req, 'setNumber')))) notFound();
   next();
 };
 
@@ -28,7 +24,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
   router.endpoint('POST /api/v2/sets/:setNumber/instructions', async (req, res) => {
     // The administrator deletes shared instructions: the same step guard as every administrator route.
     const admin = isAdmin(req);
-    if (admin && !(await released(d, req, res, 'admin'))) return;
+    if (admin && !(await approved(d, req, res, 'admin'))) return;
     const { instructions, job } = await d.sets.reloadInstructions(req.apiUser.user_id, req.pathArgs.setNumber, admin);
     res.status(202);
     return { instructions, count: instructions.length, job_id: job };
@@ -48,7 +44,8 @@ export function buildSetsInstructionsRouter(d: Deps) {
   router.endpoint(
     'POST /api/v2/sets/:setNumber/instructions/upload',
     accountGate('upload'),
-    uploadPrecheck(d),
+    ownSet(d),
+    bookedUpload(MAX_BYTES, d.config, d.sets.uploads),
     uploadInstr.single('file'),
     async req => {
       if (!req.file) failDomain('invalid', 'no_file');

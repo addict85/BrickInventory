@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/security/aborted-request-db.test.js
+Breaks: an event stream opened after an abort stays
+Red: the event stream is gone again after an abort before it opens
+
+diff --git a/Web-App/src/account/http/stream.ts b/Web-App/src/account/http/stream.ts
+index 58a71063..c65b4ac6 100644
+--- a/Web-App/src/account/http/stream.ts
++++ b/Web-App/src/account/http/stream.ts
+@@ -69,7 +69,7 @@ export function openStream(d: AccountEdge, req: Request, res: Response, o: Strea
+     }
+   };
+   // On the response: a POST request closes once its body is read, long before its stream ends.
+-  releaseOnClose(res, end);
++  req.on('close', end);
+   return {
+     send,
+     end,

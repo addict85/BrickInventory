@@ -19,14 +19,14 @@ class TranscriptLengthTest {
 
     @Test
     fun `24 hex characters are too short, 32 match`() {
-        assertEquals("24 hex characters are too short", Transcript.TO_SHORT, Transcript.of(hex.takeLast(24), fp))
-        assertEquals(Transcript.TO_SHORT, Transcript.of(hex.takeLast(31), fp))
+        assertEquals("24 hex characters are too short", Transcript.TOO_SHORT, Transcript.of(hex.takeLast(24), fp))
+        assertEquals(Transcript.TOO_SHORT, Transcript.of(hex.takeLast(31), fp))
         assertEquals(Transcript.MATCHES, Transcript.of(hex.takeLast(32), fp))
         assertEquals(
             "grouped in blocks of four",
             Transcript.MATCHES,
             Transcript.of(hex.takeLast(32).chunked(4).joinToString(" ").lowercase(), fp)
         )
-        assertEquals(Transcript.FITS_NOT, Transcript.of("0".repeat(32), fp))
+        assertEquals(Transcript.DOES_NOT_MATCH, Transcript.of("0".repeat(32), fp))
     }
 }

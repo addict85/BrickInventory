@@ -2,7 +2,7 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.network.util.followUpMay
+import ch.brickinventoryapp.network.util.mayRetryWithToken
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.reportsTheSessionLayer
 import org.junit.Test
@@ -37,7 +37,7 @@ class RejectedTest {
 
     @Test
     fun `the observed case - a GET without a token to our server`() {
-        assert(followUpMay(401, ourServer = true, hadAuthHeader = false, method = "GET")) {
+        assert(mayRetryWithToken(401, ourServer = true, hadAuthHeader = false, method = "GET")) {
             "Exactly this case is the owner's report: the gallery loads on sign-in " +
                 "via GET, and the request went out without a token in the sign-in window."
         }
@@ -48,7 +48,7 @@ class RejectedTest {
         // If the request already carried a token and was rejected anyway,
         // it's invalid. This condition also rules out any loop
         // at the same time: the second attempt CARRIES the header.
-        assert(!followUpMay(401, ourServer = true, hadAuthHeader = true, method = "GET")) {
+        assert(!mayRetryWithToken(401, ourServer = true, hadAuthHeader = true, method = "GET")) {
             "A 401 despite a token sent along is repeated — that is either " +
                 "pointless or an endless loop."
         }
@@ -59,12 +59,12 @@ class RejectedTest {
         // POST /auth/login answers with 401 for a wrong password. A
         // second attempt would count the same try twice — against the server's
         // throttling and against the account lockout.
-        assert(!followUpMay(401, ourServer = true, hadAuthHeader = false, method = "POST")) {
+        assert(!mayRetryWithToken(401, ourServer = true, hadAuthHeader = false, method = "POST")) {
             "A failed sign-in attempt goes out a second time and " +
                 "counts twice against the account lock."
         }
         for (m in listOf("PUT", "DELETE", "PATCH")) {
-            assert(!followUpMay(401, ourServer = true, hadAuthHeader = false, method = m)) {
+            assert(!mayRetryWithToken(401, ourServer = true, hadAuthHeader = false, method = m)) {
                 "$m is repeated blindly — writing requests are not a " +
                     "race but an error source of their own."
             }
@@ -73,7 +73,7 @@ class RejectedTest {
 
     @Test
     fun `a foreign host is none of our business`() {
-        assert(!followUpMay(401, ourServer = false, hadAuthHeader = false, method = "GET")) {
+        assert(!mayRetryWithToken(401, ourServer = false, hadAuthHeader = false, method = "GET")) {
             "a 401 from an image CDN triggers a second fetch WITH our token."
         }
     }
@@ -81,7 +81,7 @@ class RejectedTest {
     @Test
     fun `everything except 401 stays untouched`() {
         for (status in listOf(200, 204, 304, 400, 403, 404, 500, 503)) {
-            assert(!followUpMay(status, ourServer = true, hadAuthHeader = false, method = "GET")) {
+            assert(!mayRetryWithToken(status, ourServer = true, hadAuthHeader = false, method = "GET")) {
                 "status $status is treated as a sign-in problem."
             }
         }

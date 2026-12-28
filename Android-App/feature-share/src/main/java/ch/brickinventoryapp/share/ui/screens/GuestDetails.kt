@@ -58,16 +58,16 @@ import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.partNameTranslator
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.ui.util.openExtern
 import ch.brickinventoryapp.uiinventory.parts.ManualItemFacts
 import ch.brickinventoryapp.uiinventory.parts.ManualItemHeader
@@ -88,7 +88,7 @@ internal fun GuestSetItem(loads: ComponentLoads, env: GuestEnv, asDialog: Boolea
     val fetch: Load<Unit> = when {
         usage.value != null -> Load.Data(Unit)
         failure != null -> failure.asLoad()
-        else -> Load.Loads
+        else -> Load.Loading
     }
     SetItemDetail(
         SetItemContent(loads.number, fetch, usage.value?.header, usage.value?.sets.orEmpty()),
@@ -267,7 +267,7 @@ private fun WantedFacts(detail: SharedWantedDetail, item: WantedItemView) {
                 stringResource(R.string.common_condition),
                 stringResource(if (item.condition == Condition.USED) R.string.condition_used else R.string.condition_new),
             )
-            CatalogDetailRow(stringResource(R.string.wanted_since), fmtTag(item.createdAt) ?: "—")
+            CatalogDetailRow(stringResource(R.string.wanted_since), fmtDay(item.createdAt) ?: "—")
         }
     }
 }
@@ -308,7 +308,7 @@ private fun WantedLinks(detail: SharedWantedDetail, ownComparison: String?, onOp
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = Spacing.small, vertical = Spacing.small),
                 colors = secondaryButtonColors(),
-                border = secondaryButtonRand(),
+                border = secondaryButtonBorder(),
             ) {
                 Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
             }

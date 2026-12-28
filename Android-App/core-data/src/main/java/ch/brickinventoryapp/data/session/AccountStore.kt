@@ -34,7 +34,7 @@ internal class AccountStore @Inject constructor(
     override suspend fun loginExpired(now: Long): Boolean = token.loginExpired(now)
     override suspend fun loginExpiresSoon(now: Long): Boolean = token.loginExpiresSoon(now)
     override suspend fun saveAppTheme(theme: Design) = appearance.saveAppTheme(theme)
-    override suspend fun saveCurrency(cur: CurrencyCode) = appearance.saveCurrency(cur)
+    override suspend fun saveCurrency(currency: CurrencyCode) = appearance.saveCurrency(currency)
     override fun failedRedemptions(): Set<String> = failures.failedRedemptions()
     override fun acknowledgeFailedRedemptions() = failures.acknowledgeFailedRedemptions()
 
@@ -43,8 +43,8 @@ internal class AccountStore @Inject constructor(
     override suspend fun saveUsername(name: String) = token.saveUsername(name)
     override fun rememberPin(key: String, fingerprint: String) = trust.rememberPin(key, fingerprint)
     override fun rememberedPin(key: String): String? = trust.rememberedPin(key)
-    override fun holdBefore(key: String, fingerprint: String) = trust.holdBefore(key, fingerprint)
-    override fun holdLeafBefore(key: String, leaf: String) = trust.holdLeafBefore(key, leaf)
+    override fun pinAhead(key: String, fingerprint: String) = trust.pinAhead(key, fingerprint)
+    override fun pinLeafAhead(key: String, leaf: String) = trust.pinLeafAhead(key, leaf)
     override fun forgetRetained(key: String) = trust.forgetRetained(key)
     override fun pairingTarget(url: String?) = token.pairingTarget(url)
 }

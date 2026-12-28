@@ -3,8 +3,8 @@
  * the inventory lists RB numbers. */
 import { readWantedList, type WantedKind, type WantedItem } from './wantedParser';
 import {
-  resolveLocalOn,
-  resolveViaRebrickableOn,
+  resolveLocally,
+  resolveViaRebrickable,
   applyCorrections,
   backfillColors,
   describeItem,
@@ -49,11 +49,11 @@ function countLevels(up: Resolution[]): Record<string, number> {
 
 /** The corrections after resolving, because they override it; before counting,
  * because the report would otherwise name numbers from before the correction. */
-async function resolveCompleteOn(kx: WantedContext, item: WantedItem[], uid: number, opt: WantedOptions) {
-  let up = await resolveLocalOn(kx, item, uid);
+async function resolveCompletely(k: WantedContext, item: WantedItem[], uid: number, opt: WantedOptions) {
+  let up = await resolveLocally(k, item, uid);
   let rebrickable: WantedReport['rebrickable'];
   if (opt.viaRebrickable) {
-    const r = await resolveViaRebrickableOn(kx, up, 250, opt.progress);
+    const r = await resolveViaRebrickable(k, up, 250, opt.progress);
     up = r.up;
     rebrickable = {
       asked: r.asked,
@@ -64,9 +64,9 @@ async function resolveCompleteOn(kx: WantedContext, item: WantedItem[], uid: num
   }
   let corrections: WantedReport['corrections'];
   if (opt.corrections?.length) {
-    const k = applyCorrections(up, opt.corrections);
-    up = await backfillColors(kx, k.up);
-    corrections = { applied: k.applied, rejected: k.rejected };
+    const corrected = applyCorrections(up, opt.corrections);
+    up = await backfillColors(k, corrected.up);
+    corrections = { applied: corrected.applied, rejected: corrected.rejected };
   }
   return { up, rebrickable, corrections };
 }
@@ -82,8 +82,6 @@ export interface WantedOptions extends WriteOptions {
   cancellation?: () => Promise<boolean>;
 }
 
-/** Preview and the real thing take the same path, so that the preview promises
- * nothing the import does not do. */
 /** Asked every tenth item, not in the preview. */
 async function cancelledAt(opt: WantedOptions, seq: number): Promise<boolean> {
   return !!opt.cancellation && !opt.preview && seq >= 0 && (seq + 1) % 10 === 0 && (await opt.cancellation());
@@ -116,7 +114,7 @@ export async function importWantedList(
   opt: WantedOptions = {},
 ): Promise<WantedReport> {
   const read = readWantedList(xml);
-  const { up, rebrickable, corrections } = await resolveCompleteOn(k, read.items, uid, opt);
+  const { up, rebrickable, corrections } = await resolveCompletely(k, read.items, uid, opt);
 
   const report: WantedReport = {
     parsed: read.items.length,

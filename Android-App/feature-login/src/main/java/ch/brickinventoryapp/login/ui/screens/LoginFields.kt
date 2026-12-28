@@ -42,8 +42,8 @@ import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.formKeyboard
 import ch.brickinventoryapp.ui.components.rememberFormChecks
 import ch.brickinventoryapp.ui.components.required
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -259,7 +259,7 @@ private fun PasskeyButton(state: LoginScreenState, actions: LoginActions, input:
             enabled = ready,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(ready)
+            border = secondaryButtonBorder(ready)
         ) {
             Icon(Icons.Default.Fingerprint, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
@@ -271,7 +271,7 @@ private fun PasskeyButton(state: LoginScreenState, actions: LoginActions, input:
             enabled = !isLoading,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(!isLoading)
+            border = secondaryButtonBorder(!isLoading)
         ) {
             Icon(Icons.Default.Fingerprint, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
@@ -301,7 +301,7 @@ internal fun ForgotPasswordFields(
     running: Boolean,
     message: String?,
     error: String?,
-    sendOn: (String) -> Unit,
+    onSend: (String) -> Unit,
     onForm: (LoginForm) -> Unit,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
@@ -325,7 +325,7 @@ internal fun ForgotPasswordFields(
         )
         val send = {
             ownError = if (email.isBlank()) needsEmail else null
-            if (ownError == null) sendOn(email)
+            if (ownError == null) onSend(email)
         }
         // The only field: „Done“ sends, as the button does.
         val (keys, actions) = formKeyboard(PersonField.EMAIL, onSend = { if (!running) send() })

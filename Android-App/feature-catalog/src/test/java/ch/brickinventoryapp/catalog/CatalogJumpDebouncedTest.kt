@@ -102,12 +102,12 @@ class CatalogJumpDebouncedTest {
     @Test
     fun `the viewport loader waits until the list stands still`() = runTest {
         val loaded = mutableListOf<Int>()
-        val area = CoroutineScope(StandardTestDispatcher(testScheduler))
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
         val pager = SparsePager<Unit, Int>(VIEWPORT_REST_MS) { _, page ->
             loaded += page
             Outcome.Success(Page(listOf(page), 10_000))
         }
-        area.launch { pager.pages(flowOf(Unit), emptyFlow()).collect {} }
+        scope.launch { pager.pages(flowOf(Unit), emptyFlow()).collect {} }
         advanceUntilIdle()
         assertEquals("the first page comes with the list", listOf(1), loaded)
         // One drag across the bar: a hundred windows, one every 10 ms, page by page.
@@ -127,6 +127,6 @@ class CatalogJumpDebouncedTest {
         pager.visible(1, 1)
         advanceUntilIdle()
         assertEquals(listOf(2), loaded)
-        area.cancel()
+        scope.cancel()
     }
 }

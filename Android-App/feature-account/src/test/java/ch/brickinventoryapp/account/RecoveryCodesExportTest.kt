@@ -17,7 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.SecondFactorCard
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
+import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
@@ -39,7 +39,7 @@ import java.io.ByteArrayOutputStream
  *   A  `if (export.shareOffered)` dropped in FreshCodes → red “with a document provider the settings offer no sharing”
  *
  * Counter-checks (not measured):
- *   B  the same in MaskCodes → red “with a document provider the mask offers no sharing”
+ *   B  the same in MaskCodes → red “with a document provider the form offers no sharing”
  *   C  canCreateDocument() always true → red “without a document provider sharing stays the way out”
  *   D  rememberCodesExport calling onSaved only on „Done“ → red “a written file clears the codes from the settings”
  */
@@ -99,7 +99,7 @@ class RecoveryCodesExportTest {
     private fun showMask() {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SecondFactorRequiredMask(uiState.value, {}, {}, onNext = { cleared++ }, onLogout = {}, guard = { _, next -> next() })
+                SecondFactorRequiredForm(uiState.value, {}, {}, onNext = { cleared++ }, onLogout = {}, guard = { _, next -> next() })
             }
         }
         compose.waitForIdle()
@@ -114,7 +114,7 @@ class RecoveryCodesExportTest {
     }
 
     @Test
-    fun `with a document provider the mask offers no sharing`() {
+    fun `with a document provider the form offers no sharing`() {
         withDocumentProvider()
         showMask()
         assertEquals(1, buttons(R.string.zf_codes_save))

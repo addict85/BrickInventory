@@ -10,6 +10,7 @@ PATHS=(
   'Android-App/core-contract/src/main/java/**'
   'Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/**'
   'Android-App/tools/contract/app-api.json'
+  'Android-App/tools/release-certificate.sha256'
   'Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api/**'
   '.github/**'
   'docs/**'

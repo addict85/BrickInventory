@@ -82,27 +82,36 @@ export function csvDate(raw: unknown) {
   const s = String(raw ?? '').trim();
   if (!s) return null;
 
-  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  // Also a time stamp from a spreadsheet: its day counts.
+  let m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ][\d:.,Z+-]*)?$/.exec(s);
+  if (m) return realDate(Number(m[1]), Number(m[2]), Number(m[3]));
 
   m = /^(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})$/.exec(s);
-  return m ? swissDate(m) : null;
+  if (!m) return null;
+  const year = Number(m[3]);
+  return realDate(m[3]!.length === 2 ? year + (year < 70 ? 2000 : 1900) : year, Number(m[2]), Number(m[1]));
 }
 
-function swissDate(m: RegExpExecArray): string | null {
-  const day = parseInt(m[1] ?? '', 10),
-    mon = parseInt(m[2] ?? '', 10);
-  let year = parseInt(m[3] ?? '', 10);
-  if ((m[3] ?? '').length === 2) year += year < 70 ? 2000 : 1900;
+function realDate(year: number, mon: number, day: number): string | null {
   if (day < 1 || day > 31 || mon < 1 || mon > 12) return null;
   // Check via a real date: the 31st of February does not exist; Date rolls it into the next month.
   const probe = new Date(Date.UTC(year, mon - 1, day));
   if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== mon - 1 || probe.getUTCDate() !== day) return null;
-  return `${year}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return `${String(year).padStart(4, '0')}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** Hit the prototype chain instead of a data field. */
 const DANGEROUS_COLUMNS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** A record by its column names. `overlong` if values are left over: an unquoted 1,299.00 in a comma file is
+ * two fields, and every field behind it would be read as its neighbour. */
+function byColumn(header: string[], values: string[]): { record: CsvRow; overlong: boolean } {
+  const record: CsvRow = {};
+  values.slice(0, header.length).forEach((value, i) => {
+    if (!DANGEROUS_COLUMNS.has(header[i]!)) record[header[i]!] = value;
+  });
+  return { record, overlong: values.slice(header.length).some(v => v.trim() !== '') };
+}
 
 /** Parsing a file of several megabytes takes a while: in pieces, so the event loop keeps answering
  * other requests between them. A stream alone hands pieces on in microtasks and never lets the loop turn,
@@ -119,12 +128,14 @@ async function* pieces(text: string): AsyncGenerator<string> {
   }
 }
 
-/** `rows[i]` is the line of the file in which `records[i]` stands: blank lines would otherwise shift the count. */
+/** `rows[i]` is the line of the file in which `records[i]` stands: blank lines would otherwise shift the count.
+ * `overlong` holds the records with more fields than the header. */
 export async function csvReadIn(csvText: string): Promise<{
   records: CsvRow[];
   delimiter: string;
   skipped: number[];
   rows: number[];
+  overlong: Set<CsvRow>;
 }> {
   const text = String(csvText || '').replace(/^\uFEFF/, '');
   const firstLine = text.split('\n')[0] || '';
@@ -132,13 +143,6 @@ export async function csvReadIn(csvText: string): Promise<{
 
   const skipped: number[] = [];
   const parser = parse({
-    // Filter the header row: `columns: true` turns `__proto__` into a
-    // key that writes into the prototype chain.
-    columns: (header: string[]) =>
-      header.map(name => {
-        const clean = String(name || '').trim();
-        return DANGEROUS_COLUMNS.has(clean) ? false : clean;
-      }),
     skip_empty_lines: true,
     trim: true,
     delimiter,
@@ -147,21 +151,28 @@ export async function csvReadIn(csvText: string): Promise<{
     relax_quotes: true,
     info: true,
   });
-  const records: { record: CsvRow; info: { lines: number } }[] = [];
-  for await (const r of Readable.from(pieces(text)).pipe(parser)) records.push(r);
-
-  // Rows without content count as skipped — that is what `relax_column_count` makes of a crooked row.
   const usable: CsvRow[] = [];
   const rows: number[] = [];
-  records.forEach(({ record: r, info }) => {
-    const values = Object.values(r).map(v => String(v ?? '').trim());
-    if (values.some(v => v !== '')) {
-      usable.push(r);
-      rows.push(info.lines);
-    } else skipped.push(info.lines);
-  });
+  const overlong = new Set<CsvRow>();
+  let header: string[] | null = null;
+  const lines: AsyncIterable<{ record: string[]; info: { lines: number } }> = Readable.from(pieces(text)).pipe(parser);
+  for await (const { record: values, info } of lines) {
+    if (!header) {
+      header = values.map(name => name.trim());
+      continue;
+    }
+    const { record, overlong: tooLong } = byColumn(header, values);
+    // Rows without content count as skipped — that is what `relax_column_count` makes of a crooked row.
+    if (!tooLong && !Object.values(record).some(v => v.trim() !== '')) {
+      skipped.push(info.lines);
+      continue;
+    }
+    usable.push(record);
+    rows.push(info.lines);
+    if (tooLong) overlong.add(record);
+  }
 
-  return { records: usable, delimiter, skipped, rows };
+  return { records: usable, delimiter, skipped, rows, overlong };
 }
 
 /** At most ten line numbers, otherwise the message gets longer than helpful. */
@@ -182,23 +193,13 @@ export const csvAny = (row: CsvRow, ...headers: string[]): string | undefined =>
 export const csvFirst = (row: CsvRow, ...headers: string[]): string | undefined =>
   headers.map(h => row[h]).find(v => !!v);
 
-/** The columns every CSV import shares, under the field names of the input schema: the schema
- * (NewManualPart, NewManualMinifig) checks them like a form. Only what is particular to files happens
- * here: older German headers, dates as dd.mm.yyyy, a condition in lower case. */
-export function csvSharedInput(row: CsvRow) {
-  return {
-    quantity: csvFirst(row, 'quantity', 'Anzahl'),
-    unit_price: csvAny(row, 'unit_price', 'Preis'),
-    acquired_at: csvDate(csvFirst(row, 'acquired_at', 'erfassungsdatum')),
-    condition: csvFirst(row, 'condition', 'zustand')?.trim().toUpperCase() || null,
-  };
-}
-
 /** `records` stays separate from `cleaned`: `total` names the rows of the file. */
 export async function csvRowsFromRequest(text: string): Promise<{
   records: CsvRow[];
   cleaned: CsvRow[];
   skipped: number[];
+  /** Refuses a row of `cleaned` that has more fields than the header. */
+  checkLength: (row: CsvRow) => void;
 }> {
   let read: Awaited<ReturnType<typeof csvReadIn>>;
   try {
@@ -207,16 +208,20 @@ export async function csvRowsFromRequest(text: string): Promise<{
     // A file the parser gives up on is the sender's error, as for the set import, not a server fault.
     failDomain('invalid', 'csv_parse_error', { reason: e instanceof Error ? e.message : String(e) });
   }
+  // The apostrophe before formula characters is set by the own export; it is removed here.
+  const cleaned = csvRowsClean(read.records);
+  const tooLong = new Set(cleaned.filter((_, i) => read.overlong.has(read.records[i]!)));
   return {
     records: read.records,
-    // The apostrophe before formula characters is set by the own export; it is removed here.
-    cleaned: csvRowsClean(read.records),
+    cleaned,
     skipped: read.skipped,
+    checkLength: row => {
+      if (tooLong.has(row)) failDomain('invalid', 'csv_too_many_fields');
+    },
   };
 }
 
-/** In one place, so that both UIs get the same fields. */
-/** What every CSV import answers; `records` only counts. */
+/** What every CSV import answers, in one place, so that both UIs get the same fields; `records` only counts. */
 export interface ImportRowsResult {
   set_number?: string;
   action?: string;

@@ -22,9 +22,9 @@
 | --- | --- |
 | Was hochgeht | Android App Bundle (`.aab`), nicht APK |
 | Paketname | `ch.brickinventoryapp` — **nach der ersten Veröffentlichung unveränderlich** |
-| Auslöser | automatisch nach einem grünen Baulauf zu einem Etikett `android-v…`, oder von Hand (Actions → *Android-Release* → Run workflow, Eingabe das Etikett) |
+| Auslöser | automatisch nach einem grünen Baulauf zu einem Etikett `android-v…`, oder von Hand (Actions → *Android release* → Run workflow, Eingabe das Etikett) |
 | Spur/Status | über die Repository-Variablen `PLAY_TRACK` (Vorgabe `internal`) und `PLAY_STATUS` (Vorgabe `completed`: die Fassung wird direkt eingereicht; `draft` legt sie nur als Entwurf ab) |
-| App-Signatur | Play App Signing mit dem bisherigen App-Schlüssel (PEPK); du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 6) |
+| App-Signatur | Play App Signing mit einem von Google erzeugten Schlüssel (seit 23.11.2026; unten, Schritt 2); du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 6) |
 
 ---
 
@@ -51,8 +51,7 @@ Also:
    App/Spiel, kostenlos/kostenpflichtig.
 2. App-Signatur: Play App Signing mit dem von Google erzeugten Schlüssel (so eingerichtet am
    23.11.2026, SHA-256 `A9:AE:57:70:…:DD:0F`). Der Wert steht in
-   `tools/release-certificate.sha256` und muss auf jedem Server in
-   `PASSKEY_ANDROID_CERTIFICATES` stehen (`docs/ANDROID-RELEASE.md`, Umstellung Punkt 4).
+   `tools/release-certificate.sha256`, woraus ihn jeder Server eingebaut trägt.
    Früher aus GitHub installierte APKs tragen einen anderen Schlüssel und lassen sich nicht
    über Play aktualisieren: einmal deinstallieren und aus Play installieren.
 3. Ein mit deinem Upload-Schlüssel signiertes Bundle **von Hand** hochladen

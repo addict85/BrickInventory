@@ -72,8 +72,8 @@ internal class SetFilesRepositoryImpl @Inject constructor(private val api: SetsA
         return safeCall { api.uploadInstruction(setNumber, part, text) }.done()
     }
 
-    override suspend fun deleteInstructionNow(setNumber: String, instrId: Int): Outcome<Unit> =
-        safeCall { api.deleteInstructionNow(setNumber, instrId) }.done()
+    override suspend fun deleteInstructionNow(setNumber: String, instructionId: Int): Outcome<Unit> =
+        safeCall { api.deleteInstructionNow(setNumber, instructionId) }.done()
 }
 
 /** Smaller is in practice an error page instead of a PDF. */

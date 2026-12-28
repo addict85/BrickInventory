@@ -65,9 +65,9 @@ const OWNERS = {
     'part_price_history',
     'price_alerts',
     'price_cache',
+    'price_curves',
     'price_history',
     'exchange_rates',
-    'valuation_price_state',
     'valuation_version_user',
     'set_valuation_state',
     'set_valuation',
@@ -138,6 +138,11 @@ const DYNAMIC_WRITES = [
     file: 'src/inventory/repository/trash.ts',
     tables: ['sets', 'parts', 'minifigs', 'set_acquisitions', 'part_acquisitions', 'minifig_acquisitions'],
     reason: 'restoring writes the rows back into the tables the entry came from (TABLES)',
+  },
+  {
+    file: 'src/finances/repository/priceThinning.ts',
+    tables: ['price_history', 'part_price_history', 'minifig_price_history'],
+    reason: 'the three histories have the same shape and thin out by the same rule (HISTORY_KINDS)',
   },
 ];
 

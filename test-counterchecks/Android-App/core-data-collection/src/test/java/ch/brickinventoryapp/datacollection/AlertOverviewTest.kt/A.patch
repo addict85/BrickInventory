@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/AlertOverviewTest.kt
+Breaks: the overview asks another address
+Red: the app fetches all alerts via the common route
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
+@@ -195,7 +195,7 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
+      * All alerts of the account for the overview — the same response form as the
+      * single route, so that it stays one model.
+      */
+-    @GET("api/v2/alerts")
++    @GET("api/v2/alarms")
+     public suspend fun getAllAlerts(): Response<PriceAlertsResponse>
+ 
+     @PUT("api/v2/sets/{setNumber}/alert")

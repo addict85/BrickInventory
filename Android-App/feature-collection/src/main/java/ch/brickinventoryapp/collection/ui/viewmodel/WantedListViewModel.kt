@@ -3,16 +3,16 @@ package ch.brickinventoryapp.collection.ui.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.collection.ui.PriceAlarmInput
+import ch.brickinventoryapp.collection.ui.PriceAlertInput
 import ch.brickinventoryapp.collection.ui.WantedItemDetailUiState
 import ch.brickinventoryapp.collection.ui.WantedUiState
 import ch.brickinventoryapp.dataapi.account.AccountView
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
-import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmInput
+import ch.brickinventoryapp.model.domain.AlertDirection
+import ch.brickinventoryapp.model.domain.AlertInput
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedItemView
@@ -56,7 +56,7 @@ import javax.inject.Inject
 public class WantedListViewModel @Inject constructor(
     area: AreaContext,
     private val wantedList: WantedRepository,
-    private val alerts: AlarmRepository,
+    private val alerts: AlertRepository,
     private val accountView: AccountView,
     private val detail: WantedItemDetail,
     private val lookup: ScanLookup,
@@ -104,17 +104,17 @@ public class WantedListViewModel @Inject constructor(
     )
 
     /** A wishlist item that is only deleted once the snackbar ends without „Rückgängig“. */
-    public data class ReservedWantedItem(val setNumber: String, val condition: Condition, val owner: Int?, val name: String)
+    public data class MarkedWantedItem(val setNumber: String, val condition: Condition, val owner: Int?, val name: String)
 
-    private val _reserved = MutableStateFlow<ReservedWantedItem?>(null)
-    public val marked: StateFlow<ReservedWantedItem?> = _reserved.asStateFlow()
+    private val _marked = MutableStateFlow<MarkedWantedItem?>(null)
+    public val marked: StateFlow<MarkedWantedItem?> = _marked.asStateFlow()
 
     /**
      * The list shows only the source — the store, or, over selected accounts, the account view —,
      * including what was added or deleted offline, right away. The item pending deletion is missing from it.
      */
     public val wantedState: StateFlow<WantedUiState> =
-        combine(typed, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, _reserved, ::shown)
+        combine(typed, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loading)) }, _marked, ::shown)
             .stateIn(
                 viewModelScope,
                 WHILE_SHOWN,
@@ -125,7 +125,7 @@ public class WantedListViewModel @Inject constructor(
                 )
             )
 
-    private fun shown(st: WantedUiState, l: Revalidated<WantedItemView>, v: ReservedWantedItem?): WantedUiState {
+    private fun shown(st: WantedUiState, l: Revalidated<WantedItemView>, v: MarkedWantedItem?): WantedUiState {
         val listed = st.copy(
             wantedItem = if (l.local.state != null) l.local.list else emptyList(),
             fetch = l.fetch.let { f -> if (f is Load.Data) Load.Data(Unit, l.offlineState) else f },
@@ -141,12 +141,12 @@ public class WantedListViewModel @Inject constructor(
     private val _wantedItemDetailState = MutableStateFlow(WantedItemDetailUiState())
     public val wantedItemDetailState: StateFlow<WantedItemDetailUiState> = _wantedItemDetailState.asStateFlow()
 
-    private val alarmInput = PriceAlarmInput(
+    private val alertInput = PriceAlertInput(
         input = pendingInput(writes),
         alerts = alerts,
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
-        saved = { sn -> if (_wantedItemDetailState.value.setNumber == sn) loadPriceAlarms(sn) },
+        saved = { sn -> if (_wantedItemDetailState.value.setNumber == sn) loadPriceAlerts(sn) },
     )
 
     override fun loadWanted() {
@@ -204,20 +204,20 @@ public class WantedListViewModel @Inject constructor(
         // The shown list, not the raw one: without filters the item is only in the store.
         val name = wantedState.value.wantedItem
             .firstOrNull { it.setNumber == setNumber && it.condition == condition }?.name ?: setNumber
-        _reserved.value = ReservedWantedItem(setNumber, condition, owner, name)
+        _marked.value = MarkedWantedItem(setNumber, condition, owner, name)
     }
 
     /** The item pending deletion remains; it was in the source the whole time. */
-    public fun wantedItemUndo(only: ReservedWantedItem? = null) {
-        if (_reserved.value == null || (only != null && _reserved.value != only)) return
-        _reserved.value = null
+    public fun wantedItemUndo(only: MarkedWantedItem? = null) {
+        if (_marked.value == null || (only != null && _marked.value != only)) return
+        _marked.value = null
     }
 
     /** [only]: only this item — a superseded snackbar does not carry out the next one. */
-    public fun executeWantedItemDelete(only: ReservedWantedItem? = null) {
-        val v = _reserved.value ?: return
+    public fun executeWantedItemDelete(only: MarkedWantedItem? = null) {
+        val v = _marked.value ?: return
         if (only != null && v != only) return
-        _reserved.value = null
+        _marked.value = null
         writes.launch {
             when (val r = wantedList.deleteWantedItem(v.setNumber, v.condition, v.owner)) {
                 // „genommen“ was already in the snackbar with „Rückgängig“; the store no longer has it.
@@ -238,7 +238,7 @@ public class WantedListViewModel @Inject constructor(
         storageLocation: String?,
     ) {
         writes.launch {
-            val price = AlarmInput.number(purchasePriceRaw)
+            val price = AlertInput.number(purchasePriceRaw)
             when (
                 val r = wantedList.adoptWantedItem(
                     setNumber,
@@ -273,23 +273,23 @@ public class WantedListViewModel @Inject constructor(
 
     override fun loadWantedItemDetail(setNumber: String) {
         viewModelScope.launch {
-            _wantedItemDetailState.value = WantedItemDetailUiState(setNumber = setNumber, fetch = Load.Loads)
+            _wantedItemDetailState.value = WantedItemDetailUiState(setNumber = setNumber, fetch = Load.Loading)
             if (wantedState.value.wantedItem.isEmpty()) loadWanted()
-            loadPriceAlarms(setNumber)
+            loadPriceAlerts(setNumber)
             detail.load(setNumber, _wantedItemDetailState)
         }
     }
 
-    public fun loadPriceAlarms(setNumber: String) {
+    public fun loadPriceAlerts(setNumber: String) {
         viewModelScope.launch {
             alerts.refreshAlerts()
             val list = alerts.observeAlerts(setNumber).first().list
-            _wantedItemDetailState.update { if (it.setNumber == setNumber) it.copy(priceAlarms = list) else it }
+            _wantedItemDetailState.update { if (it.setNumber == setNumber) it.copy(priceAlerts = list) else it }
         }
     }
 
-    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition): Unit =
-        alarmInput.set(setNumber, direction, raw, condition)
+    override fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition): Unit =
+        alertInput.set(setNumber, direction, raw, condition)
 
     private companion object {
         const val SEARCH = "merkliste_suche"

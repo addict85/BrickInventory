@@ -5,7 +5,7 @@ import { inventoryKey } from '../../db/txLock';
 import { inventoryQuantity } from '../contract/input';
 import { failDomain } from '../infra/errorTexts';
 import { Degradations } from '../infra/result';
-import { addPurchaseAtTag } from './acquisitions';
+import { addPurchaseOnDay } from './acquisitions';
 import * as repo from './repository/manualQuantities';
 import type { ManualKind } from './repository/manualQuantities';
 import type { InventoryContext } from './context';
@@ -39,10 +39,10 @@ export async function quantityMarketPrice(
   key: (string | number)[],
   wish: QuantityRequest,
   marketPrice: () => Promise<number | null>,
-  ab = new Degradations(),
+  degradations = new Degradations(),
 ): Promise<number | null> {
   const upfront = await k.manualQuantities.sumEntries(kind, uid, key);
-  return target(wish, upfront) > upfront ? ab.orElse('purchase-price', marketPrice, null) : null;
+  return target(wish, upfront) > upfront ? degradations.orElse('purchase-price', marketPrice, null) : null;
 }
 
 /** Computed within the inventory lock so that web and app do not overtake each other.
@@ -64,7 +64,7 @@ export async function adjustManualQuantity(
       const previous = acquisitions.reduce((s, r) => s + r.quantity, 0);
       const expected = target(wish, previous);
       if (expected > previous) {
-        await addPurchaseAtTag(t, kind, uid, key, {
+        await addPurchaseOnDay(t, kind, uid, key, {
           quantity: expected - previous,
           price,
           condition: condition,
@@ -74,10 +74,10 @@ export async function adjustManualQuantity(
       let rest = previous - expected;
       for (const a of acquisitions) {
         if (rest <= 0) break;
-        const route = Math.min(a.quantity, rest);
-        if (route >= a.quantity) await repo.removeEntry(t.db, kind, a.id, [uid]);
-        else await repo.shortenEntry(t.db, kind, a.id, route, [uid]);
-        rest -= route;
+        const taken = Math.min(a.quantity, rest);
+        if (taken >= a.quantity) await repo.removeEntry(t.db, kind, a.id, [uid]);
+        else await repo.shortenEntry(t.db, kind, a.id, taken, [uid]);
+        rest -= taken;
       }
       return expected;
     },

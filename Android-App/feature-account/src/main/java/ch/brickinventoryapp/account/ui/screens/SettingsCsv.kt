@@ -31,8 +31,8 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.expandable
 import ch.brickinventoryapp.ui.components.rememberMessages
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
@@ -88,7 +88,7 @@ internal fun CsvImportCard(
             CsvKind(CsvImportKind.PARTS, R.string.csv_upload_parts, R.string.csv_desc_parts, R.string.csv_format_parts),
             CsvKind(CsvImportKind.MINIFIGS, R.string.csv_upload_figs, R.string.csv_desc_figs, R.string.csv_format_figs),
             CsvKind(CsvImportKind.WANTED_LIST, R.string.csv_upload_wanted, R.string.csv_desc_wanted, R.string.csv_format_wanted),
-            CsvKind(CsvImportKind.PRICE_ALARMS, R.string.csv_upload_alerts, R.string.csv_desc_alerts, R.string.csv_format_alerts),
+            CsvKind(CsvImportKind.PRICE_ALERTS, R.string.csv_upload_alerts, R.string.csv_desc_alerts, R.string.csv_format_alerts),
         ).forEachIndexed { i, (kind, title, content, _) ->
             if (i > 0) HorizontalDivider()
             ListItem(
@@ -135,7 +135,7 @@ private fun ExportButton(csvState: CsvUploadUiState, onExport: (() -> OutputStre
         onClick = { save.launch("brickinventory-export-${java.time.LocalDate.now()}.zip") },
         enabled = !csvState.export.running,
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand(!csvState.export.running),
+        border = secondaryButtonBorder(!csvState.export.running),
         modifier = Modifier.testTag(CSV_EXPORT),
     ) {
         Icon(Icons.Default.Download, null)
@@ -269,7 +269,7 @@ private fun FailedRows(rows: List<CsvFailedRowView>) {
     OutlinedButton(
         onClick = { save.launch("failed-rows.csv") },
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand()
+        border = secondaryButtonBorder()
     ) { Text(stringResource(R.string.csv_failed_rows_save)) }
 }
 

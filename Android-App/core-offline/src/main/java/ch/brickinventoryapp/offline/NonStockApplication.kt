@@ -15,7 +15,7 @@ internal object NonStockApplication {
 
     fun wantedList(list: List<WantedItemView>, b: Effect): List<WantedItemView> = when (b) {
         is Editing.CreateWantedItem -> {
-            val a = b.wish
+            val a = b.request
             val newValue = WantedItemView(setNumber = a.setNumber, condition = a.condition, userId = a.owner ?: 0)
             if (list.any { wantedKey(it) == wantedKey(newValue) }) list else listOf(newValue) + list
         }
@@ -38,27 +38,27 @@ internal object NonStockApplication {
         is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
         is FollowUp.SetSummary, is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation,
         is FollowUp.LocationRenamed, is FollowUp.LocationCreated, is FollowUp.LocationDeleted, is FollowUp.LocationDefault,
-        is FollowUp.AlarmSet, is FollowUp.AlarmRemoved -> list
+        is FollowUp.AlertSet, is FollowUp.AlertRemoved -> list
     }
 
     /** A set alert replaces that of the set in the same condition; new ones stand in front as at the server. */
-    fun priceAlarms(list: List<PriceAlertView>, b: Effect): List<PriceAlertView> = when (b) {
-        is FollowUp.AlarmSet -> {
-            val old = list.firstOrNull { it.setNumber == b.alarm.setNumber && it.condition == b.alarm.condition }
+    fun priceAlerts(list: List<PriceAlertView>, b: Effect): List<PriceAlertView> = when (b) {
+        is FollowUp.AlertSet -> {
+            val old = list.firstOrNull { it.setNumber == b.alert.setNumber && it.condition == b.alert.condition }
             // The single route sends neither name nor image; those of the overview stay.
             val newValue = if (old == null) {
-                b.alarm
+                b.alert
             } else {
-                b.alarm.copy(
-                    name = b.alarm.name ?: old.name,
-                    imageLocal = b.alarm.imageLocal ?: old.imageLocal,
-                    imageUrl = b.alarm.imageUrl ?: old.imageUrl,
-                    setImgUrl = b.alarm.setImgUrl ?: old.setImgUrl
+                b.alert.copy(
+                    name = b.alert.name ?: old.name,
+                    imageLocal = b.alert.imageLocal ?: old.imageLocal,
+                    imageUrl = b.alert.imageUrl ?: old.imageUrl,
+                    setImgUrl = b.alert.setImgUrl ?: old.setImgUrl
                 )
             }
             if (old == null) listOf(newValue) + list else list.map { if (it === old) newValue else it }
         }
-        is FollowUp.AlarmRemoved -> list.filterNot { it.setNumber == b.setNumber && it.condition == b.condition }
+        is FollowUp.AlertRemoved -> list.filterNot { it.setNumber == b.setNumber && it.condition == b.condition }
         is Editing, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
         is FollowUp.SetSummary, is FollowUp.WantedItemMoved, is FollowUp.WantedItemAdopted,
         is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation, is FollowUp.LocationRenamed,
@@ -74,8 +74,8 @@ internal object NonStockApplication {
         is FollowUp.LocationDefault -> list.map { it.copy(default = it.location.id == b.id) }
         is Editing, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
         is FollowUp.SetSummary, is FollowUp.WantedItemMoved, is FollowUp.WantedItemAdopted,
-        is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation, is FollowUp.AlarmSet,
-        is FollowUp.AlarmRemoved -> list
+        is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation, is FollowUp.AlertSet,
+        is FollowUp.AlertRemoved -> list
     }
 
     fun wantedKey(m: WantedItemView) = "${m.setNumber}|${m.condition.identifier}|${m.userId}"

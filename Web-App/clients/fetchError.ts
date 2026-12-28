@@ -37,4 +37,3 @@ function asFetchError(e: unknown): FetchError {
 }
 
 export { asFetchError };
-export type { FetchError };

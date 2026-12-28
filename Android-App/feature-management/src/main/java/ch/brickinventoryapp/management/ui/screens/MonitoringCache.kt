@@ -113,7 +113,7 @@ private fun CacheCard(
             CacheDurationRow(
                 duration = cacheTtl,
                 edit = editingTtl,
-                editOn = { editingTtl = it },
+                onEdit = { editingTtl = it },
                 input = ttlInput,
                 onInput = { ttlInput = it },
                 onSave = {
@@ -199,13 +199,17 @@ private fun DefaultStateRow(defaultCondition: Condition, onSelect: (Condition) -
     }
 }
 
-/** The preview store's usage in MB and the button to clear it. */
+/**
+ * The preview store's usage in MB and the button to clear it. The button wraps below the text, because
+ * next to it a 200 % font leaves the label too narrow for its longest word.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PreviewStoreRow(storeBytes: Long, clearOn: () -> Unit) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(
@@ -214,7 +218,7 @@ private fun PreviewStoreRow(storeBytes: Long, clearOn: () -> Unit) {
             ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(end = Spacing.small),
         )
         TextButton(
             onClick = clearOn

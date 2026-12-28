@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import type { AppConfig } from '../infra/config';
+import type { FinancesConfig } from '../infra/config';
 import type { MailServices } from '../mail';
 import type { Database, DbInterface } from '../../db/database';
 import { bindAll, bound, type Context } from '../infra/area';
@@ -13,6 +13,7 @@ import * as priceAlerts from './repository/priceAlerts';
 import * as priceCache from './repository/priceCache';
 import * as priceRun from './repository/priceRun';
 import * as priceHistory from './repository/priceHistory';
+import * as priceThinning from './repository/priceThinning';
 import * as setValueOf from './repository/setValue';
 import * as exchangeRates from './repository/exchangeRates';
 import * as valuationState from './repository/valuationState';
@@ -28,7 +29,7 @@ export type FinancesReadModelFor = (db: DbInterface) => FinancesReadModel;
 
 export interface FinancesDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<FinancesConfig>;
   db: Database;
   settings: SettingsServices;
   jobQueue: JobsServices;
@@ -79,6 +80,11 @@ const priceAccess = (db: Database) => ({
   },
   priceHistory: {
     ...bindAll(db, priceHistory),
+  },
+  priceThinning: {
+    weekBefore: bound(db)(priceThinning.weekBefore),
+    oldestPrice: bound(db)(priceThinning.oldestPrice),
+    thinPrices: bound(db)(priceThinning.thinPrices),
   },
   setValueOf: {
     ...bindAll(db, setValueOf),

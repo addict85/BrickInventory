@@ -1,6 +1,6 @@
 import type { DbInterface, Database } from '../../../db/database';
 
-export type Entry = {
+type Entry = {
   request: string;
   status: number | null;
   response: string | null;
@@ -10,7 +10,7 @@ export type Entry = {
 
 /** An entry whose first request is still unfinished after `orphanedAfterS`
  * gets claimed again. @returns whether it was claimed */
-export async function receipts(
+export async function claimKey(
   db: DbInterface,
   uid: number,
   key: string,
@@ -70,7 +70,7 @@ export async function deleteRunning(db: DbInterface, uid: number, key: string, s
   );
 }
 
-export async function deleteOtherPrints(db: DbInterface, prefix: string): Promise<number> {
+export async function deleteOtherFingerprints(db: DbInterface, prefix: string): Promise<number> {
   return (await db.run("DELETE FROM idempotency WHERE request NOT LIKE $1 || '%'", [prefix])).changes || 0;
 }
 

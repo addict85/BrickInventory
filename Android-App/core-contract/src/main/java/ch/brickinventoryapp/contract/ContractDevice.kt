@@ -18,6 +18,13 @@ public data class DeviceKeyRequest(
 )
 
 @Serializable
+public data class KeyDeposit(
+    @SerialName("success") val success: Boolean,
+    @SerialName("attested") val attested: Boolean? = null,
+    @SerialName("attestation") val attestation: AttestationRefusal? = null,
+)
+
+@Serializable
 public data class KeyNonceResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("nonce") val nonce: String,

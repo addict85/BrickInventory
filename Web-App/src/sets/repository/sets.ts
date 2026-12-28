@@ -3,7 +3,7 @@ import { storages, quantitySumSql, acquisitionDaySql, setsTable, setAcquisitions
 import type { DbInterface, Row } from '../../../db/database';
 import { setMasterJoin, SET, setCatalogTable } from '../../catalog/readPort';
 import { LOCKS } from '../../infra/lockNamespaces';
-import { lockUntilToEnd } from '../../../db/txLock';
+import { lockForTransaction } from '../../../db/txLock';
 import { sharedInstructionsTable } from '../../instructions/readPort';
 export {
   SET_KEY_LENGTH,
@@ -63,9 +63,9 @@ export function setRowOfAccount(db: DbInterface, userId: number, setNumber: stri
 }
 
 /** Per set number, then like every other change of this inventory (db/txLock.ts); until the end of the transaction. */
-export async function addLockSet(tx: DbInterface, setNumber: string, owner: number) {
-  await lockUntilToEnd(tx, LOCKS.SET_ADD, setNumber);
-  await lockUntilToEnd(tx, LOCKS.INVENTORY, `${owner}|${setNumber}`);
+export async function lockSetForAdd(tx: DbInterface, setNumber: string, owner: number) {
+  await lockForTransaction(tx, LOCKS.SET_ADD, setNumber);
+  await lockForTransaction(tx, LOCKS.INVENTORY, `${owner}|${setNumber}`);
 }
 
 export function entriesWithoutPriceForSet(db: DbInterface, userId: number, setNumber: string) {
@@ -75,7 +75,7 @@ export function entriesWithoutPriceForSet(db: DbInterface, userId: number, setNu
   );
 }
 
-export function setRowInWriteField(db: DbInterface, wids: number[], setNumber: string, uid: number) {
+export function setRowInWriteScope(db: DbInterface, wids: number[], setNumber: string, uid: number) {
   return db.get<{ id: number; user_id: number }>(
     `SELECT id, user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number=$2
       ORDER BY (user_id = $3) DESC, id ASC LIMIT 1`,
@@ -126,8 +126,16 @@ export function setsCsvBatches(db: DbInterface, uid: number) {
   return cursorBatches<Record<string, unknown>>(db, SETS_CSV_SQL, [uid]);
 }
 
+interface InstructionBase {
+  id: number;
+  set_number: string;
+  url: string;
+  description: string | null;
+  local_path: string | null;
+}
+
 export function sharedInstructions(db: DbInterface, setNumbers: string[], uids: number[]) {
-  return db.all<Row<{ set_number: string }>>(
+  return db.all<InstructionBase & { fetched_at: Date | null }>(
     `SELECT si.* FROM ${sharedInstructionsTable()} si
                 WHERE si.set_number = ANY($1)
                   AND EXISTS (SELECT 1 FROM ${setsTable()} s
@@ -136,11 +144,13 @@ export function sharedInstructions(db: DbInterface, setNumbers: string[], uids: 
   );
 }
 
+type OwnInstruction = InstructionBase & { user_id: number; downloaded_at: Date | null };
+
 /** What a set's answer shows of an own instruction; file_bytes only books the upload quota. */
 const OWN_INSTRUCTION_COLUMNS = 'id, user_id, set_number, url, description, local_path, downloaded_at';
 
 export function ownInstructions(db: DbInterface, uids: number[], setNumbers: string[]) {
-  return db.all<Row<{ set_number: string }>>(
+  return db.all<OwnInstruction>(
     `SELECT ${OWN_INSTRUCTION_COLUMNS} FROM instructions WHERE user_id = ANY($1) AND set_number = ANY($2)`,
     [uids, setNumbers],
   );
@@ -168,7 +178,24 @@ export function setEntryMetrics(db: DbInterface, uids: number[], setNumber: stri
 /** The own row wins. */
 export function setDetailRow(db: DbInterface, uids: number[], setNumber: string, own: number | undefined) {
   return db.get<
-    Row<{ set_number: string; name: string | null; image_local: string | null; owner_ids: number[] | null }>
+    Row<{
+      id: number;
+      user_id: number;
+      set_number: string;
+      added_at: Date | null;
+      updated_at: Date | null;
+      storage_id: number | null;
+      name: string | null;
+      year: number | null;
+      theme: string | null;
+      pieces: number | null;
+      minifigs: number | null;
+      image_url: string | null;
+      image_local: string | null;
+      quantity: number;
+      storage: string | null;
+      owner_ids: number[] | null;
+    }>
   >(
     `SELECT s.id, s.user_id, s.set_number, s.added_at, s.updated_at, s.storage_id,
               -- Both lists written out, no s.*: it would bring a second name column and make the
@@ -201,15 +228,17 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
 }
 
 export function ownInstructionsForSet(db: DbInterface, uids: number[], setNumber: string) {
-  return db.all<Row<{ set_number: string }>>(
+  return db.all<OwnInstruction>(
     `SELECT ${OWN_INSTRUCTION_COLUMNS} FROM instructions WHERE user_id = ANY($1) AND set_number = $2`,
     [uids, setNumber],
   );
 }
 
-export function ownerForSet(tx: DbInterface, uids: number[], setNumber: string) {
+/** Holds the rows until the end: a purchase moved in from another account waits at its foreign key, instead
+ * of landing between the copy for the trash and the delete. */
+export function lockedOwnersOfSet(tx: DbInterface, uids: number[], setNumber: string) {
   return tx.all<{ user_id: number }>(
-    `SELECT user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number = $2`,
+    `SELECT user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number = $2 ORDER BY user_id FOR UPDATE`,
     [uids, setNumber],
   );
 }

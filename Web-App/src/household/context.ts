@@ -25,10 +25,10 @@ export const access = (db: Database, l: HouseholdReadContract) => ({
     // Before joining, the invitee does not see the inviting account (0121).
     inviterName: asSystem(db, FOREIGN_INVITATION, repository.inviterName),
     parentNames: asSystem(db, 'Notice mail: the recipient need not be the request’s account', repository.parentNames),
-    cleanInvitationsOn: asSystem(db, 'Expired invitations of all accounts', repository.cleanInvitationsOn),
+    cleanUpInvitations: asSystem(db, 'Expired invitations of all accounts', repository.cleanUpInvitations),
     createInvitation: bound(db)(repository.insertInvitation),
-    receiptsInvitation: asSystem(db, FOREIGN_INVITATION, repository.receiptsInvitation),
-    inviterToCode: asSystem(db, FOREIGN_INVITATION, repository.inviterToCode),
+    claimInvitation: asSystem(db, FOREIGN_INVITATION, repository.claimInvitation),
+    inviterByCode: asSystem(db, FOREIGN_INVITATION, repository.inviterByCode),
     link: asSystem(db, 'Joining: the main account is not yet in the redeemer’s scope', repository.link),
     separate: bound(db)(repository.separate),
     resolveSubAccountAndInvitations: asSystem(

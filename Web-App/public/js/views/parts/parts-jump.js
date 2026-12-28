@@ -59,8 +59,8 @@ export function offerJump(kind, grouped) {
 
 /**
  * @param {HTMLSelectElement} sel the choice; reset afterwards, so the same group can be chosen again
- * @param {{ entries: () => Entry[], more: () => Promise<unknown> | null, show: (i: number) => void }} list
- *   `more` loads the next page, null once there is none
+ * @param {{ entries: () => Entry[], more: () => Promise<boolean> | null, show: (i: number) => void }} list
+ *   `more` loads the next page (false: it failed), null once there is none
  */
 export async function jumpTo(sel, list) {
   const value = sel.value;
@@ -72,7 +72,11 @@ export async function jumpTo(sel, list) {
     while (i < 0) {
       const next = list.more();
       if (!next) break;
-      await next;
+      // Without that page nobody knows whether the group exists: the end of the list offers the retry.
+      if (!(await next)) {
+        toast(tText('list.more_failed'), 'error');
+        return;
+      }
       i = list.entries().findIndex(e => kind.of(e) === value);
     }
     if (i < 0) toast(tText('parts.jump_missing', { name: kind.show(value) }), 'info');

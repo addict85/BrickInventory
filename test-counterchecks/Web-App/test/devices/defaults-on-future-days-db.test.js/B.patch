@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/devices/defaults-on-future-days-db.test.js
+Breaks: a fresh sign-in has no window to bind its key
+Red: the default configuration on the day after every date the code names
+
+diff --git a/Web-App/src/devices/requestProof.ts b/Web-App/src/devices/requestProof.ts
+index 8593901c..d1329308 100644
+--- a/Web-App/src/devices/requestProof.ts
++++ b/Web-App/src/devices/requestProof.ts
+@@ -80,7 +80,7 @@ function unboundAllowed(k: DevicesContext, f: Family): boolean {
+   const from = k.config.requestProofRequiredFrom;
+   const now = k.clock.now();
+   if (!from || now < from.getTime()) return true;
+-  return now - Date.parse(f.since) < KEY_DEADLINE_S * 1000;
++  return false;
+ }
+ 
+ /** Is [p] a fresh signature of [publicKey] over [r]? Time window and signature only; the caller keeps the nonce.

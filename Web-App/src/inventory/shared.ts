@@ -55,7 +55,7 @@ export async function setManualCondition<R extends Key>(
 ) {
   // asIds(), so that older callers with a bare ID keep working.
   const uids = asIds(userId);
-  if (!rows?.length) return rows;
+  if (!rows.length) return [];
 
   const isPart = kind === 'part';
   const keyOf = (r: Key) => (isPart ? `${r.part_number}|${r.color_id ?? NO_COLOR}` : String(r.fig_number));
@@ -84,7 +84,7 @@ export async function setManualCondition<R extends Key>(
 }
 
 // One function for parts and figures: only table and key change.
-export interface UsingSet {
+interface UsingSet {
   set_number: string;
   set_name: string | null;
   quantity: number;
@@ -93,7 +93,7 @@ export interface UsingSet {
   owner_user_id: number;
 }
 
-export interface ComponentHeader {
+interface ComponentHeader {
   number: string;
   name: string | null;
   color_id: number | null;
@@ -157,8 +157,8 @@ export async function usingSets(
   return { item, sets };
 }
 
-/** One place for the delete route and cleaning up the acquisitions; in a transaction via `t`. */
-/** The row and, if it existed, its purchases: the finance sums would otherwise keep counting the part. */
+/** The row and, if it existed, its purchases: the finance sums would otherwise keep counting the part.
+ * One place for the delete route and cleaning up the acquisitions; in a transaction via `t`. */
 export async function deleteManual(
   k: InventoryContext,
   kind: 'part' | 'fig',

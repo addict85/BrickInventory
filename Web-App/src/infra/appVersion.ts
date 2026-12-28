@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { processWide } from './processWide';
 
-const G = processWide('appVersion', () => ({ v: null as string | null, release: null as string | null }));
+const G = processWide('appVersion', () => ({ release: null as string | null }));
 
 /** version.json of the build; without a build (tsx) the file does not exist. */
 function buildFile(): { version?: unknown; release?: unknown } {
@@ -11,15 +11,6 @@ function buildFile(): { version?: unknown; release?: unknown } {
   } catch (_) {
     return {};
   }
-}
-
-/** @param assigned APP_VERSION from k.config: a set value wins over version.json. */
-export function appVersion(assigned: string | null): string {
-  if (assigned) return assigned;
-  if (G.v) return G.v;
-  const v = buildFile().version;
-  G.v = v ? String(v) : 'unknown';
-  return G.v;
 }
 
 /** The semantic version (package.json at build time): what UPGRADE.md and compat.json count in.

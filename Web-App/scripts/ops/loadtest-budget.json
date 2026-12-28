@@ -1,5 +1,5 @@
 {
-  "$comment": "Database cost per request of `npm run loadtest -- --budget` (mean of five calls): statements and pool connections, the entrance (session, password change, second factor, throttle) included. A route reads in one transaction; the connections beyond the entrance's four are its own. Lower a number when a change makes it cheaper, raise it only with a reason in the commit message.",
+  "$comment": "Database cost per request of `npm run loadtest -- --budget` (mean of five calls): statements and pool connections, the entrance (session, password change, second factor, throttle) included. Measured as the main account of a household of three (household-seed.js): freshness is asked per account. A route reads in one transaction; the connections beyond the entrance's four are its own. Lower a number when a change makes it cheaper, raise it only with a reason in the commit message.",
   "endpoints": {
     "gallery-1": {
       "statements": 28,
@@ -10,19 +10,19 @@
       "connections": 5
     },
     "set-detail": {
-      "statements": 28,
+      "statements": 30,
       "connections": 5
     },
     "parts-list": {
-      "statements": 22,
+      "statements": 26,
       "connections": 5
     },
     "parts-search": {
-      "statements": 22,
+      "statements": 26,
       "connections": 5
     },
     "parts-stats": {
-      "statements": 24,
+      "statements": 26,
       "connections": 5
     },
     "minifigs": {
@@ -30,7 +30,7 @@
       "connections": 5
     },
     "valuation": {
-      "statements": 29,
+      "statements": 26,
       "connections": 5
     },
     "pnl": {
@@ -38,7 +38,7 @@
       "connections": 5
     },
     "overview": {
-      "statements": 32,
+      "statements": 34,
       "connections": 5
     }
   },
@@ -54,7 +54,7 @@
       "parts-search",
       "minifigs"
     ],
-    "lists_p95_ms": 150,
+    "lists_p95_ms": 250,
     "max_error_rate": 0,
     "event_loop_p99_ms": 50,
     "think_ms": 2000

@@ -198,9 +198,11 @@ test('response fields are required where the server always delivers them: option
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
     // +4 free, +11 nullable: the parts row (Part) moved here from the parts route, with category_label.
     shared: { free: 40, nullable: 62 },
-    device: { free: 0, nullable: 0 },
+    // +2 free, +1 nullable: KeyDeposit's `attested` and `refusal`, missing from servers before them.
+    device: { free: 2, nullable: 1 },
     // +1 free: `error` of a batch result row, typed now instead of z.unknown().
-    vouchers: { free: 11, nullable: 17 },
+    // +1 free: VoucherList.balance_lookup_off, missing from servers before it.
+    vouchers: { free: 12, nullable: 17 },
     household: { free: 2, nullable: 4 },
     // +1 free, +1 nullable: `url` of the BrickLink links (BrickLinkRef), z.unknown() before.
     // +1 each: CatalogSetsResponse.next_cursor, sent only for a keyset page and null on the last one.
@@ -211,7 +213,9 @@ test('response fields are required where the server always delivers them: option
     // +2 free: request_key_bound of the password and passkey sign-in, missing from servers before the binding
     // at sign-in; the app reads them from older servers too.
     // +1 free: TokenInfo.request_proof_origin, sent only by a server that knows its own address.
-    account: { free: 57, nullable: 55 },
+    // +5 free, +3 nullable: request_key_attested and request_key_refusal of both sign-ins and
+    // AppToken.request_attested, missing from servers before them.
+    account: { free: 62, nullable: 58 },
     // +5 free, +4 nullable: the rejected corrections echo the optional fields of WantedCorrection.
     // +1 each: WantedListResponse.next_cursor, sent only for a keyset page.
     wanted: { free: 38, nullable: 38 },
@@ -221,14 +225,17 @@ test('response fields are required where the server always delivers them: option
     // +1 each: SetsResponse.next_cursor, sent only for a keyset page and null on the last one.
     // +1 each: SetsResponse.changes_cursor (only with `changes=1`), +1 nullable the changes feed's cursor.
     // +1 free: SetItem.missing_parts, sent in the detail only and missing from servers before it.
-    sets: { free: 44, nullable: 68 },
+    // +1 free: `ignored` of a changed quantity, sent only when a sent field was not written.
+    // +1 free: PriceAlertsResponse.bricklink_access, sent in the overview only and missing from servers before it.
+    sets: { free: 46, nullable: 68 },
     // +1 each: PartsResponse.next_cursor, sent only for a keyset page and null on the last one.
     parts: { free: 10, nullable: 21 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
     // +6 nullable: the admin log's entries and the price job's progress, z.unknown() before.
     // +1 nullable: CacheStatsResponse.last_backup_at, null before the first backup.sh run.
     // +1 nullable: RequestBindingResponse.required_from, null while request signing is off.
-    management: { free: 41, nullable: 60 },
+    // +1 free: RequestBindingResponse.unattested_families, missing from servers before it.
+    management: { free: 42, nullable: 60 },
     // The guest's projections: catalog names, years and prices are null where unknown, purchase
     // prices where the owner hides them; free guest_token, sent to the app alone, and the two
     // conditions of a price history, present only with an acquisition in them. +2 free, +6 nullable:
@@ -245,7 +252,8 @@ test('response fields are required where the server always delivers them: option
     // +1 free: Share.unbound_devices, added() for the released app.
     // +11 free, +29 nullable: the guest overview extends the owner's and inherits its optional `pieces`.
     // +1 each: the guest parts row's category_label.
-    shares: { free: 74, nullable: 223 },
+    // +1 free: GuestShare.request_proof_origin, sent only to a bound app session.
+    shares: { free: 75, nullable: 223 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

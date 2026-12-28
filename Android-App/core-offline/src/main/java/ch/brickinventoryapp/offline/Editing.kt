@@ -48,9 +48,9 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = setNumber
     }
 
-    public data class RecordSet(val wish: EntryRequest) : Editing() {
+    public data class RecordSet(val request: EntryRequest) : Editing() {
         override val kind: StockKind get() = StockKind.SETS
-        override val target: String get() = wish.setNumber
+        override val target: String get() = request.setNumber
     }
 
     /** The whole list of what a set lacks. No gallery row carries it, so it changes none (see [MissingParts]). */
@@ -61,9 +61,9 @@ public sealed class Editing : OfflineStore.Effect {
         override val inList: Boolean get() = false
     }
 
-    public data class CreateWantedItem(val wish: WantedRequest) : Editing() {
+    public data class CreateWantedItem(val request: WantedRequest) : Editing() {
         override val kind: StockKind get() = StockKind.WANTED_LIST
-        override val target: String get() = wish.setNumber
+        override val target: String get() = request.setNumber
     }
 
     public data class DeleteWantedItem(val setNumber: String, val condition: Condition, val owner: Int?) : Editing() {

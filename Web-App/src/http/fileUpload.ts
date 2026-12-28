@@ -7,11 +7,14 @@ import { failDomain, fileError } from '../infra/errorTexts';
 import fs from 'node:fs';
 import path from 'node:path';
 
-type UploadLimits = Pick<AppConfig, 'uploadQuotaMb' | 'uploadTotalMb'>;
+export type UploadLimits = Pick<AppConfig, 'uploadQuotaMb' | 'uploadTotalMb'>;
 
 /** For every form with a file: without limits multer would take arbitrarily many
  * fields of 1 MB each and arbitrarily many files into memory. */
 export const FORM_LIMITS = { files: 1, fields: 20, fieldSize: 64 * 1024, parts: 21, headerPairs: 200 };
+
+/** What a form may carry beside its file: every field at its largest plus room for the part headers. */
+export const FORM_ENVELOPE_BYTES = FORM_LIMITS.fields * FORM_LIMITS.fieldSize + 64 * 1024;
 
 /** Large enough for a BrickLink inventory export, small enough for
  * `memoryStorage`, which keeps the whole file in memory. */
@@ -40,7 +43,7 @@ const IDENTIFIER: Record<string, Buffer> = {
 
 /** The sender sets the MIME type; without this look, arbitrary content could sit
  * under `.pdf`, which the server would deliver as application/pdf. */
-export async function contentFitsToType(file: string, mime: string): Promise<boolean> {
+async function contentFitsToType(file: string, mime: string): Promise<boolean> {
   const key = Object.hasOwn(IDENTIFIER, mime) ? IDENTIFIER[mime] : undefined;
   if (!key) return false;
   const header = Buffer.alloc(key.length);
@@ -146,8 +149,9 @@ export async function reserveUpload(
   };
 }
 
-/** The path comes from the request (multer); the service does not touch what would lie outside the storage. */
-export function belowRoot(root: string, file: string): string {
+/** The path comes from the request (multer); the service does not touch what would lie outside the storage.
+ * @internal only tests read it */
+export function insideRoot(root: string, file: string): string {
   const w = path.resolve(root);
   const d = path.resolve(file);
   if (!d.startsWith(w + path.sep)) throw new Error(`upload outside of ${w}`);
@@ -164,7 +168,7 @@ export async function checkReceivedFile(
   space: UploadSpace,
   account: number,
 ): Promise<void> {
-  const file = belowRoot(root, received);
+  const file = insideRoot(root, received);
   await fs.promises.chmod(file, 0o600);
   const { size } = await fs.promises.stat(file);
   const refusal = !(await contentFitsToType(file, mime))

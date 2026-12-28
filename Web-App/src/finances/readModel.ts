@@ -93,7 +93,7 @@ export interface ManualPart {
 }
 
 /** Which account holds or wants which set: the price run fetches per such place. */
-export interface PriceSpace {
+export interface PricedSet {
   user_id: number;
   set_number: string;
 }
@@ -121,7 +121,7 @@ export interface HoldingsReadModel {
   minifigEntryState(userId: number, figNumber: string): Promise<EntryState | undefined>;
   /** Set numbers held by any account of the scope. */
   ownedSetNumbers(uids: number[]): Promise<string[]>;
-  inventoryPlaces(): Promise<PriceSpace[]>;
+  ownedSets(): Promise<PricedSet[]>;
   recordedStates(userId: number, setNumbers: string[]): Promise<StateRow[]>;
   firstPurchaseForSet(
     uids: number[],
@@ -143,7 +143,7 @@ export interface HoldingsReadModel {
 
 /** Read from the wanted list (src/wanted). */
 export interface WantedReadModel {
-  wantedListsPlaces(): Promise<PriceSpace[]>;
+  wantedSets(): Promise<PricedSet[]>;
   desiredStates(userId: number, setNumbers: string[]): Promise<StateRow[]>;
 }
 

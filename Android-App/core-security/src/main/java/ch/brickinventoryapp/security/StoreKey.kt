@@ -3,6 +3,7 @@ package ch.brickinventoryapp.security
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.log.AppLog
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.security.SecureRandom
 import java.util.concurrent.CopyOnWriteArrayList
@@ -63,9 +64,7 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
 
     private fun write(wrapped: String) {
         file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(wrapped)
-        if (!tmp.renameTo(file)) throw IOException("Store key not written")
+        file.replaceText(wrapped)
     }
 
     /**
@@ -155,6 +154,19 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
     }
 }
 
+/**
+ * Replaces the content in one step: a process or device that ends in between leaves the old content or the new one,
+ * never half of it. Synced before the rename, or the file system may keep the new name over empty blocks.
+ */
+internal fun File.replaceText(text: String) {
+    val tmp = File(parentFile, "$name.tmp")
+    FileOutputStream(tmp).use {
+        it.write(text.toByteArray(Charsets.UTF_8))
+        it.fd.sync()
+    }
+    if (!tmp.renameTo(this)) throw IOException("$name not written")
+}
+
 /** HMAC of [purpose] under [key]; [key] is a copy from [StoreKey.fetch] and is zeroed here. */
 internal fun derive(key: ByteArray, purpose: String): ByteArray = try {
     // SecretKeySpec keeps its own clone, so zeroing ours does not break the MAC.
@@ -178,7 +190,7 @@ public class StoreCipher(
 
     public fun encrypt(plaintext: ByteArray, binding: String): ByteArray {
         val iv = ByteArray(IV_LENGTH).also(SecureRandom()::nextBytes)
-        val c = Cipher.getInstance(PROCEDURE)
+        val c = Cipher.getInstance(TRANSFORMATION)
         c.init(Cipher.ENCRYPT_MODE, spec(), GCMParameterSpec(TAG_BITS, iv))
         c.updateAAD(binding.toByteArray(Charsets.UTF_8))
         return ID + iv + c.doFinal(plaintext)
@@ -199,7 +211,7 @@ public class StoreCipher(
         if (data.size <= identifier.size + IV_LENGTH || !data.copyOfRange(0, identifier.size).contentEquals(identifier)) return null
         val k = spec()
         return runCatching {
-            val c = Cipher.getInstance(PROCEDURE)
+            val c = Cipher.getInstance(TRANSFORMATION)
             c.init(
                 Cipher.DECRYPT_MODE,
                 k,
@@ -221,7 +233,7 @@ public class StoreCipher(
     }
 
     public companion object {
-        private const val PROCEDURE = "AES/GCM/NoPadding"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12
         private const val TAG_BITS = 128
         private val ID = byteArrayOf('B'.code.toByte(), 'I'.code.toByte(), 'A'.code.toByte(), 2)

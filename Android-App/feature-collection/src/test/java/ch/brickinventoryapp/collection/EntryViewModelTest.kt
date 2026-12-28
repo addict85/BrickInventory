@@ -59,8 +59,10 @@ import org.junit.Test
  *      from the parts list …”
  *   H  in useScannedSetNumber() the pre-check skipped → red “text
  *      recognition asks the server …” and “an error of the pre-check …”
- *   I  in showExisting() carried on after an error → red “an error
- *      of the pre-check aborts …”
+ *   I  in resolveNumber() carried on after a failed pre-check → red “an error
+ *      of the pre-query leads to manual adding …”; without the request for it → red there too
+ *   P  a failed stock check ends the barcode scan → red “a resolved barcode survives a failed stock check”;
+ *      its message acknowledged → red there too
  *   J  no manual entry on a failed catalog lookup → red “every
  *      unsuccessful path …”
  *   K  in ScanResolving.cancel() the job not cancelled → red “the abort …”
@@ -71,6 +73,7 @@ import org.junit.Test
  *      CATALOG_NOT_LOADED left out → red at its 404 case
  *   N  storePendingScan() writes nothing (patch entry-scan-not-saved) → red “a scanned
  *      set waiting for confirmation survives a process death”
+ *   Q  pendingScan() casting to its own type (`as HashMap`, `!!` on a value) → red “state saved by another version …”
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   capture-cancel-keeps-running  cancelling the check display does not cancel the running fetch
@@ -152,6 +155,19 @@ class EntryViewModelTest {
         assertEquals(listOf("75192-1", "Falke", ScannerOrigin.GALLERY), listOf(b.result, b.setName, b.source))
         first.cancelBarcode()
         until("a dismissed dialog stays dismissed") { vm(saved = saved.afterProcessDeath()).barcodeState.value.result == null }
+    }
+
+    @Test
+    fun `state saved by another version starts without a scan or with what it knows`() {
+        // The list by position an earlier version wrote under the same name.
+        val list = SavedStateHandle(mapOf("entry.scan" to arrayListOf<Any?>("75192-1", "GALLERY", null, null, null, 2017)))
+        assertNull(vm(saved = list).barcodeState.value.result)
+
+        val partly = SavedStateHandle(mapOf("entry.scan" to hashMapOf<String, Any?>("result" to "75192-1", "year" to "2017", "new" to 1)))
+        val b = vm(saved = partly).barcodeState.value
+        assertEquals("75192-1", b.result)
+        assertNull("a value of another type is left out", b.year)
+        assertTrue("an unknown origin counts as a guess", b.uncertain)
     }
 
     @Test
@@ -247,7 +263,7 @@ class EntryViewModelTest {
     }
 
     /**
-     * Counter-check (measured 28.10.2026, kotlinc): the branch `catalogOpen`
+     * Counter-check (measured 28.10.2026, kotlinc): the branch `catalogPending`
      * removed → red, "added" is reported (vm_added).
      */
     @Test
@@ -256,7 +272,7 @@ class EntryViewModelTest {
             Creator(
                 listOf(
                     SetCreateStep.Done(
-                        SetRecorded(number = "99999-1", created = true, catalogOpen = true)
+                        SetRecorded(number = "99999-1", created = true, catalogPending = true)
                     )
                 )
             )
@@ -359,7 +375,7 @@ class EntryViewModelTest {
     }
 
     @Test
-    fun `an error of the pre-query aborts instead of guessing`() {
+    fun `an error of the pre-query leads to manual adding instead of guessing`() {
         paths.codes["/api/v2/sets/exists/10294-1"] = 500
         val vm = vm()
         vm.useScannedSetNumber("10294")
@@ -367,6 +383,17 @@ class EntryViewModelTest {
         until("check display gone") { vm.entryState.value.check == null }
         assertNull(vm.barcodeState.value.result)
         assertTrue("after an error it does not keep asking at random", paths.requestsTo("/catalog/").isEmpty())
+        assertTrue("the number can be entered by hand", vm.barcodeState.value.requestManualEntry)
+    }
+
+    @Test
+    fun `a resolved barcode survives a failed stock check`() {
+        paths.codes["/api/v2/sets/exists/75192-1"] = 500
+        val vm = vm()
+        vm.resolveBarcode("5702016616316", ScannerOrigin.GALLERY_SEARCH)
+        until("dialog with the number") { vm.barcodeState.value.result == "75192-1" }
+        assertEquals("the failed check is named", "fehler", t.messages.text)
+        until("check display gone") { vm.entryState.value.check == null }
     }
 
     @Test

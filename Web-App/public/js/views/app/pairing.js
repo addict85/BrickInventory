@@ -172,7 +172,9 @@ async function generateQrCode() {
     clearInterval(accessesState.expiry);
     if (byId('qr-pairing')) byId('qr-pairing').hidden = true;
     // A new device access outlives the session: the server asks for a fresh proof first.
-    const d = await withStepUp(proof => api('POST', '/v2/auth/qr-token', { validity, ...proof }));
+    const d = await withStepUp(proof => api('POST', '/v2/auth/qr-token', { validity, ...proof }), 'password', 'code', {
+      title: tText('settings.qr.generate'),
+    });
     if (!d) {
       release();
       return;

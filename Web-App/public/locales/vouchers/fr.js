@@ -81,6 +81,8 @@ export default {
   'vouchers.country_currency': 'Les cartes de ce pays sont en {w}.',
   'common.edit': 'Modifier',
   'vouchers.first': 'Ajouter un bon',
+  'vouchers.empty_hint_no_query':
+    'Enregistre des cartes-cadeaux LEGO avec numéro, PIN et montant. Le total apparaît ensuite ici.',
   'vouchers.empty_hint':
     'Enregistre des cartes-cadeaux LEGO avec numéro et PIN. L’app demande le solde à LEGO, et le total apparaît ensuite ici.',
 };

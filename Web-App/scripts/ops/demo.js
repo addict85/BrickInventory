@@ -130,7 +130,7 @@ async function fillCollection(db, uid) {
 }
 
 /** Parts and minifigures of the demo collection in a few statements: 21,000 set parts in 150 colours, 400
- * loose parts with purchases, minifigures from the sets and a short wishlist. BrickLink numbers count as
+ * loose parts with purchases, minifigures from the sets and 24 loose ones, and a short wishlist. BrickLink numbers count as
  * looked up, otherwise the first parts list would start a reload over the network.
  * @param {any} db @param {number} uid */
 async function fillPieces(db, uid) {
@@ -193,6 +193,18 @@ async function fillPieces(db, uid) {
     `INSERT INTO minifigs (user_id, set_number, fig_number, source)
      SELECT $1, sm.set_number, sm.fig_number, 'set' FROM set_minifigs sm
        JOIN sets s ON s.set_number = sm.set_number AND s.user_id = $1 ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  // Captured figures stand above the ones from sets: without any, a jump of the page as they arrive went unmeasured.
+  await db.run(
+    `INSERT INTO minifigs (user_id, fig_number, source)
+     SELECT $1, 'fig-' || lpad(f::text, 6, '0'), 'manual' FROM generate_series(1, 24) f ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  await db.run(
+    `INSERT INTO minifig_acquisitions (user_id, fig_number, quantity, unit_price, condition, created_at)
+     SELECT $1, 'fig-' || lpad(f::text, 6, '0'), 1 + f % 3, 2 + f / 4.0, 'N', NOW() - (f || ' days')::interval
+       FROM generate_series(1, 24) f`,
     [uid],
   );
   await db.run(

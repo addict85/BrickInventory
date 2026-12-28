@@ -12,6 +12,7 @@ import {
   KEYSET,
   NEXT_CURSOR,
   CALLERS,
+  WHOLE_LIST,
 } from './base';
 import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
 import { FinanceCurveResponse, FinanceOverviewResponse } from './financesOverview';
@@ -314,35 +315,39 @@ export const routes = {
     access: 'login',
     response: PartsValuationResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    ...WHOLE_LIST,
   },
   'GET /api/v2/finance/minifigs-valuation': {
     access: 'login',
     response: FigsValuationResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    ...WHOLE_LIST,
   },
   'GET /api/v2/finance/pnl': {
     access: 'login',
     clients: CALLERS.appOwnRead,
     response: PnlResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    ...WHOLE_LIST,
   },
   'GET /api/v2/finance/valuation': {
     access: 'login',
     response: ValuationResponse,
     query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
+    ...WHOLE_LIST,
   },
   'GET /api/v2/finance/overview': {
     access: 'login',
     small: true,
     response: FinanceOverviewResponse,
-    query: query({ accounts: queryField.accounts, period: queryField.text(20), pieces: queryField.toggle }),
+    query: query({ accounts: queryField.accounts, period: queryField.period, pieces: queryField.toggle }),
   },
   'GET /api/v2/finance/curve': {
     access: 'login',
     clients: CALLERS.webFeature,
     small: true,
     response: FinanceCurveResponse,
-    query: query({ accounts: queryField.accounts, period: queryField.text(20) }),
+    query: query({ accounts: queryField.accounts, period: queryField.period }),
   },
   'GET /api/v2/stats': { access: 'login', response: StatsResponse, query: query({ accounts: queryField.accounts }) },
 } satisfies Record<string, Route>;

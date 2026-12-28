@@ -13,6 +13,8 @@
  *   F  in jobGet() the 429 branch ends the run instead of waiting → red: “background runs: a 429 is waited out …”
  *   G  in partsByNumbers() `if (answer.stop) return` removed → red: “… a lasting server error ends the run”
  *      (the second batch is asked)
+ *   I  fetchOnce() back to a browser's User-Agent → red: “set and theme …” and “the instruction scrape …”
+ *   J  asOperatorSays() returning `o` unchanged (src/externalSources/sources.ts) → red: “an image request …”
  *   H  in blColorNumber() only the bare list read → red: “background runs: a 429 …” (Black without 11)
  */
 const test = require('node:test');
@@ -24,10 +26,16 @@ const { mock } = require('node:test');
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { httpsStub, reply, fixture, clientsAccess } = require('../helpers/https-stub');
-const rb = { ..._req('clients/rebrickable.js'), ..._req('clients/rebrickableErrors.js') };
+const rb = {
+  ..._req('clients/rebrickable.js'),
+  ..._req('clients/rebrickableErrors.js'),
+  ..._req('clients/responses.js'),
+};
 const { RbSet } = _req('clients/responses.js');
 
 const API = '/api/v3/lego';
+/** Rebrickable's API and pages see who asks, not a browser. */
+const OWN_NAME = `BrickInventory/${require('../../package.json').version}`;
 /** Answers by path (without query); unknown paths 404. */
 /** @typedef {import('../helpers/https-stub').Call} Call @typedef {import('node:http').ServerResponse} Res */
 const byPath =
@@ -57,6 +65,19 @@ test('set and theme; the theme is remembered per client', async t => {
   assert.equal(stub.calls.filter(c => c.path.startsWith(`${API}/themes/`)).length, 1);
   assert.equal(stub.calls[0].headers.authorization, 'key rb-key');
   assert.match(stub.calls[0].path, /page_size=500/);
+  assert.equal(stub.calls[0].headers['user-agent'], OWN_NAME);
+});
+
+test('an image request names what the operator says, otherwise what the image servers accept', async t => {
+  const stub = await httpsStub(t, (_c, res) => reply(res, 200, 'x'));
+  const { buildSources } = _req('src/externalSources/sources.js');
+  const url = 'https://cdn.rebrickable.com/media/sets/10294-1.jpg';
+  await buildSources(clientsAccess()).fetchImage(url, { maxBytes: 100 });
+  await buildSources(clientsAccess(), undefined, () => 'Own/1').fetchImage(url, { maxBytes: 100 });
+  const [standard, own] = stub.calls.map(c => c.headers);
+  assert.match(String(standard?.['user-agent']), /^Mozilla/);
+  assert.equal(own?.['user-agent'], 'Own/1');
+  assert.equal(own?.referer, standard?.referer, 'the other headers stay');
 });
 
 test('unknown set: null; another status is an error with the start of the body', async t => {
@@ -313,6 +334,7 @@ test('the instruction scrape takes only PDF links of LEGO and Rebrickable, each 
   ]);
   assert.deepEqual(await k.scrapeInstructions('fehlt-1'), []);
   assert.equal(stub.calls[0].headers.authorization, undefined, 'the web page gets no key');
+  assert.equal(stub.calls[0].headers['user-agent'], OWN_NAME);
 });
 
 test('a dropped connection is retried, the third drop is thrown', async t => {

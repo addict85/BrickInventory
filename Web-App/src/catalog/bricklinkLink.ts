@@ -60,12 +60,12 @@ function toLink(setNumber: string, blType: string | null | undefined): BlLink {
 
 /** One query instead of N single queries, for list and catalog pages.
  * @returns Map keyed by the Rebrickable spelling (with -N) */
-export async function resolveMany(kx: CatalogContext, setNumbers: string[]): Promise<Map<string, BlLink>> {
+export async function resolveMany(k: CatalogContext, setNumbers: string[]): Promise<Map<string, BlLink>> {
   const out = new Map<string, BlLink>();
   const keys = [...new Set((setNumbers || []).filter(Boolean).map(withVariant))];
   if (keys.length === 0) return out;
 
-  const rows = await kx.catalogCache.setBlTypes(keys);
+  const rows = await k.catalogCache.setBlTypes(keys);
 
   const byNumber = new Map<string, string | null>();
   for (const r of rows) byNumber.set(r.set_number, r.bl_type);

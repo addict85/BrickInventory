@@ -98,6 +98,7 @@ export default {
   'monitor.bl_mapped': 'BrickLink numbers matched',
   'monitor.last_backup': 'Last backup',
   'monitor.unbound_accesses': 'Unbound app accesses',
+  'monitor.unattested_accesses': 'App accesses without device proof',
   'monitor.unbound_due': '{n} (required from {day})',
   'monitor.unbound_never': '{n} (signing not required)',
   'monitor.backup_today': 'today',
@@ -167,6 +168,14 @@ export default {
     'The “do not verify certificate” exception no longer exists. For a self-signed certificate, enter the certificate (PEM) or its SHA-256 fingerprint here, otherwise sending fails.',
   'settings.smtp.tls_fp': 'SHA-256 fingerprint of the server certificate (optional)',
   'settings.smtp.tls_ca': 'Own certificate or own CA as PEM (for self-signed certificates)',
+  'settings.lookups': 'Lookups at sites without an interface',
+  'settings.lookups_hint':
+    'These sites offer no interface for such lookups and can block them at any time. Check their terms before you switch them on.',
+  'settings.lookup_balance': 'Look up the balance of LEGO gift cards at LEGO',
+  'settings.lookup_scans': 'Load scanned instructions from brickinstructions.com when no other source has any',
+  'settings.lookup_saved': 'Saved',
+  'settings.smtp.from_unusable':
+    'No mail goes out with this sender. Enter an address, with or without a name in front: BrickInventory <noreply@example.org>',
   'settings.smtp.from': 'Sender (From)',
   'settings.smtp.test_to': 'Send test email to',
   'settings.smtp.test_to_ph': 'name@example.org',

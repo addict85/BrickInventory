@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
@@ -111,10 +111,10 @@ public fun WantedItemRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
             ) {
-                w.alarm?.let { a ->
+                w.alert?.let { a ->
                     InfoBadge(
                         stringResource(
-                            if (a.direction == AlarmDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
+                            if (a.direction == AlertDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
                             fmtMoney(a.threshold, w.currency)
                         ),
                         icon = if (a.triggered) Icons.Default.NotificationsActive else Icons.Default.Alarm,

@@ -7,7 +7,7 @@ import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataapi.collection.MissingPartsRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
@@ -21,7 +21,7 @@ import ch.brickinventoryapp.datacollection.account.testing.testAccountView
 import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
 import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
-import ch.brickinventoryapp.datacollection.testing.testAlarmRepository
+import ch.brickinventoryapp.datacollection.testing.testAlertRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testMissingPartsRepository
@@ -86,7 +86,10 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     constructor(server: MockWebServer, texts: Texts = NumbersTexts) : this(TestApi.forTarget(server), texts)
 
     val session = testSession()
-    val viewport = ScopeService(StorageStore(), testHouseholdRepository(api), testPartsRepository(api))
+
+    /** What the device remembers: write to it and call [ScopeService.loadFilter] for an app start with filters set. */
+    val filterStore = StorageStore()
+    val viewport = ScopeService(filterStore, testHouseholdRepository(api), testPartsRepository(api))
     val messages = MessageQueue()
 
     /** One store for all of this test's repositories: what one writes, the others' lists see. */
@@ -99,7 +102,7 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     fun sets(): SetsRepository = testSetsRepository(api, store)
     fun household(): HouseholdRepository = testHouseholdRepository(api, store)
     fun wantedList(): WantedRepository = testWantedRepository(api, store)
-    fun alerts(): AlarmRepository = testAlarmRepository(api, store)
+    fun alerts(): AlertRepository = testAlertRepository(api, store)
 
     /** One, like the app's singleton: the set detail sees what the build list is saving. */
     val missingParts: MissingPartsRepository = testMissingPartsRepository(api, store)

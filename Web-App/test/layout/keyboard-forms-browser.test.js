@@ -16,7 +16,7 @@
  *      again without set names → red: same place
  *   G  acquisitionPrice() without the gift branch → red: “gift and minifig count” (“0,00 €”)
  *   H  the minifigure count again from /v2/minifigs?source=set → red: “gift and minifig count”
- *   O  focusIfDa() without el.focus() → red: “focus after undo” (stays on the heading)
+ *   O  focusIfPresent() without el.focus() → red: “focus after undo” (stays on the heading)
  *   P  #tab-monitor .mon-buttons .btn without hyphens:manual → red: “cancel on one line” (42 > 33 px)
  *
  * Counter-checks (17.12.2026, intended):

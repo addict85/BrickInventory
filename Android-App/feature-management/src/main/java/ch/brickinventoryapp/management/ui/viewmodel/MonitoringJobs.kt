@@ -23,7 +23,7 @@ internal class BackgroundJobs(private val page: MonitoringPage) {
     val background = _background.asStateFlow()
 
     suspend fun load() {
-        _background.update { it.copy(fetch = Load.Loads) }
+        _background.update { it.copy(fetch = Load.Loading) }
         when (val r = admin.getBackgroundJobs()) {
             is Outcome.Success -> _background.update { BackgroundUiState(view = r.data) }
             is Outcome.Failure -> {
@@ -67,7 +67,7 @@ internal class BricksetQueue(private val page: MonitoringPage) {
     private val state = page.state
 
     suspend fun load() {
-        state.update { it.copy(queue = Load.Loads) }
+        state.update { it.copy(queue = Load.Loading) }
         val r = admin.getBricksetQueue()
         state.update { it.copy(queue = r.loadAs()) }
     }

@@ -6,7 +6,7 @@
  * Counter-checks (20.12.2026, not yet run; each alone):
  *   A  prepareDataKey() without the marker check (dataKey() at once) → red: “a database with secrets and no key
  *      refuses the start …” (a new key file appears)
- *   B  the LEGACY_STOCK_BRAND half of the check dropped → red: “… the older marker counts too”
+ *   B  the LEGACY_DATA_MARKER half of the check dropped → red: “… the older marker counts too”
  *   C  the marker never written → red: “a fresh database gets a key and the marker”
  *   D  DATA_KEY_CREATE ignored → red: “DATA_KEY_CREATE=1 creates a new key anyway”
  *
@@ -25,14 +25,14 @@ S.environment({ DATA_KEY: undefined, DATA_KEY_FILE: path.join(dir, 'data-key'), 
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = S.testData();
-const { prepareDataKey, DATA_KEY_IN_USE, LEGACY_STOCK_BRAND, StartRefused } = _req('startup/database.js');
+const { prepareDataKey, DATA_KEY_IN_USE, LEGACY_DATA_MARKER, StartRefused } = _req('startup/database.js');
 const { inSystemContext } = _req('src/infra/accountContext.js');
 // Both tests use the pool: it ends with the file.
 test.after(() => db.pool.end().catch(() => {}));
 
 test('a missing data key', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const markers = [DATA_KEY_IN_USE, LEGACY_STOCK_BRAND];
+  const markers = [DATA_KEY_IN_USE, LEGACY_DATA_MARKER];
   const saved = await db.all('SELECT key, value FROM run_state WHERE key = ANY($1)', [markers]);
   t.after(async () => {
     await db.run('DELETE FROM run_state WHERE key = ANY($1)', [markers]).catch(() => {});
@@ -53,7 +53,7 @@ test('a missing data key', { concurrency: 1 }, async t => {
 
   await t.test('… the older marker counts too', async () => {
     await db.run('DELETE FROM run_state WHERE key = ANY($1)', [markers]);
-    await db.run('INSERT INTO run_state (key, value) VALUES ($1, $2)', [LEGACY_STOCK_BRAND, '2026-11-01T00:00:00Z']);
+    await db.run('INSERT INTO run_state (key, value) VALUES ($1, $2)', [LEGACY_DATA_MARKER, '2026-11-01T00:00:00Z']);
     await assert.rejects(prepare(), StartRefused);
     assert.equal(keyThere(), false);
   });
@@ -73,7 +73,7 @@ test('a fresh database gets a key and the marker', { concurrency: 1 }, async t =
   const { spawnSync } = require('node:child_process');
   const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'data-key-fresh-'));
   t.after(() => fs.rmSync(fresh, { recursive: true, force: true }));
-  await db.run('DELETE FROM run_state WHERE key = ANY($1)', [[DATA_KEY_IN_USE, LEGACY_STOCK_BRAND]]);
+  await db.run('DELETE FROM run_state WHERE key = ANY($1)', [[DATA_KEY_IN_USE, LEGACY_DATA_MARKER]]);
   const script = `
     const S = require(${JSON.stringify(require.resolve('../helpers/sources'))});
     const _req = S.buildAndRequire();

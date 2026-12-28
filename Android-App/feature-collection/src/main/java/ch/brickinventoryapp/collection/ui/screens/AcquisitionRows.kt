@@ -81,7 +81,7 @@ internal fun AcquisitionManagementRow(
     PurchaseDateEdit(acquisition, onSave)
 
     Column(Modifier.fillMaxWidth()) {
-        // Deletes at once: the page's snackbar offers „Rückgängig“ (purchaseDeleteReserve).
+        // Deletes at once: the page's snackbar offers „Rückgängig“ (markPurchaseForDeletion).
         QuantityPriceRow(acquisition, qtyText, { qtyText = it }, priceText, { priceText = it }, ::flushPending, onDelete)
         // The condition below quantity and price, full width: in the row the
         // segmented button left the price barely any room on the phone.

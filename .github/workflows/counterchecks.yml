@@ -1,7 +1,7 @@
 # Counter-checks as patches (test-counterchecks/, tools/counterchecks/): each one must apply and turn its
 # test red. A pull request checks the rule for changed tests and runs the patches it touches; the nightly
 # run proves every patch, so a patch that code changes have made green or stale shows within a day.
-name: Gegenproben
+name: Counter-checks
 
 on:
   pull_request:
@@ -16,7 +16,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Cheap: new or changed tests have a patch, every patch is complete and applies, no stale header.
+  # Cheap: new or changed tests name their counter-check (security, money, data loss, sync: as a patch), every patch is complete and applies, no stale header.
   rule:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -28,17 +28,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
-      - name: Regel für neue und geänderte Tests
+      - name: Rule for new and changed tests
         id: rule
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node tools/counterchecks/check.js --base "$BASE_SHA"
-      - name: Alle Patches vollständig und anwendbar
+      - name: All patches are complete and apply
         if: github.event_name != 'pull_request'
         run: node tools/counterchecks/check.js
       # Which app's patches a pull request touches (its tests or the patches themselves).
-      - name: Betroffene Apps
+      - name: Affected apps
         id: which
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -75,10 +75,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
-      - name: PostgreSQL-Klient bereitstellen
+      - name: Provide the PostgreSQL client
         run: bash .github/scripts/pg-client.sh
       - uses: ./.github/actions/web-setup
-      - name: Gegenproben der Web-App
+      - name: Counter-checks of the web app
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node tools/counterchecks/run.js --app web ${BASE_SHA:+--changed "$BASE_SHA"}
@@ -104,7 +104,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-read-only: true
-      - name: Gegenproben der Android-App
+      - name: Counter-checks of the Android app
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           SHARD: ${{ matrix.shard }}

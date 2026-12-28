@@ -41,6 +41,6 @@ internal fun showsVouchers(pdfUrl: String): Boolean {
  * the file into the public Downloads folder, which every app with storage access
  * reads and which survives signing out — the wrong place for a number and PIN.
  */
-internal fun pdfMaySavedBecome(pdfUrl: String): Boolean = !showsVouchers(pdfUrl)
+internal fun pdfMayBeSaved(pdfUrl: String): Boolean = !showsVouchers(pdfUrl)
 
 private val API_VERSIONS = setOf("v1", "v2")

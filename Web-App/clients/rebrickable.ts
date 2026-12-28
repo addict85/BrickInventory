@@ -18,9 +18,8 @@ import {
   rbPage,
   checkResponse,
   firstBlNumber,
-  parseThrottleWait,
 } from './responses';
-import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, pathSegment } from '../src/infra/foreignAddresses';
+import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, pathSegment } from '../src/infra/externalAddresses';
 import { log } from '../src/infra/log';
 import { downloadFile, getRbKey, httpsGetRobust, rbGet, rebrickableJson, sleep } from './rebrickableHttp';
 import type { RebrickableClient } from './rebrickableHttp';
@@ -112,7 +111,7 @@ async function scrapeInstructions(rb: RebrickableClient, setNumber: string) {
   const { status, body } = await httpsGetRobust(
     rb,
     `https://rebrickable.com/sets/${pathSegment(n)}/`,
-    { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' },
+    { Accept: 'text/html' },
     8000,
   );
   if (status !== 200) return [];
@@ -331,6 +330,4 @@ export function createRebrickable(method: ClientsAccess) {
   };
 }
 
-export type Rebrickable = ReturnType<typeof createRebrickable>;
-
-export { downloadFile, sleep, firstBlNumber, parseThrottleWait };
+export { downloadFile, firstBlNumber };

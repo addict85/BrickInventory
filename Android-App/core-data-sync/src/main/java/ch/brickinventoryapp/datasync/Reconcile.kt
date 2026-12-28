@@ -1,31 +1,14 @@
 package ch.brickinventoryapp.datasync
 
-import ch.brickinventoryapp.contract.GenericResponse
-import ch.brickinventoryapp.contract.OutboxBatchRequest
-import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.core.datasync.BuildConfig
 import ch.brickinventoryapp.data.repository.SendOutcome
-import ch.brickinventoryapp.data.repository.asRequest
-import ch.brickinventoryapp.data.repository.classify
-import ch.brickinventoryapp.data.repository.deleteClassify
-import ch.brickinventoryapp.data.repository.figureConflict
-import ch.brickinventoryapp.data.repository.ifMatch
-import ch.brickinventoryapp.data.repository.partConflict
-import ch.brickinventoryapp.data.repository.withPrecondition
 import ch.brickinventoryapp.dataapi.stock.OutboxState
 import ch.brickinventoryapp.dataapi.stock.OutboxState.DiscardedChange
 import ch.brickinventoryapp.dataapi.stock.OutboxState.HeldChange
 import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
-import ch.brickinventoryapp.dataremote.api.MinifigsApi
-import ch.brickinventoryapp.dataremote.api.PartsApi
-import ch.brickinventoryapp.dataremote.api.SetsApi
-import ch.brickinventoryapp.dataremote.api.adoptGalleryRow
-import ch.brickinventoryapp.dataremote.api.galleryRow
-import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
-import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.HeldItem
@@ -35,8 +18,6 @@ import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.OutboxItem
 import ch.brickinventoryapp.offline.Rebase
 import ch.brickinventoryapp.offline.STORED_ITEM_KEY_PREFIX
-import ch.brickinventoryapp.offline.Slots
-import ch.brickinventoryapp.offline.changeOne
 import ch.brickinventoryapp.offline.recoverAttempts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -46,12 +27,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 internal interface EditingSender {
+    /**
+     * A sender for the session that applies now. Taken before the account is compared: a sign-out or account switch
+     * after the comparison then stops the request instead of sending the edit under the next account.
+     */
+    fun forThisSession(): EditingSender = this
+
     /** [key] goes along as Idempotency-Key; it is the same on every retry. */
     suspend fun send(b: Editing, key: String): SendOutcome
 
@@ -165,6 +151,8 @@ internal class Reconcile @Inject constructor(
 
     /** [counted]: whether a „later“ counts as one of the items' attempts; the first run of a job does not, its retries do. */
     suspend fun send(counted: Boolean = true): ReconcileOutcome = running.withLock {
+        // The session before the account: were it the other way round, a switch in between would ask in the new one's name.
+        val current = sender.forThisSession()
         val area = store.area() ?: return@withLock ReconcileOutcome.NOT_SIGNED_IN
         store.recoverAttempts()
         val affected = mutableSetOf<StockKind>()
@@ -172,9 +160,9 @@ internal class Reconcile @Inject constructor(
         // matches the server's, whichever list it was.
         lock.withLock { if (outbox.cleanUnreadable(area) > 0) OUTBOX_KINDS.forEach { store.tags.forget(it, area) } }
         // A run that died after an accept left its created sets on disk: their tiles are swapped now.
-        adoptCreated(area)
+        adoptCreated(area, current)
         try {
-            jobRun(area, RunState(counted), affected)
+            sendAll(area, RunState(counted, current), affected)
         } finally {
             lock.withLock { inFlight = emptySet() }
             if (affected.isNotEmpty()) _events.tryEmit(ReconcileEvent.Sent(affected))
@@ -188,10 +176,11 @@ internal class Reconcile @Inject constructor(
             .also { l -> inFlight = l.mapTo(mutableSetOf()) { it.id } }
     }
 
-    private suspend fun jobRun(area: String, run: RunState, affected: MutableSet<StockKind>): ReconcileOutcome {
+    private suspend fun sendAll(area: String, run: RunState, affected: MutableSet<StockKind>): ReconcileOutcome {
         while (true) {
-            // Immediately before every send: the guard attaches the token that applies
-            // NOW. After an account switch the item would otherwise go out under a foreign account.
+            // Before every send, and after the session was taken: an account switch in between ends the run here,
+            // a later one refuses the request (ServerGuard, SessionBound).
+            run.sender = sender.forThisSession()
             if (store.area() != area) return ReconcileOutcome.NOT_SIGNED_IN
             val heads = heads(area, run.blocked)
             if (heads.isEmpty()) return if (run.blocked.isEmpty()) ReconcileOutcome.DONE else ReconcileOutcome.LATER
@@ -212,14 +201,14 @@ internal class Reconcile @Inject constructor(
         }
         if (fresh.isEmpty()) return true
         val group = fresh.inOneBatch()
-        val batched = if (run.batch && group.size > 1) sender.sendBatch(group.map { it.editing to it.key }) else null
+        val batched = if (run.batch && group.size > 1) run.sender.sendBatch(group.map { it.editing to it.key }) else null
         val sent = if (batched != null) group else group.take(1)
         if (batched == null) {
             run.batch = run.batch && group.size == 1
             // Only the item that goes out alone stays in flight; the other heads may be discarded meanwhile.
             lock.withLock { inFlight = sent.mapTo(mutableSetOf()) { it.id } }
         }
-        val answers = batched ?: listOf(sender.send(sent.single().editing, sent.single().key))
+        val answers = batched ?: listOf(run.sender.send(sent.single().editing, sent.single().key))
         for ((p, e) in sent.zip(answers)) answered(area, p, e, run, affected)
         return run.goesOn(answers, batched != null)
     }
@@ -233,8 +222,8 @@ internal class Reconcile @Inject constructor(
         // Only where the row cannot take it over, the list reloads — whole: a refresh since the server booked the
         // edit may have laid it over a list that held it already, and „unchanged“ would keep it counted twice.
         if (e is SendOutcome.Accepted) {
-            if (e.createdSet != null) adoptCreated(area)
-            if (!sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
+            if (e.createdSet != null) adoptCreated(area, run.sender)
+            if (!run.sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
         }
         reportFinished(area, p.editing.kind, affected)
     }
@@ -279,7 +268,7 @@ internal class Reconcile @Inject constructor(
     }
 
     /** Forgotten only once adopted: dying during the fetch leaves it for the next run. */
-    private suspend fun adoptCreated(area: String) {
+    private suspend fun adoptCreated(area: String, sender: EditingSender) {
         for (set in outbox.createdSets(area)) {
             sender.adopt(set, area)
             outbox.adopted(area, set.id)
@@ -320,8 +309,6 @@ internal class Reconcile @Inject constructor(
     }
 }
 
-private const val HTTP_NOT_FOUND = 404
-
 /** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
 private fun OutboxItem.followers(version: String?): Rebase? {
     val entry = editing.entryKey ?: return null
@@ -332,7 +319,7 @@ private fun OutboxItem.followers(version: String?): Rebase? {
 
 private fun OutboxItem.created(number: String?): CreatedSet? {
     val record = editing as? Editing.RecordSet ?: return null
-    return number?.let { CreatedSet(itemKey(), record.wish.setNumber, it) }
+    return number?.let { CreatedSet(itemKey(), record.request.setNumber, it) }
 }
 
 private fun OutboxItem.itemKey() = key.ifBlank { "$STORED_ITEM_KEY_PREFIX$id" }
@@ -355,7 +342,7 @@ private fun Editing.values(): EntryValues = when (this) {
 
 private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
     return when (val e = this) {
-        is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.wish.quantity
+        is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.request.quantity
         is Editing.SetQuantity -> WaitingChange.Kind.SET_QUANTITY to e.step
         is Editing.SetMissing -> WaitingChange.Kind.SET_MISSING to e.missing.total
         is Editing.CreateWantedItem -> WaitingChange.Kind.WANTED_ADDED to null
@@ -366,107 +353,5 @@ private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
         is Editing.RecordFigure -> WaitingChange.Kind.FIGURE_ADDED to e.entry.quantity
         is Editing.EditFigure -> WaitingChange.Kind.FIGURE_CHANGED to null
         is Editing.DeleteFigure -> WaitingChange.Kind.FIGURE_DELETED to null
-    }
-}
-
-/** Sends an edit with the request that would have gone online (the same mapping), including its key. */
-internal class ServerSender @Inject constructor(
-    private val sets: SetsApi,
-    private val parts: PartsApi,
-    private val figures: MinifigsApi,
-    private val store: OfflineStore,
-    private val json: Json,
-) : EditingSender {
-    /** An accepted edit carries the entry's new version, so Reconcile can move the edits queued behind it. */
-    private fun Pair<SendOutcome, Outcome<GenericResponse>>.withVersion(): SendOutcome {
-        val (sent, r) = this
-        val version = (r as? Outcome.Success)?.data?.version?.ifBlank { null }
-        return if (sent is SendOutcome.Accepted && version != null) sent.copy(version = version) else sent
-    }
-
-    /**
-     * A set added offline has only its number and quantity locally; the full gallery reload after
-     * the send takes seconds. Its server row carries name and image at once.
-     */
-    override suspend fun adopt(set: CreatedSet, area: String) {
-        val row = sets.galleryRow(set.created)
-        // Without the server's row the local assumption stays; then the next refresh fetches the list whole.
-        if (row == null) store.tags.forget(StockKind.SETS, area) else store.adoptGalleryRow(row, area, replaces = set.requested)
-    }
-
-    override suspend fun sendBatch(items: List<Pair<Editing, String>>): List<SendOutcome>? {
-        val request = OutboxBatchRequest(items = items.map { (e, key) -> e.batchItem(key, json) })
-        return when (val r = safeCall { sets.postOutboxBatch(request) }) {
-            is Outcome.Success -> {
-                val byKey = r.data.results.associateBy { it.key }
-                items.map { (e, key) -> byKey[key]?.let { e.answerOf(it.status, it.body, json) } ?: SendOutcome.Later }
-            }
-            // An older server without the route: the items go one by one.
-            is Outcome.Failure.Server -> if (r.status == HTTP_NOT_FOUND) null else List(items.size) { SendOutcome.Later }
-            // No verdict on any item: a refused or lost batch must not discard edits the server never judged.
-            is Outcome.Failure -> List(items.size) { SendOutcome.Later }
-        }
-    }
-
-    override suspend fun adoptAccepted(b: Editing, accepted: SendOutcome.Accepted, area: String): Boolean = when (b) {
-        // The set's server row carries the quantity's effect on value and totals.
-        is Editing.SetQuantity -> sets.galleryRow(b.setNumber)?.let {
-            store.adoptGalleryRow(it, area)
-            true
-        } ?: false
-        // adoptCreated() swaps the tile for the server's row.
-        is Editing.RecordSet -> accepted.createdSet != null
-        // A row still on the edit's version shows the edit; only the new version is missing, and the next edit sends it as
-        // If-Match. Any other row came from the server since and may lack the edits behind this one.
-        is Editing.EditPart -> accepted.version?.let { v ->
-            store.changeOne(Slots.MANUAL_PARTS, area, Slots.manualPartPrefix(b.partNumber, b.colorId), b::matches) { row ->
-                row.copy(version = v).takeIf { row.version == b.base }
-            }
-        } ?: false
-        is Editing.EditFigure -> accepted.version?.let { v ->
-            store.changeOne(Slots.MANUAL_FIGURES, area, Slots.manualFigurePrefix(b.figNumber), b::matches) { row ->
-                row.copy(version = v).takeIf { row.version == b.base }
-            }
-        } ?: false
-        // In no list; the set detail asks for its count.
-        is Editing.SetMissing -> true
-        // Gone locally as on the server.
-        is Editing.DeletePart, is Editing.DeleteFigure, is Editing.DeleteWantedItem -> true
-        // A new entry: name, image and prices only the server knows.
-        is Editing.RecordPart, is Editing.RecordFigure, is Editing.CreateWantedItem -> false
-    }
-
-    override suspend fun send(b: Editing, key: String): SendOutcome = when (b) {
-        is Editing.SetQuantity -> classify(
-            safeCall {
-                sets.updateSetQuantity(b.setNumber, UpdateQuantityRequest(quantityDelta = b.step), key)
-            }
-        )
-        is Editing.SetMissing -> deleteClassify(safeCall { sets.putMissingParts(b.setNumber, b.missing.asRequest(), key) })
-        is Editing.RecordSet -> safeCall { sets.addSet(b.wish.asRequest(), key) }.let { r ->
-            val sent = classify(r)
-            val number = (r as? Outcome.Success)?.data?.takeIf { it.success }?.setNumber?.ifBlank { null }
-            if (sent is SendOutcome.Accepted && number != null) sent.copy(createdSet = number) else sent
-        }
-        is Editing.CreateWantedItem -> classify(safeCall { sets.createWantedItem(b.wish.asRequest(), key) })
-        is Editing.DeleteWantedItem -> deleteClassify(
-            safeCall {
-                sets.deleteWantedItem(b.setNumber, b.condition.identifier, b.owner, key)
-            }
-        )
-        is Editing.RecordPart -> classify(safeCall { parts.addPart(b.entry.asRequest(), key) })
-        is Editing.EditPart -> json.withPrecondition(Json::partConflict, ::classify) {
-            parts.updatePart(b.partNumber, b.colorId, b.change.asRequest(), b.owner, key, ifMatch(b.base))
-        }.withVersion()
-        is Editing.DeletePart -> json.withPrecondition(Json::partConflict, ::deleteClassify) {
-            parts.deletePart(b.partNumber, b.colorId, b.owner, key, ifMatch(b.base))
-        }.first
-        is Editing.RecordFigure -> classify(safeCall { figures.addMinifig(b.entry.asRequest(), key) })
-        is Editing.EditFigure -> json.withPrecondition(Json::figureConflict, ::classify) {
-            figures.updateMinifig(b.figNumber, b.change.asRequest(), b.owner, key, ifMatch(b.base))
-        }.withVersion()
-        is Editing.DeleteFigure -> json.withPrecondition(Json::figureConflict, ::deleteClassify) {
-            figures.deleteMinifig(b.figNumber, b.owner, key, ifMatch(b.base))
-        }.first
     }
 }

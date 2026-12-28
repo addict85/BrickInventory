@@ -1,6 +1,13 @@
 /** The own second factor (src/factors/secondFactor.ts). Setting up, turning off and new recovery
  * codes are takeover steps: each needs a fresh step-up proof (src/account/http/stepUp.ts). */
-import { accessGuards, signedInUserId, accessOf, secondFactorRequired, requireStepUp } from '../../src/account/http';
+import {
+  accessGuards,
+  signedInUserId,
+  accessOf,
+  approveAfterNewFactor,
+  secondFactorRequired,
+  requireStepUp,
+} from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
@@ -37,7 +44,8 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' | 
       accesses: true,
     });
     if (req.session?.userId) req.session.sessionVersion = version;
-    d.account.hintInBackground(uid, 'second_factor_enabled');
+    approveAfterNewFactor(d, req);
+    d.account.notifyInBackground(uid, 'second_factor_enabled');
     return { codes };
   });
 
@@ -46,7 +54,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' | 
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
     await requireStepUp(d, req, res);
     await d.factors.disable(uid);
-    d.account.hintInBackground(uid, 'second_factor_disabled');
+    d.account.notifyInBackground(uid, 'second_factor_disabled');
     return {};
   });
 

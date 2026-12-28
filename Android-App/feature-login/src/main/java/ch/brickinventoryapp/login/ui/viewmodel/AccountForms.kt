@@ -62,7 +62,7 @@ internal class AccountForms(private val page: LoginPage) {
      * The server's answer is deliberately always the same; it is
      * shown unchanged, otherwise the app would give away what the server keeps secret.
      */
-    fun passwordForget(email: String) {
+    fun forgotPassword(email: String) {
         page.scope.launch {
             state.update { it.copy(account = Operation.Running, message = null, hint = null) }
             when (val r = account.forgotPassword(email.trim())) {

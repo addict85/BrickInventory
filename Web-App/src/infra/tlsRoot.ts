@@ -18,6 +18,7 @@ export interface TlsState {
 
 const Z = processWide('tlsState', () => ({ v: null as { path: string; mtimeMs: number; state: TlsState } | null }));
 
+/** @internal only tests read it */
 export function tlsStatusFrom(pem: string): TlsState {
   const cert = new crypto.X509Certificate(pem);
   const spki = cert.publicKey.export({ type: 'spki', format: 'der' });
@@ -55,10 +56,10 @@ export async function tlsState(path: string | null): Promise<TlsState | null> {
   }
 }
 
-export async function tlsInfo(k: Pick<AppConfig, 'caCertificate' | 'behindTls'>) {
-  const state = await tlsState(k.caCertificate);
+export async function tlsInfo(config: Pick<AppConfig, 'caCertificate' | 'behindTls'>) {
+  const state = await tlsState(config.caCertificate);
   return {
-    https: k.behindTls,
+    https: config.behindTls,
     ...(state
       ? {
           fp: state.fp,

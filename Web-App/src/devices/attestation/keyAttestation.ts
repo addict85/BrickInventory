@@ -1,7 +1,7 @@
 /** The attestation chain proves the key lives in TEE or StrongBox, signs only after unlock and is our
  * app's; without it a stolen token could register a software key. */
 import { X509Certificate, type KeyObject } from 'node:crypto';
-import { TheError, expect, children, readWhole, type Tlv, UNIVERSAL, theNumber } from './der';
+import { DerError, expect, children, readWhole, type Tlv, UNIVERSAL, readNumber } from './der';
 
 /** 1.3.6.1.4.1.11129.2.1.17 as DER content. */
 const OID_ATTESTATION = Buffer.from('2b06010401d679020111', 'hex');
@@ -44,27 +44,28 @@ interface Description {
 function list(t: Tlv): Map<number, Tlv> {
   const m = new Map<number, Tlv>();
   for (const k of children(expect(t, UNIVERSAL.SEQUENCE))) {
-    if (k.tagClass !== 2 || !k.constructed) throw new TheError('AuthorizationList: entry without a context tag');
-    if (m.has(k.number)) throw new TheError(`AuthorizationList: Tag ${k.number} doppelt`);
+    if (k.tagClass !== 2 || !k.constructed) throw new DerError('AuthorizationList: entry without a context tag');
+    if (m.has(k.number)) throw new DerError(`AuthorizationList: tag ${k.number} twice`);
     const inner = children(k);
-    if (inner.length !== 1) throw new TheError('AuthorizationList: entry without exactly one value');
+    if (inner.length !== 1) throw new DerError('AuthorizationList: entry without exactly one value');
     m.set(k.number, inner[0] as Tlv);
   }
   return m;
 }
 
 function confidence(t: Tlv | undefined): Confidence {
-  const s = SECURITY[theNumber(expect(t, UNIVERSAL.ENUMERATED))];
-  if (!s) throw new TheError('KeyDescription: unknown security level');
+  const s = SECURITY[readNumber(expect(t, UNIVERSAL.ENUMERATED))];
+  if (!s) throw new DerError('KeyDescription: unknown security level');
   return s;
 }
 
-/** The KeyDescription from the extension's content (without the enclosing OCTET STRING). */
+/** The KeyDescription from the extension's content (without the enclosing OCTET STRING).
+ * @internal only tests read it */
 export function readDescription(encoded: Buffer): Description {
   const f = children(expect(readWhole(encoded), UNIVERSAL.SEQUENCE));
-  if (f.length < 8) throw new TheError('KeyDescription: too few fields');
+  if (f.length < 8) throw new DerError('KeyDescription: too few fields');
   return {
-    version: theNumber(expect(f[0], UNIVERSAL.INTEGER)),
+    version: readNumber(expect(f[0], UNIVERSAL.INTEGER)),
     confidence: confidence(f[1]),
     keymintSecurity: confidence(f[3]),
     challenge: expect(f[4], UNIVERSAL.OCTET_STRING).content,
@@ -74,7 +75,7 @@ export function readDescription(encoded: Buffer): Description {
 }
 
 /** The content of the attestation extension, null without it. */
-export function attestationExtension(certDer: Buffer): Buffer | null {
+function attestationExtension(certDer: Buffer): Buffer | null {
   const [tbs] = children(expect(readWhole(certDer), UNIVERSAL.SEQUENCE));
   const ext = children(expect(tbs, UNIVERSAL.SEQUENCE)).find(k => k.tagClass === 2 && k.number === 3);
   if (!ext) return null;
@@ -82,13 +83,14 @@ export function attestationExtension(certDer: Buffer): Buffer | null {
   for (const e of children(expect(children(ext)[0], UNIVERSAL.SEQUENCE))) {
     const parts = children(expect(e, UNIVERSAL.SEQUENCE));
     if (!expect(parts[0], UNIVERSAL.OID).content.equals(OID_ATTESTATION)) continue;
-    if (hits) throw new TheError('Attestation-Erweiterung doppelt');
+    if (hits) throw new DerError('attestation extension twice');
     hits = expect(parts[parts.length - 1], UNIVERSAL.OCTET_STRING).content;
   }
   return hits;
 }
 
-/** Package names and SHA-256 of the signing certificates (hex, upper case) from attestationApplicationId. */
+/** Package names and SHA-256 of the signing certificates (hex, upper case) from attestationApplicationId.
+ * @internal only tests read it */
 export function readAppId(t: Tlv): { packages: string[]; digests: string[] } {
   const [packages, digests] = children(
     expect(readWhole(expect(t, UNIVERSAL.OCTET_STRING).content), UNIVERSAL.SEQUENCE),
@@ -116,7 +118,8 @@ export interface Expectation {
   now: Date;
 }
 
-/** That is how Google's list writes them: hex lower case, without leading zeros. */
+/** That is how Google's list writes them: hex lower case, without leading zeros.
+ * @internal only tests read it */
 export function serialNumber(c: X509Certificate): string {
   return c.serialNumber.toLowerCase().replace(/^0+(?=.)/, '');
 }
@@ -127,9 +130,9 @@ function checkBoot(t: Tlv | undefined): string | null {
   if (!t) return 'no_root_of_trust';
   const f = children(expect(t, UNIVERSAL.SEQUENCE));
   const locked = expect(f[1], UNIVERSAL.BOOLEAN).content;
-  if (locked.length !== 1) throw new TheError('RootOfTrust: deviceLocked is not a BOOLEAN');
+  if (locked.length !== 1) throw new DerError('RootOfTrust: deviceLocked is not a BOOLEAN');
   if (!locked[0]) return 'bootloader_unlocked';
-  if (theNumber(expect(f[2], UNIVERSAL.ENUMERATED)) !== BOOT_VERIFIED) return 'boot_unverified';
+  if (readNumber(expect(f[2], UNIVERSAL.ENUMERATED)) !== BOOT_VERIFIED) return 'boot_unverified';
   return null;
 }
 
@@ -142,11 +145,11 @@ function checkLink(chain: X509Certificate[], raw: Buffer[], i: number, now: Date
   const c = chain[i] as X509Certificate;
   // Issuers only with the CA bit (ca also checks keyCertSign) and without KeyDescription: otherwise
   // an ordinary keystore key would sign a leaf with an invented description.
-  if (i > 0 && (!c.ca || attestationExtension(raw[i] as Buffer))) return `glied_${i}_kein_aussteller`;
+  if (i > 0 && (!c.ca || attestationExtension(raw[i] as Buffer))) return `link_${i}_no_issuer`;
   // The leaf carries the validity the keystore inserts, not a real one.
-  if (i > 0 && (new Date(c.validFrom) > now || new Date(c.validTo) < now)) return `glied_${i}_abgelaufen`;
+  if (i > 0 && (new Date(c.validFrom) > now || new Date(c.validTo) < now)) return `link_${i}_expired`;
   const issuer = chain[i + 1];
-  if (issuer && (c.issuer !== issuer.subject || !c.verify(issuer.publicKey))) return `glied_${i}_signatur`;
+  if (issuer && (c.issuer !== issuer.subject || !c.verify(issuer.publicKey))) return `link_${i}_signature`;
   return null;
 }
 
@@ -169,9 +172,9 @@ function checkLinks(chain: X509Certificate[], raw: Buffer[], e: Expectation): st
 function checkKey(hw: Description['hardware'], tagValue: (tag: number) => number | null): string | null {
   if (tagValue(TAG.algorithm) !== ALGORITHM_EC || tagValue(TAG.curve) !== CURVE_P256) return 'not_ec_p256';
   const purposes = hw.get(TAG.purpose);
-  if (!purposes || !children(expect(purposes, UNIVERSAL.SET)).some(t => theNumber(t) === PURPOSE_SIGN))
+  if (!purposes || !children(expect(purposes, UNIVERSAL.SET)).some(t => readNumber(t) === PURPOSE_SIGN))
     return 'not_signing';
-  if (tagValue(TAG.origin) !== ORIGIN_CREATED) return 'importiert';
+  if (tagValue(TAG.origin) !== ORIGIN_CREATED) return 'imported';
   return null;
 }
 
@@ -190,7 +193,7 @@ function checkDescription(b: Description, e: Expectation): string | null {
   const hw = b.hardware;
   const tagValue = (tag: number) => {
     const t = hw.get(tag);
-    return t ? theNumber(t) : null;
+    return t ? readNumber(t) : null;
   };
   const key = checkKey(hw, tagValue);
   if (key) return key;
@@ -211,6 +214,8 @@ export function checkChain(chainB64: readonly string[], e: Expectation): Check {
   try {
     const raw = chainB64.map(s => Buffer.from(s, 'base64'));
     const chain = raw.map(d => new X509Certificate(d));
+    // The keystore's answer when it cannot attest: the key's own self-signed certificate, which no root would explain.
+    if (chain.length === 1 && !attestationExtension(raw[0] as Buffer)) return { ok: false, reason: 'no_attestation' };
     const error = checkLinks(chain, raw, e);
     if (error) return { ok: false, reason: error };
     if (chain.some(c => e.revoked.has(serialNumber(c)))) return { ok: false, reason: 'revoked' };
@@ -226,6 +231,6 @@ export function checkChain(chainB64: readonly string[], e: Expectation): Check {
       confidence: b.confidence,
     };
   } catch (err) {
-    return { ok: false, reason: err instanceof TheError ? 'der_error' : 'chain_unreadable' };
+    return { ok: false, reason: err instanceof DerError ? 'der_error' : 'chain_unreadable' };
   }
 }

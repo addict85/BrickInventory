@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/services/HousekeepingWorkersTest.kt
+Breaks: PartListsCleaner leaves the notification of a deleted parts list
+Red: an expired parts list goes with its notification, a fresh one stays
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PartListsCleaner.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PartListsCleaner.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PartListsCleaner.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PartListsCleaner.kt
+@@ -25,7 +25,6 @@ internal class PartListsCleaner(context: Context, params: WorkerParameters) : Wo
+ 
+     override fun doWork(): Result {
+         val deleted = cleanOldPartListOn(applicationContext.filesDir, clock.now())
+-        if (deleted) NotificationManagerCompat.from(applicationContext).cancel(AndroidPdfNotifier.DONE_ID)
+         // The start may have deleted it first; either way no app needs the grant once no list remains.
+         if (!hasPartList(applicationContext.filesDir)) PartListsProvider.revokeGrants(applicationContext)
+         return Result.success()

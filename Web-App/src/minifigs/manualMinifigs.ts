@@ -1,9 +1,11 @@
 /** Manual minifigs of an account, the twin of src/parts/manualParts.ts: adding, changing and the CSV
  * import share one price rule and one storage rule. */
 import type { Viewer } from '../household';
-import { publicError } from '../infra/error';
-import { Degradations, attempts } from '../infra/result';
-import { csvSharedInput, csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
+import { publicError, speaking } from '../infra/error';
+import { Degradations, attempt } from '../infra/result';
+import { csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
+import { amountReader, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
 import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import type { Sources } from '../externalSources';
@@ -141,7 +143,7 @@ async function minifigDescription(
   // still proves there's nothing left to fetch.
   if (!fig_name || !(image_url || local?.hasImage)) {
     // Without Rebrickable, the minifig is entered with whatever the catalog already knows.
-    const fetch = await attempts('figs:get-minifig-info', k.externalSources.sources.getMinifigInfo(num));
+    const fetch = await attempt('figs:get-minifig-info', k.externalSources.sources.getMinifigInfo(num));
     found = fetch.ok ? fetch.value : null;
     // `||`: what the catalog already knew stays.
     if (found) fig_name = fig_name || found.fig_name;
@@ -174,7 +176,7 @@ async function writeManualMinifig(
   if (!existing) failDomain('not_found', 'minifig_not_manual');
 
   // If the market price for the new acquisition didn't arrive, `degraded` says so.
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const key = [figNumber];
   const wish = quantityRequest(body);
   const cond = wish ? await k.settings.conditionForPrice(undefined, existing.condition, uid) : 'N';
@@ -185,7 +187,7 @@ async function writeManualMinifig(
         key,
         wish,
         () => k.finances.currentMinifigMarketPrice(figNumber, uid, existing.bl_fig_number, cond),
-        ab,
+        degradations,
       )
     : null;
   // Cleared means "no different number", not "never looked up".
@@ -217,7 +219,7 @@ async function writeManualMinifig(
       if (unit) await t.inventory.setNewest('fig', 'price', unit.unitPrice, uid, key);
       if (newCondition) await t.inventory.setNewest('fig', 'condition', newCondition, uid, key);
       const after = await t.manualMinifigs.minifigRowWithCondition(uid, figNumber);
-      return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+      return { ...out, version: after?.version ?? existing.version, ...degradations.detail() };
     },
     { locks, repeatAtConflict: true },
   );
@@ -266,7 +268,7 @@ type FigImportResult = { fig_number: string; action: string; fig_name?: string |
 /** Without Rebrickable, the minifig is entered without a name; the image job won't fetch it later. */
 async function minifigInfo(k: MinifigsContext, figNumber: string, typedName: string | null) {
   if (typedName) return { figName: typedName, imageUrl: null };
-  const fetch = await attempts('figs:import-info', k.externalSources.sources.getMinifigInfo(figNumber));
+  const fetch = await attempt('figs:import-info', k.externalSources.sources.getMinifigInfo(figNumber));
   const info = fetch.ok ? fetch.value : null;
   return { figName: info ? info.fig_name : null, imageUrl: info ? info.image_url : null };
 }
@@ -276,13 +278,14 @@ async function importMinifigRow(
   uid: number,
   row: CsvRow,
   figNumber: string,
+  price: AmountReader,
   journal?: ImportJournal,
 ): Promise<FigImportResult> {
   const fig = V.parsedInput(NewManualMinifig, {
     fig_number: figNumber,
     bl_fig_number: csvFirst(row, 'bl_fig_number', 'BrickLink-Nr'),
     fig_name: csvFirst(row, 'fig_name', 'Name'),
-    ...csvSharedInput(row),
+    ...csvSharedInput(row, price),
   });
   const blFigNumber = fig.bl_fig_number ?? null;
   const qty = fig.quantity ?? 1;
@@ -329,15 +332,19 @@ async function importMinifigRow(
 
 /** Same pricing rule as adding by hand, estimate from parts included. */
 export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, journal?: ImportJournal) {
-  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
+  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
+  const reader = speaking(await k.settings.accountLanguage(uid));
+  const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
+  const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: FigImportResult[] = [];
   for (const row of cleaned) {
     const figNumber = String(csvFirst(row, 'fig_number', 'Nummer', 'fig_num') || Object.values(row)[0] || '').trim();
     if (!figNumber) continue;
     try {
-      results.push(await importMinifigRow(k, uid, row, figNumber, journal));
+      checkLength(row);
+      results.push(await importMinifigRow(k, uid, row, figNumber, price, journal));
     } catch (e) {
-      results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row').error });
+      results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row', reader).error });
     }
   }
   const count = (action: string) => results.filter(r => r.action === action).length;

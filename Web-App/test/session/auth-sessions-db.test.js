@@ -156,7 +156,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
       assert.equal(await userForToken(tok), null, 'A token on another device must not survive the password change');
     });
 
-    // Counter-check (measured 11.11.2026): in setPasswordBack (src/account/accounts/accounts.ts)
+    // Counter-check (measured 11.11.2026): in resetPassword (src/account/accounts/accounts.ts)
     // `await endAccesses(uid)` deleted → red here (session and token stay).
     await t.test('resetting via link ends sessions and tokens', async () => {
       const { tokenDigest, createToken, userForToken } = _req('src/account/deviceAuth/deviceToken.js');

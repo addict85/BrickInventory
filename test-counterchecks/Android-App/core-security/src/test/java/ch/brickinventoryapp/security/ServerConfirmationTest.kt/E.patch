@@ -13,5 +13,5 @@ index 9c42768..d0a7cc9 100644
 -            proveOrAsk(host, { with(foreignHosts) }) { decideOwn(certs, host, with) }
 +            proveOrAsk(host, { with(foreignHosts) }) { decision }
          } else {
-             carryOut(decision, host) { with(foreignHosts) }
+             enforce(decision, host) { with(foreignHosts) }
          }

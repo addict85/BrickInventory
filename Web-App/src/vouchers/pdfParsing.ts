@@ -186,6 +186,7 @@ export function textOperators(s: string): TextOperator[] {
  * a voucher, and it does not even reach pdf-lib, which unpacks without a limit. */
 export const STREAM_MAX_BYTES = 5 * 1024 * 1024;
 export const UNPACKED_MAX_BYTES = 20 * 1024 * 1024;
+/** @internal only tests read it */
 export const STREAMS_MAX = 2000;
 
 export class PdfTooLarge extends Error {}

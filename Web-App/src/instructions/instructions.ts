@@ -7,9 +7,10 @@ import { reportError } from '../infra/error';
 import { checkAbort, type JobRun, type Payload } from '../jobQueue';
 import { imagePdfInThread } from './pdf/pdfDrawing';
 import { withVersion, withoutVersion } from '../contract/setNumber';
-import { pathSegment } from '../infra/foreignAddresses';
-import { attempts } from '../infra/result';
+import { pathSegment } from '../infra/externalAddresses';
+import { attempt } from '../infra/result';
 import type { InstructionsContext } from './context';
+import { apiUserAgent } from '../infra/appVersion';
 import { log } from '../infra/log';
 
 const PDF_START = Buffer.from('%PDF-');
@@ -30,7 +31,7 @@ export async function instructionCount(k: InstructionsContext, setNumber: string
   return Number(r?.c) || 0;
 }
 
-export async function instructionsToSet(k: InstructionsContext, setNumber: string) {
+export async function instructionsOfSet(k: InstructionsContext, setNumber: string) {
   return k.instructions.instructionsForSet(withVersion(setNumber));
 }
 
@@ -41,7 +42,7 @@ export function mergeInstructions<A extends object, B extends object>(shared: A[
 
 /** Once per set and day for everyone: reloading deletes for everyone and costs
  * quota. In ONE statement so that two requests do not both get through. */
-export async function instructionNewLoadAllowed(k: InstructionsContext, setNumber: string): Promise<boolean> {
+export async function instructionReloadAllowed(k: InstructionsContext, setNumber: string): Promise<boolean> {
   return k.throttle.oncePerDay(`anleitung-neu|${withVersion(setNumber)}`);
 }
 
@@ -50,13 +51,14 @@ export async function deleteInstructions(k: InstructionsContext, setNumber: stri
 }
 
 const brickinstructionsHeaders = (pageUrl: string) => ({
-  'User-Agent': 'Mozilla/5.0 (compatible; BrickManager/3.0)',
+  'User-Agent': apiUserAgent(),
   Referer: pageUrl,
 });
 const pageImageUrl = (baseUrl: string, page: number) => `${baseUrl}/${String(page).padStart(3, '0')}.jpg`;
 
 // One find for creating and searching.
-async function brickinstructionsFund(k: InstructionsContext, n: string) {
+async function findBrickinstructions(k: InstructionsContext, n: string) {
+  if (!(await k.externalSources.instructionScansOn())) return null;
   const baseNum = pathSegment(withoutVersion(n));
   const folder = String(Math.floor(parseInt(baseNum, 10) / 1000) * 1000).padStart(5, '0');
   const baseUrl = `https://lego.brickinstructions.com/instructions/${folder}/${baseNum}`;
@@ -90,11 +92,11 @@ export async function scrapeInstructionsFromFallback(k: InstructionsContext, set
   const biAlreadyTried = await k.instructions.hasBrickinstructions(n);
   if (biAlreadyTried) return 0;
   try {
-    const fund = await brickinstructionsFund(k, n);
-    if (fund) {
+    const found = await findBrickinstructions(k, n);
+    if (found) {
       const desc = `Anleitung ${n} (BrickInstructions)`;
-      await k.instructions.rememberInstruction(n, fund.pageUrl, desc, null);
-      await enqueueImagePdf(k, n, fund.baseUrl, fund.pageUrl);
+      await k.instructions.rememberInstruction(n, found.pageUrl, desc, null);
+      await enqueueImagePdf(k, n, found.baseUrl, found.pageUrl);
       log.info(`[brickinstructions] Fallback triggered for ${n}`);
       return 1;
     }
@@ -161,7 +163,7 @@ async function instructionSources(k: InstructionsContext, n: string) {
     primaryFailed = true;
   }
   if (!instrList.length) {
-    const bs = await attempts('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
+    const bs = await attempt('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
     instrList = bs.ok ? bs.value.instructions || [] : [];
     // usesFallback false means quota exhausted. An error is not an answer —
     // both stay in the queue.
@@ -211,12 +213,12 @@ async function bdpFallback(k: InstructionsContext, n: string, ownTick: boolean):
 
 async function brickinstructionsSource(k: InstructionsContext, n: string): Promise<InstructionSource | null> {
   try {
-    const fund = await brickinstructionsFund(k, n);
-    if (!fund) return null;
+    const found = await findBrickinstructions(k, n);
+    if (!found) return null;
     return {
-      url: fund.pageUrl,
+      url: found.pageUrl,
       description: `Anleitung ${n} (BrickInstructions)`,
-      brickinstructions_base: fund.baseUrl,
+      brickinstructions_base: found.baseUrl,
     };
   } catch (e) {
     // Exception: the search then shows the remaining sources; null here means "no preview".
@@ -287,6 +289,8 @@ export async function buildInstructionPdf(
   n: Payload<'instruction_pdf'>,
   run?: JobRun,
 ): Promise<void> {
+  // Queued before the switch went off: the link stays, no page is fetched.
+  if (!(await k.externalSources.instructionScansOn())) return;
   const { pdfDest, relPath } = brickinstructionsTarget(n.set_number);
   await dirReady(INSTRUCTIONS_DIR);
   const work = `${pdfDest}.${crypto.randomBytes(4).toString('hex')}`;

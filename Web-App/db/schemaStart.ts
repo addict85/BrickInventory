@@ -17,6 +17,7 @@ export type FirstStart = () => Promise<void>;
 // installs a version that still includes the earlier startup stages (UPGRADE.md).
 // Moves once a year; files before it may then go (docs/ops/MIGRATIONS.md).
 // German on purpose: name of an applied migration file
+/** @internal only tests read it */
 export const MINIMUM_VERSION = '0050-teilezaehler-nur-bestehende-konten.sql';
 
 /** An EMPTY database gets db/base.sql (an image of the migrations), then

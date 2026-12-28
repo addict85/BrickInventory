@@ -50,11 +50,6 @@ const HISTORY = [
 const ALLOWED = [
   { file: 'src/devices/attestation/googleRoots.ts', text: 'valid until 2042-03-15', why: "the root's own expiry" },
   { file: 'src/devices/attestation/googleRoots.ts', text: 'valid until 2035-07-15', why: "the root's own expiry" },
-  {
-    file: 'src/sets/csvImport/csvImport.ts',
-    text: '05.03.2026 is the 5th of March',
-    why: 'an example of the date form read',
-  },
 ];
 
 /** After these a slash starts a regular expression, not a division. */

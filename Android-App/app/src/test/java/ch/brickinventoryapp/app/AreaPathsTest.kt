@@ -64,7 +64,7 @@ class AreaPathsTest {
     fun `signing in and out leave no way back`() {
         startAt(CollectionTarget.Gallery)
         go { openPriceAlerts() }
-        assertEquals(listOf("Gallery", "PriceAlarms"), stack())
+        assertEquals(listOf("Gallery", "PriceAlerts"), stack())
         go { loggedOut() }
         assertEquals(listOf("Login"), stack())
         go { openSetup() }

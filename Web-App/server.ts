@@ -4,7 +4,7 @@ import { installLog, log, logToDatabase, emptyLog } from './src/infra/log';
 import http, { type Server } from 'node:http';
 import type { Database } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
-import { confirmedExceptions, sessionSecretRule, startBans } from './src/infra/config';
+import { appBindingHint, confirmedExceptions, sessionSecretRule, startBans } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
 import { prepareDatabase, StartRefused } from './startup/database';
 import { startJobs, stopJobs, type JobsRun } from './startup/jobsProcess';
@@ -103,6 +103,8 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
   for (const v of k.renamed)
     log.warn(`⚠️ [start] variable renamed: ${v}, please switch .env over (UPGRADE.md#ausweichnamen).`);
   for (const v of k.deprecated) log.warn(`⚠️ [start] ${v} is no longer evaluated and can go (see UPGRADE.md).`);
+  const unbindable = web ? appBindingHint(k) : null;
+  if (unbindable) log.warn(`⚠️ ${unbindable}`);
   if (!k.appBaseUrl)
     hintWithoutBaseUrl(
       'start',
@@ -118,6 +120,7 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
 async function startListeners(services: Services, web: boolean): Promise<void> {
   const hints: [string, () => Promise<unknown>][] = [
     ['start:smtp-legacy', () => services.mail.reportSmtpLegacySetting()],
+    ['start:smtp-sender', () => services.mail.reportUnusableSender()],
     ...services.account.addressHints(),
   ];
   if (web) for (const [where, hint] of hints) await hint().catch(logAndContinue(where));

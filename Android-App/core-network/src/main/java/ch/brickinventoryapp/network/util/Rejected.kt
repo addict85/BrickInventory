@@ -10,7 +10,7 @@ package ch.brickinventoryapp.network.util
  * A reading request that went to our server without a token and got 401 goes out once more with one: sign-in fires
  * requests right after setting it. With a header the token is really invalid; a login or write would count twice.
  */
-public fun followUpMay(
+public fun mayRetryWithToken(
     status: Int,
     ourServer: Boolean,
     hadAuthHeader: Boolean,

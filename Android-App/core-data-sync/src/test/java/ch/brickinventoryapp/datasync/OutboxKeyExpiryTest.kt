@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
  * the Idempotency-Key after keyExpiryHours (shared/idempotency.json) all the same. An older item is held, not sent.
  *
  * Counter-checks (each made by hand, the named test turned red):
- *   jobRun without the tooOld() check → "an item past the key's life is held, not sent" (73 h item sent)
+ *   sendAll without the tooOld() check → "an item past the key's life is held, not sent" (73 h item sent)
  *   tooOld() comparing with `>` against the full keyExpiryHours → "the window ends hours before the key does"
  *   RoomStores/HeldItem without `expired` → "an item past the key's life …" (held.expired false)
  */

@@ -2,14 +2,14 @@ package ch.brickinventoryapp.account.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.account.ui.AlarmOverviewUiState
+import ch.brickinventoryapp.account.ui.AlertOverviewUiState
 import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.AlertRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.AccountSelection
-import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmInput
+import ch.brickinventoryapp.model.domain.AlertDirection
+import ch.brickinventoryapp.model.domain.AlertInput
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
@@ -49,7 +49,7 @@ public class SettingsViewModel @Inject constructor(
     area: AreaContext,
     private val sync: StockReconciliation,
     private val account: AccountSettingsRepository,
-    private val alerts: AlarmRepository,
+    private val alerts: AlertRepository,
     private val parts: StorageLocationsRepository,
 ) : ViewModel(), FilterChoice by area.filter, SettingsActions {
     private val session: Session = area.session
@@ -85,13 +85,13 @@ public class SettingsViewModel @Inject constructor(
             .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
 
     /** A price alert that's only deleted once the snackbar ends without "Undo"; finding a threshold again is work. */
-    public val alarmDelete: DeletionMark<PriceAlertView> = DeletionMark(viewModelScope) { deleteAlarm(it.setNumber, it.condition) }
+    public val alertDelete: DeletionMark<PriceAlertView> = DeletionMark(viewModelScope) { deleteAlert(it.setNumber, it.condition) }
 
-    private val _alarmOverview = MutableStateFlow(AlarmOverviewUiState())
-    public val alarmOverview: StateFlow<AlarmOverviewUiState> =
-        combine(_alarmOverview, alarmDelete.value) { overview, gone -> withoutAlarm(overview, gone) }
-            .refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
-            .stateIn(viewModelScope, WHILE_SHOWN, _alarmOverview.value)
+    private val _alertOverview = MutableStateFlow(AlertOverviewUiState())
+    public val alertOverview: StateFlow<AlertOverviewUiState> =
+        combine(_alertOverview, alertDelete.value) { overview, gone -> withoutAlert(overview, gone) }
+            .refreshingOn(flowOf(Unit)) { loadAlertOverview() }
+            .stateIn(viewModelScope, WHILE_SHOWN, _alertOverview.value)
 
     // ── Currency and condition ──────────────────────────────────────────────────
 
@@ -125,62 +125,62 @@ public class SettingsViewModel @Inject constructor(
 
     // ── Price alerts ──────────────────────────────────────────────────────────
 
-    override fun loadAlarmOverview() {
+    override fun loadAlertOverview() {
         viewModelScope.launch {
             // What's shown is the cache; without network, the last-fetched list plus a message.
             val r = alerts.refreshAlerts()
             if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
             val local = alerts.observeAlerts().first()
             if (r is Outcome.Success || local.state != null) {
-                _alarmOverview.value = AlarmOverviewUiState(alerts = local.list, loaded = true)
+                _alertOverview.value = AlertOverviewUiState(local.list, loaded = true, alerts.marketPricesArrive())
             }
         }
     }
 
-    override fun changeAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, threshold: Money) {
+    override fun changeAlertThreshold(setNumber: String, condition: Condition, direction: AlertDirection, threshold: Money) {
         thresholdInput.drop(setNumber to condition)
         if (!threshold.positive) {
             messages.show(messages.text(R.string.alerts_bad_value))
             return
         }
-        alarmLock { alerts.setPriceAlarm(setNumber, direction, threshold, condition) }
+        alertLock { alerts.setPriceAlert(setNumber, direction, threshold, condition) }
     }
 
     /** The typed threshold waiting out its quiet period; editing another alert or leaving the page sends it. */
     private val thresholdInput = pendingInput(writes)
 
     /**
-     * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): every alert field behaves
+     * Saves while typing, debounced like in the set detail (AlertInput.QUIET_MS): every alert field behaves
      * the same, without a save button. An empty
      * field doesn't delete here — the trash icon next to it is for that.
      */
-    override fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
+    override fun setAlertThreshold(setNumber: String, condition: Condition, direction: AlertDirection, raw: String) {
         val key = setNumber to condition
         thresholdInput.drop(key)
-        val threshold = AlarmInput.number(raw) ?: return
-        thresholdInput.set(key) { changeAlarmThreshold(setNumber, condition, direction, threshold) }
+        val threshold = AlertInput.number(raw) ?: return
+        thresholdInput.set(key) { changeAlertThreshold(setNumber, condition, direction, threshold) }
     }
 
-    override fun deleteAlarm(setNumber: String, condition: Condition): Unit =
-        alarmLock { alerts.deletePriceAlert(setNumber, condition) }
+    override fun deleteAlert(setNumber: String, condition: Condition): Unit =
+        alertLock { alerts.deletePriceAlert(setNumber, condition) }
 
-    override fun alarmDeleteReserve(alert: PriceAlertView): Unit = alarmDelete.reserve(alert)
+    override fun markAlertForDeletion(alert: PriceAlertView): Unit = alertDelete.mark(alert)
 
     /** Without a hyphen, the first version applies ("10294" → "10294-1"), as when entering. */
-    override fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
+    override fun createAlert(setNumber: String, condition: Condition, direction: AlertDirection, raw: String) {
         val number = setNumber.trim().let { if (it.isBlank() || it.contains('-')) it else "$it-1" }
-        val threshold = AlarmInput.number(raw)
+        val threshold = AlertInput.number(raw)
         if (number.isBlank() || threshold == null || !threshold.positive) {
             messages.show(
                 messages.text(R.string.alerts_bad_value)
             )
             return
         }
-        alarmLock { alerts.setPriceAlarm(number, direction, threshold, condition) }
+        alertLock { alerts.setPriceAlert(number, direction, threshold, condition) }
     }
 
     /** Change and delete: call, report, refresh the overview if it's already showing. */
-    private fun alarmLock(perform: suspend () -> Outcome<Unit>) {
+    private fun alertLock(perform: suspend () -> Outcome<Unit>) {
         writes.launch {
             when (val r = perform()) {
                 is Outcome.Success -> Unit
@@ -191,7 +191,7 @@ public class SettingsViewModel @Inject constructor(
     }
 
     /** Fresh from the server, even after writing it ourselves: the price run sets the trigger, not the app. */
-    private fun alertsNew(): Unit = if (_alarmOverview.value.loaded) loadAlarmOverview() else Unit
+    private fun alertsNew(): Unit = if (_alertOverview.value.loaded) loadAlertOverview() else Unit
 
     // ── Storage locations ────────────────────────────────────────────────────────────
 
@@ -207,7 +207,7 @@ public class SettingsViewModel @Inject constructor(
     override fun switchLocationDefault(id: Int, isDefault: Boolean): Unit =
         locationLock { parts.setLocationDefault(if (isDefault) null else id).evaluate() }
 
-    override fun locationDeleteReserve(location: LocationEntryView): Unit = locationRoute.reserve(location)
+    override fun markLocationForDeletion(location: LocationEntryView): Unit = locationRoute.mark(location)
 
     override fun deleteLocation(id: Int): Unit = locationLock { parts.deleteLocation(id).evaluate() }
 
@@ -232,7 +232,7 @@ public class SettingsViewModel @Inject constructor(
 }
 
 /** The overview without the alert that waits for "Undo"; set and condition are its key. */
-private fun withoutAlarm(overview: AlarmOverviewUiState, gone: PriceAlertView?): AlarmOverviewUiState =
+private fun withoutAlert(overview: AlertOverviewUiState, gone: PriceAlertView?): AlertOverviewUiState =
     if (gone == null) {
         overview
     } else {

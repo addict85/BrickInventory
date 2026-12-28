@@ -16,6 +16,17 @@ A build of `main` still publishes `edge` and `sha-<commit>`; from now on `latest
 “newest release” (`Web-App/docs/ops/UPGRADE.md`, “`latest` is the newest release”). GitHub’s “Latest”
 badge follows it: only the newest web app release carries it, never an Android release.
 
+## Rhythm and pre-releases
+
+A guideline, not a promise to anyone:
+
+- **Collect changes.** At most one minor release every two weeks; what is merged waits under `[Unreleased]`. A patch
+  release at once only for a security problem, data loss or an app that no longer starts or signs in.
+- **Try it first.** The image `edge` is the newest `main`. Run it for a few days on a server of your own with a copy
+  of real data before you set the tag; that is the pre-release. The gate accepts only `vX.Y.Z`: tags such as
+  `v2.3.0-rc.1` are refused.
+- **Server before app.** Release the Android app when the server version it needs is out.
+
 ## One-time setup
 
 1. **Tag ruleset also for `v*`.** *Settings → Rules → Rulesets* → the ruleset of the tags
@@ -44,7 +55,7 @@ badge follows it: only the newest web app release carries it, never an Android r
    updates to the free version (Android only accepts the same key).
 4. **Server for passkeys of the free version:** operators whose users use the free version
    also add its fingerprint to `PASSKEY_ANDROID_CERTIFICATES`
-   (`Web-App/.env.example`); the same list also binds the device key of the step check.
+   (`Web-App/.env.example`), which adds to the published app's built-in ones; the same list also binds the device key of the step check.
 
 ## Web app: publishing a version
 
@@ -59,7 +70,9 @@ badge follows it: only the newest web app release carries it, never an Android r
 3. **Pull request** with both, merge into `main`. Wait until `CI` and then `Web-App`
    (`docker-publish.yml`) are green for this commit: a release builds nothing, it releases the already
    built, checked and signed image.
-4. **Set the tag** (signed, on the merge commit):
+4. **Set the tag** on the merge commit, signed if you have a signing key (`-s`; without one `git tag -a`). The
+   release does not depend on it: it trusts the tag ruleset and the signature of the image. The tags up to
+   `v2.2.0` are unsigned.
 
    ```sh
    git fetch origin && git tag -s vX.Y.Z -m "BrickInventory X.Y.Z" origin/main
@@ -113,7 +126,7 @@ hand: `./gradlew :app:licenseReport` and `./gradlew -Pdistribution=foss :app:lic
 F-Droid builds from the sources itself and publishes our signed APK if its build yields the same
 bytes (`docs/REPRODUCIBLE-BUILDS.md`). Inclusion, once:
 
-1. Publish a version with a free version (above) and start *Actions → Reproduzierbarkeit → Run
+1. Publish a version with a free version (above) and start *Actions → Reproducible builds → Run
    workflow* with the tag: the run must be green.
 2. Fork <https://gitlab.com/fdroid/fdroiddata>; copy `Android-App/fdroid/ch.brickinventoryapp.yml`
    to `metadata/` and fill it in: `VERSION` and `versionCode` from

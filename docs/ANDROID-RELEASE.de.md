@@ -16,15 +16,15 @@ Datei** an die GitHub-Release des Etiketts. Ohne ihren Schlüssel entfällt dies
 Nachbau: `docs/REPRODUCIBLE-BUILDS.md`. Der App-Signaturschlüssel liegt nie bei GitHub: Der Server vertraut
 dieser Signatur über die Key Attestation des Schrittschutzes; wer ihn in GitHub erbeutete,
 signierte Updates, die Server und Geräte annehmen. Die App installiert keine Updates selbst.
-Begründung der Sicherheitsentscheide: `docs/SICHERHEIT.md`, „Android: Resilienz“.
+Begründung der Sicherheitsentscheide: `docs/SECURITY-DESIGN.md`, „Android: resilience“.
 
 **Zertifikat auf den Geräten:** Play signiert die App mit dem eigenen, von Google erzeugten
 App-Signaturschlüssel (SHA-256 `A9:AE:57:70:…:DD:0F`, seit 23.11.2026). Der frühere eigene
 Schlüssel (`A5:1F:F2:F4:…:AF:06`) trug nur die APKs von GitHub. Beide stehen in
 `Android-App/tools/release-certificate.sha256`; das Bundle darf keinen der beiden tragen. Der
 Server nimmt Passkeys und den Geräteschlüssel des Schrittschutzes nur von Apps an, deren
-Zertifikat in `PASSKEY_ANDROID_CERTIFICATES` steht: Dort gehören beide Werte hin, bis niemand
-mehr die GitHub-Fassung nutzt (Umstellung, Punkt 4).
+Zertifikat er kennt: Beide Werte sind aus dieser Datei in jeden Server eingebaut (`npm run lint`
+hält die erzeugte Kopie daran); `PASSKEY_ANDROID_CERTIFICATES` ergänzt weitere.
 
 ## Umstellung vom 17.12.2026 (einmal, für den Inhaber)
 
@@ -41,11 +41,10 @@ Was sich ändert und was dafür einmal zu tun ist. Alles Weitere steht in den Sc
 3. Die vier `UPLOAD_*`-Secrets in `release` (Schritt 6) mit dem Keystore des in der Play Console
    registrierten Upload-Schlüssels (`F6:F2:E3:8E:…:20:34`); fehlt dieser Keystore, in der Play
    Console *Zurücksetzung anfordern* und einen neuen registrieren.
-4. Auf jedem Server in `.env`:
-   `PASSKEY_ANDROID_CERTIFICATES=A51FF2F425D94B6F31A06B7805013CC801791B28E58404DC26C7C8298380AF06,A9AE57703D66CD7760F9691132FCE467FF5BB899B1B832E5463BD61CC0DDFD0F`
-   und den Dienst neu starten. Ohne den Play-Wert lehnt der Server Passkeys und den
-   Geräteschlüssel der Play-Fassung ab. Den ersten Wert streichen, sobald niemand mehr die
-   GitHub-Fassung nutzt.
+4. Auf den Servern nichts: Beide Zertifikate sind eingebaut. Eine Zeile
+   `PASSKEY_ANDROID_CERTIFICATES` mit diesen beiden Werten kann weg. Den ersten Wert aus
+   `release-certificate.sha256` streichen, sobald niemand mehr die GitHub-Fassung nutzt, danach
+   in `Web-App` `node scripts/generate/generate-app-certificates.js` ausführen.
 
 **Löschen (wird nicht mehr gelesen):**
 
@@ -77,7 +76,7 @@ Zwischenspeicher auf dem Gerät.
 Signiert und eingeliefert wird die App nur von `.github/workflows/android-release.yml`, und
 zwar in der Fassung, die auf `main` liegt. Der Lauf startet von selbst, sobald der Baulauf
 (`Android-App`) zu einem Etikett `android-v…` grün ist, oder von Hand unter *Actions →
-Android-Release → Run workflow* (Zweig `main`, Eingabe: das Etikett). Das Etikett liefert nur
+Android release → Run workflow* (Zweig `main`, Eingabe: das Etikett). Das Etikett liefert nur
 Daten: das unsignierte Bundle (und das APK zur Prüfung) aus seinem Baulauf, geprüft gegen die
 Prüfsummen, die der Baulauf gemessen hat. Ein Etikett mit verändertem Workflow kommt an keinen
 Schlüssel heran.
@@ -93,7 +92,7 @@ Diese Einstellungen kann nur ein Administrator des Repositorys setzen. Der Workf
 | 2, 3 | Tag-Ruleset; Bypass-Listen leeren (main: niemand; Etiketten: nur *Repository admin*) | Settings → Rules → Rulesets |
 | 5 | Lesetoken `REGELN_LESETOKEN` für die Bypass-Prüfung | Developer settings, Environment `release` |
 | 6 | Eigenen Upload-Schlüssel erzeugen, bei Google Play registrieren, als `UPLOAD_*` in `release` | lokal, Play Console, Environment `release` |
-| 7 | App in der Play Console, PEPK, Dienstkonto, `PLAY_SERVICE_ACCOUNT_JSON` in `release` | Google Cloud, Play Console, Environment `release` |
+| 7 | App in der Play Console, Play App Signing, Dienstkonto, `PLAY_SERVICE_ACCOUNT_JSON` in `release` | Google Cloud, Play Console, Environment `release` |
 
 ### 0. Schutz der Environments auf einen Blick
 
@@ -104,7 +103,7 @@ sie unter *Settings → Environments* und stellt sie so ein:
 | --- | --- | --- | --- | --- |
 | `release` | `android-release.yml` (Bundle signieren, in Play einliefern, Release-Eintrag) | der Inhaber (`addict85`), später zusätzlich eine zweite Person mit *Prevent self-review* | **Selected**, genau eine Regel: Zweig `main` | **aus** |
 | `docker-hub` | `docker-publish.yml` (Image und Caddy-Image) | der Inhaber | **Selected**, genau eine Regel: Zweig `main` | **aus** |
-| `etikett` | `android-tag.yml` (Knopf „Etikett setzen“) | der Inhaber (empfohlen; der Knopf signiert nichts, setzt aber das Etikett, das einen Release anstösst) | **Selected**, genau eine Regel: Zweig `main` | **aus** |
+| `etikett` | `android-tag.yml` (Knopf „Set the tag“) | der Inhaber (empfohlen; der Knopf signiert nichts, setzt aber das Etikett, das einen Release anstösst) | **Selected**, genau eine Regel: Zweig `main` | **aus** |
 
 - **Keine Regel für Etiketten `android-v*`** in diesen Environments: Alle Jobs laufen von
   `main` aus (der Release startet als `workflow_run` auf `main`, das Etikett liefert nur
@@ -181,7 +180,7 @@ Fassungen der App fragten dort nach; das Etikett soll niemand umhängen.
   Anhang mehr, aber auch ein Eintrag soll sich nach dem Anlegen nicht still ändern lassen.
 - Repository-Secrets mit den Namen der Environment-Secrets: keine (löschen, falls noch vorhanden).
 
-### 4. Knopf „Android-Etikett setzen“ (Environment `etikett`)
+### 4. Knopf „Android: set tag“ (Environment `etikett`)
 
 Ohne eigenes Repository setzt der Workflow `android-tag.yml` das Etikett.
 Er braucht ein persönliches Token: Etiketten, die das eingebaute `GITHUB_TOKEN`
@@ -269,9 +268,8 @@ ist es eine Wiederholung und er liefert nichts erneut ein.
    und APK prüfen* grün war); erst danach nimmt die API Bundles an. Paketname:
    `ch.brickinventoryapp`.
 6. App-Signatur: Play App Signing ist mit einem von Google erzeugten Schlüssel aktiv
-   (`A9:AE:57:70:…:DD:0F`). Dessen SHA-256 steht in `release-certificate.sha256` und gehört auf
-   jedem Server in `PASSKEY_ANDROID_CERTIFICATES` (Umstellung, Punkt 4), sonst nimmt der Server
-   Passkeys und den Geräteschlüssel der App nicht an. Den früheren eigenen Schlüssel offline
+   (`A9:AE:57:70:…:DD:0F`). Dessen SHA-256 steht in `release-certificate.sha256`, und
+   jeder Server trägt ihn von dort. Den früheren eigenen Schlüssel offline
    sichern (zwei Datenträger, getrennt); er wird nur noch gebraucht, falls je wieder eine
    GitHub-Fassung signiert werden müsste.
 
@@ -280,7 +278,7 @@ Testende): `Android-App/PLAYSTORE.md`.
 
 ### Ablauf eines Release
 
-Im Browser: *Actions → Android-Etikett setzen → Run workflow* (Zweig `main`),
+Im Browser: *Actions → Android: set tag → Run workflow* (Zweig `main`),
 Name eintragen, z. B. `android-v2026.12.17.1`. Danach die Jobs in `release` freigeben. Nur das
 Etikett setzen, **keine Release von Hand anlegen**: Der Lauf legt den Eintrag selbst an und
 bricht ab, wenn eine Release des Etiketts einen Anhang trägt.
@@ -294,16 +292,16 @@ git push origin android-v2026.12.17
 
 1. `Android-App` baut das Etikett (ohne Secrets), signiert das Bundle zur Probe mit einem
    Wegwerfschlüssel und prüft Bundle und APK.
-2. `Android-Release` startet aus `main`, prüft Etikett, Commit auf `main`, Regeln von `main`,
+2. `Android release` startet aus `main`, prüft Etikett, Commit auf `main`, Regeln von `main`,
    das Tag-Ruleset, die Lückenprüfung und die Prüfsummen der Übergabe.
 3. Freigabe in `release`: *Bundle signieren* (Upload-Schlüssel), danach ohne Schlüssel *Bundle
    und APK prüfen* und die Herkunftsbescheinigung.
 4. Freigabe in `release`: `play` liefert in den Track `PLAY_TRACK` ein.
 5. Freigabe in `release`: `release` legt den Release-Eintrag ohne Anhang an.
 6. In die Produktion hebt der Inhaber die Fassung in der Play Console
-   (`docs/SICHERHEIT.md`, „Haltefenster in Play“).
+   (`docs/SECURITY-DESIGN.md`, „Holding window in Play“).
 
-Startet `Android-Release` nicht von selbst (etwa weil der Baulauf neu gestartet wurde), ihn von
+Startet `Android release` nicht von selbst (etwa weil der Baulauf neu gestartet wurde), ihn von
 Hand mit dem Etikett anstossen. Das Artefakt `apk-unsigniert` des Baulaufs hält einen Tag; ist es
 weg, ein neues Etikett setzen.
 
@@ -428,7 +426,7 @@ klassischer PATs mit `repo`-Scope.
 die Meldung nennt jeweils die Einstellung:
 
 - **Etikett:** Es gibt `refs/tags/android-v…`, es zeigt auf den gebauten Commit, und
-  dieser liegt auf `main`; die Prüfsummen bezeugt der Job *Übergabe an das Signieren*
+  dieser liegt auf `main`; die Prüfsummen bezeugt der Job *Handover to signing*
   des Baulaufs (ohne Projektcode).
 - **Environment `release`:** mindestens ein Pflichtprüfer, nur der Zweig `main` und *Allow
   administrators to bypass* **aus** (`can_admins_bypass: false`). *Prevent self-review* aus
@@ -444,7 +442,7 @@ die Meldung nennt jeweils die Einstellung:
   dort nicht.
 - **Sicherheitslauf grün:** Der Job `Trivy (Android-Abhängigkeiten)` in `security.yml`
   muss für genau den Commit des Etiketts grün sein (läuft bei jedem Push auf `main`).
-  Ist er noch nicht fertig, `Android-Release` danach von Hand mit dem Etikett starten.
+  Ist er noch nicht fertig, `Android release` danach von Hand mit dem Etikett starten.
   Ausnahmen nur mit Grund und Frist in `.github/trivy-android.ignore`.
 
 Etiketten bauen ohne Gradle-Cache aus anderen Läufen und mit leerem
@@ -456,9 +454,9 @@ die Datei mit der Prüfsumme ein, die der Signierjob ausgab.
 
 Die App auf den Geräten ist — nach Play App Signing — mit dem Zertifikat
 
-    SHA-256 a51ff2f425d94b6f31a06b7805013cc801791b28e58404dc26c7c8298380af06
+    SHA-256 a9ae57703d66cd7760f9691132fce467ff5bb899b1b832e5463bd61cc0ddfd0f
 
-signiert (`Android-App/tools/release-certificate.sha256`; derselbe Wert steht im Text jedes
+signiert (`Android-App/tools/release-certificate.sha256`, die mit `# play` markierte Zeile; derselbe Wert steht im Text jedes
 Release-Eintrags). Er ist die Referenz für die Key Attestation am Server und für die Prüfung
 *Bundle und APK prüfen*: Das eingelieferte Bundle darf dieses Zertifikat **nicht** tragen
 (`tools/release-check.py bundle`), sonst läge der App-Schlüssel in der CI. Prüfen auf einem
@@ -484,15 +482,16 @@ Daten des gebauten Commits, ohne Schlüssel:
   (`concurrency: android-release-newest`).
 - **Prüfsumme des Baus:** Der Baujob misst das unsignierte APK und Bundle gleich nach
   `assembleRelease bundleRelease`, bevor Lint und weitere Gradle-Läufe Projektcode ausführen;
-  signiert wird nur genau dieses Bundle (bezeugt vom Job *Übergabe an das Signieren*).
+  signiert wird nur genau dieses Bundle (bezeugt vom Job *Handover to signing*).
 - **Schlüsselrotation:** Der App-Signaturschlüssel liegt bei Play; eine Rotation geht über die
   Play Console (*App-Signaturschlüssel upgraden*) und braucht danach einen neuen Eintrag in
-  `tools/release-certificate.sha256` sowie die neue Signatur in der Prüfung der Key Attestation
-  am Server.
+  `tools/release-certificate.sha256` (die Markierung `# play` dorthin versetzen) und `node scripts/generate/generate-app-certificates.js` in
+  `Web-App`. Zuerst die Web-App veröffentlichen: Ein Server ohne den neuen Wert nimmt weder die
+  Passkeys noch den Geräteschlüssel der neuen App an.
 
 **Restrisiko:** Der Upload-Schlüssel und das Play-Dienstkonto liegen als Environment-Secrets bei
 GitHub. Wer die Environment-Regeln ändern kann (Administrator) oder eine Freigabe erschleicht,
 kann damit ein Bundle signieren und in einen Test-Track einliefern; Play signiert es mit dem
 App-Schlüssel, in die Produktion kommt es erst über den Inhaber in der Play Console
-(Haltefenster, `docs/SICHERHEIT.md`). Den Upload-Schlüssel setzt Google auf Antrag zurück; den
+(Haltefenster, `docs/SECURITY-DESIGN.md`). Den Upload-Schlüssel setzt Google auf Antrag zurück; den
 App-Schlüssel erreicht über GitHub niemand.

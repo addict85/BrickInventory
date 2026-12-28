@@ -8,7 +8,7 @@
   "scripts": {
     "start": "NODE_ENV=production node dist/server.js",
     "dev": "node scripts/build-frontend.js && NODE_ENV=development tsx watch server.ts",
-    "build": "node scripts/generate/generate-design-tokens.js && node scripts/generate/generate-word-lists.js && node scripts/generate/generate-password-rule.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js && node scripts/precompress.js",
+    "build": "node scripts/generate/generate-design-tokens.js && node scripts/generate/generate-word-lists.js && node scripts/generate/generate-password-rule.js && node scripts/generate/generate-app-certificates.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js && node scripts/precompress.js",
     "typecheck": "tsc --noEmit",
     "typecheck:frontend": "tsc -p tsconfig.frontend.json && tsc -p tsconfig.frontend-scripts.json && node scripts/checks/check-deprecated.js && node scripts/checks/check-frontend-types.js",
     "typecheck:tests": "tsc -p tsconfig.test.json && node scripts/checks/check-test-strictness.js",
@@ -19,6 +19,7 @@
     "coverage": "node scripts/test-run.js --coverage",
     "check-contract": "node scripts/checks/check-api-contract.js",
     "loadtest": "node scripts/ops/loadtest.js",
+    "seed": "node scripts/ops/seed.js",
     "diagnose-image": "node scripts/ops/diagnose-image.js",
     "test": "node scripts/test-run.js",
     "test:serial": "node scripts/test-run.js --serial",

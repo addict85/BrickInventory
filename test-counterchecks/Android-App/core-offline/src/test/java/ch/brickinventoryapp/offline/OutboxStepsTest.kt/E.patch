@@ -9,8 +9,8 @@ diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline
      /** What [editing], waiting as [id], says anew goes, whether it waits or is held. */
      private suspend fun replaced(area: String, editing: Editing, id: Long) {
          val what = editing.replaces ?: return
--        for (z in dao.all(area)) if (z.id < id && read(z)?.editing?.replaces == what) dao.remove(z.id)
-+        for (z in dao.all(area)) if (z.id < 0 && read(z)?.editing?.replaces == what) dao.remove(z.id)
+-        for (row in dao.all(area)) if (row.id < id && read(row)?.editing?.replaces == what) dao.remove(row.id)
++        for (row in dao.all(area)) if (row.id < 0 && read(row)?.editing?.replaces == what) dao.remove(row.id)
          dropHeld(area, what)
      }
  

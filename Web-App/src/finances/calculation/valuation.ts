@@ -9,14 +9,14 @@ import { marketPriceFrom } from '../../catalog';
 import { preloadImageLocals, resolveImageLocal, proxyImageUrl } from '../../images';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
 import { withVersion } from '../../contract/setNumber';
-import { DEFAULT_PRICE_CONDITION, setPriceFromStock, type Scope, type PriceData } from './prices';
+import { DEFAULT_PRICE_CONDITION, setPriceFromCachedRows, type Scope, type PriceData } from './prices';
 import { countFlagged } from './queries';
 import { NO_COLOR, conditionOf } from '../../contract/input';
 import { toCents, inTenThousandths, rowValue } from '../../contract/money';
 import type { Payload } from '../../jobQueue';
 import { PRICE_ITEM_AT_MOST, rememberPricesBefore } from '../priceItems';
 import { guestReading } from '../../infra/accountContext';
-import { errorText } from '../../infra/errorTexts';
+import { asLanguage, errorText } from '../../infra/errorTexts';
 import type { FinancesContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
@@ -68,7 +68,7 @@ type SetEntry = repo.SetEntryRow;
 type ValuationState = {
   ttl: number;
   now: number;
-  pre: Parameters<typeof setPriceFromStock>[4];
+  pre: Parameters<typeof setPriceFromCachedRows>[4];
   missing: Item[];
   withoutAccess: string | null;
 };
@@ -83,7 +83,7 @@ function assessSet(set: ValuedSet, acqs: SetEntry[], l: ValuationState) {
   const prices = new Map<ConditionState, PriceData>(
     needed.map(c => [
       c,
-      setPriceFromStock(set.set_number, c, l.ttl, l.now, l.pre, (_row, stale) => stale && due.add(c)),
+      setPriceFromCachedRows(set.set_number, c, l.ttl, l.now, l.pre, (_row, stale) => stale && due.add(c)),
     ]),
   );
   const priceMap = marketPrices(set.set_number, prices, due, l);
@@ -189,13 +189,13 @@ function valuationSums(
 }
 
 /** One implementation for session route and token API. */
-export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
+export async function valueSets(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
   // viewerId determines the settings, ids the calculated data: with the
   // filter "sub-accounts" the asking account is missing from ids.
-  const uids = await kx.household.scopeFrom(idsChoice);
-  const read = await kx.settings.userValues(
+  const uids = await k.household.scopeFrom(idsChoice);
+  const read = await k.settings.userValues(
     viewerId,
-    { currency: DEFAULT_CURRENCY, price_guide_type: 'sold', language: 'de' },
+    { currency: DEFAULT_CURRENCY, price_guide_type: 'sold', language: '' },
     ['price_cache_ttl'],
   );
   const { currency, price_guide_type: guideType, language } = read.user;
@@ -208,7 +208,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
     ttl_hours: String(ttl),
     cache_ttl_hours: ttl,
   };
-  const sets = await kx.holdings.setsToValuation(uids);
+  const sets = await k.holdings.setsToValuation(uids);
   if (!sets.length)
     return {
       ...header,
@@ -223,17 +223,17 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
   const setNumbers = sets.map(s => s.set_number);
   const [catRows, cacheRows, acqRows] = await Promise.all([
     // catalog_cache lists numbers with the version suffix, price_cache under the caller's spelling.
-    kx.valuation.catalogFeatures(setNumbers.map(withVersion)),
-    kx.priceCache.setPricesLatest(setNumbers, currency),
-    kx.holdings.loadSetEntries(uids, currency),
+    k.valuation.catalogFeatures(setNumbers.map(withVersion)),
+    k.priceCache.setPricesLatest(setNumbers, currency),
+    k.holdings.loadSetEntries(uids, currency),
   ]);
   // Without BrickLink access the job can fetch nothing: that is then shown on the row.
-  const withoutAccess = (await kx.settings.globalValue('bricklink_consumer_key'))
+  const withoutAccess = (await k.settings.globalValue('bricklink_consumer_key'))
     ? null
-    : errorText('no_bricklink_access', language === 'en' ? 'en' : 'de');
+    : errorText('no_bricklink_access', asLanguage(language || (await k.settings.accountLanguage(viewerId))));
   const situation: ValuationState = {
     ttl,
-    now: kx.clock.now(),
+    now: k.clock.now(),
     missing: [],
     withoutAccess,
     pre: {
@@ -250,7 +250,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
     else perAccountAndSet.set(k, [a]);
   }
   await preloadImageLocals(sets.map(s => s.image_local));
-  const results = await kx.household.attachOwners(
+  const results = await k.household.attachOwners(
     uids,
     sets.map(set => assessSet(set, perAccountAndSet.get(`${set.user_id}|${set.set_number}`) || [], situation)),
   );
@@ -261,6 +261,6 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
     converted_purchase_prices: countFlagged(acqRows, 'purchase_price_converted'),
     sets: results,
     totals: valuationSums(results),
-    prices_pending: await rememberPricesForAccountBefore(kx, viewerId, currency, situation.missing),
+    prices_pending: await rememberPricesForAccountBefore(k, viewerId, currency, situation.missing),
   };
 }

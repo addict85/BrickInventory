@@ -12,7 +12,7 @@ export function createPriceAlerts(a: FinancesDependencies, inspect?: Inspect<Fin
     (db: Database) => access(db, a.readModel),
     (k: FinancesContext) => ({
       ...bindAll(k, priceAlert, [
-        'alarmTransfer',
+        'transferAlert',
         'alertsFromCsv',
         'alertsFor',
         'allAlerts',

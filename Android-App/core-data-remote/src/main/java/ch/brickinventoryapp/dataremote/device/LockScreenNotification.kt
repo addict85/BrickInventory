@@ -5,7 +5,7 @@ import androidx.core.app.NotificationCompat
 
 /**
  * On the lock screen only the title: texts name server, files or progress of the account, and the phone often
- * lies around openly. Unlocked the full notification applies (like PriceAlarmWorker's notification). Public
+ * lies around openly. Unlocked the full notification applies (like PriceAlertWorker's notification). Public
  * because the PDF service in core-data-sync needs the same rule.
  */
 public fun NotificationCompat.Builder.onlyUnlocked(

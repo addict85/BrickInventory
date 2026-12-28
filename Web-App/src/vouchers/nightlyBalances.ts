@@ -76,10 +76,11 @@ function tally(report: NightlyReport, id: number, outcome: Outcome): void {
   }
 }
 
-/** Each account under its own row security (runAsJobAccount), as a job of that account would run. */
+/** Each account under its own row security (runAsJobAccount), as a job of that account would run.
+ * @internal only tests read it */
 export async function nightlyBalances(k: VoucherContext, run?: JobRun, pause: Pause = pauseFor) {
   const report: NightlyReport = { checked: 0, removed: 0, failed: 0, stopped: false, errors: [] };
-  if (!k.externalSources.legoComRequests()) return report;
+  if (!(await k.externalSources.balanceLookupOn())) return report;
   const accounts = await k.vouchers.accountsWithCards();
   const total = accounts.reduce((n, a) => n + a.cards, 0);
   for (const { user_id: uid } of accounts) {

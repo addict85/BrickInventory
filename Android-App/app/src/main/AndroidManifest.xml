@@ -74,7 +74,7 @@
 
         <!--
           WorkManager does not start through androidx.startup: that provider runs before Application.onCreate(),
-          where a failure kills the app before any own code. The price alarm starts it on first use instead
+          where a failure kills the app before any own code. The price alert starts it on first use instead
           (Configuration.Provider); the provider stays for emoji2, lifecycle and profileinstaller.
         -->
         <provider
@@ -129,6 +129,7 @@
                 <data android:host="scan" />
                 <data android:host="add" />
                 <data android:host="wanted" />
+                <data android:host="finance" />
                 <data android:host="share" />
             </intent-filter>
         </activity>

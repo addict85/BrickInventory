@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { APP_ROOT, IMAGES_DIR } from '../infra/appPaths';
 import { NO_COLOR } from '../contract/input';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
@@ -102,7 +102,7 @@ async function reloadSetImage(
 ): Promise<number | 'throttled'> {
   // Only 404/410 means "does not exist"; throttling ends the run, everything else is tried by the next one.
   const info: { status?: number } = {};
-  const r = await attempts('followup:download-set-image', k.images.loadSetImage(image_url, set_number, info));
+  const r = await attempt('followup:download-set-image', k.images.loadSetImage(image_url, set_number, info));
   const local = r.ok ? r.value : null;
   if (!local) {
     if (info.status === 404 || info.status === 410)
@@ -115,8 +115,8 @@ async function reloadSetImage(
   }
   // A failure counts in the summary; the next run finds the image without an entry again.
   let failed = 0;
-  if (!(await attempts(`images:set ${set_number}`, k.catalog.rememberSetImageLocal(set_number, local))).ok) failed++;
-  if (!(await attempts('followup:create-preview', k.images.createPreview(local))).ok) failed++;
+  if (!(await attempt(`images:set ${set_number}`, k.catalog.rememberSetImageLocal(set_number, local))).ok) failed++;
+  if (!(await attempt('followup:create-preview', k.images.createPreview(local))).ok) failed++;
   return failed;
 }
 
@@ -140,11 +140,11 @@ export async function backfillThumbnails(k: CatalogSyncContext): Promise<void> {
     const d = file(web);
     return d ? [{ web, file: d }] : [];
   });
-  await attempts('followup:fit-previews', k.images.fitTailoredPreviews(local));
+  await attempt('followup:fit-previews', k.images.fitPreviewsOf(local));
   for (const { web: localPath, file: fsPath } of local) {
     const thumbPath = fsPath.replace(path.extname(fsPath), '_thumb.jpg');
     if ((await exists(thumbPath)) || !(await exists(fsPath))) continue;
-    if ((await attempts('followup:create-preview', k.images.createPreview(localPath))).ok) generated++;
+    if ((await attempt('followup:create-preview', k.images.createPreview(localPath))).ok) generated++;
     else failed++;
     if (generated % 10 === 0) await new Promise(r => setTimeout(r, 10));
   }

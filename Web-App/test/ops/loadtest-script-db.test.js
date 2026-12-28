@@ -20,6 +20,10 @@
  *   G  (26.12.2026) environmentOf() in scripts/ops/loadtest-db.js hands out the superuser's address →
  *      red (“the measured role escapes row security”): the budget would leave out what the policies cost
  *   H  (26.12.2026) readSet() without readTogether() → red: “within budget” (Set-Detail 52 statements, 13 connections)
+ *   I  the seed's prices in EUR while the accounts count in CHF (seedPrices() with 'EUR') → red: “the seeded
+ *      household has no market prices in CHF”; every finance number would be that of an empty calculation
+ *   J  the call of roomForAllUsers() removed from scripts/ops/loadtest.js → red (exit code 1, “Bewertung
+ *      Sets → HTTP 429”): the users share one account, whose waiting room for finances has eight places
  *
  * @superuser: the script empties the database and creates the roles it measures with.
  */
@@ -36,7 +40,8 @@ const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'ops', 'loadtest.js')
 
 test('the load script runs through without errors and within the database budget', async t => {
   if (!(await accessOrSkip(t, _req, { runMigrate: false }))) return;
-  const r = spawnSync(process.execPath, [SCRIPT, '--users', '2', '--dauer', '1', '--sets', '20', '--budget'], {
+  // 60 users: enough that some twenty finance requests of the one account wait at the same time.
+  const r = spawnSync(process.execPath, [SCRIPT, '--users', '60', '--dauer', '1', '--sets', '20', '--budget'], {
     encoding: 'utf8',
     env: { ...process.env },
     timeout: 120_000,
@@ -46,7 +51,8 @@ test('the load script runs through without errors and within the database budget
   assert.equal(r.status, 0, out);
   // As superuser every policy is skipped, and the numbers are those of no installation.
   assert.match(r.stdout, /^Measured as loadtest_\w+_app: row security applies\.$/m, out);
-  assert.match(r.stdout, /sets 20, parts 1700, minifigs 80, price_history 900/, out);
+  assert.match(r.stdout, /accounts 4, sets 31, parts 2725, minifigs 424, price_history \d{4}/, out);
+  assert.match(r.stdout, /^Market prices: \d+ of \d+ positions, 30 months\.$/m, out);
   for (const name of [
     'Galerie (Seite 1)',
     'Set-Detail',

@@ -63,13 +63,13 @@ export function buildAcquisitionsRouter(
     // Scope: in a household the purchase prices of a set often belong to several accounts.
     // If reading fails, the app shows an empty list instead of an error page;
     // `degraded` tells it that it is not really empty.
-    const ab = new Degradations();
-    const rows = await ab.orElse(
+    const degradations = new Degradations();
+    const rows = await degradations.orElse(
       'acquisitions',
       d.collection.setAcquisitionsForSet(viewOf(req), req.pathArgs.setNumber),
       null,
     );
-    if (!rows) return { acquisitions: [], totals: withoutClearAmount(acquisitionTotals([])), ...ab.detail() };
+    if (!rows) return { acquisitions: [], totals: withoutClearAmount(acquisitionTotals([])), ...degradations.detail() };
     return { ...(await inAccountCurrency(d, rows, uid)), owner_user_id: uid };
   });
   router.endpoint('PUT /api/v2/sets/:setNumber/acquisitions/:id', change(d, 'set', setKey));

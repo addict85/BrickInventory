@@ -99,6 +99,10 @@ const live = async id => (await db.get('SELECT deleted_at FROM vouchers WHERE id
 
 test('remove empty vouchers', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
+  // Off on a new installation (migration 0322).
+  await db.run(
+    `INSERT INTO global_settings (key, value) VALUES ('gift_card_balance_lookup', '1') ON CONFLICT DO NOTHING`,
+  );
   const names = [`rev-a-${process.pid}`, `rev-b-${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
   /** User ids, as the database returns them. @type {number[]} */

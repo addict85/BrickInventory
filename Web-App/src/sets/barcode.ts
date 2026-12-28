@@ -6,7 +6,7 @@ import { RbSet, RbSetMinifig, rbPage } from '../externalSources';
 import { withVersion, normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/setDetail';
 import * as numbersRepo from './repository/setNumbers';
-import { attempts, valueOr } from '../infra/result';
+import { attempt, valueOr } from '../infra/result';
 import { reportError } from '../infra/error';
 import { failDomain } from '../infra/errorTexts';
 import { aliasTarget, rebrickableNumber, rememberResolution, type BricksetIdentity } from './setNumbers';
@@ -29,14 +29,14 @@ export interface BarcodeHits {
 
 /** Into the catalog like every fetch; the hit applies even if storing fails. */
 async function rememberFound(
-  sk: SetsContext,
+  k: SetsContext,
   setNumber: string,
   rbData: NonNullable<Awaited<ReturnType<typeof rebrickableFill>>['rbData']>,
   minifigs: number | null,
 ): Promise<void> {
-  await attempts(
+  await attempt(
     'sets:katalog schreiben',
-    sk.catalog.rememberSetCatalog(
+    k.catalog.rememberSetCatalog(
       setNumber,
       rbData.name ?? null,
       rbData.year ?? null,
@@ -54,18 +54,18 @@ async function rememberFound(
  * every call there waits in the shared throttle. `rb`: the detail the lookup already fetched.
  * Every answer says how it came about (src/catalog/barcodeSource.ts). */
 async function barcodeResult(
-  sk: SetsContext,
+  k: SetsContext,
   setNumber: string,
   name: string | null,
   source: string,
   o: { fallbackImage?: string | null; rb?: RbSetRow | null } = {},
 ): Promise<BarcodeHits> {
   // No catch: a disrupted database is not "not in the catalog".
-  const local = await repo.setCatalog(sk.db, setNumber);
+  const local = await repo.setCatalog(k.db, setNumber);
   const complete = !!local && !local.placeholder && local.year !== null;
   const { rbData, figures } = complete
     ? { rbData: null, figures: null }
-    : await rebrickableFill(sk, setNumber, o.rb, local?.minifigs == null);
+    : await rebrickableFill(k, setNumber, o.rb, local?.minifigs == null);
 
   const minifigs = local?.minifigs ?? figures;
   const image_url = rbData?.set_img_url || local?.image_url || o.fallbackImage || null;
@@ -88,7 +88,7 @@ async function barcodeResult(
     };
   }
   if (rbData?.set_num) {
-    await rememberFound(sk, setNumber, rbData, minifigs);
+    await rememberFound(k, setNumber, rbData, minifigs);
     return {
       uncertain,
       set_number: setNumber,
@@ -106,8 +106,8 @@ async function barcodeResult(
   return { uncertain, set_number: setNumber, name, minifigs, image_url, source, ...noCatalog };
 }
 
-async function rebrickableFill(sk: SetsContext, setNumber: string, known: RbSetRow | null | undefined, count: boolean) {
-  const sources = sk.externalSources.sources;
+async function rebrickableFill(k: SetsContext, setNumber: string, known: RbSetRow | null | undefined, count: boolean) {
+  const sources = k.externalSources.sources;
   const path = `/lego/sets/${encodeURIComponent(setNumber)}/`;
   const rbData = known?.set_num === setNumber ? known : await sources.rebrickableJson(path, RbSet);
   const page =
@@ -116,26 +116,26 @@ async function rebrickableFill(sk: SetsContext, setNumber: string, known: RbSetR
 }
 
 async function inCatalog(
-  sk: SetsContext,
+  k: SetsContext,
   ...numbers: string[]
 ): Promise<{ set_number: string; name: string | null } | undefined> {
-  return repo.firstCatalogHits(sk.db, numbers);
+  return repo.firstCatalogHits(k.db, numbers);
 }
 
 /** A scan waits at most BARCODE_BUDGET_MS for the sources: a 429 anywhere pauses Rebrickable for
  * every caller (rateLimiter.ts), and the app would stand still meanwhile. The lookup goes on and
  * remembers its answer for the next scan; a scan of the same code meanwhile joins it. */
-export async function findSetByBarcode(sk: SetsContext, rawBarcode: string): Promise<BarcodeHits | null> {
+export async function findSetByBarcode(k: SetsContext, rawBarcode: string): Promise<BarcodeHits | null> {
   const barcode = rawBarcode.trim();
-  const running = sk.compartments.slot('barcode:running', () => new Map<string, Promise<BarcodeHits | null>>());
+  const running = k.compartments.slot('barcode:running', () => new Map<string, Promise<BarcodeHits | null>>());
   let lookup = running.get(barcode);
   if (!lookup) {
-    lookup = resolveBarcode(sk, barcode).finally(() => running.delete(barcode));
+    lookup = resolveBarcode(k, barcode).finally(() => running.delete(barcode));
     running.set(barcode, lookup);
   }
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<'late'>(r => {
-    timer = setTimeout(() => r('late'), sk.config.barcodeBudgetMs);
+    timer = setTimeout(() => r('late'), k.config.barcodeBudgetMs);
   });
   try {
     const hit = await Promise.race([lookup, late]);
@@ -154,47 +154,47 @@ function barcodeKey(barcode: string): string | null {
 }
 
 /** Order: own catalog, remembered answer, then the sources — the cheapest first. */
-async function resolveBarcode(sk: SetsContext, barcode: string): Promise<BarcodeHits | null> {
-  const direct = await repo.catalogCacheAfterNumber(sk.db, withVersion(barcode));
-  if (direct) return barcodeResult(sk, direct.set_number, direct.name, 'catalog_cache');
-  const renumbered = await aliasTarget(sk, barcode);
-  if (renumbered) return barcodeResult(sk, renumbered, null, 'catalog_cache');
+async function resolveBarcode(k: SetsContext, barcode: string): Promise<BarcodeHits | null> {
+  const direct = await repo.catalogCacheByNumber(k.db, withVersion(barcode));
+  if (direct) return barcodeResult(k, direct.set_number, direct.name, 'catalog_cache');
+  const renumbered = await aliasTarget(k, barcode);
+  if (renumbered) return barcodeResult(k, renumbered, null, 'catalog_cache');
   const key = barcodeKey(barcode);
   if (!key) return null;
-  const known = await numbersRepo.rememberedBarcode(sk.db, key);
+  const known = await numbersRepo.rememberedBarcode(k.db, key);
   if (known) {
-    const target = (await aliasTarget(sk, known.set_number)) ?? known.set_number;
-    return barcodeResult(sk, target, null, known.source);
+    const target = (await aliasTarget(k, known.set_number)) ?? known.set_number;
+    return barcodeResult(k, target, null, known.source);
   }
-  const hit = /^\d{5,8}$/.test(barcode) ? await fromItemNumber(sk, barcode) : await fromEan(sk, barcode);
+  const hit = /^\d{5,8}$/.test(barcode) ? await fromItemNumber(k, barcode) : await fromEan(k, barcode);
   // A guess is not kept: the human confirms it, and a later scan may find the checked answer.
   if (hit && !isGuess(hit.source))
-    await attempts('sets:remember-barcode', numbersRepo.rememberBarcode(sk.db, key, hit.set_number, hit.source));
+    await attempt('sets:remember-barcode', numbersRepo.rememberBarcode(k.db, key, hit.set_number, hit.source));
   return hit;
 }
 
-async function fromEan(sk: SetsContext, barcode: string): Promise<BarcodeHits | null> {
+async function fromEan(k: SetsContext, barcode: string): Promise<BarcodeHits | null> {
   const ean13 = barcode.length === 12 ? '0' + barcode : barcode;
   // Brickset is not behind Rebrickable's throttle: asked at once, its answer waits for Rebrickable's.
-  const bricksetEan = attempts('sets:brickset-ean', sk.externalSources.sources.getSetByEan(ean13));
-  const rb = await rebrickableEan(sk, ean13, barcode);
+  const bricksetEan = attempt('sets:brickset-ean', k.externalSources.sources.getSetByEan(ean13));
+  const rb = await rebrickableEan(k, ean13, barcode);
   if (rb) return rb;
   const bsEan = valueOr(await bricksetEan, null);
   if (bsEan) {
-    const r = await fromBrickset(sk, bsEan, 'brickset-ean');
+    const r = await fromBrickset(k, bsEan, 'brickset-ean');
     return { ...r, year: r.year || bsEan.year, theme: r.theme || bsEan.theme, pieces: r.pieces || bsEan.pieces };
   }
-  return fromProductTitle(sk, ean13);
+  return fromProductTitle(k, ean13);
 }
 
 /** An exact EAN in the external ids wins; otherwise a plausible search hit (recent, with parts). */
-async function rebrickableEan(sk: SetsContext, ean13: string, barcode: string): Promise<BarcodeHits | null> {
-  const rb = await sk.externalSources.sources.rebrickableJson(
+async function rebrickableEan(k: SetsContext, ean13: string, barcode: string): Promise<BarcodeHits | null> {
+  const rb = await k.externalSources.sources.rebrickableJson(
     `/lego/sets/?search=${encodeURIComponent(ean13)}&page_size=5`,
     rbPage(RbSet),
   );
   for (const set of rb?.results || []) {
-    const detail = await sk.externalSources.sources.rebrickableJson(
+    const detail = await k.externalSources.sources.rebrickableJson(
       `/lego/sets/${encodeURIComponent(set.set_num)}/`,
       RbSet,
     );
@@ -202,41 +202,41 @@ async function rebrickableEan(sk: SetsContext, ean13: string, barcode: string): 
       .flat()
       .map(String);
     if (extIds.includes(ean13) || extIds.includes(barcode))
-      return barcodeResult(sk, set.set_num, set.name ?? null, 'rebrickable-ean', { rb: detail });
+      return barcodeResult(k, set.set_num, set.name ?? null, 'rebrickable-ean', { rb: detail });
   }
   const plausible = rb?.results.find(s => (s.year ?? 0) > 2010 && (s.num_parts ?? 0) > 0);
   return plausible
-    ? barcodeResult(sk, plausible.set_num, plausible.name ?? null, 'rebrickable-search', { rb: plausible })
+    ? barcodeResult(k, plausible.set_num, plausible.name ?? null, 'rebrickable-search', { rb: plausible })
     : null;
 }
 
 /** The title is retailer text: first the candidates the catalog knows; otherwise the first stays as a
  * marked guess. */
-async function fromProductTitle(sk: SetsContext, ean13: string): Promise<BarcodeHits | null> {
-  const title = await sk.externalSources.sources.productTitle(ean13);
+async function fromProductTitle(k: SetsContext, ean13: string): Promise<BarcodeHits | null> {
+  const title = await k.externalSources.sources.productTitle(ean13);
   if (!title) return null;
-  const candidates = setNumberCandidates(title, sk.clock.date().getFullYear());
-  for (const k of candidates) {
-    const known = await inCatalog(sk, k, normalizeSetNumber(k));
-    if (known) return barcodeResult(sk, known.set_number, title, 'upcitemdb');
+  const candidates = setNumberCandidates(title, k.clock.date().getFullYear());
+  for (const candidate of candidates) {
+    const known = await inCatalog(k, candidate, normalizeSetNumber(candidate));
+    if (known) return barcodeResult(k, known.set_number, title, 'upcitemdb');
   }
-  return candidates[0] ? barcodeResult(sk, normalizeSetNumber(candidates[0]), title, 'upcitemdb') : null;
+  return candidates[0] ? barcodeResult(k, normalizeSetNumber(candidates[0]), title, 'upcitemdb') : null;
 }
 
-async function fromItemNumber(sk: SetsContext, barcode: string): Promise<BarcodeHits | null> {
-  const bs = await sk.externalSources.sources.getSetByBarcode(barcode);
-  if (bs) return fromBrickset(sk, bs, 'brickset-item');
-  const rb = await sk.externalSources.sources.rebrickableJson(`/lego/sets/${barcode}-1/`, RbSet);
-  return rb?.set_num ? barcodeResult(sk, rb.set_num, rb.name ?? null, 'rebrickable-direct', { rb }) : null;
+async function fromItemNumber(k: SetsContext, barcode: string): Promise<BarcodeHits | null> {
+  const bs = await k.externalSources.sources.getSetByBarcode(barcode);
+  if (bs) return fromBrickset(k, bs, 'brickset-item');
+  const rb = await k.externalSources.sources.rebrickableJson(`/lego/sets/${barcode}-1/`, RbSet);
+  return rb?.set_num ? barcodeResult(k, rb.set_num, rb.name ?? null, 'rebrickable-direct', { rb }) : null;
 }
 
 /** Brickset's number only where Rebrickable lists no other (src/sets/setNumbers.ts). */
 async function fromBrickset(
-  sk: SetsContext,
+  k: SetsContext,
   bs: BricksetIdentity & { set_number: string },
   source: string,
 ): Promise<BarcodeHits> {
-  const r = await rebrickableNumber(sk, bs.set_number, bs);
-  await rememberResolution(sk, r);
-  return barcodeResult(sk, r.set_number, bs.name, source, { fallbackImage: bs.image_url, rb: r.rb });
+  const r = await rebrickableNumber(k, bs.set_number, bs);
+  await rememberResolution(k, r);
+  return barcodeResult(k, r.set_number, bs.name, source, { fallbackImage: bs.image_url, rb: r.rb });
 }

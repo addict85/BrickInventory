@@ -123,6 +123,14 @@ private fun Home(state: ShareUiState, content: @Composable (SharedView) -> Unit)
 @Composable
 private fun GuestSetsPreview() = PreviewFrame { Home(home) { GuestGallery(gallery, env(), galleryActions) } }
 
+@Preview(name = "guest-sets-dark", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun GuestSetsDarkPreview() = PreviewFrame(dark = true) { Home(home) { GuestGallery(gallery, env(), galleryActions) } }
+
+@Preview(name = "guest-sets-font200", widthDp = 411, heightDp = 891, locale = "de-rCH", fontScale = 2f)
+@Composable
+private fun GuestSetsLargeFontPreview() = PreviewFrame { Home(home) { GuestGallery(gallery, env(), galleryActions) } }
+
 /** The owner's frame on a tablet and a phone on its side: the side bar instead of the bottom bar. */
 @Preview(name = "guest-sets-tablet", widthDp = 1280, heightDp = 800, locale = "de-rCH")
 @Preview(name = "guest-sets-landscape", widthDp = 891, heightDp = 411, locale = "de-rCH")
@@ -317,6 +325,7 @@ private fun ShareOfflinePreview() = PreviewFrame {
 private fun RedeemPreview() = PreviewFrame { RedeemScreen(RedeemUiState("brick.example"), {}, {}, {}) }
 
 @Preview(name = "share-redeem-code", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "share-redeem-code-font200", widthDp = 411, heightDp = 891, locale = "de-rCH", fontScale = 2f)
 @Composable
 private fun RedeemCodePreview() = PreviewFrame {
     RedeemScreen(RedeemUiState("brick.example", codeSent = true, problem = ShareProblem.WrongCode), {}, {}, {})
@@ -327,6 +336,10 @@ private fun RedeemCodePreview() = PreviewFrame {
 private fun ReceivedPreview() = PreviewFrame {
     ReceivedScreen(listOf(share, share.copy(id = "s2", ownerName = "Beat", host = "nas.local:8443")), {}, {}, {})
 }
+
+@Preview(name = "share-received-dark", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun ReceivedDarkPreview() = PreviewFrame(dark = true) { ReceivedScreen(listOf(share), {}, {}, {}) }
 
 @Preview(name = "share-received-empty", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable

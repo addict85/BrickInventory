@@ -52,6 +52,6 @@ export async function lastEntries(db: DbInterface, count = 200) {
 
 /** No app role has UPDATE and DELETE (0117): the retention period (one year) and the rule are fixed in
  * the owner's function. */
-export async function cleanLogOn(db: DbInterface): Promise<number> {
+export async function cleanUpLog(db: DbInterface): Promise<number> {
   return (await db.get<{ n: number }>('SELECT admin_log_cleanup() AS n'))?.n ?? 0;
 }

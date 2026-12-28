@@ -10,6 +10,7 @@ import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.session.RightsState
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
@@ -71,8 +72,8 @@ import java.time.Instant
  *   theme-not-remembered            the mirror after saveAppTheme removed → red “the server's design applies …”
  *   server-start-endless           `r.data.ready` removed from the stop condition → red “the server start is followed …”
  *   expired-before-start        the 401 collector with drop(1) → red “a 401 before the start is not lost”
- *   login-without-cancel          in sequenceLogin `collect` instead of `collectLatest` and the
- *                                   steps in `area` instead of the sign-in's own scope → red
+ *   login-without-cancel          in followLogin `collect` instead of `collectLatest` and the
+ *                                   steps in `scope` instead of the sign-in's own scope → red
  *                                   “a late response of the old account …” (CHF instead of USD)
  *   currency-mirrored-back      in launch() restored `session.state.map { it.currency }…
  *                                   collect { prefs.saveCurrency(it) }` → red “currency and design come from the store …” (one write instead of none)
@@ -90,9 +91,9 @@ class SessionServiceTest {
 
     /** The store, as the service sees it; counts whether it writes the currency back. */
     private val prefs = object : SessionStore by store {
-        override suspend fun saveCurrency(cur: CurrencyCode) {
+        override suspend fun saveCurrency(currency: CurrencyCode) {
             currencyWritten++
-            store.saveCurrency(cur)
+            store.saveCurrency(currency)
         }
     }
 
@@ -123,7 +124,7 @@ class SessionServiceTest {
 
     /** Creates and starts the service, runs [block], and ends its coroutines. */
     private fun withVm(block: suspend TestScope.(SessionService) -> Unit) = runTest(tick) {
-        val area = CoroutineScope(SupervisorJob() + tick)
+        val scope = CoroutineScope(SupervisorJob() + tick)
         val real = testAccountRepository(fake.api)
         val account = object : AccountRepository by real {
             override suspend fun getSettings(): Outcome<AccountSettings> {
@@ -141,7 +142,8 @@ class SessionServiceTest {
                 messages = t.messages,
                 session = session,
                 account = account,
-                addresses = NetworkAddressRules
+                addresses = NetworkAddressRules,
+                binding = RequestBinding.NONE,
             ),
             accountSync = AccountSync(
                 account = account,
@@ -158,14 +160,14 @@ class SessionServiceTest {
                 null
             },
             addresses = NetworkAddressRules,
-            area = area,
+            scope = scope,
             clock = Clock.System,
         )
         try {
             service.launch()
             block(service)
         } finally {
-            area.cancel()
+            scope.cancel()
         }
     }
 

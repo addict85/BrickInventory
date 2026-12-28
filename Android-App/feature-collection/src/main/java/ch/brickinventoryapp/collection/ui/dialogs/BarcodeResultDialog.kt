@@ -140,7 +140,7 @@ private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageL
     // The dialog shows image and name; the notice says when a closer look is needed (server with no EAN match,
     // `src/catalog/barcodeSource.ts`, or text recognition). Above, and in the warning color, but without blocking the
     // operation: the hit is often right, and confirming should be a glance, not a click more.
-    if (barcodeState.unsafe) UnsureNotice()
+    if (barcodeState.uncertain) UnsureNotice()
     SetImagePreview(serverUrl, barcodeState.imageLocal, barcodeState.imageUrl, barcodeState.setName, imageLoader)
     // Name and number belong together, as on the box; the notice follows after.
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {

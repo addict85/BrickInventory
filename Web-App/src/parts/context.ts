@@ -42,7 +42,7 @@ export const access = (db: Database) => ({
     ownedMinifigs: bound(db)(partsList.ownedMinifigs),
     ownedParts: bound(db)(partsList.ownedParts),
     ...bindAll(db, partsList, [
-      'stockColors',
+      'heldColors',
       'usedManualParts',
       'hasUnseenBlNumber',
       'inventoryAsParts',

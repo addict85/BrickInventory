@@ -33,7 +33,7 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
             t.alerts(),
             testPartsRepository(t.api)
         )
-    ).shown { it.storageState }.shown { it.alarmOverview }
+    ).shown { it.storageState }.shown { it.alertOverview }
 
     fun csvUpload() = t.track(CsvUploadViewModel(t.sync, testManagementRepository(t.api), noFiles))
 

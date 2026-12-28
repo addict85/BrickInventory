@@ -4,10 +4,10 @@ Button | action: Seite öffnen | Preisalarme
 Button | action: Seite öffnen | Gutscheine
 Button | action: Seite öffnen | Preisvergleich
 heading | Bestand und Werkzeuge
-Button | action: Seite öffnen | Papierkorb
+Button | action: Seite öffnen | Bauliste
 Button | action: Seite öffnen | Lagerorte
 Button | action: Seite öffnen | Import und Export
-Button | action: Seite öffnen | Bauliste
+Button | action: Seite öffnen | Papierkorb
 heading | Konto
 Button | action: Seite öffnen | Konto & Einstellungen
 Button | action: Seite öffnen | Haushalt

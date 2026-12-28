@@ -63,7 +63,7 @@ class VoucherFormChecksTest {
                         currency = currency ?: state.currency,
                     )
                 },
-                onPdfChoose = {},
+                onChoosePdf = {},
                 onSave = { saved++ },
                 onClose = {},
             )

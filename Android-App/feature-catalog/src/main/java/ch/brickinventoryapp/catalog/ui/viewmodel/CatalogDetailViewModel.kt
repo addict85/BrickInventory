@@ -53,13 +53,13 @@ internal class CatalogDetailViewModel @Inject constructor(
     val detail: StateFlow<Load<CatalogDetailView>> =
         merge(flowOf(Unit), again).flatMapLatest { fetched() }
             .combine(captured) { d, n -> if (d is Load.Data && n > 0) Load.Data(d.value.ownedPlus(n)) else d }
-            .stateIn(viewModelScope, WHILE_SHOWN, Load.Loads)
+            .stateIn(viewModelScope, WHILE_SHOWN, Load.Loading)
 
     /** The watchlist item for this set, from the watchlist store. */
     val wanted: StateFlow<WantedItemView?> = tracking.item(setNumber).stateIn(viewModelScope, WHILE_SHOWN, null)
 
     private fun fetched() = flow {
-        emit(Load.Loads)
+        emit(Load.Loading)
         // Silent: the watchlist only has to reach the store so [wanted] knows the item.
         viewModelScope.launch { tracking.refresh() }
         captured.value = 0

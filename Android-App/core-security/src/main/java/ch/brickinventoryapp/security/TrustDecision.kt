@@ -66,7 +66,7 @@ internal interface TrustFacts {
     val publicPin: Boolean
 
     /** The chain carries the pin, validly signed below it (PKIX up to the pin). */
-    fun fitsPin(): Boolean
+    fun matchesPin(): Boolean
 
     fun chain(): ChainState
 
@@ -87,16 +87,16 @@ internal interface TrustFacts {
  */
 internal fun decideTrust(f: TrustFacts): TrustDecision {
     if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
-        return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, sheet = null)
+        return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, leaf = null)
     }
     val pin = f.pin ?: return f.chain().let {
-        ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf, public = it.public)
+        ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, leaf = f.leaf, public = it.public)
     }
-    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
+    if (!f.publicPin && f.matchesPin()) return TrustDecision.Trusted
     val chain = f.chain()
     if (!carries(f, chain, pin)) {
         val kind = if (f.fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
-        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf, public = chain.public)
+        return ask(f.key, chain.fingerprint, kind, expected = pin, leaf = f.leaf, public = chain.public)
     }
     if (!f.publicPin) return TrustDecision.Trusted
     return leafUnderPublicPin(f)
@@ -121,7 +121,7 @@ private fun leafUnderPublicPin(f: TrustFacts): TrustDecision {
         wanted == f.leaf -> TrustDecision.Trusted
         wanted == null || f.fromCode -> TrustDecision.TrustedRecordingLeaf(f.leaf)
         f.leaf in f.announcedLeaves() -> TrustDecision.TrustedRecordingLeaf(f.leaf)
-        else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, sheet = null, public = true)
+        else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, leaf = null, public = true)
     }
 }
 
@@ -137,7 +137,7 @@ internal interface HostlessFacts {
     val leaf: String?
 
     /** The chain carries the pin, validly signed below it. */
-    fun fitsPin(): Boolean
+    fun matchesPin(): Boolean
 
     /** The anchor the system check found, else the topmost sent certificate. */
     fun root(): String
@@ -155,11 +155,11 @@ internal interface HostlessFacts {
  */
 internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
     val pin = f.pin ?: return TrustDecision.SystemOnly
-    if (!f.publicPin) return if (f.fitsPin()) TrustDecision.Trusted else TrustDecision.Refused
+    if (!f.publicPin) return if (f.matchesPin()) TrustDecision.Trusted else TrustDecision.Refused
     val anchor = f.root()
     val wanted = f.leafPin()
-    val leafFits = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
-    return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
+    val leafMatches = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
+    return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafMatches) TrustDecision.Trusted else TrustDecision.Refused
 }
 
 @Suppress("LongParameterList") // The fields of one question, named at every call.
@@ -168,7 +168,7 @@ private fun ask(
     fingerprint: String,
     kind: CertificateUnresolved.Kind,
     expected: String?,
-    sheet: String?,
+    leaf: String?,
     public: Boolean = false,
 ): TrustDecision.Ask =
-    TrustDecision.Ask(CertificateUnresolved(key, fingerprint, kind, expected = expected, sheet = sheet, publicChain = public))
+    TrustDecision.Ask(CertificateUnresolved(key, fingerprint, kind, expected = expected, leaf = leaf, publicChain = public))

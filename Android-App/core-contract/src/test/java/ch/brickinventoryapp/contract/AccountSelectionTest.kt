@@ -2,7 +2,7 @@ package ch.brickinventoryapp.contract
 
 import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.model.domain.AccountSelection
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -38,16 +38,16 @@ class AccountSelectionTest {
 
     @Test
     fun `the direction reads and writes the server's words`() {
-        val alarm = decodeCompleted(PriceAlert.serializer(), """{"set_number":"1-1","direction":"above","threshold":5.0}""")
-        assertEquals(AlarmDirection.OVER, alarm.direction)
+        val alert = decodeCompleted(PriceAlert.serializer(), """{"set_number":"1-1","direction":"above","threshold":5.0}""")
+        assertEquals(AlertDirection.OVER, alert.direction)
         assertEquals(
             """{"direction":"above","threshold":5.0,"condition":"U"}""",
             Json.encodeToString(
                 PriceAlertRequest.serializer(),
-                PriceAlertRequest(direction = AlarmDirection.OVER, threshold = 5.0, condition = Condition.USED)
+                PriceAlertRequest(direction = AlertDirection.OVER, threshold = 5.0, condition = Condition.USED)
             )
         )
         // Unknown as at the server: „unter“, instead of discarding the list.
-        assertEquals(AlarmDirection.BELOW, decodeCompleted(PriceAlert.serializer(), """{"direction":"seitwaerts"}""").direction)
+        assertEquals(AlertDirection.BELOW, decodeCompleted(PriceAlert.serializer(), """{"direction":"seitwaerts"}""").direction)
     }
 }

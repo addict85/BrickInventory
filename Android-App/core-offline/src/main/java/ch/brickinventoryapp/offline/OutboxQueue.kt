@@ -138,7 +138,7 @@ public class DirectAttempts internal constructor(
         return true
     }
 
-    internal suspend fun mayBeLeft(): Boolean = area().let { it != null && it != recovered }
+    internal suspend fun mayHaveLeftovers(): Boolean = area().let { it != null && it != recovered }
 
     /**
      * Attempts that ended with the process, not with an answer: from now on they wait. Only while none runs (inside
@@ -146,7 +146,7 @@ public class DirectAttempts internal constructor(
      */
     internal suspend fun recover() {
         val areaId = area()?.takeIf { it != recovered } ?: return
-        for (p in outbox.begun(areaId)) {
+        for (p in outbox.started(areaId)) {
             queue.queued(areaId, p.editing) {
                 outbox.waits(p.id)
                 // It may have arrived after all and lie in the list already: that one is fetched whole next time.

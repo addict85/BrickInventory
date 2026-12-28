@@ -10,5 +10,5 @@ docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<
 for t in $(jq -r '.tags[]' <<< "$META"); do
   ACTUAL="$(docker buildx imagetools inspect "$t" --format '{{json .Manifest}}' | jq -r .digest)"
   [ "$ACTUAL" = "$DIGEST" ] || { echo "::error::$t points to $ACTUAL instead of $DIGEST"; exit 1; }
-  echo "Getaggt: $t → $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
+  echo "Tagged: $t → $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
 done

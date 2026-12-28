@@ -24,7 +24,7 @@ internal class LoginSession @Inject constructor(
     val isLoggedIn: Boolean get() = session.state.value.isLoggedIn
 
     /** The token belongs to the old server, so a different one signs out completely first. */
-    suspend fun setUpOne(newValue: String) {
+    suspend fun startSetUp(newValue: String) {
         if (isLoggedIn && !addresses.sameServer(store.serverUrlNow(), newValue)) {
             sessionService.logout().join()
         }

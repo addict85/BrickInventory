@@ -23,7 +23,7 @@ fi
 # Only a warning: the owner publishes alone; approval stays mandatory, four eyes are not enforced.
 # A wait timer gives the owner time to notice and reject a run from a taken-over account.
 if [ "$SELF_REVIEW" != true ] && [ "$WAIT" -lt 30 ]; then
-  echo "::warning title=Selbstfreigabe::The environment $ENVIRONMENT allows approving one's own runs without a wait timer (no four-eyes principle): add a second reviewer with Prevent self-review or a Wait timer of at least 30 minutes (docs/ANDROID-RELEASE.md, step 1)."
+  echo "::warning title=Self-approval::The environment $ENVIRONMENT allows approving one's own runs without a wait timer (no four-eyes principle): add a second reviewer with Prevent self-review or a Wait timer of at least 30 minutes (docs/ANDROID-RELEASE.md, step 1)."
 fi
 if [ "$CUSTOM" != true ]; then
   echo "::error::The environment $ENVIRONMENT allows every branch (Deployment branches and tags: Selected, only the branch main). Nothing is signed."

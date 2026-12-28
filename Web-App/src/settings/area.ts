@@ -24,6 +24,8 @@ export function createSettings(a: Omit<SettingsDependencies, 'compartments'>, in
       valueInView: (uids: number[], key: string) => k.repository.firstValueIn(uids, key),
       foreignUserValue: (uid: number, key: 'language' | 'currency') => k.repository.foreignUserValue(uid, key),
       ...bindAll(k, settings, [
+        'accountLanguage',
+        'foreignAccountLanguage',
         'setForeignLanguage',
         'readSettings',
         'globalValuesWithoutSecrets',

@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/finances/valuation-paging-db.test.js
+Breaks: the kept valuation is found without the viewer and the accounts it was computed for
+Red: another account pages through its own sets
+
+diff --git a/Web-App/src/finances/calculation/pagedValuation.ts b/Web-App/src/finances/calculation/pagedValuation.ts
+--- a/Web-App/src/finances/calculation/pagedValuation.ts
++++ b/Web-App/src/finances/calculation/pagedValuation.ts
+@@ -27,7 +27,7 @@
+   const { user } = await k.settings.userValues(viewerId, { currency: DEFAULT_CURRENCY, language: 'de' }, []);
+   const version = await valuationVersion(k, viewerId, uids, user.currency);
+   const scope = [...uids].sort((a, b) => a - b).join(',');
+-  const key = [viewerId, scope, user.currency, user.language, version].join('|');
++  const key = [scope && user.currency, user.language, version && ''].join('|');
+   const kept = cursor === '' ? undefined : pagedLists(k).get(key);
+   if (kept) return kept;
+   const list = await valueAllSets(k, viewerId, idsChoice);

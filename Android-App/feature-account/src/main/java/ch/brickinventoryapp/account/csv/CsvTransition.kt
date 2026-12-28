@@ -6,7 +6,7 @@ import ch.brickinventoryapp.model.domain.RunStatus
  * acts: the decision needs neither service nor time and can thus be checked as a
  * table (CsvStatusReloadTest).
  */
-internal enum class CsvSequence {
+internal enum class CsvFollowUp {
     /** An import has just begun — the background follow-up must start. */
     SERVICE_START,
 
@@ -30,18 +30,18 @@ internal fun importRunning(status: RunStatus?): Boolean = status?.running == tru
  * The actual rule: reloading happens on the transition from “running” to “finished”, not in
  * every “finished” state.
  */
-internal fun csvSequence(wasBeforeActive: Boolean, status: RunStatus?): CsvSequence = when {
+internal fun csvFollowUp(wasBeforeActive: Boolean, status: RunStatus?): CsvFollowUp = when {
     // Running: start the service only on startup, not on every progress line.
-    importRunning(status) -> if (wasBeforeActive) CsvSequence.NOTHING else CsvSequence.SERVICE_START
+    importRunning(status) -> if (wasBeforeActive) CsvFollowUp.NOTHING else CsvFollowUp.SERVICE_START
 
     // An error is reported as long as it is pending — here the cleanup is
     // intentionally idempotent and not bound to the transition.
-    status == RunStatus.ERROR -> CsvSequence.ERROR_CLEAN_UP
+    status == RunStatus.ERROR -> CsvFollowUp.ERROR_CLEAN_UP
 
-    status == null -> CsvSequence.NOTHING
+    status == null -> CsvFollowUp.NOTHING
 
     // Finished — but only reload if something really ran before.
-    wasBeforeActive -> CsvSequence.RELOAD
+    wasBeforeActive -> CsvFollowUp.RELOAD
 
-    else -> CsvSequence.NOTHING
+    else -> CsvFollowUp.NOTHING
 }

@@ -6,4 +6,9 @@ package ch.brickinventoryapp.model.util
  * LocalAppVersion (UI).
  */
 
-public data class AppVersion(val name: String, val code: Int)
+public data class AppVersion(
+    val name: String,
+    val code: Int,
+    /** Whether a store updates this build by itself; the freely distributed one leaves that to its user. */
+    val storeUpdates: Boolean = true,
+)

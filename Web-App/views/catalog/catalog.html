@@ -5,17 +5,17 @@
       <!-- Search/filter below the title — like gallery, parts, minifigs … -->
       <div class="filter-bar filter-row">
           <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
-          <input type="text" class="si search-field" id="cat-search" placeholder="Setnummer / Name…" data-i18n="catalog.search" data-i18n-attr="placeholder" data-i18n-aria="catalog.search_aria" aria-label="Katalog nach Setnummer oder Name durchsuchen">
-          <select class="w-auto max-240" id="cat-theme" aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label">
+          <input type="text" class="si search-field" id="cat-search" data-server-search placeholder="Setnummer / Name…" data-i18n="catalog.search" data-i18n-attr="placeholder" data-i18n-aria="catalog.search_aria" aria-label="Katalog nach Setnummer oder Name durchsuchen">
+          <select class="w-auto max-240" id="cat-theme" data-server-search aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label">
             <option value="" data-i18n="catalog.filter.all_themes">Alle Themen</option>
           </select>
-          <select class="w-auto" id="cat-year-from" aria-label="Jahr von" data-i18n="catalog.year_from_label" data-i18n-attr="aria-label">
+          <select class="w-auto" id="cat-year-from" data-server-search aria-label="Jahr von" data-i18n="catalog.year_from_label" data-i18n-attr="aria-label">
             <option value="" data-i18n="catalog.filter.year_from">Jahr ab…</option>
           </select>
-          <select class="w-auto" id="cat-year-to" aria-label="Jahr bis" data-i18n="catalog.year_to_label" data-i18n-attr="aria-label">
+          <select class="w-auto" id="cat-year-to" data-server-search aria-label="Jahr bis" data-i18n="catalog.year_to_label" data-i18n-attr="aria-label">
             <option value="" data-i18n="catalog.filter.year_to">Jahr bis…</option>
           </select>
-          <select class="w-auto" id="cat-sort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
+          <select class="w-auto" id="cat-sort" data-server-search aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
             <option value="year_desc" data-i18n="catalog.sort.year_desc">Jahr: neuestes zuerst</option>
             <option value="year_asc" data-i18n="catalog.sort.year_asc">Jahr: ältestes zuerst</option>
             <option value="name_asc" data-i18n="catalog.sort.name">Name A–Z</option>

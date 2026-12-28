@@ -23,7 +23,7 @@ declare module 'express-session' {
     sessionVersion?: number;
     /** One forced first-run step that needs no further proof (src/account/http/onboardingProof.ts). */
     onboardingProof?: { step: 'password_change' | 'second_factor_setup'; until: number };
-    /** Revealing vouchers stays open until `until` (sliding), never past `max` (src/account/http/revealRelease.ts). */
+    /** Revealing vouchers stays open until `until` (sliding), never past `max` (src/account/http/revealApproval.ts). */
     voucherRelease?: { until: number; max: number };
     /** Administrator steps stay open until `until` (sliding), never past `max` (src/account/http/adminRelease.ts). */
     adminRelease?: { until: number; max: number };
@@ -44,7 +44,7 @@ declare global {
         created_at?: string | Date;
         must_change_password?: boolean;
       };
-      /** Set by the entrance (loginAtInbox) and requireSessionOrTokenForFiles for a bearer token. */
+      /** Set by the entrance (loginAtEntry) and requireSessionOrTokenForFiles for a bearer token. */
       tokenUserId?: number;
       /** Why a presented token did not apply, if there is more to say than "invalid". */
       tokenRejection?:

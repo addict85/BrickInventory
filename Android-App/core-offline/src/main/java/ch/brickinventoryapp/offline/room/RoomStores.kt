@@ -79,12 +79,12 @@ internal class RoomInventory @Inject constructor(
             area,
             kind.name,
             // Duplicate keys would violate the primary key; the later row applies.
-            rows.associateBy { it.key }.values.mapIndexed { i, z -> asRow(z, area, kind, i) },
+            rows.associateBy { it.key }.values.mapIndexed { i, row -> asRow(row, area, kind, i) },
             state
         )
 
     override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) =
-        dao.syncRows(area, kind.name, rows.associateBy { it.key }.values.mapIndexed { i, z -> asRow(z, area, kind, i) })
+        dao.syncRows(area, kind.name, rows.associateBy { it.key }.values.mapIndexed { i, row -> asRow(row, area, kind, i) })
 
     override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) =
         dao.upsertOne(area, kind.name, key, row?.let { asRow(it, area, kind, 0) }, replaces, state)
@@ -144,14 +144,14 @@ internal class RoomInventory @Inject constructor(
 /** An ETag is a quoted string without line breaks: a line break cannot occur inside one. */
 private const val TAG_SEPARATOR = "\n"
 
-private fun asLocal(z: InventoryRow) = with(z) {
+private fun asLocal(row: InventoryRow) = with(row) {
     LocalRow(key, content, FilterColumns(searchText, theme, storageLocation, color, category, sparePart, condition), shape)
 }
 
-private fun asRow(z: LocalRow, area: String, kind: StockKind, position: Int) = with(z.columns) {
+private fun asRow(row: LocalRow, area: String, kind: StockKind, position: Int) = with(row.columns) {
     InventoryRow(
-        area, kind.name, z.key, position, z.content, searchText.orEmpty(), theme, storageLocation, color, category,
-        sparePart, condition, z.shape
+        area, kind.name, row.key, position, row.content, searchText.orEmpty(), theme, storageLocation, color, category,
+        sparePart, condition, row.shape
     )
 }
 
@@ -179,12 +179,12 @@ internal class RoomOutbox @Inject constructor(
     /** What [editing], waiting as [id], says anew goes, whether it waits or is held. */
     private suspend fun replaced(area: String, editing: Editing, id: Long) {
         val what = editing.replaces ?: return
-        for (z in dao.all(area)) if (z.id < id && read(z)?.editing?.replaces == what) dao.remove(z.id)
+        for (row in dao.all(area)) if (row.id < id && read(row)?.editing?.replaces == what) dao.remove(row.id)
         dropHeld(area, what)
     }
 
     private suspend fun dropHeld(area: String, what: String) {
-        for (z in db.held().all(area)) if (heldItem(z)?.editing?.replaces == what) db.held().remove(z.id)
+        for (row in db.held().all(area)) if (heldItem(row)?.editing?.replaces == what) db.held().remove(row.id)
     }
 
     private fun row(area: String, editing: Editing, now: Long, key: String) =
@@ -196,8 +196,8 @@ internal class RoomOutbox @Inject constructor(
     }
 
     // An unreadable one was never applied here: as a waiting item it is reported by cleanUnreadable().
-    override suspend fun begun(area: String): List<OutboxItem> = dao.begun(area).mapNotNull { z ->
-        read(z).also { if (it == null) dao.waits(z.id) }
+    override suspend fun started(area: String): List<OutboxItem> = dao.started(area).mapNotNull { row ->
+        read(row).also { if (it == null) dao.waits(row.id) }
     }
 
     override suspend fun waits(id: Long) = db.withTransaction {
@@ -215,11 +215,12 @@ internal class RoomOutbox @Inject constructor(
 
     override suspend fun cleanUnreadable(area: String): Int {
         val unreadable = dao.all(area).filter { read(it) == null }
-        for (z in unreadable) {
+        for (row in unreadable) {
             // First record the hint, then remove: if the process dies in between, the hint stays.
-            val target = InitialForm.targetFrom(json, z.editing) ?: "?"
-            rememberDiscarded(area, DiscardedItem(z.key.ifBlank { "$STORED_ITEM_KEY_PREFIX${z.id}" }, target, "", null, unreadable = true))
-            dao.remove(z.id)
+            val target = InitialForm.targetFrom(json, row.editing) ?: "?"
+            val key = row.key.ifBlank { "$STORED_ITEM_KEY_PREFIX${row.id}" }
+            rememberDiscarded(area, DiscardedItem(key, target, "", null, unreadable = true))
+            dao.remove(row.id)
         }
         return unreadable.size
     }
@@ -247,10 +248,10 @@ internal class RoomOutbox @Inject constructor(
         dao.remove(id)
         created?.let { remember(area, CREATED_SETS, it.id, json.encodeToString(CreatedSetRow.serializer(), CreatedSetRow.of(it))) }
         if (follow != null) {
-            for (z in dao.all(area)) {
-                val e = read(z)?.editing ?: continue
+            for (row in dao.all(area)) {
+                val e = read(row)?.editing ?: continue
                 if (e.entryKey == follow.entry && e.base == follow.from) {
-                    dao.rewrite(z.id, InitialForm.encode(json, e.rebased(follow.to)))
+                    dao.rewrite(row.id, InitialForm.encode(json, e.rebased(follow.to)))
                 }
             }
         }
@@ -260,9 +261,9 @@ internal class RoomOutbox @Inject constructor(
     override suspend fun createdSets(area: String): List<CreatedSet> = stock.read(area, CREATED_SETS).mapNotNull(::createdSet)
 
     // Outside the suspend function: a row from an older version that no longer reads is skipped, never a cancellation.
-    private fun createdSet(z: InventoryRow): CreatedSet? =
-        runCatching { json.decodeFromString(CreatedSetRow.serializer(), z.content) }.getOrNull()?.let {
-            CreatedSet(z.key, it.requested, it.created)
+    private fun createdSet(row: InventoryRow): CreatedSet? =
+        runCatching { json.decodeFromString(CreatedSetRow.serializer(), row.content) }.getOrNull()?.let {
+            CreatedSet(row.key, it.requested, it.created)
         }
 
     override suspend fun adopted(area: String, id: String) = stock.deleteKeys(area, CREATED_SETS, listOf(id))
@@ -307,11 +308,12 @@ internal class RoomOutbox @Inject constructor(
             true
         }
 
-    private fun heldItem(z: HeldRow): HeldItem? {
-        val editing = runCatching { InitialForm.decode(json, z.editing) }.getOrNull() ?: return null
-        val server = z.server?.let { runCatching { json.decodeFromString(ServerF1.serializer(), it) }.getOrNull() }
-        val expired = z.message == EXPIRED_MARK
-        return HeldItem(z.id, editing, z.created, z.conflict, if (expired) "" else z.message, z.httpCode, server?.values(), expired)
+    private fun heldItem(row: HeldRow): HeldItem? {
+        val editing = runCatching { InitialForm.decode(json, row.editing) }.getOrNull() ?: return null
+        val server = row.server?.let { runCatching { json.decodeFromString(ServerF1.serializer(), it) }.getOrNull() }
+        val expired = row.message == EXPIRED_MARK
+        val message = if (expired) "" else row.message
+        return HeldItem(row.id, editing, row.created, row.conflict, message, row.httpCode, server?.values(), expired)
     }
 
     // Discarded items lie as their own kind in the table `stock`: permanent without a new schema,
@@ -329,17 +331,17 @@ internal class RoomOutbox @Inject constructor(
 
     override fun discarded(area: String): Flow<List<DiscardedItem>> =
         stock.observe(area, DISCARDED).map { rows ->
-            rows.mapNotNull { z ->
-                runCatching { json.decodeFromString(DiscardedRow.serializer(), z.content) }.getOrNull()
-                    ?.let { DiscardedItem(z.key, it.target, it.message, it.httpCode, it.unreadable) }
+            rows.mapNotNull { row ->
+                runCatching { json.decodeFromString(DiscardedRow.serializer(), row.content) }.getOrNull()
+                    ?.let { DiscardedItem(row.key, it.target, it.message, it.httpCode, it.unreadable) }
             }
         }.acrossDeviceLock(gate)
 
     override suspend fun acknowledgeDiscarded(area: String, id: String) = stock.deleteKeys(area, DISCARDED, listOf(id))
 
-    private fun read(z: OutboxRow): OutboxItem? =
-        runCatching { InitialForm.decode(json, z.editing) }.getOrNull()
-            ?.let { OutboxItem(z.id, it, z.created, z.attempts, z.key) }
+    private fun read(row: OutboxRow): OutboxItem? =
+        runCatching { InitialForm.decode(json, row.editing) }.getOrNull()
+            ?.let { OutboxItem(row.id, it, row.created, row.attempts, row.key) }
 }
 
 /** The server's side of a conflict as it lies on disk: own field names, amounts as numbers like the outbox. */

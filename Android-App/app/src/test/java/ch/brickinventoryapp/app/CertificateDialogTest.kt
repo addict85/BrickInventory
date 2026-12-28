@@ -58,7 +58,7 @@ import java.util.Base64
  *       red “the field carries a short label …” (patch certificate-sentence-as-label)
  *   (e) fingerprint field without groupTranscriptIn() (no blocks) → red “the transcript
  *       is grouped in blocks of four …”
- *   (f) in transcriptError() TO_SHORT like FITS_NOT → red “too short and wrongly …”
+ *   (f) in transcriptError() TOO_SHORT like DOES_NOT_MATCH → red “too short and wrongly …”
  *       (patch transcript-too-short-as-wrong)
  *   (g) schliessbar() with `dismissOnClickOutside = true` → red “tapping outside never closes
  *       the dialog …” (patch certificate-mismatch-discarded)
@@ -68,7 +68,7 @@ import java.util.Base64
  *       (trust button enabled without input; seen red)
  *   (l) the scan again only off a public CA (`codeScan.takeIf { !public }`) → red “on first contact
  *       the QR code comes first …” (run locally, seen red)
- *   (m) scanError() silent for FITS_NOT → red “a scanned code that does not fit …”
+ *   (m) scanError() silent for DOES_NOT_MATCH → red “a scanned code that does not fit …”
  *       (patch certificate-scan-mismatch-silent)
  *   (n) the manual comparison open from the start despite a QR route → red “with a QR route the
  *       scan comes first …” (patch certificate-manual-open-with-qr)
@@ -271,7 +271,7 @@ class CertificateDialogTest {
         show(
             CertificateUnresolved.Kind.CHANGED,
             expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-            codeScan = fakeScan("brickinventory-cert:v1:spki-sha256:00", CodeCheck.FITS_NOT, seen)
+            codeScan = fakeScan("brickinventory-cert:v1:spki-sha256:00", CodeCheck.DOES_NOT_MATCH, seen)
         )
         assertEquals("the button replaces the old hint", 0, shown(ctx.getString(R.string.cert_changed_qr)))
         compose.onNodeWithText(ctx.getString(R.string.cert_scan_qr)).performClick()

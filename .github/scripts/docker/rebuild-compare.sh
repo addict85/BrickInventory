@@ -19,7 +19,7 @@ done
 A=$(jq -r '."containerimage.digest"' "$OUT/meta-1.json")
 B=$(jq -r '."containerimage.digest"' "$OUT/meta-2.json")
 if [ "$A" = "$B" ] && [[ "$A" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-  echo "Reproduziert: App-Image $A (SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH)" >> "$GITHUB_STEP_SUMMARY"
+  echo "Reproduced: app image $A (SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH)" >> "$GITHUB_STEP_SUMMARY"
   exit 0
 fi
 echo "::error::Two builds of one commit gave $A and $B; diffoscope report in the artifact."

@@ -23,10 +23,10 @@ public interface LoginStore {
      * Pin from a QR code only for the current connection setup: only a
      * successful sign-in shows that code and server belong together.
      */
-    public fun holdBefore(key: String, fingerprint: String)
+    public fun pinAhead(key: String, fingerprint: String)
 
     /** The server certificate's key from the code (`leaf`): compared on every connection until forgotten. */
-    public fun holdLeafBefore(key: String, leaf: String)
+    public fun pinLeafAhead(key: String, leaf: String)
     public fun forgetRetained(key: String)
 
     /**

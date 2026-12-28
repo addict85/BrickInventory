@@ -18,14 +18,14 @@ public data class PartsValuationView(
     val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val parts: List<ManualPartView> = emptyList(),
     val valueTotal: Money?,
-    val purchasePricesForeignCurrency: Int = 0,
+    val foreignCurrencyPurchases: Int = 0,
 )
 
 public data class FiguresValuationView(
     val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val figs: List<ManualMinifigView> = emptyList(),
     val valueTotal: Money?,
-    val purchasePricesForeignCurrency: Int = 0,
+    val foreignCurrencyPurchases: Int = 0,
 )
 
 public data class ProfitView(
@@ -51,24 +51,24 @@ public data class GainSumsView(
     val purchase: String,
     val current: String,
     val pnlPercent: Double? = null,
-    val purchasePricesForeignCurrency: Int = 0,
+    val foreignCurrencyPurchases: Int = 0,
     val grandTotal: String? = null,
     val positions: Int? = null,
     val positionsValued: Int? = null,
     val positionsWithoutMarketPrice: Int? = null,
     val positionsWithoutPurchasePrice: Int? = null,
-    val basisCostBasis: String? = null,
-    val basisMarketValue: String? = null,
-    val basisPnlAmount: String? = null,
-    val withoutMarketPriceCostBasis: String? = null,
-    val withoutPurchasePriceMarketValue: String? = null,
+    val baselineCost: String? = null,
+    val baselineMarketValue: String? = null,
+    val baselinePnlAmount: String? = null,
+    val costWithoutMarketPrice: String? = null,
+    val marketValueWithoutPurchasePrice: String? = null,
 )
 
 public data class ValuationView(
     val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val condition: Condition = Condition.NEW,
     val cacheTtlHours: Int? = null,
-    val purchasePricesForeignCurrency: Int = 0,
+    val foreignCurrencyPurchases: Int = 0,
     val sets: List<ValuationSetView> = emptyList(),
     val totals: SumsView = SumsView(),
 )

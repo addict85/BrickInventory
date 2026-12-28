@@ -3,8 +3,8 @@
 import type { AppConfig } from '../infra/config';
 
 /** How the app appears in `clientDataJSON.origin`: base64url of the certificate hash. */
-export function androidOrigins(k: Pick<AppConfig, 'androidCertificates'>): string[] {
-  return k.androidCertificates.map(hex => `android:apk-key-hash:${Buffer.from(hex, 'hex').toString('base64url')}`);
+export function androidOrigins(config: Pick<AppConfig, 'androidCertificates'>): string[] {
+  return config.androidCertificates.map(hex => `android:apk-key-hash:${Buffer.from(hex, 'hex').toString('base64url')}`);
 }
 
 export interface AssetStatement {
@@ -13,15 +13,15 @@ export interface AssetStatement {
 }
 
 /** Only `get_login_creds`: login credentials yes, the domain's links no. */
-export function assetlinks(k: Pick<AppConfig, 'androidCertificates' | 'androidPackage'>): AssetStatement[] | null {
-  if (!k.androidCertificates.length) return null;
+export function assetlinks(config: Pick<AppConfig, 'androidCertificates' | 'androidPackage'>): AssetStatement[] | null {
+  if (!config.androidCertificates.length) return null;
   return [
     {
       relation: ['delegate_permission/common.get_login_creds'],
       target: {
         namespace: 'android_app',
-        package_name: k.androidPackage,
-        sha256_cert_fingerprints: k.androidCertificates.map(hex => hex.match(/../g)!.join(':')),
+        package_name: config.androidPackage,
+        sha256_cert_fingerprints: config.androidCertificates.map(hex => hex.match(/../g)!.join(':')),
       },
     },
   ];

@@ -22,7 +22,7 @@ import type {
   ManualEntry,
   ManualMinifig,
   ManualPart,
-  PriceSpace,
+  PricedSet,
   SetEntryRow,
   StateRow,
   ValuedSet,
@@ -175,8 +175,8 @@ async function ownedSetNumbers(db: DbInterface, uids: number[]) {
   return rows.map(r => r.set_number);
 }
 
-function inventoryPlaces(db: DbInterface) {
-  return db.all<PriceSpace>('SELECT DISTINCT user_id, set_number FROM sets');
+function ownedSets(db: DbInterface) {
+  return db.all<PricedSet>('SELECT DISTINCT user_id, set_number FROM sets');
 }
 
 function recordedStates(db: DbInterface, userId: number, setNumbers: string[]) {
@@ -246,7 +246,7 @@ export const financeReadModel = (db: DbInterface): HoldingsReadModel => ({
   partEntryState: (userId, partNumber, colorId) => partEntryState(db, userId, partNumber, colorId),
   minifigEntryState: (userId, figNumber) => minifigEntryState(db, userId, figNumber),
   ownedSetNumbers: uids => ownedSetNumbers(db, uids),
-  inventoryPlaces: () => inventoryPlaces(db),
+  ownedSets: () => ownedSets(db),
   recordedStates: (userId, setNumbers) => recordedStates(db, userId, setNumbers),
   firstPurchaseForSet: (uids, setNumber, currency) => firstPurchaseForSet(db, uids, setNumber, currency),
   purchaseAverageForSet: (uids, setNumber, currency) => purchaseAverageForSet(db, uids, setNumber, currency),

@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.account.ui.viewmodel
 
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
@@ -12,16 +12,16 @@ import ch.brickinventoryapp.model.domain.PriceAlertView
 public interface SettingsActions {
     public fun saveSettings(currency: CurrencyCode, condition: Condition)
     public fun saveUserDefaultCondition(condition: Condition?)
-    public fun loadAlarmOverview()
-    public fun changeAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, threshold: Money)
-    public fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String)
-    public fun deleteAlarm(setNumber: String, condition: Condition)
+    public fun loadAlertOverview()
+    public fun changeAlertThreshold(setNumber: String, condition: Condition, direction: AlertDirection, threshold: Money)
+    public fun setAlertThreshold(setNumber: String, condition: Condition, direction: AlertDirection, raw: String)
+    public fun deleteAlert(setNumber: String, condition: Condition)
 
     /** Delete with "Undo"; without a page that offers it, delete right away. */
-    public fun alarmDeleteReserve(alert: PriceAlertView): Unit = deleteAlarm(alert.setNumber, alert.condition)
+    public fun markAlertForDeletion(alert: PriceAlertView): Unit = deleteAlert(alert.setNumber, alert.condition)
 
     /** Create an alert as in the web app: set number, condition, direction and threshold (raw). */
-    public fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String)
+    public fun createAlert(setNumber: String, condition: Condition, direction: AlertDirection, raw: String)
     public fun loadOwnLocations()
     public fun createLocation(name: String)
     public fun renameLocation(id: Int, name: String)
@@ -29,5 +29,5 @@ public interface SettingsActions {
     public fun deleteLocation(id: Int)
 
     /** Delete with "Undo"; without a page that offers it, delete right away. */
-    public fun locationDeleteReserve(location: LocationEntryView): Unit = deleteLocation(location.id)
+    public fun markLocationForDeletion(location: LocationEntryView): Unit = deleteLocation(location.id)
 }

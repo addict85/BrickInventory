@@ -4,6 +4,7 @@ import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.data.cache.OfflineCacheFallback
 import ch.brickinventoryapp.data.cache.PreviewCacheInterceptor
 import ch.brickinventoryapp.data.cache.PreviewMemory
+import ch.brickinventoryapp.data.cache.PreviewRefresh
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataremote.client.NetworkStores
 import ch.brickinventoryapp.dataremote.client.buildInterceptorClient
@@ -48,8 +49,9 @@ internal object NetworkModule {
         sessionExpired: SessionExpiredSignal,
         preview: PreviewMemory,
         store: StoreKey,
-    ): OkHttpClient =
-        buildInterceptorClient(
+    ): OkHttpClient {
+        val refresh = PreviewRefresh()
+        return buildInterceptorClient(
             base,
             prefs,
             isApiClient = false,
@@ -63,7 +65,7 @@ internal object NetworkModule {
             // First in the chain so that the tap sees the end result — the offline fallback below is the
             // inner one. It complements the LRU cache under `cacheDir`, which Android may empty at any time;
             // this store lies under `filesDir` and only cleans up itself (PreviewMemory).
-            .addInterceptor(PreviewCacheInterceptor(preview))
+            .addInterceptor(PreviewCacheInterceptor(preview, refresh::request))
             // Only the own server (util/ImageHosts.kt); redirects are checked by
             // the guard itself, OkHttp would otherwise follow them past it.
             .addInterceptor(
@@ -108,6 +110,11 @@ internal object NetworkModule {
             .build()
             // Own dispatcher: the cancellation on server switch must know it specifically.
             .also { followsTheServer(prefs, it) }
+            // The same way out for thumbnails renewed behind the screen, on their own few connections.
+            .also { images ->
+                refresh.client = images.newBuilder().dispatcher(refresh.dispatcher).build().also { followsTheServer(prefs, it) }
+            }
+    }
 
     /**
      * One ImageLoader for the whole runtime: built in the activity, a second one arose

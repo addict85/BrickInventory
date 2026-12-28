@@ -7,12 +7,15 @@
  * Counter-checks (19.12.2026, each alone, bundle rebuilt):
  *   A  in the smtp-test handler `d.mode === 'console'` swapped → red: “the mail test …”
  *   C  in registrationMailHint() `hint.hidden = !none` → `= true` → red: “registration says …”
+ *   K  the `smtp-from-unusable` line dropped from loadSmtpSettings() → red: “an unusable stored sender …”
+ *   L  saveThirdPartyLookup() without `box.checked = !want` → red: “a switch for a third-party lookup …”
  *
  * Counter-checks (19.12.2026, intended):
  *   B  saveSmtp() always answers “unchanged” → red: “a changed mail setting is saved first”
  *   D  saveRegEnabled() keeps the new state on a refusal → red: “registration says …”
  *   E  backupAge() without the `days >= 7` text → red: “the monitor names the backup age …”
  *   F  loadRequestBinding() ignores required_from → red: “the monitor names …”
+ *   J  loadRequestBinding() leaving the row without device proof hidden → red: “the monitor names …”
  *   G  clearCache() uses the number text even when degraded → red: “clearing everything …”
  *   H  applyAccess() shows the grid to everyone → red: “without administration rights …”
  *   I  in checkSettingsSource() `d?.code ?` removed → red: “checking a source …”
@@ -91,6 +94,51 @@ test('a changed mail setting is saved first; a refused save stops the test', asy
     assert.ok(await waitFor(() => posts(o.calls, '/v2/settings').length === 3));
     await new Promise(r => setTimeout(r, 50));
     assert.equal(posts(o.calls, '/v2/settings/smtp-test').length, 0, 'no test with unsaved values');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('an unusable stored sender is named next to its field until a save replaces it', async () => {
+  const o = await settings({
+    '/v2/settings/raw': {
+      ...RAW,
+      settings: { ...RAW.settings, smtp_from: 'BrickInventory', smtp_from_unusable: '1' },
+    },
+  });
+  try {
+    const hint = o.d.getElementById('smtp-from-unusable');
+    assert.equal(hint.hidden, false);
+    assert.match(hint.textContent, /geht keine Mail hinaus/);
+    o.d.getElementById('smtp-from').value = 'bim@example.org';
+    o.d.getElementById('btn-sav-smtp').click();
+    assert.ok(await waitFor(() => hint.hidden), 'gone after the save');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('a switch for a third-party lookup shows the stored state and follows the server', async () => {
+  let refuse = true;
+  const o = await settings({
+    '/v2/settings/raw': { ...RAW, settings: { ...RAW.settings, brickinstructions_scans: '1' } },
+    '/v2/settings': () =>
+      refuse ? { $status: 400, success: false, error: 'Abgelehnt', code: 'invalid' } : { success: true },
+  });
+  try {
+    const box = o.d.getElementById('lookup-balance');
+    assert.deepEqual([box.checked, o.d.getElementById('lookup-scans').checked], [false, true]);
+    const tick = () => {
+      box.checked = true;
+      box.dispatchEvent(new o.w.Event('change', { bubbles: true }));
+    };
+    tick();
+    assert.ok(await waitFor(() => toasts(o.d).includes('Abgelehnt')));
+    assert.equal(box.checked, false, 'a refusal keeps the old state');
+    refuse = false;
+    tick();
+    assert.ok(await waitFor(() => box.checked));
+    assert.equal(posts(o.calls, '/v2/settings').at(-1).gift_card_balance_lookup, '1');
   } finally {
     o.w.close();
   }
@@ -231,7 +279,7 @@ test('section links mark the open section; checking a source shows success or a 
 test('the monitor names the backup age, the quotas and the unbound accesses', async () => {
   const day = 86_400_000;
   const cases = [
-    [null, /keine gefunden/, { unbound_families: 3, required_from: '2027-03-01' }, /Pflicht ab 2027-03-01/],
+    [null, /keine gefunden/, { unbound_families: 3, required_from: '2027-03-01' }, /Pflicht ab 01\.03\.2027/],
     [
       new Date(Date.now() - 1000).toISOString(),
       /heute/,
@@ -241,7 +289,7 @@ test('the monitor names the backup age, the quotas and the unbound accesses', as
     [
       new Date(Date.now() - 9 * day).toISOString(),
       /älter als eine Woche/,
-      { unbound_families: 1, required_from: null },
+      { unbound_families: 1, unattested_families: 2, required_from: /** @type {null} */ (null) },
       /1/,
     ],
   ];
@@ -270,9 +318,19 @@ test('the monitor names the backup age, the quotas and the unbound accesses', as
         await waitFor(() => /** @type {RegExp} */ (backupText).test(backupEl.textContent)),
         backupEl.textContent,
       );
+      assert.equal(
+        !!backupEl.closest('.warn-note'),
+        !/heute/.test(backupEl.textContent),
+        'a warning without a fresh one',
+      );
+      assert.equal(backupEl.closest('.mon-numbers'), null, 'not among the numbers of the cache');
       assert.ok(
         await waitFor(() => /** @type {RegExp} */ (bindingText).test(o.d.getElementById('cs-unbound').textContent)),
       );
+      const unattested = o.d.getElementById('cs-unattested');
+      const n = /** @type {{ unattested_families?: number }} */ (binding).unattested_families;
+      assert.equal(unattested.parentElement?.hidden, !n, 'the row without device proof');
+      if (n) assert.equal(unattested.textContent, String(n));
       assert.ok(await waitFor(() => /120/.test(o.d.getElementById('rl-bricklink').textContent)));
       assert.match(toasts(o.d), /Unvollständig/);
     } finally {

@@ -8,6 +8,9 @@
  *      account …” (German notice for fr)
  *   B  USER_RULES.language back to de/en → red “an account may choose French and Italian”
  *   C  LANGS in indexHtml.ts back to ['de', 'en'] → red “the start page of a French account …”
+ *   F  responseLanguage() taking the first listed language → red “error messages follow Accept-Language”
+ *   G  accountLanguage() without the installation's fallback → red “an account without a language …”
+ *   H  the share invitation with the date as YYYY-MM-DD → red “every mail of a French or Italian account …”
  *   D  responseLanguage() back to “en or else de” → red “error messages follow Accept-Language”
  *   E  emailTemplate() with a fixed <html lang="de"> again → red “every mail of a French or Italian
  *      account …” (the HTML names the wrong language)
@@ -16,7 +19,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
-const { environment, asAccount } = require('../helpers/sources');
+const { environment, asAccount, testArea } = require('../helpers/sources');
 environment({ APP_BASE_URL: 'https://brick.example' });
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const sent = mailFake();
@@ -60,6 +63,11 @@ test('error messages follow Accept-Language', () => {
   // The first language we have wins: a German browser that also lists English stays German.
   assert.equal(said('de-CH,en;q=0.5'), 'Nicht angemeldet');
   assert.equal(said('es,it;q=0.8'), 'Non connesso');
+  // The weight decides, not the order; q=0 rules a language out, and one that only starts alike is another.
+  assert.equal(said('de;q=0.3, fr;q=0.9'), 'Non connecté');
+  assert.equal(said('de;q=0, it;q=0.1'), 'Non connesso');
+  assert.equal(said('den, fr;q=0.2'), 'Non connecté');
+  for (const none of ['', '*', 'es', 'de;q=0', 'de;q=x']) assert.equal(said(none), 'Not signed in', none);
 });
 
 test('mails and start page in French and Italian', { concurrency: 1 }, async t => {
@@ -91,6 +99,15 @@ test('mails and start page in French and Italian', { concurrency: 1 }, async t =
     assert.match(html, /<html[^>]*\slang="fr"/);
   });
 
+  await t.test('an account without a language reads the fallback of its installation, a new one English', async () => {
+    const { id } = await db.get('SELECT id FROM users WHERE username = $1', [`${NAME}_fr`]);
+    await db.run(`DELETE FROM user_settings WHERE user_id = $1 AND key = 'language'`, [id]);
+    const language = () => asAccount(id, () => testArea('settings').accountLanguage(id));
+    assert.equal(await language(), 'de', 'enterMailServer() poses an installation from before migration 0321');
+    await db.run(`DELETE FROM global_settings WHERE key = 'fallback_language'`);
+    assert.equal(await language(), 'en');
+  });
+
   await t.test('every mail of a French or Italian account speaks its language', async () => {
     for (const lang of ['fr', 'it']) {
       const before = sent.length;
@@ -113,6 +130,7 @@ test('mails and start page in French and Italian', { concurrency: 1 }, async t =
         views: ['sets', 'finances'],
         expiresAt: new Date('2027-01-31T00:00:00Z'),
       });
+      assert.match(String(sent.at(-1)?.text), lang === 'fr' ? /31 janvier 2027/ : /31 gennaio 2027/);
       await mailer.sendShareCodeMail({ ...share, code: '123456' });
       const alert = await mailer.buildAlertMail({
         lang,

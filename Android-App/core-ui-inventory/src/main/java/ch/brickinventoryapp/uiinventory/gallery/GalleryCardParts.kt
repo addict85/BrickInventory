@@ -49,7 +49,7 @@ import ch.brickinventoryapp.ui.theme.LocalBrickDecor
 import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.theme.StudsMass
+import ch.brickinventoryapp.ui.theme.StudsDimensions
 import ch.brickinventoryapp.ui.theme.StudsSeries
 import ch.brickinventoryapp.ui.theme.brickTone
 import ch.brickinventoryapp.ui.theme.lightStrip
@@ -396,14 +396,14 @@ internal fun TileFrame(
     Box {
         AppCard(
             modifier = Modifier
-                .then(if (isBrick) Modifier.padding(top = StudsMass.Brick.height) else Modifier)
+                .then(if (isBrick) Modifier.padding(top = StudsDimensions.Brick.height) else Modifier)
                 .semantics { selected = picked }
                 .then(if (picked) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, Shapes.card) else Modifier),
             onClick = onClick,
             onClickLabel = stringResource(R.string.cd_details_open),
         ) {
             Column {
-                // The brick edge with the dimensions from `themes/brick.css` (StudsMass.Stein), as in
+                // The brick edge with the dimensions from `themes/brick.css` (StudsDimensions.Stein), as in
                 // the web across the full width. Only the edge sits in the card; the studs are drawn
                 // next to it, because the Card would clip them.
                 // A slimmer edge on the narrow phone tile: 22 dp there visibly took room from the
@@ -411,7 +411,7 @@ internal fun TileFrame(
                 if (isBrick) {
                     BoxWithConstraints {
                         BrickStudCap(
-                            mass = StudsMass.Brick,
+                            mass = StudsDimensions.Brick,
                             history = BrickEdgesHistory,
                             height = if (maxWidth < 240.dp) 12.dp else null
                         )
@@ -438,7 +438,7 @@ internal fun TileFrame(
         }
         if (isBrick) {
             StudsSeries(
-                mass = StudsMass.Brick,
+                mass = StudsDimensions.Brick,
                 modifier = Modifier.align(Alignment.TopStart),
                 color = LocalBrickDecor.current.studs,
             )

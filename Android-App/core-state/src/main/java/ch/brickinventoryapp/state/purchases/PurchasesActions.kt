@@ -15,33 +15,33 @@ public interface PurchasesActions {
     public fun loadManualAcquisitions(type: ItemKind, id: String, colorId: Int = NO_COLOR)
     public fun updateAcquisition(
         setNumber: String,
-        acqId: Int,
+        acquisitionId: Int,
         purchasePrice: Money? = null,
         condition: Condition? = null,
         quantity: Int? = null,
         date: String? = null
     )
-    public fun deleteAcquisition(setNumber: String, acqId: Int)
+    public fun deleteAcquisition(setNumber: String, acquisitionId: Int)
     public fun updateManualAcquisition(
         type: ItemKind,
         id: String,
         colorId: Int,
-        acqId: Int,
+        acquisitionId: Int,
         unitPrice: Money? = null,
         condition: Condition? = null,
         quantity: Int? = null,
         date: String? = null,
     )
-    public fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acqId: Int)
+    public fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acquisitionId: Int)
 
     /** Delete with „undo“; without a snackbar offering it, delete right away. */
-    public fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int): Unit =
-        if (type == ItemKind.SET) deleteAcquisition(id, acqId) else deleteManualAcquisition(type, id, colorId, acqId)
+    public fun markPurchaseForDeletion(type: ItemKind, id: String, colorId: Int, acquisitionId: Int): Unit =
+        if (type == ItemKind.SET) deleteAcquisition(id, acquisitionId) else deleteManualAcquisition(type, id, colorId, acquisitionId)
     public fun changeAcquisitionOwner(
         type: ItemKind,
         id: String,
         colorId: Int,
-        acqId: Int,
+        acquisitionId: Int,
         toUserId: Int,
         onDone: (String?, Int, Int) -> Unit = { _, _, _ -> },
     )

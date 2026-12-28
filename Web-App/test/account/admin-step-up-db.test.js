@@ -14,6 +14,7 @@
  *      “global values without proof refused”
  *   D  requireAdminStepUp() without the window check → red: “one proof covers the next steps”
  *   E  the window check without `now <= until` → red: “after the idle time the window is closed”
+ *   F  approveAfterNewFactor() not called in routes/auth/secondFactor.ts → red: “confirming the own new …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -128,6 +129,25 @@ test('administrator steps take a fresh proof', { concurrency: 1 }, async t => {
     assert.ok(session.adminRelease, 'the proof opened the window');
     const next = await call('POST /api/v2/settings', { default_price_condition: 'U' });
     assert.equal(next.status, 200, JSON.stringify(next.body));
+  });
+
+  await t.test('confirming the own new second factor covers the next administrator step', async () => {
+    const fresh = await account(NEW, true);
+    const before = { ...session };
+    Object.assign(session, { userId: fresh, username: NEW });
+    const zf = _req('src/factors/secondFactor.js');
+    const setup = await call('POST /api/v2/auth/second-factor/setup', { password: PASS });
+    assert.equal(setup.status, 200, JSON.stringify(setup.body));
+    closeWindow();
+    const code = zf.hotp(zf.fromBase32(setup.body.secret), zf.timeStep(Date.now()));
+    const wrong = await call('POST /api/v2/auth/second-factor/confirm', { code: '000000' });
+    assert.deepEqual([wrong.status, session.adminRelease], [400, undefined], 'a wrong code opens nothing');
+    const confirmed = await call('POST /api/v2/auth/second-factor/confirm', { code });
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    const next = await call('POST /api/v2/settings', { default_price_condition: 'U' });
+    assert.equal(next.status, 200, JSON.stringify(next.body));
+    for (const k of Object.keys(session)) delete session[k];
+    Object.assign(session, before);
   });
 
   await t.test('after the idle time the window is closed', async () => {

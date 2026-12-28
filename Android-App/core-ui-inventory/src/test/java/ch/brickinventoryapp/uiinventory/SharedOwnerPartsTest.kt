@@ -152,7 +152,7 @@ class SharedOwnerPartsTest {
                     setDetailStatChips(set)
                     setDetailValueTiles(set, price, 20.0) { "CHF " + it?.toString() }
                     setDetailPriceSection(
-                        PriceFetch(Load.Failure(ErrorClass.SERVER, Message.Text("weg")), Load.Loads),
+                        PriceFetch(Load.Failure(ErrorClass.SERVER, Message.Text("weg")), Load.Loading),
                         null,
                         null,
                         CurrencyCode.CHF,

@@ -12,7 +12,7 @@
  * - error.ts: in checkFallbackInTransaction the first line replaced by `return;`
  *   → red: “a database error propagates” and “outside the
  *   database it throws in tests”.
- * - db/transaction.ts: `fromSavepointCaught.add(e)` removed → red:
+ * - db/transaction.ts: `caughtBySavepoint.add(e)` removed → red:
  *   “behind a savepoint the substitute applies”.
  * - db/database.ts: in oneTimeTransaction `streng: false` instead of `streng: r.streng` → red:
  *   “outside the database it throws in tests”.
@@ -30,7 +30,7 @@ const { dataOrSkip } = require('../helpers/db');
 const { holdsSet, record, haltRow } = require('../helpers/inventory');
 const db = testData();
 const { reportAndDeliver, logAndContinue } = _req('src/infra/error.js');
-const { attempts } = _req('src/infra/result.js');
+const { attempt } = _req('src/infra/result.js');
 const { deleteAcquisition } = _req('src/collection/acquisitions.js');
 
 const NAME = `ersatz_tx_${process.pid}`,
@@ -54,7 +54,7 @@ test('no substitute value in a transaction', { concurrency: 1 }, async t => {
       withCode('22012'),
     );
     await assert.rejects(
-      db.transaction(async tx => attempts('probe', tx.get('SELECT 1/0 AS x'))),
+      db.transaction(async tx => attempt('probe', tx.get('SELECT 1/0 AS x'))),
       withCode('22012'),
     );
   });

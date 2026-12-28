@@ -5,7 +5,7 @@ import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.classify
-import ch.brickinventoryapp.data.repository.deleteClassify
+import ch.brickinventoryapp.data.repository.classifyDeletion
 import ch.brickinventoryapp.data.repository.figureConflict
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.partConflict
@@ -22,17 +22,17 @@ import kotlinx.serialization.json.jsonObject
 import okhttp3.HttpUrl
 
 /**
- * An edit as one item of the outbox batch: the request ServerSender.send would have made, with the same mapping,
- * path, query, body and If-Match. The server fingerprints the item like that request, so a key whose single
- * attempt reached the server already is replayed, not refused as a different request.
+ * An edit as the request it stands for, sent as an item of the outbox batch or alone. It equals the one the
+ * repository made online (method, path, query, body and If-Match; OutboxRequestTest): the server fingerprints it, so a
+ * key whose direct attempt reached the server already is replayed, not refused as a different request.
  */
 internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItemsEntry = when (val b = this) {
     is Editing.SetQuantity ->
         item(key, "PUT", path("sets", b.setNumber), json.encodeToJsonElement(UpdateQuantityRequest(quantityDelta = b.step)))
     is Editing.SetMissing ->
         item(key, "PUT", path("sets", b.setNumber, "missing-parts"), json.encodeToJsonElement(b.missing.asRequest()))
-    is Editing.RecordSet -> item(key, "POST", path("sets"), json.encodeToJsonElement(b.wish.asRequest()))
-    is Editing.CreateWantedItem -> item(key, "POST", path("wanted"), json.encodeToJsonElement(b.wish.asRequest()))
+    is Editing.RecordSet -> item(key, "POST", path("sets"), json.encodeToJsonElement(b.request.asRequest()))
+    is Editing.CreateWantedItem -> item(key, "POST", path("wanted"), json.encodeToJsonElement(b.request.asRequest()))
     is Editing.DeleteWantedItem ->
         item(key, "DELETE", path("wanted", b.setNumber, b.condition.identifier, query = "owner_user_id" to b.owner?.toString()))
     is Editing.RecordPart -> item(key, "POST", path("parts"), json.encodeToJsonElement(b.entry.asRequest()))
@@ -63,8 +63,7 @@ internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItems
 }
 
 /**
- * The server's answer to one item, judged as ServerSender judges the single response: the same classify rules,
- * a 404 on deleting counts as arrived, a 409 edit_conflict is held with the server's state, a version moves along.
+ * The server's answer to one item or single request, by the classify rules of the direct calls: a 404 on deleting counts as arrived, a 409 edit_conflict is held with the server's state, a version moves along.
  */
 internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): SendOutcome {
     val obj = body as? JsonObject
@@ -72,7 +71,7 @@ internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): Send
     val outcome = outcomeOf(status, obj)
     val sent = when (this) {
         // A set that is gone (or a server without the route) has nothing to keep the list with.
-        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> deleteClassify(outcome)
+        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> classifyDeletion(outcome)
         else -> classify(outcome)
     }
     if (sent !is SendOutcome.Accepted || obj == null) return sent
@@ -118,6 +117,6 @@ private fun path(vararg segments: String, query: Pair<String, String?>? = null):
     return url.encodedPath + (url.encodedQuery?.let { "?$it" } ?: "")
 }
 
-private val SUCCESS = 200..299
+internal val SUCCESS = 200..299
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_CONFLICT = 409

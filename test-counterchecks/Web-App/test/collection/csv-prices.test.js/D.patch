@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/collection/csv-prices.test.js
+Breaks: a row with more fields than the header is read as if they were not there
+Red: an unquoted comma amount
+
+diff --git a/Web-App/src/contract/csvFormat.ts b/Web-App/src/contract/csvFormat.ts
+--- a/Web-App/src/contract/csvFormat.ts
++++ b/Web-App/src/contract/csvFormat.ts
+@@ -169,7 +169,7 @@
+     }
+     usable.push(record);
+     rows.push(info.lines);
+-    if (tooLong) overlong.add(record);
++
+   }
+ 
+   return { records: usable, delimiter, skipped, rows, overlong };

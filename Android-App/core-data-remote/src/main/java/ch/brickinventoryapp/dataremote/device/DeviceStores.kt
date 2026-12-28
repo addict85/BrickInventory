@@ -45,10 +45,10 @@ public fun interface TokenAdoption {
 }
 
 /** What the price alert worker reads and writes: switch and mark of the last fetch. */
-public interface AlarmStore {
-    public val alarmMessagesEnabled: Flow<Boolean>
-    public val alarmMark: Flow<String?>
-    public suspend fun setAlarmMark(brand: String)
+public interface AlertStore {
+    public val alertMessagesEnabled: Flow<Boolean>
+    public val alertMark: Flow<String?>
+    public suspend fun setAlertMark(mark: String)
 }
 
 /** For the invalidation worker: a server at which the deferred sign-out finally failed. */

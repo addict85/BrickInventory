@@ -7,12 +7,12 @@
  * Counter-checks (measured 12.11.2026, each on its own):
  *   A  the call watchViaAccess() deleted in routes/api/sets.ts → red:
  *      “token logged out: the stream ends”, „Sitzung abgemeldet …“, „alle Sitzungen …“
- *   B  in watchViaAccess() not listening to atAccessChange() → red: the
+ *   B  in watchViaAccess() not listening to onAccessChange() → red: the
  *      first three cases (only the tick after 15 s would have ended the streams)
  *   E  in increaseSessionVersion() without reportAccessChange() → red: „alle
  *      Sitzungen beendet …“ (on token revocation the logout route and NOTIFY report
  *      twice; deleted there individually it stayed green)
- *   C  the check sessionAlive() deleted in accessAppliesStill() → red: “session
+ *   C  the check sessionAlive() deleted in accessStillApplies() → red: “session
  *      logged out: the stream ends”
  *   D  setInterval deleted in watchViaAccess() → red: “without an event the stream ends on the tick”
  */

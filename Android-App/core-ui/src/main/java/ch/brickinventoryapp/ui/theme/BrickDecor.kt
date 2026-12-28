@@ -47,7 +47,7 @@ public val BrickEdgesHistory: Brush = Brush.verticalGradient(
  * themes differ exactly there, and spread across several call sites, a
  * fix wouldn't carry over to all of them.
  */
-public data class StudsMass(
+public data class StudsDimensions(
     /** Height of the edge as a whole — `height` of the ::before rule in the CSS. */
     val edgeHeight: Dp,
     /** Distance from stud center to stud center — `mask-size` in the CSS. */
@@ -71,7 +71,7 @@ public data class StudsMass(
 
     public companion object {
         /** `themes/brick.css`: one row across the whole edge, beat 17. */
-        public val Brick: StudsMass = StudsMass(
+        public val Brick: StudsDimensions = StudsDimensions(
             edgeHeight = 22.dp,
             tick = 17.dp,
             width = 10.dp,
@@ -82,7 +82,7 @@ public data class StudsMass(
         )
 
         /** `themes/noppe.css`: four studs on the lid, beat 22. */
-        public val Lid: StudsMass = StudsMass(
+        public val Lid: StudsDimensions = StudsDimensions(
             edgeHeight = 16.dp,
             tick = 22.dp,
             width = 14.dp,
@@ -107,7 +107,7 @@ public fun BrickStudCap(
     /** Without one given, the height from `mass` — then no number sits at the call site. */
     height: Dp? = null,
     gloss: Boolean = false,
-    mass: StudsMass = StudsMass.Lid,
+    mass: StudsDimensions = StudsDimensions.Lid,
     studsColor: Color? = null,
     /** Light falloff over the base color — see BrickEdgesHistory. */
     history: Brush? = null,
@@ -141,7 +141,7 @@ public fun BrickStudCap(
  */
 @Composable
 public fun StudsSeries(
-    mass: StudsMass,
+    mass: StudsDimensions,
     modifier: Modifier = Modifier,
     color: Color? = null,
     gloss: Boolean = false,

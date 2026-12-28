@@ -5,7 +5,7 @@ import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.asSummary
 import ch.brickinventoryapp.data.repository.classify
-import ch.brickinventoryapp.data.repository.deleteClassify
+import ch.brickinventoryapp.data.repository.classifyDeletion
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.partConflict
 import ch.brickinventoryapp.data.repository.setOrder
@@ -46,7 +46,7 @@ import java.time.Instant
  *
  * Counter-checks (A and B seen red; the others: not measured):
  *   A  classifyError without 401/408/429 in the exception set → red „a status the server may judge again …“;
- *   B  deleteClassify without its 404 branch → red „deleting what is gone has arrived“;
+ *   B  classifyDeletion without its 404 branch → red „deleting what is gone has arrived“;
  *   D  setOrder YEAR with `reverseOrder` dropped → red „the offline set list sorts like the server“;
  *   E  withPrecondition passing the 409 on without reading the code → red „an edit conflict comes back …“;
  *   F  PartEntry.asRequest without `storage` → red „an edit sends every value it holds“.
@@ -128,9 +128,9 @@ class RepositoryRulesTest {
 
     @Test
     fun `deleting what is gone has arrived`() {
-        assertEquals(SendOutcome.Accepted(), deleteClassify(Outcome.Failure.Server(404)))
-        assertEquals(SendOutcome.Rejected("", 403), deleteClassify(Outcome.Failure.Server(403)))
-        assertEquals(SendOutcome.Later, deleteClassify(Outcome.Failure.Network()))
+        assertEquals(SendOutcome.Accepted(), classifyDeletion(Outcome.Failure.Server(404)))
+        assertEquals(SendOutcome.Rejected("", 403), classifyDeletion(Outcome.Failure.Server(403)))
+        assertEquals(SendOutcome.Later, classifyDeletion(Outcome.Failure.Network()))
     }
 
     @Test

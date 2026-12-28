@@ -33,7 +33,7 @@ const { buildAndRequire, testContext, testAccess, testData } = require('../helpe
 const _req = buildAndRequire();
 /** The area services of a transaction (k.transact), wired from dist/ and so untyped. @typedef {Record<string, any>} Services */
 const { dataOrSkip } = require('../helpers/db');
-const dbModule = require(path.join(__dirname, '..', '..', 'dist', 'db', 'database.js'));
+const errors = require(path.join(__dirname, '..', '..', 'dist', 'db', 'transaction.js'));
 const { asRequest, inSystemContext } = require(
   path.join(__dirname, '..', '..', 'dist', 'src', 'infra', 'accountContext.js'),
 );
@@ -61,10 +61,10 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
   await t.test('k.db in the body throws, t.db goes through the transaction', async () => {
     await k.transact(async (/** @type {Services} */ tt) => {
       const owned = (await tt.db.get(PID)).p;
-      await assert.rejects(k.db.get(PID), dbModule.UnboundQuery);
+      await assert.rejects(k.db.get(PID), errors.UnboundQuery);
       await assert.rejects(
         k.db.transaction(async () => {}),
-        dbModule.UnboundQuery,
+        errors.UnboundQuery,
       );
       assert.equal((await tt.db.get(PID)).p, owned, 'the transaction stays usable');
     });
@@ -94,7 +94,7 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
     await k.transact(async (/** @type {Services} */ outer) => {
       await outer.transact(async (/** @type {Services} */ inner) => {
         await inner.db.get('SELECT 1');
-        await assert.rejects(k.db.get('SELECT 1'), dbModule.UnboundQuery);
+        await assert.rejects(k.db.get('SELECT 1'), errors.UnboundQuery);
       });
     });
   });
@@ -104,7 +104,7 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
       await tt.db.run(`UPDATE users SET first_name = first_name WHERE id = $1`, [uid]);
       // scopeIds asks the household via its own access; called via t it belongs to it.
       const ids = await tt.household.scopeIds(uid);
-      await assert.rejects(k.household.writeScope(uid), dbModule.UnboundQuery);
+      await assert.rejects(k.household.writeScope(uid), errors.UnboundQuery);
       return ids;
     });
     assert.deepEqual(r, [uid]);

@@ -26,7 +26,7 @@ internal data class Page<T>(val items: List<T>, val total: Int)
 
 /** What the list shows: page 1's fetch, the loaded pages by number, the ones on their way. */
 internal data class Paged<T>(
-    val fetch: Load<Unit> = Load.Loads,
+    val fetch: Load<Unit> = Load.Loading,
     val pages: Map<Int, List<T>> = emptyMap(),
     val loading: Set<Int> = emptySet(),
     val total: Int = 0,

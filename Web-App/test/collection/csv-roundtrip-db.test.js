@@ -10,6 +10,7 @@
  *   B  in csvSharedInput() no longer read acquired_at → red: “parts …”
  *      and “figures arrive unchanged” (date of the import instead of the purchase)
  *   C  in setCsvRows() no longer read the condition → red: “sets …”
+ *   D  csvSharedInput() passing the price as written (without the reader) → red: “parts and figures: …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -69,7 +70,7 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
   const { setsAsCsv } = require('../helpers/sources').areaPage('sets');
   const { importPartsCsv } = _req('src/parts/manualParts.js');
   const { importMinifigsCsv } = _req('src/minifigs/manualMinifigs.js');
-  const { setCsvRows } = require('../helpers/sources').areaPage('sets');
+  const { setCsvRows } = _req('src/sets/csvImport/csvImport.js');
 
   /** @param {string} table @param {string} number @param {boolean} color
    * @param {unknown} u
@@ -99,6 +100,34 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
       await acqList('minifig_acquisitions', 'fig_number', false, A),
     );
   });
+
+  await t.test(
+    'parts and figures: a price or condition that cannot be read refuses the row, in the language',
+    async () => {
+      const before = await acqList('part_acquisitions', 'part_number', true, B);
+      await db.run(`INSERT INTO user_settings (user_id,key,value) VALUES ($1,'language','fr')`, [B]);
+      const p = await importPartsCsv(
+        B,
+        'part_number;color_id;quantity;unit_price;condition\nRL3001;4;1;"1.299";N\nRL3001;4;1;-2;N\nRL3001;4;1;3;sealed\n',
+      );
+      assert.equal(p.errors, 3, JSON.stringify(p.results));
+      assert.match(p.results[0].error, /ambigu/);
+      assert.match(p.results[1].error, /négatif/);
+      assert.match(p.results[2].error, /sealed/);
+      assert.deepEqual(await acqList('part_acquisitions', 'part_number', true, B), before);
+      const f = await importMinifigsCsv(
+        B,
+        "fig_number;quantity;unit_price\nfig-rl001;1;CHF 1'299.50\nfig-rl001;1;€ 5\n",
+      );
+      assert.equal(f.errors, 1, JSON.stringify(f.results));
+      assert.match(f.results[1].error, /CHF/);
+      assert.ok(
+        (await acqList('minifig_acquisitions', 'fig_number', false, B)).some(
+          (/** @type {{ preis: string }} */ a) => Number(a.preis) === 1299.5,
+        ),
+      );
+    },
+  );
 
   await t.test("sets: the import's row reader reads every column of the export", async () => {
     const { rows } = await setCsvRows(await setsAsCsv(A));

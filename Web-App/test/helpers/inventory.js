@@ -416,7 +416,50 @@ async function bricklinkAccess() {
     .setGlobalSetting('bricklink_consumer_key', 'ck');
 }
 
+/**
+ * `n` sets with an image file of their own, newest first in the gallery: a phone's collection as large as a
+ * collector's, so a benchmark decodes and scrolls real thumbnails instead of the same four rows. Needs a built dist/.
+ * @param {import('./db').TestDb} db
+ * @param {number} uid
+ * @param {number} n
+ */
+async function largeCollection(db, uid, n) {
+  const fs = require('node:fs/promises');
+  const sharp = require('sharp');
+  // Joined, so that the type check of the tests does not follow into the build output.
+  const built = path.join(__dirname, '..', '..', 'dist', 'src');
+  const { SET_IMAGES_DIR } = require(path.join(built, 'infra', 'appPaths.js'));
+  const { previewFrom } = require(path.join(built, 'images', 'thumbs.js'));
+  await fs.mkdir(SET_IMAGES_DIR, { recursive: true });
+  const themes = ['City', 'Star Wars', 'Technic', 'Ideas', 'Icons'];
+  /** @param {number} i */
+  const one = async i => {
+    const nr = `${900000 + i}-1`;
+    // Noise over a tint: every file is different and compresses about as badly as a photo.
+    const tint = { r: (i * 37) % 256, g: (i * 71) % 256, b: (i * 113) % 256 };
+    const noise = { type: /** @type {const} */ ('gaussian'), mean: 128, sigma: 40 };
+    await sharp({ create: { width: 600, height: 450, channels: 3, background: tint, noise } })
+      .tint(tint)
+      .jpeg({ quality: 80 })
+      .toFile(path.join(SET_IMAGES_DIR, `${nr}.jpg`));
+    const image = `/images/sets/${nr}.jpg`;
+    if (!(await previewFrom(image))) throw new Error(`no preview for ${nr}`);
+    await catalogSet(db, nr, {
+      name: `Bench set ${String(i).padStart(4, '0')}`,
+      year: 2000 + (i % 26),
+      theme: themes[i % themes.length],
+      pieces: 100 + i,
+      image_local: image,
+    });
+    await holdsSet(db, uid, nr, 1, { price: 20 + (i % 200) });
+  };
+  // A few at a time: sharp works in threads, and one after the other the images would take minutes.
+  for (let i = 1; i <= n; i += 8)
+    await Promise.all(Array.from({ length: Math.min(8, n - i + 1) }, (_, k) => one(i + k)));
+}
+
 module.exports = {
+  largeCollection,
   inventoryCsv,
   bricklinkAccess,
   catalogSet,

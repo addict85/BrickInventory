@@ -137,7 +137,7 @@ test('“This wasn’t me” locks the account', { concurrency: 1 }, async t => 
       `UPDATE rate_limit_attempts SET first_at = NOW() - interval '2 days', last_at = NOW() - interval '2 days'
         WHERE key LIKE 'konto-sperren-benutzt|%'`,
     );
-    await _req('src/account/credentials/loginLimiter.js').cleanLoginCounterOn();
+    await _req('src/account/credentials/loginLimiter.js').cleanUpLoginCounters();
     const again = await call(anonymous, 'POST', '/auth/lock-account', { token: link });
     assert.deepEqual([again.status, again.body.code], [409, 'cancel_link_invalid']);
   });

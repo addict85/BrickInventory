@@ -5,15 +5,15 @@ import { usersTable } from '../../account/readPort';
 const TABLES = { set: 'sets', part: 'parts', fig: 'minifigs' } as const;
 export type StorageTable = keyof typeof TABLES;
 
-const CONDITION_SQL: Record<StorageTable, (ab: number) => string> = {
-  set: ab => `set_number = $${ab}`,
-  part: ab => `part_number = $${ab} AND color_id = $${ab + 1}`,
-  fig: ab => `fig_number = $${ab}`,
+const CONDITION_SQL: Record<StorageTable, (at: number) => string> = {
+  set: at => `set_number = $${at}`,
+  part: at => `part_number = $${at} AND color_id = $${at + 1}`,
+  fig: at => `fig_number = $${at}`,
 };
 
 /** By name in the stock of the OWN account: in the household the same name can
  * exist in two accounts with their own ID each. */
-export async function sortLocationTo(
+export async function assignLocation(
   dbh: DbInterface,
   kind: StorageTable,
   owner: number[],
@@ -45,7 +45,7 @@ export async function ownerWithRow(
   return rows.map(b => parseInt(String(b.user_id), 10));
 }
 
-export async function takeLocationOn(tx: DbInterface, ids: number[], location: string): Promise<void> {
+export async function createLocationFor(tx: DbInterface, ids: number[], location: string): Promise<void> {
   await tx.run(
     `INSERT INTO storage_locations (user_id, name)
      SELECT id, $2 FROM ${usersTable()} users WHERE id = ANY($1)
@@ -63,7 +63,7 @@ export function accountLocations(db: DbInterface, userIds: number[]) {
 }
 
 /** Case-insensitively unique per account; null if it already exists. */
-export function addLocationOne(db: DbInterface, userId: number, name: string) {
+export function insertLocation(db: DbInterface, userId: number, name: string) {
   return db.get<{ id: number; user_id: number; name: string }>(
     `INSERT INTO storage_locations (user_id, name) VALUES ($1, $2)
      ON CONFLICT (user_id, lower(name)) DO NOTHING

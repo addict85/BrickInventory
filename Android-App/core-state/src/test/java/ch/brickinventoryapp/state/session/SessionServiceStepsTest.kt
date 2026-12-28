@@ -4,8 +4,10 @@ import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.session.RightsState
 import ch.brickinventoryapp.data.session.SecondFactorState
+import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.LogoutPath
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
@@ -23,6 +25,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
@@ -42,11 +45,13 @@ import org.junit.Test
  * and asks for the default design; a refused request proof signs out with its own sentence. 401, expiry, rights and server start: SessionServiceTest.
  *
  * Counter-checks (seen red):
- *   sequenceLogin() without distinctUntilChanged → red “the same sign-in again loads nothing anew”
+ *   followLogin() without distinctUntilChanged → red “the same sign-in again loads nothing anew”
  *   A  login() without followUp.warm() → red “a sign-in loads … and warms the images”
  *   logout() without the design request → red “signing out runs the sign-out once …”
  *   SessionSignals showing vm_session_expired for every reason → red "a refused request proof signs out with its
  *     own sentence"
+ *   B  reportRefusedBinding() not launched, or binding.state() not read at the expiry → red "a device refused for
+ *      good hears …"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionServiceStepsTest {
@@ -66,6 +71,12 @@ class SessionServiceStepsTest {
     private val steps = mutableListOf<String>()
     private var path: LogoutPath? = null
     private val expired = ExpiredState()
+    private val binding = object : RequestBinding {
+        var state = BindingState.NONE
+        override val refusals = MutableSharedFlow<BindingState>()
+        override fun afterSignIn() = Unit
+        override fun state() = state
+    }
 
     private val filters = object : FilterSource {
         override suspend fun loadFilter() { steps += "filter" }
@@ -89,11 +100,11 @@ class SessionServiceStepsTest {
     }
 
     private fun withService(block: suspend TestScope.(SessionService) -> Unit) = runTest(tick) {
-        val area = CoroutineScope(SupervisorJob() + tick)
+        val scope = CoroutineScope(SupervisorJob() + tick)
         val account = testAccountRepository(fake.api)
         val service = SessionService(
             prefs = prefs,
-            signals = SessionSignals(prefs, expired, RightsState(), messages, session, account, NetworkAddressRules),
+            signals = SessionSignals(prefs, expired, RightsState(), messages, session, account, NetworkAddressRules, binding),
             accountSync = AccountSync(account, testManagementRepository(fake.api), prefs, session, SecondFactorState()),
             followUp = LoginFollowUp(filters, stock) { steps += "warm" },
             logoutProcess = LogoutProcess { _, _ ->
@@ -102,14 +113,14 @@ class SessionServiceStepsTest {
                 path
             },
             addresses = NetworkAddressRules,
-            area = area,
+            scope = scope,
             clock = Clock.System,
         )
         try {
             service.launch()
             block(service)
         } finally {
-            area.cancel()
+            scope.cancel()
         }
     }
 
@@ -167,5 +178,20 @@ class SessionServiceStepsTest {
         advanceUntilIdle()
         assertEquals("signed out", 1, steps.count { it == "logout" })
         assertEquals(Message.Resource(R.string.vm_session_device_unbound), messages.message.value)
+    }
+
+    @Test
+    fun `a device refused for good hears what the operator can do, at sign-in and when signed out`() = withService {
+        signIn("https://brick.example", "token")
+        advanceUntilIdle()
+        binding.refusals.emit(BindingState.REFUSED_APP)
+        advanceUntilIdle()
+        assertEquals("right after the sign-in", Message.Resource(R.string.binding_refused_app), messages.message.value)
+        messages.acknowledge()
+
+        binding.state = BindingState.REFUSED_DEVICE
+        expired.notifyExpired(ExpiryReason.DEVICE_UNBOUND)
+        advanceUntilIdle()
+        assertEquals("not \"sign in again\"", Message.Resource(R.string.binding_refused_device), messages.message.value)
     }
 }

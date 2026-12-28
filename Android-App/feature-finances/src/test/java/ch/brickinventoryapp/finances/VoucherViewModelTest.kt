@@ -176,7 +176,7 @@ class VoucherViewModelTest {
         server.enqueue(response("""{"success":false,"code":"balance_interval","reason":"abstand","waitSeconds":30}""", 429))
         server.enqueue(response(twoCards))
         vm.balances.queryAll()
-        until("waiting time") { (vm.state.value.balanceRun?.waitSec ?: 0) > 0 }
+        until("waiting time") { (vm.state.value.balanceRun?.waitSeconds ?: 0) > 0 }
         assertEquals(2, vm.state.value.balanceRun?.total)
 
         vm.balances.cancelRun()

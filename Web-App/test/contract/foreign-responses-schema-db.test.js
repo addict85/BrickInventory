@@ -55,8 +55,8 @@ test('third-party responses against their schema', { concurrency: 1 }, async t =
   });
   await S.setGlobalSetting('rebrickable_api_key', 'rb-test');
   await S.setGlobalSetting('brickset_api_key', 'bs-test');
-  await k.setQuotaBack('rebrickable');
-  await k.setQuotaBack('brickset');
+  await k.resetQuota('rebrickable');
+  await k.resetQuota('brickset');
   const rb = require('../helpers/sources').testServices().externalSources.sources;
   const bs = rb.brickset;
 

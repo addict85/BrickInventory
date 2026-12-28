@@ -4,7 +4,7 @@
 
 Vier Abläufe, an denen ein Zugang entsteht, als Diagramm. Jeder Schritt nennt die Datei, in der er
 steht (Pfade unter `Web-App/` bzw. `Android-App/`). Bedrohungsmodell, Grenzen und Restrisiken:
-[`SICHERHEIT.md`](SICHERHEIT.md). Stand: 16.12.2026.
+[`SECURITY-DESIGN.md`](SECURITY-DESIGN.md). Stand: 16.12.2026.
 
 ## 1. Anmeldung im Browser (Passwort, TOTP, Passkey)
 
@@ -33,7 +33,7 @@ sequenceDiagram
 
 - Route und Antwort: `routes/auth.ts` (`postAuthLogin`, `postAuthPasskeyLogin`, `signedInResponses`).
 - Prüfung: `src/account/login/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
-- Drosseln und Tagesgrenze: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
+- Drosseln und Tagesgrenze: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_dayKey`).
 - Sitzung: `src/account/http/login.ts` (`establishSession`, `saveNewSession`).
 - Ein reines Passwort ergibt für die App nur ein Token mit Scope `app` (`postAuthLogin`).
 
@@ -64,10 +64,10 @@ sequenceDiagram
   und Code in der Datenbank; drei Fehlversuche), `src/account/login/loginFlow.ts` (`fp`, `leaf` nur über TLS),
   `src/infra/tlsRoot.ts` (`fp` = SPKI-SHA-256, Base64).
 - App: `feature-login/…/login/ui/QrLogin.kt` (Format, `fp`/`leaf` nur mit `https://`),
-  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `fitsToPin`, `carriesPin`),
+  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `chainMatchesPin`, `carriesPin`),
   `core-security/…/security/CertificateCode.kt`.
 - Ein Pin auf einer privaten Wurzel prüft keine Sperrlisten (`isRevocationEnabled = false` in
-  `fitsToPin`); siehe SICHERHEIT.md, „Android: Resilienz“.
+  `chainMatchesPin`); siehe SECURITY-DESIGN.md, „Android: resilience“.
 
 ## 3. Geräte-Token und signierte Anfragen
 
@@ -108,7 +108,7 @@ sequenceDiagram
   die Adresse ankündigt, mit der sie verbunden ist (`proofOrigin()`, `token_info.request_proof_origin`).
   App: `ProofOrigin` (`RequestProof.kt`), gefüllt von `AccountRepositoryImpl.getMe()`; eine Freigabe bleibt bei Version 2.
 - Eine Familie ohne Schlüssel bleibt unsigniert gültig, bis `REQUEST_PROOF_REQUIRED_FROM` greift
-  (ohne Wert ab 2027-02-01 in jedem Betrieb ausser `NODE_ENV=test`, abschaltbar mit `off`; im Browser angelegte Tokens enden ohnehin nach `WEB_TOKEN_MAX_DAYS`, Vorgabe 30 Tage); die Verwaltung zählt sie
+  (ohne Wert ab sofort in jedem Betrieb ausser `NODE_ENV=test`, abschaltbar mit `off`; im Browser angelegte Tokens enden ohnehin nach `WEB_TOKEN_MAX_DAYS`, Vorgabe 30 Tage); die Verwaltung zählt sie
   (`GET /api/v2/admin/request-binding`).
 
 ## 4. Freigabe-Link, Mail-Code und Gastsitzung

@@ -8,7 +8,7 @@ diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repos
 @@ -31,7 +31,7 @@
  
  /** When deleting, „does not exist (any more)“ is the goal: a 404 has arrived, not been refused. */
- public fun deleteClassify(r: Outcome<*>): SendOutcome =
+ public fun classifyDeletion(r: Outcome<*>): SendOutcome =
 -    if (r is Outcome.Failure.Server && r.status == 404) SendOutcome.Accepted() else classify(r)
 +    classify(r)
  

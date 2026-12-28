@@ -39,7 +39,7 @@ function proxyErrorText(wrong: string[], onlyToWide: boolean): string {
 }
 
 /** Without confirmation at most eight addresses, with it at most /16 or /64. */
-export function proxyEntryValid(entry: string, networkConfirmed = false): boolean {
+function proxyEntryValid(entry: string, networkConfirmed = false): boolean {
   const [address, prefix, rest] = entry.split('/');
   if (rest !== undefined || !address) return false;
   const kind = net.isIP(address);

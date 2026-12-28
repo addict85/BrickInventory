@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
  * The device switch for price-alert notifications is a named switch, and tapping it passes the
  * wish on even though Android asks for the permission at the same time.
  *
- * Counter-check (run here): `toggleOn(newValue)` removed from the switch → red
+ * Counter-check (run here): `onToggle(newValue)` removed from the switch → red
  * “a tap passes the wish on” (null instead of true).
  *
  * With the switch on and notifications off (app-wide or the price-alert channel), a hint
@@ -47,15 +47,15 @@ class PriceAlertSwitchTest {
 
     @Test
     fun `the price alert switch is a named switch and a tap passes the wish on`() {
-        var wish: Boolean? = null
-        compose.setContent { BrickInventoryManagerTheme { PriceAlertCard(false) { wish = it } } }
+        var switched: Boolean? = null
+        compose.setContent { BrickInventoryManagerTheme { PriceAlertCard(false) { switched = it } } }
         val text = compose.activity.getString(R.string.alert_notify)
         val node = compose.onNode(hasText(text) and isToggleable()).fetchSemanticsNode("$text is not a named switch")
         assertEquals("$text: role", Role.Switch, node.config.getOrNull(SemanticsProperties.Role))
         assertEquals("$text: state", ToggleableState.Off, node.config.getOrNull(SemanticsProperties.ToggleableState))
         compose.onNode(hasText(text) and isToggleable()).performClick()
         compose.waitForIdle()
-        assertEquals("a tap passes the wish on", true, wish)
+        assertEquals("a tap passes the wish on", true, switched)
     }
 
     private val manager get() = compose.activity.getSystemService(NotificationManager::class.java)

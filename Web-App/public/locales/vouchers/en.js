@@ -82,6 +82,7 @@ export default {
   'vouchers.country_currency': 'Cards from there are in {w}.',
   'common.edit': 'Edit',
   'vouchers.first': 'Add a voucher',
+  'vouchers.empty_hint_no_query': 'Store LEGO gift cards with number, PIN and amount. The total then appears here.',
   'vouchers.empty_hint':
     'Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.',
 };

@@ -5,7 +5,7 @@ package ch.brickinventoryapp.ui
  * all need something different: „try again“, „capture something“, „loosen the filter“. An error must not look
  * like an empty list.
  */
-public enum class LoadingIndicator { LIST, LOADS, ERROR, NO_HITS, EMPTY }
+public enum class LoadingIndicator { LIST, LOADING, ERROR, NO_HITS, EMPTY }
 
 /**
  * Loaded content takes priority: a failed reload leaves the old list
@@ -18,7 +18,7 @@ public fun loadingIndicator(hasContent: Boolean, loading: Boolean, error: String
 /** The same for states that carry a message instead of a finished string. */
 public fun loadingIndicator(hasContent: Boolean, loading: Boolean, failed: Boolean, filtered: Boolean): LoadingIndicator = when {
     hasContent -> LoadingIndicator.LIST
-    loading -> LoadingIndicator.LOADS
+    loading -> LoadingIndicator.LOADING
     failed -> LoadingIndicator.ERROR
     filtered -> LoadingIndicator.NO_HITS
     else -> LoadingIndicator.EMPTY

@@ -8,9 +8,9 @@
  *      “move: the wishlist item stays with the old account”
  *   B  fulfillWantedItem() without withWantedItemLock → red: “take over: no set in
  *      stock, the wishlist item still stands”
- *   C  alarmTransfer() again with .catch(reportError) → red: “move:
+ *   C  transferAlert() again with .catch(reportError) → red: “move:
  *      the error arrives”
- *   D  transferAlarm() without NOT EXISTS → red: “target with its own alert …”
+ *   D  transferAlert() without NOT EXISTS → red: “target with its own alert …”
  *      (primary key violation)
  */
 require('../helpers/system-frame');

@@ -45,8 +45,8 @@ class PreviewEncryptedTest {
         s.write(address, image)
         assertTrue(s.has(address))
         assertFalse("The image is on disk in plaintext", plaintextSomewhere())
-        assertArrayEquals(image, s.read(address))
-        assertArrayEquals("A new process reads it likewise", image, memory().read(address))
+        assertArrayEquals(image, s.read(address)?.bytes)
+        assertArrayEquals("A new process reads it likewise", image, memory().read(address)?.bytes)
     }
 
     @Test

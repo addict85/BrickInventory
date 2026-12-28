@@ -12,7 +12,7 @@ public interface MonitoringActions {
     public fun chooseLog(minutes: Int)
     public fun retry(setNumber: String)
     public fun remove(setNumber: String)
-    public fun launch(job: Jobstart)
+    public fun launch(job: JobStart)
     public fun setSchedule(name: String, time: String? = null, minutes: Int? = null)
     public fun cancelJob(id: String)
     public fun retryJob(id: String)
@@ -21,4 +21,4 @@ public interface MonitoringActions {
 }
 
 /** The job cards' start buttons; each calls exactly one endpoint. */
-public enum class Jobstart { CSV_RECONCILE, PRICE_RUN, STOCK_IMAGES, CATALOG_IMAGES, INSTRUCTIONS }
+public enum class JobStart { CSV_RECONCILE, PRICE_RUN, STOCK_IMAGES, CATALOG_IMAGES, INSTRUCTIONS }

@@ -39,6 +39,7 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
   await emptyQueue(db);
 
   const IQ = _req('src/images/imageDemandRun.js');
+  const { rememberUsed, writeBuffer, BATCH } = _req('src/images/imageDemand.js');
   await IQ.setUpImageDemand();
   const PREFIX = `TQ${process.pid}`;
   const route = async () => db.run(`DELETE FROM image_wanted WHERE set_number LIKE $1`, [PREFIX + '%']).catch(() => {});
@@ -49,12 +50,12 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
       // When scrolling the same image comes by several times. Without deduplication
       // it would stand several times in the queue and be fetched several times.
       for (let i = 1; i <= 25; i++)
-        IQ.rememberUsed(`https://cdn.rebrickable.com/media/sets/${PREFIX}_${i}.jpg`, `${PREFIX}_${i}`);
-      IQ.rememberUsed(`https://cdn.rebrickable.com/media/sets/${PREFIX}_1.jpg`, `${PREFIX}_1`);
+        rememberUsed(`https://cdn.rebrickable.com/media/sets/${PREFIX}_${i}.jpg`, `${PREFIX}_${i}`);
+      rememberUsed(`https://cdn.rebrickable.com/media/sets/${PREFIX}_1.jpg`, `${PREFIX}_1`);
       // Since an earlier round it is BUFFERED: rememberUsed() no longer writes anything
       // itself — one INSERT per image request drained the connection pool. The
       // writing runs on a timer; triggered by hand here.
-      await IQ._writeBuffer();
+      await writeBuffer();
       const n = (await db.get(`SELECT COUNT(*)::int c FROM image_wanted WHERE set_number LIKE $1`, [PREFIX + '%'])).c;
       assert.equal(n, 25, `${n} notes instead of 25`);
     });
@@ -64,10 +65,10 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
       // be computed in one go.
       // The batch size stands in the source (: raised from 5 to 20
       // after the CPU causes were fixed). The test reads it …
-      const stack = IQ.BATCH;
+      const stack = BATCH;
       assert.ok(stack > 0, '„STAPEL“ not found');
       const prior = loaded;
-      const n1 = (await IQ._workStack()).total;
+      const n1 = (await IQ.processBatch()).total;
       assert.ok(n1 > 0 && n1 <= stack, `${n1} images in one pass at „STAPEL“ = ${stack} — the limit does not apply`);
       assert.ok(n1 < 25, 'The whole backlog was computed in one go');
       assert.equal(loaded - prior, n1, 'more images were fetched than processed');
@@ -75,7 +76,7 @@ test('the request takes a note, the job stores', { concurrency: 1 }, async t => 
     });
 
     await t.test('at the end no note remains', async () => {
-      for (let i = 0; i < 5; i++) await IQ._workStack();
+      for (let i = 0; i < 5; i++) await IQ.processBatch();
       const n = (await db.get(`SELECT COUNT(*)::int c FROM image_wanted WHERE set_number LIKE $1`, [PREFIX + '%'])).c;
       assert.equal(n, 0, `${n} notes left`);
     });
@@ -133,14 +134,14 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
     await _req('src/management/tiles.js')
       .imgDlReset()
       .catch(() => {});
-    _req('src/images/imageDemandRun.js').lastRun.zeit = null;
+    _req('src/images/imageDemandRun.js').lastRun.time = null;
     const withoutRun = await tile();
     assert.equal(withoutRun.status, 'idle', 'Without a pass the tile must not report activity');
     assert.ok(codes(withoutRun).includes('never_ran'), 'The tile hides that the job has not run yet');
 
     // And after a pass it reports operation. What is meant is the TICK —
     // there the state is stored for the other worker processes.
-    await _req('src/images/imageDemandRun.js')._tickPass();
+    await _req('src/images/imageDemandRun.js').runTick();
     const afterRun = await tile();
     assert.equal(afterRun.status, 'running', 'After a pass the tile must report activity');
     assert.ok(afterRun.queue_last_run, 'The time of the last pass is missing');
@@ -149,7 +150,7 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
 
     // A STUCK “running" is not operation
     await db.run(`DELETE FROM run_state WHERE key='imgqueue_last_run'`);
-    _req('src/images/imageDemandRun.js').lastRun.zeit = null;
+    _req('src/images/imageDemandRun.js').lastRun.time = null;
     await _req('src/management/tiles.js')
       .imgDlReset()
       .catch(() => {});
@@ -215,7 +216,9 @@ test('the job also reports pure skips', () => {
 
 test('the note carries the set number from the image address', () => {
   assert.equal(
-    _req('routes/imgProxy.js').setNumberFromImageAddress('https://cdn.rebrickable.com/media/sets/10294-1.jpg'),
+    _req('src/images/http/setImageSource.js').setNumberFromImageAddress(
+      'https://cdn.rebrickable.com/media/sets/10294-1.jpg',
+    ),
     '10294-1',
     'The set number is not read from the address',
   );

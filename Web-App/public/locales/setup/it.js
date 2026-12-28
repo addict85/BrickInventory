@@ -17,6 +17,7 @@ export default {
   'es.step.https': 'Raggiungibile tramite HTTPS',
   'es.step.ca': 'Certificato radice presente',
   'es.step.account': 'Account creato, password iniziale sostituita',
+  'es.step.account_exists': 'Account creato',
   'es.step.source': 'Chiave Rebrickable salvata',
   'es.hint.database': 'PostgreSQL non è in esecuzione, oppure le credenziali non corrispondono.',
   'es.hint.basis_url':
@@ -52,6 +53,7 @@ export default {
     'In Firefox o Chrome apri Impostazioni → Privacy e sicurezza → Certificati → Autorità, importa il file e consenti «identificare siti web».',
   'setup.title': 'Benvenuto — configura BrickInventory',
   'setup.currency_title': 'Valuta',
+  'setup.currency_confirm': 'Salvare la valuta',
   'setup.currency_hint':
     'Prezzi d’acquisto e valori di mercato vengono mostrati in questa valuta. Vale per il tuo account e come predefinita per i nuovi account; puoi cambiarla più tardi in Account.',
   'setup.step': 'Passaggio {n} di {of}',
@@ -70,6 +72,7 @@ export default {
   'setup.first_catalog': 'Sfoglia il catalogo',
   'setup.back': 'Indietro',
   'setup.next': 'Avanti',
+  'setup.next_unchecked': 'Quanto inserito è salvato. Premi di nuovo «Avanti» per proseguire comunque.',
   'setup.finish': 'Fine',
   'setup.required': 'obbligatorio',
   'setup.optional': 'facoltativo',

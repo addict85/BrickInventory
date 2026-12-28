@@ -254,7 +254,6 @@ CREATE TABLE exchange_rates (
   CONSTRAINT exchange_rates_per_eur_check CHECK ((per_eur > (0)::numeric)),
   CONSTRAINT exchange_rates_pkey PRIMARY KEY (currency, day)
 );
-CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON exchange_rates REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON exchange_rates REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
@@ -552,7 +551,6 @@ CREATE TABLE minifig_price_cache (
   CONSTRAINT minifig_price_cache_pkey PRIMARY KEY (id),
   CONSTRAINT minifig_price_cache_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
-CREATE INDEX idx_minifig_price_cache_lookup ON minifig_price_cache USING btree (fig_number, condition, currency_code, fetched_at DESC);
 
 CREATE TABLE minifig_price_history (
   id integer NOT NULL DEFAULT nextval('minifig_price_history_id_seq'::regclass),
@@ -571,7 +569,10 @@ CREATE TABLE minifig_price_history (
   CONSTRAINT minifig_price_history_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
 CREATE UNIQUE INDEX idx_minifig_price_history_day ON minifig_price_history USING btree (fig_number, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
-CREATE INDEX idx_minifig_price_history_lookup ON minifig_price_history USING btree (fig_number, currency_code, recorded_at);
+CREATE TRIGGER trg_price_curves_del AFTER DELETE ON minifig_price_history REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('fig', 'r.fig_number, 0, r.estimated', 'r.fig_number = t.number AND r.estimated = t.estimated');
+CREATE TRIGGER trg_price_curves_ins AFTER INSERT ON minifig_price_history REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('fig', 'r.fig_number, 0, r.estimated', 'r.fig_number = t.number AND r.estimated = t.estimated');
+CREATE TRIGGER trg_price_curves_trunc AFTER TRUNCATE ON minifig_price_history FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('fig', 'r.fig_number, 0, r.estimated', 'r.fig_number = t.number AND r.estimated = t.estimated');
+CREATE TRIGGER trg_price_curves_upd AFTER UPDATE ON minifig_price_history REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('fig', 'r.fig_number, 0, r.estimated', 'r.fig_number = t.number AND r.estimated = t.estimated');
 
 CREATE TABLE minifigs (
   id integer NOT NULL DEFAULT nextval('minifigs_id_seq'::regclass),
@@ -730,7 +731,6 @@ CREATE TABLE part_price_cache (
   CONSTRAINT part_price_cache_pkey PRIMARY KEY (id),
   CONSTRAINT part_price_cache_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
-CREATE INDEX idx_part_price_cache_lookup ON part_price_cache USING btree (part_number, color_id, condition, currency_code, fetched_at DESC);
 
 CREATE TABLE part_price_history (
   id integer NOT NULL DEFAULT nextval('part_price_history_id_seq'::regclass),
@@ -748,7 +748,10 @@ CREATE TABLE part_price_history (
   CONSTRAINT part_price_history_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
 CREATE UNIQUE INDEX idx_part_price_history_day ON part_price_history USING btree (part_number, color_id, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
-CREATE INDEX idx_part_price_history_lookup ON part_price_history USING btree (part_number, color_id, currency_code, recorded_at);
+CREATE TRIGGER trg_price_curves_del AFTER DELETE ON part_price_history REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('part', 'r.part_number, r.color_id, false', 'r.part_number = t.number AND r.color_id = t.color_id');
+CREATE TRIGGER trg_price_curves_ins AFTER INSERT ON part_price_history REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('part', 'r.part_number, r.color_id, false', 'r.part_number = t.number AND r.color_id = t.color_id');
+CREATE TRIGGER trg_price_curves_trunc AFTER TRUNCATE ON part_price_history FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('part', 'r.part_number, r.color_id, false', 'r.part_number = t.number AND r.color_id = t.color_id');
+CREATE TRIGGER trg_price_curves_upd AFTER UPDATE ON part_price_history REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('part', 'r.part_number, r.color_id, false', 'r.part_number = t.number AND r.color_id = t.color_id');
 
 CREATE TABLE parts (
   id integer NOT NULL DEFAULT nextval('parts_id_seq'::regclass),
@@ -946,12 +949,27 @@ CREATE TABLE price_cache (
   CONSTRAINT price_cache_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric)),
   CONSTRAINT price_cache_set_number_condition_currency_code_key UNIQUE (set_number, condition, currency_code)
 );
-CREATE INDEX idx_price_cache_lookup ON price_cache USING btree (set_number, condition, currency_code, fetched_at DESC);
-CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_cache REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_cache REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON price_cache REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+
+CREATE TABLE price_curves (
+  kind text NOT NULL,
+  number text NOT NULL,
+  color_id integer NOT NULL,
+  estimated boolean NOT NULL,
+  condition text NOT NULL,
+  currency_code text NOT NULL,
+  first_at timestamp with time zone NOT NULL DEFAULT '-infinity'::timestamp with time zone,
+  first_price double precision NOT NULL DEFAULT 0,
+  month_at timestamp with time zone[] NOT NULL DEFAULT '{}'::timestamp with time zone[],
+  month_price double precision[] NOT NULL DEFAULT '{}'::double precision[],
+  recent_at timestamp with time zone[] NOT NULL DEFAULT '{}'::timestamp with time zone[],
+  recent_price double precision[] NOT NULL DEFAULT '{}'::double precision[],
+  CONSTRAINT price_curves_kind_check CHECK ((kind = ANY (ARRAY['set'::text, 'part'::text, 'fig'::text]))),
+  CONSTRAINT price_curves_pkey PRIMARY KEY (kind, number, color_id, estimated, condition, currency_code)
+);
 
 CREATE TABLE price_history (
   id integer NOT NULL DEFAULT nextval('price_history_id_seq'::regclass),
@@ -972,12 +990,14 @@ CREATE TABLE price_history (
   CONSTRAINT price_history_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
 CREATE UNIQUE INDEX idx_price_history_day ON price_history USING btree (set_number, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
-CREATE INDEX idx_price_history_set ON price_history USING btree (set_number, recorded_at);
-CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_history REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_history REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON price_history REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_price_curves_del AFTER DELETE ON price_history REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('set', 'r.set_number, 0, false', 'r.set_number = t.number');
+CREATE TRIGGER trg_price_curves_ins AFTER INSERT ON price_history REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('set', 'r.set_number, 0, false', 'r.set_number = t.number');
+CREATE TRIGGER trg_price_curves_trunc AFTER TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('set', 'r.set_number, 0, false', 'r.set_number = t.number');
+CREATE TRIGGER trg_price_curves_upd AFTER UPDATE ON price_history REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION price_curves_note('set', 'r.set_number, 0, false', 'r.set_number = t.number');
 
 CREATE TABLE qr_login_tokens (
   token text NOT NULL,
@@ -1107,6 +1127,7 @@ CREATE TABLE request_keys (
   token_family timestamp with time zone NOT NULL,
   public_key text NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
+  attested boolean NOT NULL DEFAULT true,
   CONSTRAINT request_keys_pkey PRIMARY KEY (user_id, token_family),
   CONSTRAINT request_keys_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -1673,13 +1694,6 @@ CREATE POLICY row_security ON users FOR SELECT USING (((id = ( SELECT row_securi
    FROM household_former_links f
   WHERE ((f.main_user_id = ( SELECT row_security_account() AS row_security_account)) AND ((users.id = f.sub_user_id) OR (users.id = f.via_user_id)))))));
 
-CREATE TABLE valuation_price_state (
-  shard integer NOT NULL,
-  v bigint NOT NULL DEFAULT 0,
-  CONSTRAINT valuation_price_state_pkey PRIMARY KEY (shard),
-  CONSTRAINT valuation_price_state_shard_check CHECK (((shard >= 0) AND (shard <= 15)))
-);
-
 CREATE TABLE valuation_version_user (
   user_id integer NOT NULL,
   v bigint NOT NULL DEFAULT 0,
@@ -2059,15 +2073,6 @@ BEGIN
     SELECT user_id FROM old_rows UNION SELECT user_id FROM new_rows
   ) x WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
-  RETURN NULL;
-END $function$;
-
-CREATE OR REPLACE FUNCTION bump_valuation_price_state()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-BEGIN
-  UPDATE valuation_price_state SET v = v + 1 WHERE shard = pg_backend_pid() % 16;
   RETURN NULL;
 END $function$;
 
@@ -2694,6 +2699,115 @@ BEGIN
   NEW.changed_xid := pg_current_xact_id()::text::bigint;
   RETURN NEW;
 END $function$;
+
+CREATE OR REPLACE FUNCTION price_curves_items(items text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT format('SELECT array_agg(t.number ORDER BY t.*) AS numbers, array_agg(t.color_id ORDER BY t.*) AS colors,
+                        array_agg(t.estimated ORDER BY t.*) AS estimates, array_agg(t.condition ORDER BY t.*) AS conditions,
+                        array_agg(t.currency_code ORDER BY t.*) AS currencies
+                   FROM (%s) t(number, color_id, estimated, condition, currency_code)', items)
+$function$;
+
+CREATE OR REPLACE FUNCTION price_curves_note()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  item text := TG_ARGV[1] || ', r.condition, r.currency_code';
+  added text := format('(SELECT %s, max(r.recorded_at), max(price_of(r.avg_price, r.qty_avg_price)), count(*)
+                           FROM neu r WHERE r.recorded_at IS NOT NULL
+                            AND price_of(r.avg_price, r.qty_avg_price) IS NOT NULL GROUP BY 1, 2, 3, 4, 5
+                        ) t(number, color_id, estimated, condition, currency_code, at, price, n)', item);
+  same_row text := format('c.kind = %L AND c.number = t.number AND c.color_id = t.color_id
+                           AND c.estimated = t.estimated AND c.condition = t.condition
+                           AND c.currency_code = t.currency_code', TG_ARGV[0]);
+  touched text;
+  i record;
+BEGIN
+  IF TG_OP = 'TRUNCATE' THEN
+    DELETE FROM price_curves WHERE kind = TG_ARGV[0];
+  ELSIF TG_OP = 'INSERT' THEN
+    -- Today's price of a known item, the daily case for thousands of them at once: appended without the history.
+    EXECUTE format($q$
+      UPDATE price_curves c
+         SET (month_at, month_price, recent_at, recent_price) = (
+               SELECT c.month_at[:k.kept] || t.at, c.month_price[:k.kept] || t.price,
+                      c.recent_at[k.aged + 1:] || t.at, c.recent_price[k.aged + 1:] || t.price
+                 FROM (SELECT cardinality(c.month_at) - (date_trunc('month', c.month_at[cardinality(c.month_at)])
+                                                         = date_trunc('month', t.at))::int AS kept,
+                              width_bucket(now() - interval '35 days', c.recent_at) AS aged) k)
+        FROM %s
+       WHERE t.n = 1 AND c.month_at[cardinality(c.month_at)] < t.at AND %s$q$, added, same_row);
+    -- What that did not cover: an item's first price, several at once, one older than the last.
+    touched := format($q$SELECT t.number, t.color_id, t.estimated, t.condition, t.currency_code
+                           FROM %s LEFT JOIN price_curves c ON %s
+                          WHERE t.n > 1 OR c.month_at[cardinality(c.month_at)] IS DISTINCT FROM t.at$q$, added, same_row);
+  ELSIF TG_OP = 'DELETE' THEN
+    -- Thinning (src/finances/priceHistory.ts) deletes rows of every item, but none that stands here.
+    touched := format($q$SELECT DISTINCT t.number, t.color_id, t.estimated, t.condition, t.currency_code
+                           FROM (SELECT %s, r.recorded_at FROM alt r) t(number, color_id, estimated, condition,
+                                                                        currency_code, at)
+                           JOIN price_curves c ON %s
+                          WHERE t.at = c.first_at OR t.at = ANY (c.month_at || c.recent_at)$q$, item, same_row);
+  ELSE
+    touched := format('SELECT DISTINCT %s FROM (SELECT * FROM alt UNION ALL SELECT * FROM neu) r', item);
+  END IF;
+  IF touched IS NOT NULL THEN
+    EXECUTE price_curves_items(touched) INTO i;
+    PERFORM price_curves_rebuild(TG_RELID, TG_ARGV[0], TG_ARGV[2], i.numbers, i.colors, i.estimates,
+                                        i.conditions, i.currencies);
+  END IF;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION price_curves_rebuild(history regclass, item_kind text, same_item text, numbers text[], colors integer[], estimates boolean[], conditions text[], currencies text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  IF numbers IS NULL THEN RETURN; END IF;
+  INSERT INTO price_curves (kind, number, color_id, estimated, condition, currency_code)
+  SELECT item_kind, t.* FROM unnest(numbers, colors, estimates, conditions, currencies) t
+  ON CONFLICT (kind, number, color_id, estimated, condition, currency_code) DO UPDATE SET kind = EXCLUDED.kind;
+  EXECUTE format($q$
+    UPDATE price_curves c
+       SET first_at = COALESCE(n.first_at, '-infinity'), first_price = COALESCE(n.first_price, 0),
+           month_at = COALESCE(n.month_at, '{}'), month_price = COALESCE(n.month_price, '{}'),
+           recent_at = COALESCE(n.recent_at, '{}'), recent_price = COALESCE(n.recent_price, '{}')
+      FROM unnest($1, $2, $3, $4, $5) t(number, color_id, estimated, condition, currency_code)
+     CROSS JOIN LATERAL (
+       SELECT (array_agg(p.at ORDER BY p.at))[1] AS first_at, (array_agg(p.price ORDER BY p.at))[1] AS first_price,
+              array_agg(p.at ORDER BY p.at) FILTER (WHERE p.ends_month) AS month_at,
+              array_agg(p.price ORDER BY p.at) FILTER (WHERE p.ends_month) AS month_price,
+              array_agg(p.at ORDER BY p.at) FILTER (WHERE p.at >= now() - interval '35 days') AS recent_at,
+              array_agg(p.price ORDER BY p.at) FILTER (WHERE p.at >= now() - interval '35 days') AS recent_price
+         FROM (SELECT r.recorded_at AS at, price_of(r.avg_price, r.qty_avg_price) AS price,
+                      date_trunc('month', r.recorded_at) IS DISTINCT FROM
+                      date_trunc('month', lead(r.recorded_at) OVER (ORDER BY r.recorded_at)) AS ends_month
+                 FROM %s r
+                WHERE %s AND r.condition = t.condition AND r.currency_code = t.currency_code
+                  AND r.recorded_at IS NOT NULL AND price_of(r.avg_price, r.qty_avg_price) IS NOT NULL) p) n
+     WHERE c.kind = $6 AND c.number = t.number AND c.color_id = t.color_id AND c.estimated = t.estimated
+       AND c.condition = t.condition AND c.currency_code = t.currency_code$q$, history, same_item)
+    USING numbers, colors, estimates, conditions, currencies, item_kind;
+  DELETE FROM price_curves c
+   USING unnest(numbers, colors, estimates, conditions, currencies) t(number, color_id, estimated, condition, currency_code)
+   WHERE c.month_at = '{}' AND c.kind = item_kind AND c.number = t.number AND c.color_id = t.color_id
+     AND c.estimated = t.estimated AND c.condition = t.condition AND c.currency_code = t.currency_code;
+END $function$;
+
+CREATE OR REPLACE FUNCTION price_of(avg_price numeric, qty_avg_price numeric)
+ RETURNS double precision
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ SELECT (CASE WHEN avg_price > 0 THEN avg_price WHEN qty_avg_price > 0 THEN qty_avg_price END)::float8 $function$;
 
 CREATE OR REPLACE FUNCTION prove_account(secret text)
  RETURNS integer
@@ -4458,6 +4572,31 @@ BEGIN
   ON CONFLICT (user_id, token_family) DO NOTHING;
   RETURN FOUND;
 END $function$;
+
+CREATE OR REPLACE FUNCTION sys_request_key_put(p_uid integer, p_since timestamp with time zone, p_key text, p_deadline_secs double precision, p_attested boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM request_keys r WHERE r.user_id = p_uid AND NOT token_family_alive(r.user_id, r.token_family);
+  INSERT INTO request_keys (user_id, token_family, public_key, attested)
+  SELECT p_uid, p_since, p_key, p_attested
+   WHERE token_family_alive(p_uid, p_since) AND p_since > now() - make_interval(secs => p_deadline_secs)
+  ON CONFLICT (user_id, token_family) DO NOTHING;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_request_keys_unattested()
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT count(*)::integer FROM request_keys r
+   WHERE NOT r.attested AND token_family_alive(r.user_id, r.token_family)
+$function$;
 
 CREATE OR REPLACE FUNCTION sys_request_keys_unbound()
  RETURNS integer

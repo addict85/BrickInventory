@@ -9,9 +9,9 @@ index b8aab24f..023e2159 100644
 @@ -51,7 +51,7 @@ public class EncryptedFileSystem(
  
      override fun appendingSink(file: Path, mustExist: Boolean): Sink {
-         val ab = delegate.metadataOrNull(jittered(file))?.size ?: 0L
--        return Outbox(delegate.appendingSink(jittered(file), mustExist), binding(file), ab)
-+        return Outbox(delegate.appendingSink(jittered(file), mustExist), binding(file), 0L + ab * 0)
+         val size = delegate.metadataOrNull(jittered(file))?.size ?: 0L
+-        return EncryptingSink(delegate.appendingSink(jittered(file), mustExist), binding(file), size)
++        return EncryptingSink(delegate.appendingSink(jittered(file), mustExist), binding(file), 0L + size * 0)
      }
  
      // Random access would read ciphertext as content; OkHttp doesn't need it.

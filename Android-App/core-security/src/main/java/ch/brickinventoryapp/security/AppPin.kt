@@ -75,7 +75,7 @@ public class AppPin(
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
         val derived = derive(pin, salt, iterations)
         file.parentFile?.mkdirs()
-        file.writeText(listOf(VERSION, b64(salt), iterations.toString(), sealWith(derived.copyOf(), CHECK)).joinToString(";"))
+        file.replaceText(listOf(VERSION, b64(salt), iterations.toString(), sealWith(derived.copyOf(), CHECK)).joinToString(";"))
         key = derived
         try {
             store.rewrap()
@@ -225,7 +225,8 @@ internal class PinAttempts(
         return waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - count)
     }
 
-    fun record(count: Int) = file.writeText("$count;${uptime()};${start()}")
+    // In one step: a kill in the middle of a write in place would leave an empty file, and with it a count of zero.
+    fun record(count: Int) = file.replaceText("$count;${uptime()};${start()}")
 
     private fun start(): Int = devicesStart() ?: UNKNOWN_START
 

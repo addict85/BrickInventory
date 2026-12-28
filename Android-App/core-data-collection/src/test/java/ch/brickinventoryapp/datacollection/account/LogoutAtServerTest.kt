@@ -34,14 +34,14 @@ class LogoutAtServerTest {
 
     private val server = MockWebServer().apply { start() }
     private val dir = File(System.getProperty("java.io.tmpdir"), "bim-ab-${System.nanoTime()}")
-    private val situation = object : AccessState {
+    private val state = object : AccessState {
         override fun serverUrl() = server.url("/").toString().trimEnd('/')
         override fun token() = "geheim"
         override fun tokenOrigin(): String? = NetworkPolicy.origin(serverUrl())
         override fun generation() = 0L
     }
     private val client = OkHttpClient.Builder()
-        .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = {}))
+        .addInterceptor(ServerGuard(state, true, development = true, sessionExpired = {}))
         .readTimeout(2, TimeUnit.SECONDS).build()
     private val account = testAccountRepository(
         Retrofit.Builder().baseUrl(server.url("/")).client(client)

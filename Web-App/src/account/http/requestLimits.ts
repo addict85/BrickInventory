@@ -6,7 +6,16 @@ import { toLargeId } from '../../infra/validate';
 import { failDomain, type ErrorCode } from '../../infra/errorTexts';
 import { sendError } from '../../http/httpResponse';
 import { bodyProofHolds } from '../../http/bodyDigest';
-import { ALL_ACCOUNTS, INSTANCE_WIDE, queueForPage, receiptsAccountSpace, type Gate } from '../../http/accountLimit';
+import {
+  ALL_ACCOUNTS,
+  INSTANCE_WIDE,
+  queueForPage,
+  claimAccountSlot,
+  type Gate,
+  type HeavyRead,
+} from '../../http/accountLimit';
+import { FORM_ENVELOPE_BYTES, reserveUpload, type UploadLimits, type UploadSpace } from '../../http/fileUpload';
+import { releaseOnClose } from '../../http/releaseOnClose';
 import { userId } from './login';
 
 const onlyIf =
@@ -31,7 +40,7 @@ function bodyDeadline(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-/** Behind loginAtInbox: without an account (login, registration, reset)
+/** Behind loginAtEntry: without an account (login, registration, reset)
  * 16 KB suffice, otherwise 256 KB; only the PDF job carries the whole part list.
  * JSON only: no page posts a form natively, and a form body is what a foreign site can send without CORS.
  * Path ids are checked by contractRouter('/api/v2'), those in body and query by the last step. */
@@ -63,17 +72,20 @@ const BUSY_CODE: Record<Gate, ErrorCode> = {
   voucherExport: 'too_many_requests',
 };
 
+/** Heavy reads take a second or two: a place is free again soon. */
+const BUSY_RETRY_S = 5;
+
 /** Before receiving the body: at the limit the file is not even read. A gate with an instance-wide
  * limit answers 503 there: the account did nothing wrong, the server is busy. */
 export function accountGate(kind: Gate) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const uid = userId(req);
     if (uid === null) return next();
-    const own = await receiptsAccountSpace(kind, uid);
+    const own = await claimAccountSlot(kind, uid);
     if (!own)
       failDomain('too_many', BUSY_CODE[kind], BUSY_CODE[kind] === 'too_many_requests' ? { minutes: 1 } : undefined);
     const wide = INSTANCE_WIDE[kind];
-    const all = wide ? await receiptsAccountSpace(kind, ALL_ACCOUNTS, wide) : () => {};
+    const all = wide ? await claimAccountSlot(kind, ALL_ACCOUNTS, wide) : () => {};
     if (!all) {
       own();
       res.setHeader('Retry-After', '60');
@@ -83,21 +95,36 @@ export function accountGate(kind: Gate) {
       own();
       all();
     };
-    res.once('finish', free); // an immediately following upload would otherwise arrive before 'close'
-    res.once('close', free);
-    next();
+    if (releaseOnClose(res, free)) next();
   };
 }
 
-/** Catalog pages of one account one after the other (src/http/accountLimit.ts, PAGE_QUEUE). */
-export async function pageQueue(req: Request, res: Response, next: NextFunction) {
-  const uid = userId(req);
-  if (uid === null) return next();
-  const free = await queueForPage(uid);
-  if (!free) failDomain('too_many', 'too_many_requests', { minutes: 1 });
-  // Whoever left while waiting no longer needs the page, and 'close' would not come again to free the slot.
-  if (res.destroyed) return free();
-  res.once('finish', free);
-  res.once('close', free);
-  next();
+/** Behind accountGate: books the announced bytes against the quotas until the response is done, before a byte is
+ * received. An announcement no file of this route can have is refused before it is booked: it would fill the account's
+ * quota without sending anything. Without a length the largest file counts. */
+export function bookedUpload(maxFileBytes: number, config: UploadLimits, space: UploadSpace) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const length = Number(req.headers['content-length']) || maxFileBytes;
+    if (length > maxFileBytes + FORM_ENVELOPE_BYTES) failDomain('too_large', 'file_too_large');
+    if (releaseOnClose(res, await reserveUpload(length, config, space, userId(req) ?? undefined))) next();
+  };
+}
+
+/** The heavy reads of one account a few at a time (src/http/accountLimit.ts, PAGE_QUEUE).
+ * @param accountOf whose places a request takes; a guest's are those of the share's owner */
+export function pageQueue(kind: HeavyRead, accountOf: (req: Request) => number | null = userId) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const account = accountOf(req);
+    if (account === null) return next();
+    const free = await queueForPage(account, kind);
+    if (!free) {
+      res.setHeader('Retry-After', String(BUSY_RETRY_S));
+      failDomain('too_many', 'too_many_requests', { minutes: 1 });
+    }
+    // Whoever left while waiting no longer needs the page, and 'close' would not come again to free the slot.
+    if (res.destroyed) return free();
+    res.once('finish', free);
+    res.once('close', free);
+    next();
+  };
 }

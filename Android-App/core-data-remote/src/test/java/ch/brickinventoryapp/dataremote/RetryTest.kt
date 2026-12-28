@@ -27,9 +27,9 @@ import org.junit.Test
 class RetryTest {
 
     private val pauses = mutableListOf<Long>()
-    private var situation = NetworkState.Kind.WIFI
+    private var networkKind = NetworkState.Kind.WIFI
 
-    private fun rule(attempts: Int = 5) = RetryPolicy.forTest(attempts, { situation }) { pauses += it }
+    private fun rule(attempts: Int = 5) = RetryPolicy.forTest(attempts, { networkKind }) { pauses += it }
 
     private fun fetches(vararg results: Outcome<String>): Pair<MutableList<Outcome<String>>, suspend () -> Outcome<String>> {
         val rest = results.toMutableList()
@@ -56,7 +56,7 @@ class RetryTest {
 
     @Test
     fun `without network there is no waiting`() = runBlocking {
-        situation = NetworkState.Kind.NO_NETWORK
+        networkKind = NetworkState.Kind.NO_NETWORK
         val (called, fetch) = fetches(Outcome.Failure.Network(), Outcome.Success("nie"))
         assertEquals(Outcome.Failure.Network(), rule().retry(fetch))
         assertEquals(1, called.size)

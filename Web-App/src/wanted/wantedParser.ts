@@ -1,6 +1,9 @@
 /** Read BrickLink wanted XML: the file carries BL numbers; the mapping to
  * Rebrickable numbers is done by wantedResolution.ts. */
 
+import { amountReader } from '../contract/csvValues';
+import { DomainError } from '../infra/errorTexts';
+
 export type WantedKind = 'part' | 'fig' | 'set';
 
 // Only P, M and S have a place in the inventory; other kinds are counted and
@@ -23,9 +26,9 @@ export interface WantedItem {
 
 /** Two searches for fixed text instead of `<name>([\s\S]*?)</name>`: with an open tag the lazy
  * pattern restarts at every match position — quadratic. */
-function between(text: string, name: string, ab: number): { content: string; end: number } | null {
+function between(text: string, name: string, from: number): { content: string; end: number } | null {
   const up = new RegExp(`<${name}>`, 'gi');
-  up.lastIndex = ab;
+  up.lastIndex = from;
   const a = up.exec(text);
   if (!a) return null;
   const to = new RegExp(`</${name}>`, 'gi');
@@ -70,13 +73,24 @@ export interface ReadResult {
   withoutNumber: number;
 }
 
+/** BrickLink writes a decimal point; "1,299.00" from an edited list must not become 1. -1 stands for "none". */
+const readMaxPrice = amountReader([], { decimal: '.' });
+function maxPriceOf(raw: string | null): number | null {
+  try {
+    return readMaxPrice(raw) || null;
+  } catch (e) {
+    if (e instanceof DomainError) return null;
+    throw e;
+  }
+}
+
 /** The values of one ITEM whose kind and number are known. */
 function itemOf(block: string, kind: WantedItem['kind'], blId: string): WantedItem {
   const colorRaw = field(block, 'COLOR');
   const color = colorRaw === null ? null : parseInt(colorRaw, 10);
   const quantityRaw = parseInt(field(block, 'MINQTY') ?? '1', 10);
   const stateRaw = (field(block, 'CONDITION') ?? '').toUpperCase();
-  const priceRaw = parseFloat(field(block, 'MAXPRICE') ?? '');
+  const limit = maxPriceOf(field(block, 'MAXPRICE'));
   return {
     kind,
     blId,
@@ -86,7 +100,7 @@ function itemOf(block: string, kind: WantedItem['kind'], blId: string): WantedIt
     // X means "any": null, so that the account's setting decides.
     condition: stateRaw === 'N' || stateRaw === 'U' ? stateRaw : null,
     // MAXPRICE is a search limit, not a purchase price — -1 means "none".
-    maxPrice: Number.isFinite(priceRaw) && priceRaw > 0 ? priceRaw : null,
+    maxPrice: limit,
   };
 }
 

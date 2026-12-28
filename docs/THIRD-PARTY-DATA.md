@@ -3,11 +3,15 @@
 Which outside services BrickInventory talks to, what it does with their data, and where their
 terms are. **This page is not legal advice.** The terms of each provider are theirs and change;
 the links below lead to them, and an operator who runs a server for others reads them
-before doing so. The links were collected without fetching the pages; check them against the
-providers' current sites (see [OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)).
+before doing so.
+
+**Unverified:** nobody has checked this project against the providers' terms yet. The last attempt (27 Dec 2026)
+could not open the pages of Rebrickable, BrickLink, Brickset, UPCitemdb and LEGO, so the links are untested and every
+"assessment" below is the project's own view, not a reading of the terms. The check is an open task for the
+maintainer ([OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)).
 
 All outgoing requests go through one function (`Web-App/src/infra/fetch.ts`) and only to the hosts
-listed in `Web-App/src/infra/foreignAddresses.ts`; every redirect is checked against the same list.
+listed in `Web-App/src/infra/externalAddresses.ts`; every redirect is checked against the same list.
 API keys are entered by an admin in the web app (Server administration) and stored encrypted.
 
 ## Overview
@@ -17,8 +21,8 @@ API keys are entered by an admin in the web app (Server administration) and stor
 | Rebrickable | Catalog (sets, parts, colors, minifigures) via API v3; catalog CSV dumps; set and part images; links to instruction PDFs from the public set page | API key (admin) | `clients/rebrickable*.ts`, `clients/imageCdn.ts` | no key: catalog features stay empty |
 | BrickLink | Price guide (market prices), item data, images | OAuth consumer key and token (admin) | `clients/bricklink.ts` | no key: no market prices |
 | Brickset | Set details, barcode lookup, instruction links | API key (admin) | `clients/brickset.ts` | no key: no Brickset fallback |
-| lego.com | Gift card balance; instruction PDFs hosted by LEGO | none | `clients/legoBalance.ts`, `src/vouchers/balanceLookup.ts`, `src/instructions/` | **`LEGO_COM_REQUESTS=0`** |
-| brickinstructions.com | Page images of scanned instructions, assembled into a PDF when no other source has one | none | `src/instructions/instructions.ts` | not separately (see below) |
+| lego.com | Gift card balance; instruction PDFs hosted by LEGO | none | `clients/legoBalance.ts`, `src/vouchers/balanceLookup.ts`, `src/instructions/` | **`LEGO_COM_REQUESTS=0`**; the balance also by the administrator, off by default |
+| brickinstructions.com | Page images of scanned instructions, assembled into a PDF when no other source has one | none | `src/instructions/instructions.ts` | administrator switch, off by default |
 | UPCitemdb | Product title for an EAN/UPC barcode (trial endpoint) | none | `clients/upcitemdb.ts` | no |
 | European Central Bank | Euro reference exchange rates | none | `clients/ecb.ts` | no |
 | Google | Revocation list of Android key attestation | none | `clients/googleAttestation.ts` | no (security check) |
@@ -34,6 +38,9 @@ barcode scanning and passkeys); it shows the data the server fetched.
   (`src/externalSources/apiQuota.ts`) and throttles them (`rateLimiter.ts`). Images are served
   through the server's own image proxy with a size-limited cache, so a browser never contacts
   Rebrickable directly. The public set page is read once per set to find instruction links.
+- **User agent:** the API and the set page see `BrickInventory/<version>`. Requests to the image servers
+  (`cdn.rebrickable.com` and the other image hosts) name a browser, because they answered an own name with 403;
+  `IMG_USER_AGENT` in `.env` replaces it for every image request.
 - **Attribution in the app:** the web app ("More") and the Android app (Settings → Privacy) name
   Rebrickable as a data source.
 
@@ -45,8 +52,8 @@ barcode scanning and passkeys); it shows the data the server fetched.
   credentials; prices are stored as price history in the database. Item pages are linked, not
   copied.
 - **Attribution in the app:** named as a data source, with the sentence that the providers do not
-  endorse or certify BrickInventory. BrickLink's API terms ask for a specific notice; whether the
-  sentence in the UI matches their current wording is an open check for the maintainer.
+  endorse or certify BrickInventory. Whether BrickLink asks for a specific notice, and with which wording, is
+  unverified.
 
 ## Brickset
 
@@ -73,8 +80,11 @@ legal notice and terms of use: <https://www.lego.com/legal/legal-notice>.
 - **Assessment:** this is **not a public API**. It uses an interface built for LEGO's own website,
   identifies as a browser, and LEGO may change or block it at any time or regard automated use as
   against its terms. The risk is carried by the operator; a block only affects the balance lookup.
-- **Switch:** `LEGO_COM_REQUESTS=0` in `.env` turns it off: the button answers "switched off on
-  this server", the nightly run checks no card. Vouchers can still be recorded and tracked by hand.
+- **Switch:** off on a new installation; the administrator turns it on under Settings → Schedules and
+  prices → Lookups at sites without an interface. Installations that had accounts before this switch existed keep the
+  lookup. `LEGO_COM_REQUESTS=0` in `.env` turns it off whatever the administrator chose. Switched off, the
+  button answers "switched off on this server" and the nightly run checks no card. Vouchers can still be recorded and
+  tracked by hand.
 
 ### Instruction PDFs (`src/instructions/`)
 
@@ -91,9 +101,9 @@ legal notice and terms of use: <https://www.lego.com/legal/legal-notice>.
   `www.lego.com`, `assets.lego.com`, the BDP bucket). The instruction then keeps only its link,
   which the user opens in the browser.
 - **brickinstructions.com** is a third-party site with scans of instructions. It is only asked
-  when Brickset has no instructions for a set; its page images become a PDF. The switch above
-  does not cover it, because it is not a LEGO host; whether scans of LEGO's instructions should be
-  fetched at all, or behind a switch of their own, is an open point in [ROADMAP.md](../ROADMAP.md).
+  when Brickset has no instructions for a set; its page images become a PDF. It has a switch of its own in the
+  same place as the balance lookup, off on a new installation and on where accounts existed before. `LEGO_COM_REQUESTS`
+  does not cover it, because it is not a LEGO host. Switched off, already stored PDFs stay.
 
 ## Other services
 

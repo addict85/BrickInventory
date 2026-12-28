@@ -50,7 +50,7 @@ class PreviewWarmerTest {
 
     private val root = File(System.getProperty("java.io.tmpdir"), "bim-vorwaermen-${System.nanoTime()}")
     private val memory = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } }
-    private var situation = NetworkState.Kind.WIFI
+    private var networkKind = NetworkState.Kind.WIFI
     private var battery = true
     private val allowed = mutableMapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false)
     private val posed: MutableList<Request> = Collections.synchronizedList(mutableListOf())
@@ -59,8 +59,8 @@ class PreviewWarmerTest {
     private var afterRequest: () -> Unit = {}
 
     private val prefs = object : DevicesSettings {
-        override val alarmMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
-        override suspend fun setAlarmMessages(on: Boolean) = Unit
+        override val alertMessagesEnabled: Flow<Boolean> = MutableStateFlow(false)
+        override suspend fun setAlertMessages(on: Boolean) = Unit
         override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = flowOf(allowed.getValue(network))
         override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = Unit
     }
@@ -72,7 +72,7 @@ class PreviewWarmerTest {
             .body("bild".toResponseBody("image/jpeg".toMediaType())).build()
     }.build()
 
-    private val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, prefs, client, testPowerState { battery })
+    private val prewarmer = PreviewPrewarmer(memory, testNetworkState { networkKind }, prefs, client, testPowerState { battery })
 
     @After
     fun tearDown() { root.deleteRecursively() }
@@ -91,7 +91,7 @@ class PreviewWarmerTest {
     /** A store and prewarmer started over the folder as it lies now. */
     private fun restarted() = PreviewPrewarmer(
         PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } },
-        testNetworkState { situation },
+        testNetworkState { networkKind },
         prefs,
         client,
         testPowerState { battery }
@@ -126,7 +126,7 @@ class PreviewWarmerTest {
 
     @Test
     fun `when the device leaves the Wi-Fi it stops after the running batch`() = runTest {
-        afterRequest = { situation = NetworkState.Kind.MOBILE }
+        afterRequest = { networkKind = NetworkState.Kind.MOBILE }
         prewarmer.prewarm((10..15).map(::preview))
         assertEquals(2, posed.size)
     }
@@ -142,7 +142,7 @@ class PreviewWarmerTest {
     @Test
     fun `it starts only on an allowed network and with space`() = runTest {
         val responses = NetworkState.Kind.entries.associateWith {
-            situation = it
+            networkKind = it
             prewarmer.mayStart()
         }
         assertEquals(
@@ -156,7 +156,7 @@ class PreviewWarmerTest {
             responses
         )
         allowed[PrewarmNetwork.MOBILE] = true
-        situation = NetworkState.Kind.MOBILE
+        networkKind = NetworkState.Kind.MOBILE
         assertTrue("With permission also on mobile data", prewarmer.mayStart())
         assertEquals(
             "Prewarming goes up to four fifths of the store",
@@ -184,7 +184,7 @@ class PreviewWarmerTest {
         for (network in PrewarmNetwork.entries) {
             PrewarmNetwork.entries.forEach { allowed[it] = it == network }
             val started = NetworkState.Kind.entries.filter {
-                situation = it
+                networkKind = it
                 prewarmer.mayStart()
             }
             assertEquals("only $network allowed", listOf(assignment.getValue(network)), started)

@@ -61,11 +61,11 @@ internal enum class PdfError { FOREIGN_HOST, DOWNLOAD, UNKNOWN }
  */
 internal class PdfHolder : Closeable {
     private var source: PdfSource? = null
-    private var too = false
+    private var closed = false
 
     @Synchronized
     fun hold(newValue: PdfSource): Boolean {
-        if (too) {
+        if (closed) {
             newValue.close()
             return false
         }
@@ -76,7 +76,7 @@ internal class PdfHolder : Closeable {
 
     @Synchronized
     override fun close() {
-        too = true
+        closed = true
         source?.close()
         source = null
     }

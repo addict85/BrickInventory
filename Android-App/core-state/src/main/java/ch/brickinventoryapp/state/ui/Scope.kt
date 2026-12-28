@@ -95,9 +95,9 @@ public class ScopeService @Inject constructor(
     }
 
     /**
-     * The household's accounts. A remembered filter on an account that no
-     * longer belongs falls back to „all“ — otherwise the list would stay empty
-     * without a visible filter explaining it.
+     * The household's accounts. A remembered filter on an account that no longer belongs falls back to „all“ —
+     * otherwise the list would stay empty without a visible filter explaining it. That includes the last other
+     * account leaving: a household of one has no account filter that could be removed.
      */
     override suspend fun loadMembers() {
         // Offline the stored members stand in, so that the filter keeps its choices.
@@ -110,9 +110,7 @@ public class ScopeService @Inject constructor(
             st.copy(
                 householdMembers = members,
                 membersFetch = Load.Data(Unit, stored.state.takeIf { r is Outcome.Failure }),
-                scopeModes = st.scopeModes.mapValues { (_, v) ->
-                    if (allowed.isEmpty() || v in allowed) v else ScopeFilter.ALL
-                },
+                scopeModes = st.scopeModes.mapValues { (_, v) -> if (v in allowed) v else ScopeFilter.ALL },
             )
         }
     }

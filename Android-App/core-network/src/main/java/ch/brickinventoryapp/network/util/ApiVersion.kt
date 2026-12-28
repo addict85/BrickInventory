@@ -13,7 +13,7 @@ public const val APP_API_VERSION: Int = 4
  */
 public const val SERVER_API_MIN: Int = 2
 
-public enum class VersionsHint { APP_TOO_OLD, SERVER_TO_OLD }
+public enum class VersionsHint { APP_TOO_OLD, SERVER_TOO_OLD }
 
 /** Null means: it fits, or the server says nothing about it (an older version). */
 internal fun versionsHint(
@@ -23,6 +23,6 @@ internal fun versionsHint(
     serverMin: Int = SERVER_API_MIN,
 ): VersionsHint? = when {
     minApp != null && appApi < minApp -> VersionsHint.APP_TOO_OLD
-    serverApi != null && serverApi < serverMin -> VersionsHint.SERVER_TO_OLD
+    serverApi != null && serverApi < serverMin -> VersionsHint.SERVER_TOO_OLD
     else -> null
 }

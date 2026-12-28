@@ -25,6 +25,8 @@ const oneOf =
   raw =>
     (values as readonly string[]).includes(String(raw)) ? (raw as T) : fallback;
 const text: Parser<string> = fallback => raw => raw ?? fallback;
+/** On at exactly '1': a missing row stays off. */
+const switchedOn: Parser<boolean> = () => raw => raw === '1';
 const global = <T>(fallback: T, parser: Parser<T>): GlobalEntry<T> => ({
   scope: 'global',
   default: fallback,
@@ -39,7 +41,9 @@ const TYPED_GLOBAL = {
   api_limit_rebrickable: global(25_000, positive),
   api_limit_bricklink: global(4000, positive),
   api_limit_brickset: global(100, positive),
-  registration_enabled: global(false, () => raw => raw === '1'),
+  registration_enabled: global(false, switchedOn),
+  gift_card_balance_lookup: global(false, switchedOn),
+  brickinstructions_scans: global(false, switchedOn),
   default_price_condition: global<'N' | 'U'>('N', oneOf(['N', 'U'])),
   default_currency: global<Currency>(DEFAULT_CURRENCY, oneOf(CURRENCY_LIST)),
   voucher_country: global('', text),

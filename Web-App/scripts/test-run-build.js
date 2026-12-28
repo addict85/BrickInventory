@@ -51,6 +51,10 @@ function listOrFile(abs) {
   }
 }
 
+/** Sources in public/ whose product has the same name: they are split or merged into it, not copied, and a
+ * change that did not count would leave the tests on the old stylesheet or dictionary. */
+const NAMED_LIKE_PRODUCT = /^(?:styles|mobile)\.css$|^locales\/[a-z]{2}\.js$/;
+
 /** Content hash of BUILD_INPUTS (paths and bytes, not mtimes: a checkout or `touch` alone does not rebuild). */
 function buildHash() {
   const hash = require('node:crypto').createHash('sha256');
@@ -59,9 +63,10 @@ function buildHash() {
     const abs = path.join(ROOT, rel);
     const entries = listOrFile(abs);
     // Products an older build left in public/ are no source; the copy into dist/public skips them too.
+    const inPublic = path.relative('public', rel).split(path.sep).join('/');
     if (
       entries === undefined ||
-      (rel.startsWith('public') && isProduct(path.relative('public', rel).split(path.sep).join('/')))
+      (rel.startsWith('public') && isProduct(inPublic) && !NAMED_LIKE_PRODUCT.test(inPublic))
     )
       return;
     if (entries) {

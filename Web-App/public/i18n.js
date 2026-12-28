@@ -109,7 +109,11 @@ function loadLang(lang) {
 export const LANGUAGES = Object.keys(GLOBALS);
 
 // Active language – loaded from localStorage first (instant), then from server
-const _browserLang = LANGUAGES.find(l => navigator.language?.toLowerCase().startsWith(l)) ?? 'en';
+// The browser's list in its order, as the server reads Accept-Language (responseLanguage): both then name the same one.
+const _browserLang =
+  (navigator.languages ?? [navigator.language])
+    .map(l => String(l).toLowerCase().split('-')[0] ?? '')
+    .find(l => LANGUAGES.includes(l)) ?? 'en';
 /** @param {unknown} lang */
 const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) ? lang : _browserLang);
 
@@ -118,9 +122,6 @@ const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) 
 const _accountLang = typeof document === 'undefined' ? null : document.documentElement.dataset.accountLang;
 export let LANG = knownLang(stored.get('bim_lang') ?? _accountLang);
 
-/**
- * Translate a key. Supports {placeholder} substitution. Falls back to the key itself if not found.
- */
 /** The account's currency; without a matching browser region it determines the number format. */
 let _currency = 'EUR';
 /** @param {string | null | undefined} cur */

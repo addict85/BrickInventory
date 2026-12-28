@@ -16,6 +16,18 @@ Ein Bau von `main` veröffentlicht weiterhin `edge` und `sha-<commit>`; `latest`
 «neuestes Release» (`Web-App/docs/ops/UPGRADE.md`, „`latest` ist das neueste Release“). GitHubs
 Marke „Latest“ folgt dem: Nur das neueste Release der Web-App trägt sie, nie ein Android-Release.
 
+## Rhythmus und Vorabfassungen
+
+Eine Richtschnur, kein Versprechen:
+
+- **Änderungen sammeln.** Höchstens alle zwei Wochen eine Minor-Fassung; Gemergtes wartet unter `[Unreleased]`.
+  Sofort eine Patch-Fassung nur bei einem Sicherheitsproblem, Datenverlust oder einer App, die nicht mehr startet
+  oder sich nicht anmelden kann.
+- **Zuerst ausprobieren.** Das Image `edge` ist der neuste Stand von `main`. Vor dem Etikett einige Tage auf einem
+  eigenen Server mit einer Kopie echter Daten laufen lassen; das ist die Vorabfassung. Die Prüfung nimmt nur
+  `vX.Y.Z` an: Etiketten wie `v2.3.0-rc.1` weist sie ab.
+- **Server vor App.** Die Android-App erst veröffentlichen, wenn die nötige Server-Fassung da ist.
+
 ## Einmalig einrichten
 
 1. **Tag-Ruleset auch für `v*`.** *Settings → Rules → Rulesets* → das Ruleset der Etiketten
@@ -44,7 +56,7 @@ Marke „Latest“ folgt dem: Nur das neueste Release der Web-App trägt sie, ni
    keine Updates mehr liefern (Android nimmt nur denselben Schlüssel an).
 4. **Server für Passkeys der freien Fassung:** Betreiber, deren Nutzer die freie Fassung verwenden,
    tragen deren Fingerabdruck zusätzlich in `PASSKEY_ANDROID_CERTIFICATES` ein
-   (`Web-App/.env.example`); dieselbe Liste bindet auch den Geräteschlüssel der Schrittprüfung.
+   (`Web-App/.env.example`), was die eingebauten der veröffentlichten App ergänzt; dieselbe Liste bindet auch den Geräteschlüssel der Schrittprüfung.
 
 ## Web-App: eine Fassung veröffentlichen
 
@@ -59,7 +71,9 @@ Marke „Latest“ folgt dem: Nur das neueste Release der Web-App trägt sie, ni
 3. **Pull Request** mit beidem, auf `main` mergen. Warten, bis `CI` und danach `Web-App`
    (`docker-publish.yml`) für diesen Commit grün sind: Ein Release baut nichts, es gibt das schon
    gebaute, geprüfte und signierte Image frei.
-4. **Etikett setzen** (signiert, auf den Merge-Commit):
+4. **Etikett setzen** auf den Merge-Commit, signiert, falls du einen Signaturschlüssel hast (`-s`; sonst `git tag -a`).
+   Das Release hängt nicht daran: Es stützt sich auf die Regel für Etiketten und die Signatur des Images. Die
+   Etiketten bis `v2.2.0` sind unsigniert.
 
    ```sh
    git fetch origin && git tag -s vX.Y.Z -m "BrickInventory X.Y.Z" origin/main
@@ -113,7 +127,7 @@ Hand: `./gradlew :app:licenseReport` und `./gradlew -Pdistribution=foss :app:lic
 F-Droid baut selbst aus den Quellen und veröffentlicht unser signiertes APK, wenn sein Bau dieselben
 Bytes ergibt (`docs/REPRODUCIBLE-BUILDS.md`). Aufnahme, einmal:
 
-1. Eine Fassung mit freier Fassung veröffentlichen (oben) und *Actions → Reproduzierbarkeit → Run
+1. Eine Fassung mit freier Fassung veröffentlichen (oben) und *Actions → Reproducible builds → Run
    workflow* mit dem Etikett starten: Der Lauf muss grün sein.
 2. Fork von <https://gitlab.com/fdroid/fdroiddata>; `Android-App/fdroid/ch.brickinventoryapp.yml`
    nach `metadata/` kopieren und ausfüllen: `VERSION` und `versionCode` aus

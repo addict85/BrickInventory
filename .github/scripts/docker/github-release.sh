@@ -15,8 +15,8 @@ node .github/scripts/docker/changelog-section.js "$VERSION" Web-App/CHANGELOG.md
     echo "- \`docker.io/$IMAGE:$VERSION\` = \`$DIGEST\`"
   done
   echo ""
-  echo "Prüfen und übernehmen: \`BRICK_TAG=$VERSION\` in \`.env\`, dann \`sh scripts/ops/check-image.sh\` (Web-App/README.md)."
-  echo "Von Hand: \`cosign verify docker.io/addict85/brickinventory:$VERSION --certificate-identity https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-publish.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
+  echo "Verify and take over: \`BRICK_TAG=$VERSION\` in \`.env\`, then \`sh scripts/ops/check-image.sh\` (Web-App/README.md)."
+  echo "By hand: \`cosign verify docker.io/addict85/brickinventory:$VERSION --certificate-identity https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-publish.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
 } >> "$NOTES"
 if gh release view "v$VERSION" >/dev/null 2>&1; then
   gh release edit "v$VERSION" --notes-file "$NOTES" --latest="$LATEST"

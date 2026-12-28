@@ -109,7 +109,8 @@ async function batchCreate(k: VoucherContext, uid: number, found: ParsedVoucher[
 
 /** Row and file together or not at all: the file is created inside the transaction
  * before the COMMIT, and falls away again if anything fails after that. Otherwise
- * a row would be left without a PDF, or an encrypted PDF without a row. */
+ * a row would be left without a PDF, or an encrypted PDF without a row.
+ * @internal only tests read it */
 export async function createVoucherWithPdf(
   k: VoucherContext,
   uid: number,
@@ -270,7 +271,7 @@ export async function voucherPlaintext(k: VoucherContext, uid: number, id: numbe
 }
 
 /** The PDFs carry number and PIN: log first, then a ticket for exactly one fetch. Without
- * `id` the ticket is for the export of all cards (as pdfRelease in the app). */
+ * `id` the ticket is for the export of all cards (as pdfTicket in the app). */
 export async function releasePdf(k: VoucherContext, uid: number, id: number | null): Promise<string> {
   if (id === null) {
     const n = (await voucherList(k, uid)).length;
@@ -336,7 +337,7 @@ async function removeIfEmpty(k: VoucherContext, uid: number, id: number, amount:
 /** PIN and country are checked before the throttle, so a call that cannot succeed does not use the one
  * slot per 30 seconds. The country is the installation's: a card only works in its country's shop. */
 export async function checkBalance(k: VoucherContext, uid: number, id: number): Promise<BalanceResult> {
-  if (!k.externalSources.legoComRequests()) failDomain('invalid', 'balance_lookup_off');
+  if (!(await k.externalSources.balanceLookupOn())) failDomain('invalid', 'balance_lookup_off');
   const old = await existing(k, uid, id);
   if (!old.pin) failDomain('invalid', 'balance_pin_missing');
   const country = String(

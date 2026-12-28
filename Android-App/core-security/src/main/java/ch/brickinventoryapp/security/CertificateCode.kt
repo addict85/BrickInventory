@@ -31,8 +31,8 @@ internal object CertificateCode {
     fun check(payload: String?, fingerprint: String): CodeCheck {
         val scanned = parse(payload) ?: return refusal(payload)
         val presented = runCatching { Base64.getDecoder().decode(fingerprint) }.getOrNull()
-            ?: return CodeCheck.FITS_NOT
-        return if (MessageDigest.isEqual(scanned, presented)) CodeCheck.MATCHES else CodeCheck.FITS_NOT
+            ?: return CodeCheck.DOES_NOT_MATCH
+        return if (MessageDigest.isEqual(scanned, presented)) CodeCheck.MATCHES else CodeCheck.DOES_NOT_MATCH
     }
 
     /**
@@ -61,9 +61,9 @@ internal object CertificateCode {
 
     /** Two Base64 keys of 32 bytes, compared in constant time; anything unreadable never fits. */
     private fun sameKey(scanned: String, shown: String?): CodeCheck {
-        val a = decoded(scanned) ?: return CodeCheck.FITS_NOT
-        val b = shown?.let(::decoded) ?: return CodeCheck.FITS_NOT
-        return if (MessageDigest.isEqual(a, b)) CodeCheck.MATCHES else CodeCheck.FITS_NOT
+        val a = decoded(scanned) ?: return CodeCheck.DOES_NOT_MATCH
+        val b = shown?.let(::decoded) ?: return CodeCheck.DOES_NOT_MATCH
+        return if (MessageDigest.isEqual(a, b)) CodeCheck.MATCHES else CodeCheck.DOES_NOT_MATCH
     }
 
     private fun decoded(fp: String): ByteArray? =

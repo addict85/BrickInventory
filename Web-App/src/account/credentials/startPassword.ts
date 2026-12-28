@@ -9,6 +9,7 @@ import { log } from '../../infra/log';
 
 const NAME = 'admin.txt';
 
+/** @internal only tests read it */
 export function startPasswordFile(): string {
   return path.join(START_PASSWORD_DIR, NAME);
 }

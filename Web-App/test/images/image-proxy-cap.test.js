@@ -10,7 +10,7 @@
  *      “a timestamp in the query part does not refetch the image"
  *   B  the throttle in passThroughImage commented out → red: “the fourth
  *      foreign image is throttled"
- *   C  in cleanImageCacheOn the sorting reversed (newest first) → red:
+ *   C  in cleanUpImageCache the sorting reversed (newest first) → red:
  *      “the cap deletes the image unused the longest"
  *   D  Cache-Control of the streamed path back to `public` → red: “a
  *      timestamp …” (private missing)
@@ -29,7 +29,7 @@
  *      “CDN answered …” on console.info instead of console.error for 403
  *   J  in imageProbe() `looks_like` without the JPEG branch or the probe without
  *      'Accept-Encoding': 'identity' → red: “the probe shows WHAT …”
- *   K  (15.11.2026) in cleanImageCacheOn() the loop over images/sets deleted →
+ *   K  (15.11.2026) in cleanUpImageCache() the loop over images/sets deleted →
  *      red: “images/sets counts in the cap …” (0 instead of 1 deleted)
  *   L  (07.12.2026) the 429 with Retry-After tick.waitMin * 60 again → red: “the fourth foreign image
  *      is throttled …” (Retry-After 60)
@@ -61,8 +61,8 @@ const { portOf } = require('../helpers/server');
 // Without a database: no set is in the view, nothing is stored.
 require('../helpers/sources').replaceServices('images', { setNumberInScope: async () => false });
 const passThroughImage = (/** @type {unknown[]} */ ...a) =>
-  _req('routes/imgProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
-const { cleanImageCacheOn } = _req('src/images/imgCacheServe.js');
+  _req('src/images/http/imageProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
+const { cleanUpImageCache } = _req('src/images/imgCacheServe.js');
 const cacheDir = path.join(root, 'data', 'img_proxy_cache');
 
 /** @type {string[]} */
@@ -284,8 +284,8 @@ test('the cap deletes the image unused the longest', async () => {
   put('a'.repeat(40), 20);
   put('b'.repeat(40), 10);
   put('c'.repeat(40), 1);
-  assert.equal(await cleanImageCacheOn(4000, now * 1000), 0, 'nothing is deleted below the limit');
-  assert.equal(await cleanImageCacheOn(3000, now * 1000), 3);
+  assert.equal(await cleanUpImageCache(4000, now * 1000), 0, 'nothing is deleted below the limit');
+  assert.equal(await cleanUpImageCache(3000, now * 1000), 3);
   assert.deepEqual(
     fs
       .readdirSync(cacheDir)
@@ -312,7 +312,7 @@ test('images/sets counts in the cap and stays', async () => {
     fs.utimesSync(p, now - alterDays * 86400, now - alterDays * 86400);
   }
   // 2000 bytes in the cache would be below 3500, with images/sets it is 4000.
-  assert.equal(await cleanImageCacheOn(3500, now * 1000), 1);
+  assert.equal(await cleanUpImageCache(3500, now * 1000), 1);
   assert.deepEqual(fs.readdirSync(cacheDir), ['b'.repeat(40)]);
   assert.deepEqual(fs.readdirSync(sets), ['10294-1.jpg']);
   fs.rmSync(sets, { recursive: true, force: true });

@@ -28,6 +28,6 @@ export function callsPerAccount(db: DbInterface, date: string, apiName: string, 
   );
 }
 
-export function setApiCounterBack(db: DbInterface, day: string, apiName: string) {
+export function resetApiCounter(db: DbInterface, day: string, apiName: string) {
   return db.run('DELETE FROM api_calls WHERE day = $1 AND api = $2', [day, apiName]);
 }

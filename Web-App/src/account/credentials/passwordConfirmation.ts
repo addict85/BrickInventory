@@ -5,11 +5,11 @@ import {
   confirmationFailed,
   confirmationSucceeded,
   reportLoginEvent,
-  type Brake,
+  type ConfirmationThrottle,
 } from './loginLimiter';
 import type { ErrorKind, ErrorCode } from '../../infra/errorTexts';
 import { accountThrottled } from './targetThrottle';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import type { AccountContext } from '../context';
 import { passkeyOnlyActive } from './passkeyOnly';
 
@@ -26,9 +26,9 @@ type StepUpProof = { password?: Field; code?: Field; passkey?: Field };
 
 const blank = (w: Field) => w === undefined || w === null || String(w).trim() === '';
 
-async function braked(
+async function throttled(
   k: AccountContext,
-  kind: Brake,
+  kind: ConfirmationThrottle,
   uid: number,
   method: string,
   check: () => Promise<boolean>,
@@ -45,7 +45,7 @@ async function braked(
     if (await confirmationFailed(k, kind, uid, method)) {
       reportLoginEvent('confirmation_throttled', { account: uid, kind, method });
       if (!(await accountThrottled(k, 'bestaetigung-hinweis', uid, 1, 86_400_000)))
-        hintInBackground(k, uid, 'confirmation_throttled');
+        notifyInBackground(k, uid, 'confirmation_throttled');
     }
     return { kind: 'invalid', code: refusal };
   }
@@ -53,7 +53,7 @@ async function braked(
   return null;
 }
 
-/** Confirming the setup also checks a code; without a brake
+/** Confirming the setup also checks a code; without a throttle
  * it could be guessed any number of times in a taken-over session.
  * @returns the recovery codes or the rejection */
 async function confirmSetupThrottled(
@@ -63,7 +63,7 @@ async function confirmSetupThrottled(
   code: string | number | null | undefined,
 ): Promise<string[] | ConfirmationRejection> {
   let codes: string[] | null = null;
-  const refusal = await braked(
+  const refusal = await throttled(
     k,
     'factor',
     uid,
@@ -86,7 +86,7 @@ async function checkPasskeyOnly(
   const tagged = (r: ConfirmationRejection | null) => r && { ...r, stepUp: 'second_factor' as const, passkey: true };
   if (blank(proof.passkey)) return tagged({ kind: 'invalid', code: 'passkey_required' });
   return tagged(
-    await braked(
+    await throttled(
       k,
       'factor',
       uid,
@@ -109,7 +109,7 @@ async function checkFactor(
     r && { ...r, stepUp: factor ? ('second_factor' as const) : ('password' as const), ...passkey };
   if (blank(proof.code) && !viaPasskey) return tagged({ kind: 'invalid', code: 'second_factor_required' });
   return tagged(
-    await braked(
+    await throttled(
       k,
       'factor',
       uid,
@@ -127,7 +127,7 @@ async function checkFactor(
  * Each proof is consumed (TOTP step, recovery code, challenge), so no window stays open.
  * @param passkeyAlone a passkey proves the step even without a second factor. Only for revealing
  *   vouchers: there it confirms presence on an enrolled device, it creates no access. */
-export async function checkStepUp(
+async function checkStepUp(
   k: AccountContext,
   uid: number,
   method: string,
@@ -142,7 +142,7 @@ export async function checkStepUp(
   if (factor || viaPasskey) return checkFactor(k, uid, method, proof, { factor, viaPasskey, passkey });
   const password = typeof proof.password === 'string' ? proof.password : '';
   if (!password) return { kind: 'invalid', code: 'current_password_required', stepUp: 'password', ...passkey };
-  const r = await braked(
+  const r = await throttled(
     k,
     'password',
     uid,
@@ -159,7 +159,7 @@ export async function checkStepUp(
   return r && { ...r, stepUp: 'password', ...passkey };
 }
 
-/** Both braked confirmations behind one service: the setup code and the step-up proof. */
+/** Both throttled confirmations behind one service: the setup code and the step-up proof. */
 export type ConfirmationAsk =
   | { kind: 'setup'; code: string | number | null | undefined }
   | { kind: 'step_up'; proof: StepUpProof; passkeyAlone?: boolean };

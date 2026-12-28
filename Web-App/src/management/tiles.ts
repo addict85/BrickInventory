@@ -65,8 +65,8 @@ function asTile(k: { label: string; total: number }, row: LastStatus | undefined
   };
 }
 
-export async function tiles(kx: ManagementContext): Promise<Record<string, Tile>> {
-  const rows = await kx.jobAdmin.lastPerKind(Object.values(TILES).map(k => k.kind));
+export async function tiles(k: ManagementContext): Promise<Record<string, Tile>> {
+  const rows = await k.jobAdmin.lastPerKind(Object.values(TILES).map(k => k.kind));
   const byKind = new Map(rows.map(row => [row.type, row]));
   const from: Record<string, Tile> = { ...WITHOUT_JOB };
   for (const [name, k] of Object.entries(TILES)) from[name] = asTile(k, byKind.get(k.kind));

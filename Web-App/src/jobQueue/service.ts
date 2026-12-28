@@ -63,7 +63,7 @@ export async function enqueueOwn<A extends JobKind>(
 
 /** Per key at most one waiting job that adds the new entries of the list `list` to
  * its own: every report extends instead of creating a second job. */
-export async function supplementListJob<A extends JobKind>(
+export async function extendListJob<A extends JobKind>(
   k: JobsContext,
   kind: A,
   payload: PayloadInput<A>,
@@ -77,14 +77,14 @@ export async function supplementListJob<A extends JobKind>(
 
 /** Also counts as a sign of life. done and total are counts (contract
  * and app: integer); a fraction like 5.532 of 8 steps showed up as "5.532 / 8". */
-export async function setProgress(kx: JobsContext, a: Claim, f: Progress, deadlineSec: number): Promise<boolean> {
+export async function setProgress(k: JobsContext, a: Claim, f: Progress, deadlineSec: number): Promise<boolean> {
   const state: Progress = { ...f };
   for (const k of ['done', 'total'] as const) {
     const x = f[k];
     if (typeof x === 'number' && Number.isFinite(x)) state[k] = Math.floor(x);
   }
-  const row = await kx.jobs.writeProgress(a, state, deadlineSec);
-  await reportStatus(kx, row);
+  const row = await k.jobs.writeProgress(a, state, deadlineSec);
+  await reportStatus(k, row);
   return !!row;
 }
 
@@ -125,12 +125,12 @@ export async function abortJob(k: JobsContext, id: string): Promise<JobRow | nul
 }
 
 export async function repeat(k: JobsContext, id: string): Promise<boolean> {
-  const yes = await k.jobs.placeAgainOne(id);
+  const yes = await k.jobs.requeueJob(id);
   if (yes) await wakeWorker(k, 'retried');
   return yes;
 }
 
-export async function pullBefore(k: JobsContext, kind: JobKind, key?: string): Promise<number> {
+export async function bringForward(k: JobsContext, kind: JobKind, key?: string): Promise<number> {
   const n = await k.jobs.makeDue(kind, key);
   if (n > 0) await wakeWorker(k, kind);
   return n;
@@ -158,18 +158,18 @@ export async function runAsJobAccount<T>(
 
 /** A job without an account: in the system frame only if its kind is registered as
  * cross-account (its registration's crossAccount), otherwise without account and without system frame. */
-export function inJobFrame<T>(k: JobsContext, a: Pick<JobRow, 'type'>, f: () => Promise<T>): Promise<T> {
+function inJobFrame<T>(k: JobsContext, a: Pick<JobRow, 'type'>, f: () => Promise<T>): Promise<T> {
   const reason = k.kinds.fromValue(a.type)?.crossAccount;
   return reason ? inSystemContext(`job ${a.type}: ${reason}`, f) : asRequest({}, f);
 }
 
 /** Wakes on every status change of a job, also from the job process; returns the unsubscribe. */
-export function atJobStatus(k: JobsContext, f: (key?: string) => void): () => void {
+export function onJobStatus(k: JobsContext, f: (key?: string) => void): () => void {
   return JOB_STATUS.listen(k.db.notification, f);
 }
 
 /** Wakes as soon as a job is queued anywhere; returns the unsubscribe. */
-export function atNewJob(k: JobsContext, f: () => void): () => void {
+export function onNewJob(k: JobsContext, f: () => void): () => void {
   return NEW_JOB.listen(k.db.notification, f);
 }
 
@@ -182,7 +182,7 @@ export function checkMembership(
 ): void {
   for (const { a, ac } of runs) {
     if (ac.signal.aborted || (key !== undefined && key !== (a.dedupe_key ?? a.id))) continue;
-    void k.jobs.belongsStill(a).then(
+    void k.jobs.stillClaimed(a).then(
       yes => {
         if (!yes && !ac.signal.aborted) ac.abort(new JobLost());
       },

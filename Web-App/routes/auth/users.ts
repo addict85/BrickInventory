@@ -28,7 +28,7 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     if ((await d.account.addAccount(admin, username, password, asAdmin)) === null)
       failDomain('conflict', 'username_taken');
     if (asAdmin)
-      d.account.adminHintInBackground('admin_appointed', {
+      d.account.notifyAdminsInBackground('admin_appointed', {
         account: String(username),
         actor: userName(req) ?? '',
       });
@@ -45,7 +45,7 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     const r = await d.accountAdmin.setAdminRole(signedInUserId(req), targetId, expected);
     if (r.effectiveFrom) return { effective_at: r.effectiveFrom.toISOString() };
     if (r.changed && expected)
-      d.account.adminHintInBackground('admin_appointed', {
+      d.account.notifyAdminsInBackground('admin_appointed', {
         account: (await d.account.accountSummary(targetId))?.username ?? String(targetId),
         actor: userName(req) ?? '',
       });

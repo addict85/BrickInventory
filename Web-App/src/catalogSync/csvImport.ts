@@ -20,7 +20,7 @@ const cell = (c: string[], i: number): string => c[i] ?? '';
 
 /** Rows per INSERT: large enough that a million rows take a few hundred statements, small enough that a
  * block of arrays stays a few megabytes. */
-export const BLOCK_ROWS = 5000;
+const BLOCK_ROWS = 5000;
 
 /** Within one block a key may appear once only: ON CONFLICT DO UPDATE refuses to touch a row twice in one
  * statement. The later row wins, as it would across blocks; 'ignore' keeps the earlier one. */
@@ -113,9 +113,9 @@ async function importWithSwap(db: Database, report: (m: Message) => void, s: Swa
 /** The import process's access, without the server's deadlines: swapping a large
  * catalog table takes longer than a request. Even without a system role, the system access is a
  * pool of its own without a pipeline, like this process's raw pool before. */
-export function createImportAccess(k: Readonly<AppConfig>): Database {
+export function createImportAccess(config: Readonly<AppConfig>): Database {
   return createDb({
-    ...dbConfigFromEnvironment(k),
+    ...dbConfigFromEnvironment(config),
     pool: { max: 2 },
     system: systemConnection() ?? databaseConnection(),
   });

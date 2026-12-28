@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/finances/price-curves-db.test.js
+Breaks: the known items are not locked before their history is read
+Red: a writer that had to wait
+
+diff --git a/Web-App/db/migrations/0314-price-curves.sql b/Web-App/db/migrations/0314-price-curves.sql
+--- a/Web-App/db/migrations/0314-price-curves.sql
++++ b/Web-App/db/migrations/0314-price-curves.sql
+@@ -34,7 +34,8 @@
+ BEGIN
+   IF numbers IS NULL THEN RETURN; END IF;
+   INSERT INTO public.price_curves (kind, number, color_id, estimated, condition, currency_code)
+-  SELECT item_kind, t.* FROM unnest(numbers, colors, estimates, conditions, currencies) t
++  SELECT item_kind, t.* FROM unnest(numbers, colors, estimates, conditions, currencies) t(number, a, b, c, d)
++   WHERE NOT EXISTS (SELECT 1 FROM public.price_curves c WHERE c.kind = item_kind AND c.number = t.number)
+   ON CONFLICT (kind, number, color_id, estimated, condition, currency_code) DO UPDATE SET kind = EXCLUDED.kind;
+   EXECUTE format($q$
+     UPDATE public.price_curves c

@@ -25,14 +25,16 @@ const GROUPS = {
     'check-file-length.js',
     'check-comment-history.js',
     'check-names.js',
+    '../generate/generate-app-certificates.js --check',
   ],
   deps: ['check-table-owners.js', 'check-unused.js'],
 };
 
-/** @param {string} script @returns {Promise<{ script: string, code: number, output: string }>} */
+/** @param {string} script file and its arguments, separated by spaces @returns {Promise<{ script: string, code: number, output: string }>} */
 function run(script) {
   return new Promise(resolve => {
-    const child = spawn(process.execPath, [path.join(__dirname, script)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const [file = '', ...args] = script.split(' ');
+    const child = spawn(process.execPath, [path.join(__dirname, file), ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     child.stdout.on('data', d => (output += d));
     child.stderr.on('data', d => (output += d));

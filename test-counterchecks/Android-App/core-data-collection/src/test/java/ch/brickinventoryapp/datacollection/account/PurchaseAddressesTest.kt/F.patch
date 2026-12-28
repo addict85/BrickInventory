@@ -12,5 +12,5 @@ diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp
 -private fun AcquisitionsResponse.asPurchases() = PurchasesView(acquisitions.map { it.asView() }, totals.asView())
 +private fun AcquisitionsResponse.asPurchases() = PurchasesView(acquisitions.map { it.asView() }, totals.asView().copy(quantity = 0))
  
- private fun PurchaseCorrection.forPiece() =
+ private fun PurchaseCorrection.forItem() =
      changeForPiece(

@@ -39,7 +39,7 @@ const { portOf } = require('../helpers/server');
 const { until } = require('../helpers/time');
 replaceServices('images', { setNumberInScope: async () => false });
 const passThroughImage = (/** @type {unknown[]} */ ...a) =>
-  _req('routes/imgProxy.js').passThroughImage(testServices(), ...a);
+  _req('src/images/http/imageProxy.js').passThroughImage(testServices(), ...a);
 const { proxyCacheKey } = _req('src/images/images.js');
 const cacheDir = path.join(root, 'data', 'img_proxy_cache');
 

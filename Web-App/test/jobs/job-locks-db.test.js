@@ -2,7 +2,7 @@
  * Cross-process job locks against a REAL database.
  *
  * Counter-check (run on 08.12.2026): redownloadMissingImages() ignores the result of
- * attemptsFollowUpLock() — red with "second run started", the run behind the foreign lock started.
+ * tryFollowUpLock() — red with "second run started", the run behind the foreign lock started.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,7 +60,7 @@ test('job locks work across process boundaries', async t => {
   }
 
   await t.test('the image follow-up run does not start twice', async () => {
-    const enrich = _req('src/catalogSync/partsEnrichment.js');
+    const enrich = _req('src/catalogSync/reloadImages.js');
     // Counter-check: without a foreign lock it runs through (empty catalog → 0 missing).
     const free = await enrich.redownloadMissingImages();
     assert.equal(free.alreadyRunning, undefined, 'Run was rejected without a foreign lock');

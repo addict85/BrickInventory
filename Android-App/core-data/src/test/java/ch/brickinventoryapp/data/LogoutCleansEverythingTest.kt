@@ -31,7 +31,7 @@ import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataremote.account.AccountDataDeletion
 import ch.brickinventoryapp.dataremote.account.BindingReset
-import ch.brickinventoryapp.dataremote.device.AlarmPrefs
+import ch.brickinventoryapp.dataremote.device.AlertPrefs
 import ch.brickinventoryapp.dataremote.device.SessionEnd
 import ch.brickinventoryapp.dataremote.testing.TestDevice
 import ch.brickinventoryapp.dataremote.testing.TestStore
@@ -111,7 +111,7 @@ import java.io.File
 class LogoutCleansEverythingTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
-    private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Key, pending binding and its job; counted here is whether the cleanup ends them (RequestKeyBindingTest). */
     private val requestBinding = object : BindingReset {
@@ -200,7 +200,7 @@ class LogoutCleansEverythingTest {
 
     @After
     fun tearDown() {
-        area.cancel()
+        scope.cancel()
         runCatching { server.shutdown() }
     }
 
@@ -228,12 +228,12 @@ class LogoutCleansEverythingTest {
         val address = server.url("/").toString().trimEnd('/')
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "abmelden-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
-        val parts = testTokenParts(store, tokenVault, device, area)
+        val parts = testTokenParts(store, tokenVault, device, scope)
         val prefs = parts.store().also { it.waitOnStart() }
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
-        device.alarm.setAlarmMark("2026-11-05T10:00:00Z")
+        device.alert.setAlertMark("2026-11-05T10:00:00Z")
 
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "test.key"), PlainVault())
         val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von brickfan".toByteArray(), "x/1")
@@ -289,13 +289,13 @@ class LogoutCleansEverythingTest {
             seenAtTokenKey,
         )
 
-        val plate = store.data.first()
+        val stored = store.data.first()
         assertEquals("Token", "", prefs.tokenNow())
         assertFalse(
             "Username",
-            usernameKeys.any { it in plate.asMap() }
+            usernameKeys.any { it in stored.asMap() }
         )
-        assertFalse("Price alert brand", AlarmPrefs.ALARM_MARK in plate.asMap())
+        assertFalse("Price alert mark", AlertPrefs.ALERT_MARK in stored.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
         assertNull("Stock", offline.read(Slots.SETS)?.list?.takeIf { it.isNotEmpty() })
         assertFalse("Outbox", offline.queue.waiting())
@@ -322,7 +322,7 @@ class LogoutCleansEverythingTest {
     fun `received shares go when asked, right after the session ends`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "gast-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
-        val parts = testTokenParts(store, tokenVault, device, area)
+        val parts = testTokenParts(store, tokenVault, device, scope)
         val prefs = parts.store().also { it.waitOnStart() }
         prefs.saveAuthToken("token-brickfan")
         val offline = TestStore()
@@ -353,7 +353,7 @@ class LogoutCleansEverythingTest {
     fun `a waiting sign-out job keeps the token key, a waiting edit the store key`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
-        val parts = testTokenParts(store, tokenVault, device, area)
+        val parts = testTokenParts(store, tokenVault, device, scope)
         val prefs = parts.store().also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
         val oldKey = storeKey.fetch().copyOf()

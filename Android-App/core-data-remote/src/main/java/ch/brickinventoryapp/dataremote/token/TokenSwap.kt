@@ -126,7 +126,7 @@ internal class TokenSwap(
     private val lock = Mutex()
 
     /** The rotation in flight for one old token; every request rejected with that token joins it. */
-    private var flight: Pair<String, Deferred<ExchangeOutcome>>? = null
+    private var inFlight: Pair<String, Deferred<ExchangeOutcome>>? = null
 
     /**
      * Single flight: a rotation that fails transiently must not be repeated by every queued
@@ -135,8 +135,8 @@ internal class TokenSwap(
      */
     @Synchronized
     private fun shared(oldToken: String): Deferred<ExchangeOutcome> {
-        flight?.let { (token, running) -> if (token == oldToken && running.isActive) return running }
-        return background.async { swap(oldToken) }.also { flight = oldToken to it }
+        inFlight?.let { (token, running) -> if (token == oldToken && running.isActive) return running }
+        return background.async { swap(oldToken) }.also { inFlight = oldToken to it }
     }
 
     /** For the header: do not wait, the request itself succeeded. */
@@ -151,7 +151,7 @@ internal class TokenSwap(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun needed(oldToken: String, origin: String?, generation: Long): String? {
-        val answer = background.async { neededWaiting(oldToken, origin, generation) }
+        val answer = background.async { awaitRotation(oldToken, origin, generation) }
         val done = CountDownLatch(1)
         answer.invokeOnCompletion { done.countDown() }
         val finished = try {
@@ -167,7 +167,7 @@ internal class TokenSwap(
      * Waits at most [wait] for the shared rotation; the rotation itself keeps running in the
      * application scope so that an already received token still gets saved.
      */
-    suspend fun neededWaiting(oldToken: String, origin: String?, generation: Long): String? =
+    suspend fun awaitRotation(oldToken: String, origin: String?, generation: Long): String? =
         when (withTimeoutOrNull(wait) { shared(oldToken).await() }) {
             null -> null
             ExchangeOutcome.EXCHANGED, ExchangeOutcome.ALREADY_SWAPPED -> state()
@@ -214,7 +214,7 @@ internal class TokenSwap(
         /** Shorter than the api client's read timeout (60 s), longer than a successful swap. */
         const val NEEDED_WAIT_MS = 20_000L
 
-        /** neededWaiting() returns at [NEEDED_WAIT_MS]; the latch only guards a stalled application scope. */
+        /** awaitRotation() returns at [NEEDED_WAIT_MS]; the latch only guards a stalled application scope. */
         private const val PARK_MARGIN_MS = 1_000L
     }
 }

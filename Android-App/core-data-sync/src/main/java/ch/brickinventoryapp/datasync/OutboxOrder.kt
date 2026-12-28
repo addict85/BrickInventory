@@ -32,7 +32,7 @@ internal fun List<OutboxItem>.inOneBatch(): List<OutboxItem> {
 private const val MAX_ROWS = 2000
 
 /** What one send run remembers between its requests. */
-internal class RunState(val counted: Boolean) {
+internal class RunState(val counted: Boolean, var sender: EditingSender) {
     /** Entries whose first item got „later“: their items wait for the next run. */
     val blocked = mutableSetOf<String>()
 

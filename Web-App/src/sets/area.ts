@@ -35,26 +35,26 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
   return buildArea(
     deps,
     () => ({}),
-    (sk: SetsContext) => ({
-      ...bindAll(sk, acquire, ['setPresent', 'acquireSet', 'setSupplement']),
-      ...bindAll(sk, service, ['changeSet', 'setsAsCsv', 'setsCsvChunks']),
-      ...bindAll(sk, read, ['readSets', 'readSet']),
-      withSetAggregate: bound(sk)(read.withSetAggregate),
-      ...bindAll(sk, remove),
-      ...bindAll(sk, setMove),
-      ...bindAll(sk, content),
-      ...bindAll(sk, barcode),
-      ...bindAll(sk, renumber, ['repairSetNumbers', 'atAccountRenumbered']),
-      ...bindAll(sk, service, ['rebrickableList', 'setBelongsAccount', 'setLocationForSet', 'locationsWithDefault']),
-      ...bindAll(sk, ownInstructions, ['deleteInstruction', 'reloadInstructions']),
+    (k: SetsContext) => ({
+      ...bindAll(k, acquire, ['setPresent', 'acquireSet', 'enrichSet']),
+      ...bindAll(k, service, ['changeSet', 'setsAsCsv', 'setsCsvChunks']),
+      ...bindAll(k, read, ['readSets', 'readSet']),
+      withSetAggregate: bound(k)(read.withSetAggregate),
+      ...bindAll(k, remove),
+      ...bindAll(k, setMove),
+      ...bindAll(k, content),
+      ...bindAll(k, barcode),
+      ...bindAll(k, renumber, ['repairSetNumbers', 'onAccountRenumbered']),
+      ...bindAll(k, service, ['rebrickableList', 'setBelongsAccount', 'setLocationForSet', 'locationsWithDefault']),
+      ...bindAll(k, ownInstructions, ['deleteInstruction', 'reloadInstructions']),
       // Uploaded files and their bytes: what fileUpload.ts reads as UploadSpace.
-      uploads: bindAll(sk, ownInstructions, [
+      uploads: bindAll(k, ownInstructions, [
         'rememberInstruction',
         'uploadedBytes',
         'uploadBytesTotal',
         'measureUploads',
       ]),
-      jobKinds: () => setsJobKinds(sk),
+      jobKinds: () => setsJobKinds(k),
     }),
     inspect,
   );

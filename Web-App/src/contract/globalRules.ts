@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { input } from './input';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
+import { senderUsable } from '../infra/mailSender';
 import { CURRENCY_LIST } from './currencies';
 
 /** The same list as ALLOWED in public/js/theme-boot.js, which runs before the bundle and cannot import it. */
@@ -18,9 +19,9 @@ const integer = (min: number, max: number, code?: ErrorCode) =>
     { type: ['integer', 'string'], minimum: min, maximum: max },
     code,
   );
-const text = (max: number) =>
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: filtering out control characters is the purpose of this spot.
-  value(v => v.length <= max && !/[\u0000-\u001f\u007f]/.test(v), { type: 'string', maxLength: max });
+// biome-ignore lint/suspicious/noControlCharactersInRegex: filtering out control characters is the purpose of this spot.
+const plain = (v: string, max: number) => v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
+const text = (max: number) => value(v => plain(v, max), { type: 'string', maxLength: max });
 const selection = (values: readonly string[], code?: ErrorCode) =>
   value(v => values.includes(v), { enum: [...values] }, code);
 const YES_NO_VALUE = selection(['0', '1']);
@@ -46,6 +47,8 @@ export const GLOBAL_RULES = {
   registration_enabled: YES_NO_VALUE,
   smtp_secure: YES_NO_VALUE,
   einrichtung_erledigt: YES_NO_VALUE,
+  gift_card_balance_lookup: YES_NO_VALUE,
+  brickinstructions_scans: YES_NO_VALUE,
   smtp_host: text(253),
   smtp_port: value(v => v === '' || (/^\d{1,5}$/.test(v) && +v >= 1 && +v <= 65_535), {
     type: ['integer', 'string'],
@@ -54,7 +57,7 @@ export const GLOBAL_RULES = {
   }),
   smtp_user: text(320),
   smtp_pass: text(500),
-  smtp_from: text(320),
+  smtp_from: value(v => plain(v, 320) && senderUsable(v), { type: 'string', maxLength: 320 }, 'smtp_sender_invalid'),
   // An unreadable fingerprint or a broken PEM would otherwise only be noticed when sending.
   smtp_tls_fingerprint: value(v => v === '' || /^[0-9A-F]{64}$/.test(v.replace(/[\s:]/g, '').toUpperCase()), {
     type: 'string',

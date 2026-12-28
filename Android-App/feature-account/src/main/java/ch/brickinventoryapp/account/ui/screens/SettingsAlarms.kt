@@ -19,10 +19,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import ch.brickinventoryapp.account.ui.AlarmOverviewUiState
+import ch.brickinventoryapp.account.ui.AlertOverviewUiState
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
-import ch.brickinventoryapp.model.domain.AlarmDirection
-import ch.brickinventoryapp.model.domain.AlarmInput
+import ch.brickinventoryapp.model.domain.AlertDirection
+import ch.brickinventoryapp.model.domain.AlertInput
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PriceAlertView
@@ -43,7 +43,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
+import ch.brickinventoryapp.uiinventory.ui.AlertDirectionChoice
 import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.FinanceImage
 import coil3.ImageLoader
@@ -55,8 +55,8 @@ import coil3.ImageLoader
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PriceAlarmsCard(
-    overview: AlarmOverviewUiState,
+internal fun PriceAlertsCard(
+    overview: AlertOverviewUiState,
     actions: SettingsActions,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -84,16 +84,22 @@ internal fun PriceAlarmsCard(
         }
         for (a in overview.alerts) {
             // No question first: the row leaves at once and the snackbar offers "Undo" (docs/ui-glossary.md, "Löschen").
-            PriceAlarmRow(a, actions, imageLoader, serverUrl, onSetClick) { actions.alarmDeleteReserve(a) }
+            PriceAlertRow(a, overview.marketPricesArrive, actions, imageLoader, serverUrl, onSetClick) { actions.markAlertForDeletion(a) }
         }
-        AlarmCreate(actions)
+        if (overview.marketPricesArrive) {
+            AlertCreate(actions)
+        } else {
+            HorizontalDivider()
+            Text(stringResource(R.string.alerts_no_access), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
 /** One alert: image, name and state above, direction and threshold below; saved as it is typed. */
 @Composable
-private fun PriceAlarmRow(
+private fun PriceAlertRow(
     a: PriceAlertView,
+    marketPricesArrive: Boolean,
     actions: SettingsActions,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -124,18 +130,18 @@ private fun PriceAlarmRow(
         row.padding(vertical = Spacing.tiny),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
-        AlarmRowHeader(a, imageLoader, serverUrl, onDelete)
+        AlertRowHeader(a, marketPricesArrive, imageLoader, serverUrl, onDelete)
         // A save model like in the set and watchlist detail: typed text saves on its own
         // after the quiet period (in the ViewModel, so it survives leaving), the
         // row below confirms it. The choice above names the direction; the field is called
         // "threshold" instead of naming it a second time.
-        val number = AlarmInput.number(value)
+        val number = AlertInput.number(value)
         // The direction can be toggled as in the web app; saved right away.
-        AlarmDirectionChoice(
+        AlertDirectionChoice(
             chosen = a.direction,
             onChoice = { newValue ->
                 if (newValue != a.direction) {
-                    actions.changeAlarmThreshold(
+                    actions.changeAlertThreshold(
                         a.setNumber,
                         a.condition,
                         newValue,
@@ -145,7 +151,7 @@ private fun PriceAlarmRow(
             },
             modifier = Modifier.amountWidth(),
         )
-        AlarmThresholdField(a, value, number, actions) { value = it }
+        AlertThresholdField(a, value, number, actions) { value = it }
         Announcement(if (number == a.threshold) stringResource(R.string.vm_saved) else null)
     }
 }
@@ -153,7 +159,13 @@ private fun PriceAlarmRow(
 /** Image, name, number and condition, state and last price, and the delete button. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUrl: String, onDelete: () -> Unit) {
+private fun AlertRowHeader(
+    a: PriceAlertView,
+    marketPricesArrive: Boolean,
+    imageLoader: ImageLoader,
+    serverUrl: String,
+    onDelete: () -> Unit,
+) {
     // Order as in finances and the web app: downloaded
     // copy, own address, catalog. For a set one doesn't own, only
     // the last one is left — and that's the common case for a price alert.
@@ -191,7 +203,7 @@ private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUr
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
             ) {
-                AlarmStateBadge(a.triggered)
+                AlertConditionBadge(a.triggered, marketPricesArrive)
                 a.lastPrice?.let {
                     Text(
                         stringResource(
@@ -220,7 +232,7 @@ private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUr
 
 /** The threshold of one alert; [number] is the typed amount, null while it is not one. */
 @Composable
-private fun AlarmThresholdField(
+private fun AlertThresholdField(
     a: PriceAlertView,
     value: String,
     number: Money?,
@@ -232,7 +244,7 @@ private fun AlarmThresholdField(
         onValueChange = { raw ->
             val price = NumericInput.price(raw)
             onValue(price)
-            actions.setAlarmThreshold(a.setNumber, a.condition, a.direction, price)
+            actions.setAlertThreshold(a.setNumber, a.condition, a.direction, price)
         },
         singleLine = true,
         label = { Text(stringResource(R.string.alerts_threshold)) },
@@ -256,7 +268,7 @@ private fun AlarmThresholdField(
         keyboardOptions = NumericInput.priceKeyboard(),
         // "Done" saves right away, without waiting for the quiet period.
         keyboardActions = KeyboardActions(onDone = {
-            if (number != null && number != a.threshold) actions.changeAlarmThreshold(a.setNumber, a.condition, a.direction, number)
+            if (number != null && number != a.threshold) actions.changeAlertThreshold(a.setNumber, a.condition, a.direction, number)
         }),
         shape = Shapes.field,
         // An amount, not a line of text: doesn't span the whole card on a tablet.
@@ -269,14 +281,14 @@ private fun AlarmThresholdField(
  * is missing (INVARIANTS.md, “Interaction”): each field says it when left, and „Create“ moves the focus there.
  */
 @Composable
-private fun AlarmCreate(actions: SettingsActions) {
+private fun AlertCreate(actions: SettingsActions) {
     var number by rememberSaveable { mutableStateOf("") }
     var condition by rememberSaveable { mutableStateOf(Condition.NEW) }
-    var direction by rememberSaveable { mutableStateOf(AlarmDirection.BELOW) }
+    var direction by rememberSaveable { mutableStateOf(AlertDirection.BELOW) }
     var threshold by rememberSaveable { mutableStateOf("") }
     val checks = rememberFormChecks()
     val numberField = checks.required(number.isBlank(), stringResource(R.string.alerts_number_missing))
-    val thresholdField = checks.required(AlarmInput.number(threshold) == null, stringResource(R.string.alerts_threshold_missing))
+    val thresholdField = checks.required(AlertInput.number(threshold) == null, stringResource(R.string.alerts_threshold_missing))
     HorizontalDivider()
     Text(
         stringResource(R.string.alerts_create_title),
@@ -296,7 +308,7 @@ private fun AlarmCreate(actions: SettingsActions) {
         modifier = Modifier.amountWidth().checked(numberField),
     )
     ConditionRow(condition = condition, onConditionChange = { condition = it }, modifier = Modifier.amountWidth())
-    AlarmDirectionChoice(
+    AlertDirectionChoice(
         chosen = direction,
         onChoice = { direction = it },
         modifier = Modifier.amountWidth(),
@@ -315,7 +327,7 @@ private fun AlarmCreate(actions: SettingsActions) {
     Button(
         onClick = {
             if (checks.submit()) {
-                actions.createAlarm(number, condition, direction, threshold)
+                actions.createAlert(number, condition, direction, threshold)
                 number = ""
                 threshold = ""
             }
@@ -348,18 +360,25 @@ private val PHONE_CARD = 420.dp
  * same thing twice. `secondaryContainer` brings every design its own "highlighted, not urgent" look.
  */
 @Composable
-private fun AlarmStateBadge(triggered: Boolean) {
-    val text = stringResource(if (triggered) R.string.alerts_fired else R.string.alerts_armed)
-    // Filled = active, outlined = triggered. The surface is the difference
+private fun AlertConditionBadge(triggered: Boolean, marketPricesArrive: Boolean) {
+    val text = stringResource(
+        when {
+            triggered -> R.string.alerts_fired
+            marketPricesArrive -> R.string.alerts_armed
+            else -> R.string.alerts_waiting
+        }
+    )
+    val quiet = triggered || !marketPricesArrive
+    // Filled = active, outlined = triggered or waiting for prices. The surface is the difference
     // you still see even when the two colors look the same.
     Surface(
         shape = Shapes.chip,
-        color = if (triggered) {
+        color = if (quiet) {
             Color.Transparent
         } else {
             MaterialTheme.colorScheme.secondaryContainer
         },
-        border = if (triggered) {
+        border = if (quiet) {
             BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         } else {
             null
@@ -372,8 +391,8 @@ private fun AlarmStateBadge(triggered: Boolean) {
             style = MaterialTheme.typography.bodySmall,
             // The weight carries it too: an active alert is the state
             // that matters.
-            fontWeight = if (triggered) FontWeight.Normal else FontWeight.SemiBold,
-            color = if (triggered) {
+            fontWeight = if (quiet) FontWeight.Normal else FontWeight.SemiBold,
+            color = if (quiet) {
                 MaterialTheme.colorScheme.onSurfaceVariant
             } else {
                 MaterialTheme.colorScheme.onSecondaryContainer

@@ -9,6 +9,7 @@
  *   A  the filter in forScan() removed (every operation kept) → red “logout, rotation and token
  *      deletion are left out”
  *   B  `servers` not set → red “the scan goes to the run's server”
+ *   C  `uploads` in PARTS answers false for every operation → red “every upload is scanned on its own”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,7 +20,9 @@ const SPEC = require(path.join(__dirname, '..', '..', 'docs', 'openapi-v2.json')
 const ops = (/** @type {{ paths: Record<string, object> }} */ spec) =>
   Object.entries(spec.paths).flatMap(([route, o]) => Object.keys(o).map(m => `${m.toUpperCase()} ${route}`));
 
-const scanned = forScan(SPEC, 'http://localhost:3000');
+const uploads = forScan(SPEC, 'http://localhost:3000', 'uploads');
+const rest = forScan(SPEC, 'http://localhost:3000', 'rest');
+const scannedOps = [...ops(rest), ...ops(uploads)];
 
 test('every skipped operation exists in the API description', () => {
   // A renamed route would otherwise slip into the scan and end its token unnoticed.
@@ -27,17 +30,26 @@ test('every skipped operation exists in the API description', () => {
 });
 
 test('logout, rotation and token deletion are left out, nothing else', () => {
-  const gone = ops(SPEC).filter(o => !ops(scanned).includes(o));
+  const gone = ops(SPEC).filter(o => !scannedOps.includes(o));
   assert.deepEqual(gone.sort(), [
     'DELETE /api/v2/settings/tokens/{tokenId}',
     'POST /api/v2/auth/logout',
     'POST /api/v2/auth/rotate-token',
   ]);
-  assert.ok(ops(scanned).includes('GET /api/v2/settings/tokens'));
-  assert.ok(ops(scanned).length > 100, `only ${ops(scanned).length} operations`);
+  assert.ok(scannedOps.includes('GET /api/v2/settings/tokens'));
+  assert.ok(scannedOps.length > 100, `only ${scannedOps.length} operations`);
+});
+
+test('every upload is scanned on its own, and no operation twice', () => {
+  // In parallel an account's second upload gets 429, which ZAP reports as an injection.
+  assert.ok(ops(uploads).includes('POST /api/v2/minifigs/import/csv'));
+  assert.ok(ops(rest).includes('GET /api/v2/minifigs'));
+  assert.equal(new Set(scannedOps).size, scannedOps.length);
 });
 
 test("the scan goes to the run's server", () => {
-  assert.deepEqual(scanned.servers, [{ url: 'http://localhost:3000' }]);
-  assert.equal(scanned.openapi, SPEC.openapi);
+  for (const part of [rest, uploads]) {
+    assert.deepEqual(part.servers, [{ url: 'http://localhost:3000' }]);
+    assert.equal(part.openapi, SPEC.openapi);
+  }
 });

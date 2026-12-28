@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -32,34 +32,39 @@ internal fun CacheClearButtons(onPrices: () -> Unit, onEverything: () -> Unit) {
             onClick = onPrices,
             contentPadding = PaddingValues(horizontal = Spacing.medium, vertical = 6.dp),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(),
+            border = secondaryButtonBorder(),
         ) { Text(stringResource(R.string.monitoring_cache_clear_prices), style = MaterialTheme.typography.labelMedium) }
         OutlinedButton(
             onClick = onEverything,
             contentPadding = PaddingValues(horizontal = Spacing.medium, vertical = 6.dp),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(),
+            border = secondaryButtonBorder(),
         ) { Text(stringResource(R.string.monitoring_cache_clear_all), style = MaterialTheme.typography.labelMedium) }
     }
 }
 
-/** Cache duration in hours: shown, or, after „Bearbeiten“, as an input field. */
+/**
+ * Cache duration in hours: shown, or, after „Bearbeiten“, as an input field. The value wraps below
+ * its label, because at a 200 % font both together are wider than a phone.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CacheDurationRow(
     duration: String,
     edit: Boolean,
-    editOn: (Boolean) -> Unit,
+    onEdit: (Boolean) -> Unit,
     input: String,
     onInput: (String) -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth(),
-        Arrangement.SpaceBetween,
-        Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             stringResource(R.string.monitoring_cache_duration),
+            Modifier.padding(end = Spacing.small),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -82,7 +87,7 @@ internal fun CacheDurationRow(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) { Text(stringResource(R.string.common_ok), style = MaterialTheme.typography.labelMedium) }
                 WithTooltip(stringResource(R.string.common_cancel)) {
-                    IconButton(onClick = { editOn(false) }) {
+                    IconButton(onClick = { onEdit(false) }) {
                         Icon(Icons.Default.Close, stringResource(R.string.common_cancel))
                     }
                 }
@@ -99,7 +104,7 @@ internal fun CacheDurationRow(
                 )
                 WithTooltip(stringResource(R.string.cd_edit_cache_ttl)) {
                     FilledTonalIconButton(
-                        onClick = { editOn(true) },
+                        onClick = { onEdit(true) },
                     ) { Icon(Icons.Default.Edit, stringResource(R.string.cd_edit_cache_ttl), Modifier.size(withFont(14.dp))) }
                 }
             }

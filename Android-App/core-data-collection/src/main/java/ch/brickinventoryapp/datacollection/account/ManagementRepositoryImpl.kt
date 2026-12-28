@@ -79,7 +79,7 @@ internal class ManagementRepositoryImpl @Inject constructor(
                 CsvKind.PARTS     -> api.importPartsCsv(part)
                 CsvKind.MINIFIGS -> api.importMinifigsCsv(part)
                 CsvKind.WANTED_LIST -> api.importWantedCsv(part)
-                CsvKind.PRICE_ALARMS -> api.importAlertsCsv(part)
+                CsvKind.PRICE_ALERTS -> api.importAlertsCsv(part)
             }
         }.promised({ it.success }) { it.asView() }
     }
@@ -133,9 +133,9 @@ internal class ManagementRepositoryImpl @Inject constructor(
 
     override suspend fun getApiLimits(): Outcome<ApiLimitsView> = safeCall { api.getApiLimits() }.mapData { it.limits.asView() }
 
-    override suspend fun setApiLimits(rb: Int, bl: Int, bs: Int): Outcome<Unit> = safeCall {
+    override suspend fun setApiLimits(rebrickable: Int, brickLink: Int, brickset: Int): Outcome<Unit> = safeCall {
         api.setApiLimits(
-            mapOf("rebrickable" to rb, "bricklink" to bl, "brickset" to bs)
+            mapOf("rebrickable" to rebrickable, "bricklink" to brickLink, "brickset" to brickset)
         )
     }.managed { }
 

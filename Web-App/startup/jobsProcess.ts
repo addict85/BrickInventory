@@ -10,7 +10,8 @@ import { log } from '../src/infra/log';
 /** The `jobs` healthcheck reads this file's age; an operator's own compose file may check the old name. */
 // compat: jobs-heartbeat-old-file
 const HEARTBEAT_FILES = ['/tmp/brickinventory-jobs.alive', '/tmp/brickinventory-jobs.lebt'];
-/** The admin sees from the same stamp in run_state whether a job process is running; stored, hence German. */
+/** The admin sees from the same stamp in run_state whether a job process is running; stored, hence German.
+ * @internal only tests read it */
 export const HEARTBEAT_KEY = 'jobs_lebenszeichen';
 const HEARTBEAT_MS = 30_000;
 const PLAN_CHECK_MS = 5 * 60_000;
@@ -24,7 +25,8 @@ export interface JobsRun {
   planCheck: NodeJS.Timeout | null;
 }
 
-/** Only a worker that completes rounds counts as alive; an interval alone would report a failed start. */
+/** Only a worker that completes rounds counts as alive; an interval alone would report a failed start.
+ * @internal only tests read it */
 export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<void> {
   if (!worker || performance.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
   for (const file of HEARTBEAT_FILES)

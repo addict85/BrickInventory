@@ -16,7 +16,7 @@
  *   D  checkCode() no longer consumes the TOTP step → red: “a code applies once”
  *   F  PUT /auth/profile always stepUpNotNeeded → red: “PUT /api/v2/auth/profile: without
  *      proof, wrong and right password”
- *   G  runDueTakeoversFrom() without factors.disable → red: “after the admin's recovery …”
+ *   G  runDueTakeovers() without factors.disable → red: “after the admin's recovery …”
  * Counter-checks (measured 01.12.2026, each alone):
  *   H  requireStepUp() removed from POST /auth/token-create → red: “lasting access: without
  *      proof, wrong and right password” and “lasting access with a factor …” (500 undecided)
@@ -379,7 +379,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     const r = await call(server(admin, 3), `DELETE /api/v2/auth/users/${lost}/second-factor`, { code: adminCode });
     ok(r);
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [lost]);
-    await _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
+    await _req('src/account/admin/adminActions.js').runDueTakeovers();
     assert.equal(await zf.isActive(lost), false, 'the factor is gone');
     const log = await db.all('SELECT action FROM admin_log WHERE admin_id = $1 AND target_id = $2', [admin, lost]);
     assert.ok(

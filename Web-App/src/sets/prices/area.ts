@@ -7,8 +7,8 @@ export function createSetPrices(a: SetsDependencies, inspect?: Inspect<SetsConte
   return buildArea(
     a,
     () => ({}),
-    (sk: SetsContext) => ({
-      ...bindAll(sk, prices),
+    (k: SetsContext) => ({
+      ...bindAll(k, prices),
     }),
     inspect,
   );

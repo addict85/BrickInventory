@@ -1,0 +1,17 @@
+Counter-check F of Web-App/test/devices/request-key-unattested-db.test.js
+Breaks: the step-up key counts without attestation
+Red: an unattested key never opens the step-up
+
+diff --git a/Web-App/src/devices/deviceChallenge.ts b/Web-App/src/devices/deviceChallenge.ts
+index 501eca28..2f9af5ca 100644
+--- a/Web-App/src/devices/deviceChallenge.ts
++++ b/Web-App/src/devices/deviceChallenge.ts
+@@ -146,7 +146,7 @@ export async function attestedKey(
+ 
+ /** The chain must pass the check and carry a still-open nonce of this family. */
+ export async function depositKey(k: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
+-  const { key: canonical, challenge } = await attestedKey(k, f, chain, true);
++  const { key: canonical, challenge } = k.config.requestKeyWithoutAttestation ? { key: unattestedKey(chain) ?? '', challenge: '' } : await attestedKey(k, f, chain, true);
+   const found = await k.deviceKeys.familyKeyEntry(f);
+   if (found?.attested) {
+     if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');

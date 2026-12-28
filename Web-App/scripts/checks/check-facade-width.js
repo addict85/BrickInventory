@@ -2,8 +2,9 @@
 'use strict';
 
 /**
- * A facade is what routes and higher areas see of an area; past about 30 services it stops
- * telling what the area is for, and every caller depends on all of it. This counts the services
+ * A facade is what routes and higher areas see of an area; the wider it is, the less it
+ * tells what the area is for. The limit leaves room, so that a sub-area is formed for a task of its own
+ * and not for a number; from about 30 on the review asks. This counts the services
  * of each facade built in a src/<area>/**\/area.ts and fails above MAX_SERVICES; a wider area splits
  * into sub-areas with facades of their own (SUB_AREAS in layers.js). `npm run lint` runs it.
  */
@@ -12,7 +13,7 @@ const path = require('node:path');
 const { parseSync } = require('@swc/core');
 
 const ROOT = path.join(__dirname, '..', '..');
-const MAX_SERVICES = 30;
+const MAX_SERVICES = 45;
 
 /** @param {any} node @returns {any} the expression without parentheses and type assertions */
 function unwrap(node) {

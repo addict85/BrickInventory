@@ -1,6 +1,7 @@
 // The schemas of signing in: by password, passkey or a paired app's QR code.
 import { z } from 'zod';
 import { time, whole } from './base';
+import { AttestationRefusal } from './device';
 import { TokenDetails, TokenInfo } from './accountSessions';
 
 export const User = z.looseObject({
@@ -9,8 +10,8 @@ export const User = z.looseObject({
   is_admin: z.boolean(),
 });
 
-/** The QR login only grants app rights; it names no is_admin. */
-/** secondFactorRequired: admin rights without TOTP; until set up, everything else answers 403. */
+/** The QR login only grants app rights; it names no is_admin.
+ * secondFactorRequired: admin rights without TOTP; until set up, everything else answers 403. */
 export const LoginUser = User.extend({
   is_admin: z.boolean().optional(),
   mustChangePassword: z.boolean().optional(),
@@ -28,6 +29,11 @@ export const LoginResponse = z.looseObject({
   token_info: TokenDetails.nullable().optional(),
   cookie_missing: z.boolean(),
   request_key_bound: z.boolean().optional(),
+  /** With request_key_bound: false for a key without attestation (REQUEST_KEY_WITHOUT_ATTESTATION). Nullable because
+   * older servers do not send it. */
+  request_key_attested: z.boolean().nullable().optional(),
+  /** Without request_key_bound: why the attestation was refused; missing if something else was the reason. */
+  request_key_refusal: AttestationRefusal.optional(),
 });
 
 export const MeResponse = z.looseObject({
@@ -64,7 +70,12 @@ export const QrMessage = z.looseObject({
 
 /** At first only `waiting`, with `preview` only `username`, otherwise a login including the nonce for the attestation.
  * Without cookie_missing: the pickup always yields a token, never a session. */
-export const QrPickup = LoginResponse.omit({ cookie_missing: true, request_key_bound: true }).extend({
+export const QrPickup = LoginResponse.omit({
+  cookie_missing: true,
+  request_key_bound: true,
+  request_key_attested: true,
+  request_key_refusal: true,
+}).extend({
   waiting: z.boolean(),
   never_expires: z.boolean().optional(),
   username: z.string().optional(),

@@ -107,17 +107,17 @@ async function report(v8 = path.join(TARGET, 'v8'), target = TARGET, bundle = BU
   for (const script of mergeProcessCovs(measured).result) {
     const file = new URL(script.url).pathname;
     // Sources of the source map outside of public/js (esbuild helpers) do not count.
-    const umw = v2i(
+    const converter = v2i(
       file,
       file === bundle ? 0 : undefined,
       {},
       (/** @type {string} */ q) =>
         file === bundle && !path.resolve(path.dirname(bundle), q).startsWith(path.join(ROOT, 'public', 'js')),
     );
-    await umw.load();
-    umw.applyCoverage(file === bundle ? wrappersFirst(script.functions) : script.functions);
-    map.merge(umw.toIstanbul());
-    umw.destroy();
+    await converter.load();
+    converter.applyCoverage(file === bundle ? wrappersFirst(script.functions) : script.functions);
+    map.merge(converter.toIstanbul());
+    converter.destroy();
   }
   return write(map, target);
 }

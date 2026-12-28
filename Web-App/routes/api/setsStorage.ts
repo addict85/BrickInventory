@@ -18,6 +18,7 @@ export function buildSetsStorageRouter(
     | 'storageLocations'
     | 'sets'
     | 'setPrices'
+    | 'settings'
   >,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
@@ -38,8 +39,8 @@ export function buildSetsStorageRouter(
   });
 
   router.endpoint('PUT /api/v2/sets/:setNumber/alert', async req => {
-    const alarm = await d.setPrices.setPriceAlert(req.apiUser.user_id, req.pathArgs.setNumber, req.input || {});
-    return { alert: alarm };
+    const alert = await d.setPrices.setPriceAlert(req.apiUser.user_id, req.pathArgs.setNumber, req.input || {});
+    return { alert };
   });
 
   router.endpoint('DELETE /api/v2/sets/:setNumber/alert', async req => {
@@ -59,12 +60,16 @@ export function buildSetsStorageRouter(
 
   // What is set; triggered ones: /alerts/pending.
   router.endpoint('GET /api/v2/alerts', async req => {
-    return { alerts: await d.priceAlerts.allAlerts(req.apiUser.user_id) };
+    const [alerts, access] = await Promise.all([
+      d.priceAlerts.allAlerts(req.apiUser.user_id),
+      d.settings.globalValue('bricklink_consumer_key'),
+    ]);
+    return { alerts, bricklink_access: !!access };
   });
 
   router.endpoint('POST /api/v2/alerts/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {
     if (!req.file) failDomain('invalid', 'no_file');
-    return await d.setPrices.startAlarmCsvImport(req.apiUser.user_id, req.file.buffer.toString('utf-8'));
+    return await d.setPrices.startAlertCsvImport(req.apiUser.user_id, req.file.buffer.toString('utf-8'));
   });
 
   router.endpoint('GET /api/v2/storage/locations', async req => {

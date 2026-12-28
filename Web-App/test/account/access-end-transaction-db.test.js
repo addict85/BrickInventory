@@ -73,7 +73,7 @@ test('accesses end completely or not at all', { concurrency: 1 }, async t => {
 
   await t.test('reset: password and token stay', async () => {
     const prior = await state();
-    await withBrake(() => assert.rejects(K.setPasswordBack(link, 'ein-neues-langes-Passwort'), /erzwungen/));
+    await withBrake(() => assert.rejects(K.resetPassword(link, 'ein-neues-langes-Passwort'), /erzwungen/));
     assert.deepEqual(await state(), prior, 'Password or session version changed although the last step failed');
     assert.deepEqual(await tokens(), ['t1', 't2']);
     const row = await db.get('SELECT reset_token FROM users WHERE id=$1', [uid]);
@@ -89,7 +89,7 @@ test('accesses end completely or not at all', { concurrency: 1 }, async t => {
 
   await t.test('without errors: everything applies', async () => {
     const prior = await state();
-    assert.equal(await K.setPasswordBack(link, 'ein-neues-langes-Passwort'), uid);
+    assert.equal(await K.resetPassword(link, 'ein-neues-langes-Passwort'), uid);
     const later = await state();
     assert.notEqual(later.password_hash, 'alt');
     assert.ok(later.session_version > prior.session_version);

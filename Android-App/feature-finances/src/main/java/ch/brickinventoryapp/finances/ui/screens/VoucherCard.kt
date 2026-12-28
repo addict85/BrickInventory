@@ -31,8 +31,8 @@ import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.ui.util.fmtTag
 
 /** What a voucher card can trigger; each already behind the device lock where needed. */
 internal class VoucherEvents(
@@ -57,6 +57,8 @@ internal fun VoucherCard(
     /** Number and PIN in plain text, if they have already been fetched for this page. */
     plaintext: PlaintextView?,
     modifier: Modifier = Modifier,
+    /** This server asks LEGO for no balance. */
+    balanceLookupOff: Boolean = false,
 ) {
     var menu by rememberSaveable { mutableStateOf(false) }
     // The whole number only with the PIN revealed; otherwise the server's mask.
@@ -89,7 +91,7 @@ internal fun VoucherCard(
                     DropdownMenu(menu, { menu = false }) {
                         // Balance ONLY with a PIN: LEGO asks for number AND PIN; without a PIN
                         // the entry would be a trap producing the same rejection every time.
-                        if (g.pin != null) {
+                        if (g.pin != null && !balanceLookupOff) {
                             MenuEntry(
                                 stringResource(R.string.vouchers_menu_balance),
                                 stringResource(R.string.vouchers_cd_balance, number),
@@ -207,8 +209,8 @@ private fun VoucherAmount(g: VoucherView) {
     ) {
         Text(fmtMoney(g.amount, g.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         // The status of the query as a label and in words, not only as a color.
-        val state = fmtTag(g.balanceCheckedAt)
-        val (ground, ink) = voucherTagColors(MaterialTheme.colorScheme)
+        val state = fmtDay(g.balanceCheckedAt)
+        val (ground, ink) = voucherLabelColors(MaterialTheme.colorScheme)
         Surface(shape = Shapes.tag, color = ground) {
             Text(
                 if (state != null) {
@@ -228,4 +230,4 @@ private fun VoucherAmount(g: VoucherView) {
  * Ground and text of the balance tag. Full text color: the date is small print, and the muted
  * tone read at only about 5:1 on the tag (Noppe, Hochglanz), where 7:1 suits small text.
  */
-internal fun voucherTagColors(s: ColorScheme): Pair<Color, Color> = s.surfaceContainerHigh to s.onSurface
+internal fun voucherLabelColors(s: ColorScheme): Pair<Color, Color> = s.surfaceContainerHigh to s.onSurface

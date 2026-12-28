@@ -24,7 +24,7 @@ internal object LocalApplication {
             }
         }
         is Editing.RecordSet -> recorded(list, b)
-        is FollowUp.WantedItemAdopted -> sets(list, Editing.RecordSet(b.wish))
+        is FollowUp.WantedItemAdopted -> sets(list, Editing.RecordSet(b.request))
         is FollowUp.SetQuantitySet -> list.mapNotNull {
             if (it.setNumber != b.setNumber) it else b.quantity.takeIf { m -> m > 0 }?.let { m -> it.copy(quantity = m) }
         }
@@ -45,11 +45,11 @@ internal object LocalApplication {
         is Editing.EditPart, is Editing.DeletePart, is Editing.RecordFigure, is Editing.EditFigure,
         is Editing.DeleteFigure, is FollowUp.WantedItemMoved, is FollowUp.PartLocation, is FollowUp.PartColor,
         is FollowUp.MinifigLocation, is FollowUp.LocationCreated, is FollowUp.LocationDeleted, is FollowUp.LocationDefault,
-        is FollowUp.AlarmSet, is FollowUp.AlarmRemoved -> list
+        is FollowUp.AlertSet, is FollowUp.AlertRemoved -> list
     }
 
     private fun recorded(list: List<SetView>, b: Editing.RecordSet): List<SetView> {
-        val a = b.wish
+        val a = b.request
         if (list.none { it.setNumber == a.setNumber }) {
             val added = SetView(setNumber = a.setNumber, quantity = a.quantity, condition = a.condition, storage = a.storageLocation)
             return listOf(added) + list
@@ -107,7 +107,7 @@ internal object LocalApplication {
         is Editing.DeleteFigure, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved,
         is FollowUp.SetMoved, is FollowUp.SetSummary, is FollowUp.WantedItemMoved,
         is FollowUp.WantedItemAdopted, is FollowUp.MinifigLocation, is FollowUp.LocationCreated,
-        is FollowUp.LocationDeleted, is FollowUp.LocationDefault, is FollowUp.AlarmSet, is FollowUp.AlarmRemoved -> list
+        is FollowUp.LocationDeleted, is FollowUp.LocationDefault, is FollowUp.AlertSet, is FollowUp.AlertRemoved -> list
     }
 
     private fun partRecorded(list: List<ManualPartView>, b: Editing.RecordPart): List<ManualPartView> {
@@ -183,7 +183,7 @@ internal object LocalApplication {
         is Editing.DeletePart, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved,
         is FollowUp.SetMoved, is FollowUp.SetSummary, is FollowUp.WantedItemMoved,
         is FollowUp.WantedItemAdopted, is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.LocationCreated,
-        is FollowUp.LocationDeleted, is FollowUp.LocationDefault, is FollowUp.AlarmSet, is FollowUp.AlarmRemoved -> list
+        is FollowUp.LocationDeleted, is FollowUp.LocationDefault, is FollowUp.AlertSet, is FollowUp.AlertRemoved -> list
     }
 
     /**

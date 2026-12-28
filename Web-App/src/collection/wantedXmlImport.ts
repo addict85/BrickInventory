@@ -14,7 +14,7 @@ type FinishJob = CollectionContext['jobTracking']['finishJob'];
 /** Progress to the waiting request and the job bar. The list reports synchronously, the writing is not:
  * every step goes through one chain, so the bar never shows a smaller number after a larger one, and a
  * failed display step holds up neither the import nor the next step. */
-function progressBar(kx: CollectionContext, uid: number, e: WantedXmlInput, k: JobContext) {
+function progressBar(k: CollectionContext, uid: number, e: WantedXmlInput, job: JobContext) {
   // Two flags: requested (for the chain) and running (for the abort).
   let jobRequested = false;
   let jobRunning = false;
@@ -26,42 +26,42 @@ function progressBar(kx: CollectionContext, uid: number, e: WantedXmlInput, k: J
     lastPhase = '';
   const progress: NonNullable<Options['progress']> = state => {
     // At most five times per second, the last one of each phase always.
-    const now = kx.clock.now();
+    const now = k.clock.now();
     if (now - lastUsed >= 200 || state.done === state.total || state.phase !== lastPhase) {
       lastUsed = now;
       lastPhase = state.phase;
       const f = { ...state };
-      after('wanted-import:progress', () => k.progress(f));
+      after('wanted-import:progress', () => job.progress(f));
     }
     // Created on the FIRST write progress: before that the denominator is unknown.
     if (e.write && !jobRequested && state.phase === 'write') {
       jobRequested = true;
       after('wanted-import:job', async () => {
-        jobRunning = await kx.jobTracking.startJob(uid, { total: state.total, current: e.fileName });
+        jobRunning = await k.jobTracking.startJob(uid, { total: state.total, current: e.fileName });
       });
     }
     if (jobRunning)
-      after('wanted-import:job', () => kx.jobTracking.reportJob(uid, { done: state.done, total: state.total }, false));
+      after('wanted-import:job', () => k.jobTracking.reportJob(uid, { done: state.done, total: state.total }, false));
   };
   return {
     progress,
-    cancellation: async () => jobRunning && (await kx.jobTracking.isAborted(uid)),
+    cancellation: async () => jobRunning && (await k.jobTracking.isAborted(uid)),
     /** Waits for the chain first: otherwise the bar would still show "running" elsewhere. */
     close: async (details: Parameters<FinishJob>[1], rows?: Parameters<FinishJob>[2]) => {
       await chain;
-      if (jobRunning) await kx.jobTracking.finishJob(uid, details, rows).catch(logAndContinue('wanted-import:job-end'));
+      if (jobRunning) await k.jobTracking.finishJob(uid, details, rows).catch(logAndContinue('wanted-import:job-end'));
     },
   };
 }
 
 /** The file is input like a request: the same schema checks it before the service sees it. */
-function creators(kx: CollectionContext): NonNullable<Options['creator']> {
+function creators(k: CollectionContext): NonNullable<Options['creator']> {
   return {
-    part: (u, body) => kx.parts.addManualPart(u, parsedInput(NewManualPart, body)),
-    minifig: (u, body) => kx.minifigs.addManualMinifig(u, parsedInput(NewManualMinifig, body)),
+    part: (u, body) => k.parts.addManualPart(u, parsedInput(NewManualPart, body)),
+    minifig: (u, body) => k.minifigs.addManualMinifig(u, parsedInput(NewManualMinifig, body)),
     // The purchase price is MAXPRICE from the file.
     set: (u, sn, quantity, condition, purchasePrice) =>
-      kx.sets.acquireSet({ requester: u, setNumber: sn, quantity, purchasePrice, condition, ifPresent: 'aufstocken' }),
+      k.sets.acquireSet({ requester: u, setNumber: sn, quantity, purchasePrice, condition, ifPresent: 'top_up' }),
   };
 }
 
@@ -83,25 +83,25 @@ function logRows(report: Report): Parameters<FinishJob>[2] {
 }
 
 async function importWantedXml(
-  kx: CollectionContext,
+  k: CollectionContext,
   uid: number,
   e: WantedXmlInput,
-  k: JobContext,
+  job: JobContext,
 ): Promise<Record<string, unknown>> {
-  const bar = progressBar(kx, uid, e, k);
+  const bar = progressBar(k, uid, e, job);
   try {
-    const report = await kx.wanted.importWantedList(uid, e.xml, {
+    const report = await k.wanted.importWantedList(uid, e.xml, {
       preview: !e.write,
       viaRebrickable: e.viaRebrickable,
       ...(e.corrections ? { corrections: e.corrections } : {}),
       // An account's correction applies only to it; shared only what Rebrickable has confirmed.
       rememberNumber: (kind, rbId, blId, source) =>
         source === 'corrected'
-          ? kx.bricklink.rememberOwnBlNumber(uid, kind, rbId, blId)
-          : kx.bricklink.rememberBlNumber(kind, rbId, blId),
+          ? k.bricklink.rememberOwnBlNumber(uid, kind, rbId, blId)
+          : k.bricklink.rememberBlNumber(kind, rbId, blId),
       progress: bar.progress,
       ...(e.write ? { cancellation: bar.cancellation } : {}),
-      creator: creators(kx),
+      creator: creators(k),
     });
     await bar.close(
       {

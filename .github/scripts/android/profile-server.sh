@@ -16,9 +16,11 @@ fingerprint=$(openssl x509 -in "$RUNNER_TEMP/ca/root.crt" -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -r | cut -d' ' -f1)
 # One process for the run; outside development the start refuses ROLE=both without this confirmation.
 # The profile account has no factor and the benchmark cannot type a code: admins only, confirmed, since
-# operation refuses a switched-off protection otherwise.
+# operation refuses a switched-off protection otherwise. The emulator cannot attest a key, so its access would end
+# after ten minutes, in the middle of the run; hence no signed requests here, confirmed the same way.
 SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_ALLOW_SUPERUSER=1 ROLE_COMBINED_CONFIRMED=1 \
-  REQUIRE_SECOND_FACTOR=admins PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR \
+  REQUIRE_SECOND_FACTOR=admins REQUEST_PROOF_REQUIRED_FROM=off \
+  PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR,REQUEST_PROOF_REQUIRED_FROM \
   nohup node dist/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
 cat > "$RUNNER_TEMP/Caddyfile" <<EOF
 {
@@ -54,7 +56,8 @@ api --retry 30 --retry-all-errors --retry-delay 2 "$server/api/v2/health/live" >
 token=$(api -H 'content-type: application/json' \
   -d "{\"username\":\"$user\",\"password\":\"$password\"}" "$server/api/v2/auth/login" | jq -er .token)
 sets=$(api -H "Authorization: Bearer $token" "$server/api/v2/sets" | jq -e '.sets | length')
-if [ "$sets" -lt 1 ]; then echo "::error::the profile account sees no sets"; exit 1; fi
+# Fewer than seeded would let the gallery benchmark scroll a handful of tiles.
+if [ "$sets" -lt "${PROFILE_SETS:-1}" ]; then echo "::error::the profile account sees $sets of ${PROFILE_SETS:-1} sets"; exit 1; fi
 # The benchmark's large stock: a seed that silently failed would let it measure a short list.
 if [ "${PROFILE_PARTS:-0}" -gt 0 ]; then
   started=$(date +%s%3N)

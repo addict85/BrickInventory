@@ -23,7 +23,7 @@ import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.trust.isFingerprint
 import ch.brickinventoryapp.model.util.PASSWORD_MIN_CHARS
-import ch.brickinventoryapp.model.util.passwordToShort
+import ch.brickinventoryapp.model.util.passwordTooShort
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -93,8 +93,8 @@ class DomainRulesTest {
 
     @Test
     fun `the start share stays within 0 to 1 and is missing without a total`() {
-        assertNull(StartStateView(ready = false, step = emptyList(), undercut = null, progress = 3.0, total = 0).share)
-        assertEquals(0.5f, StartStateView(ready = false, step = emptyList(), undercut = null, progress = 5.0, total = 10).share)
+        assertNull(StartStateView(ready = false, step = emptyList(), stepDetail = null, progress = 3.0, total = 0).share)
+        assertEquals(0.5f, StartStateView(ready = false, step = emptyList(), stepDetail = null, progress = 5.0, total = 10).share)
         assertEquals("the start share stays within 0..1", 1f, StartStateView(true, emptyList(), null, 12.0, 10).share)
     }
 
@@ -139,8 +139,8 @@ class DomainRulesTest {
     fun `small rules of the server and the store`() {
         assertTrue("the server's mask is no card number", isMaskedNumber("…1234"))
         assertFalse(isMaskedNumber("1234"))
-        assertTrue(passwordToShort("x".repeat(PASSWORD_MIN_CHARS - 1)))
-        assertFalse(passwordToShort("x".repeat(PASSWORD_MIN_CHARS)))
+        assertTrue(passwordTooShort("x".repeat(PASSWORD_MIN_CHARS - 1)))
+        assertFalse(passwordTooShort("x".repeat(PASSWORD_MIN_CHARS)))
         assertEquals(1, Local(listOf(1, 2), state = 5L).single)
         assertNull("never loaded: no row", Local(emptyList<Int>(), state = null).single)
         assertEquals(ItemKind.FIG, ItemKind.from("fig"))

@@ -134,7 +134,7 @@ class StepScreensTest {
         val secure = mutableIntStateOf(0)
         compose.setContent {
             // Keyed so the choice reads the keyguard anew after the switch below.
-            key(secure.intValue) { AppLockChoice(AppLock({ 0L }, Minutes(0))) }
+            key(secure.intValue) { AppLockChoice(AppLocks(AppLock({ 0L }, Minutes(0)))) }
         }
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.app_lock_without_screen_lock)).assertExists()

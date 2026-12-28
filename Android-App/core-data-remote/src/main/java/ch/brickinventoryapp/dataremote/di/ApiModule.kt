@@ -11,6 +11,7 @@ import ch.brickinventoryapp.dataremote.api.OwnSharesApi
 import ch.brickinventoryapp.dataremote.api.PartsApi
 import ch.brickinventoryapp.dataremote.api.SetsApi
 import ch.brickinventoryapp.dataremote.api.VouchersApi
+import ch.brickinventoryapp.dataremote.client.OutboxItemApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -58,4 +59,7 @@ internal object ApiModule {
 
     @Provides @Singleton
     fun provideOwnSharesApi(r: Retrofit): OwnSharesApi = r.create(OwnSharesApi::class.java)
+
+    @Provides @Singleton
+    fun provideOutboxItemApi(r: Retrofit): OutboxItemApi = r.create(OutboxItemApi::class.java)
 }

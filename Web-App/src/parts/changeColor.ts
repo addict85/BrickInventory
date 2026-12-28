@@ -2,7 +2,7 @@ import { reportError } from '../infra/error';
 import { colorId } from '../contract/input';
 import * as repo from './repository/partColor';
 import { failDomain } from '../infra/errorTexts';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { PartsContext } from './context';
 
 // Fix a wrong color without re-entering the row.
@@ -27,7 +27,7 @@ async function fetchImageLater(k: PartsContext, partNumber: string, color: numbe
   if (local?.imageSource === 'color') return 'present';
 
   // The change already stands; a failed fetch only drops the image.
-  const info = await attempts('partColor:lookupPart', () => k.externalSources.sources.lookupPart(partNumber, color));
+  const info = await attempt('partColor:lookupPart', () => k.externalSources.sources.lookupPart(partNumber, color));
   if (!info.ok || !info.value?.image_url) return null;
   try {
     await k.catalogPieces.rememberPartColor(partNumber, color, null, null, info.value.image_url, null);

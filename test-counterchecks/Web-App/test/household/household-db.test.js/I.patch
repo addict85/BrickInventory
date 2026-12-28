@@ -10,8 +10,8 @@ index 318e33fd..092cd2a0 100644
    if (typeof code !== 'string' || code.length < 8) failDomain('conflict', 'invite_code_invalid');
    const th = invitationHash(code);
  
--  const inviter = await k.repository.inviterToCode(th);
-+  const inviter = await k.repository.receiptsInvitation(th, subId);
+-  const inviter = await k.repository.inviterByCode(th);
++  const inviter = await k.repository.claimInvitation(th, subId);
    if (inviter === null) failDomain('conflict', 'invite_code_expired');
    if (inviter === subId) failDomain('conflict', 'account_with_itself');
    // Early answers without the lock; the link re-checks both under it.
@@ -19,7 +19,7 @@ index 318e33fd..092cd2a0 100644
    const mainId = await inSystemContext('household join', () =>
      k.transact(async t => {
        await lockHouseholdCurrency(t.db);
--      const main = await t.repository.receiptsInvitation(th, subId);
+-      const main = await t.repository.claimInvitation(th, subId);
 +      const main = inviter;
        if (main !== inviter) return failDomain('conflict', 'invite_code_expired');
        const [curMain, curSub] = await Promise.all([

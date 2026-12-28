@@ -3,8 +3,8 @@ package ch.brickinventoryapp.account
 import androidx.compose.runtime.Composable
 import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
-import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
+import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
+import ch.brickinventoryapp.account.ui.screens.StartPasswordForm
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
@@ -50,8 +50,8 @@ class AccountPhotoGridTest(private val design: String, private val dark: Boolean
     }
 
     @Test
-    fun startPassword() = photo("start-password") { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
+    fun startPassword() = photo("start-password") { StartPasswordForm(AccountUiState(), { _, _, _ -> }, {}) }
 
     @Test
-    fun secondFactor() = photo("second-factor") { SecondFactorRequiredMask(SecondFactorUiState(active = false), {}, {}, {}, {}) }
+    fun secondFactor() = photo("second-factor") { SecondFactorRequiredForm(SecondFactorUiState(active = false), {}, {}, {}, {}) }
 }

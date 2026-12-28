@@ -34,10 +34,10 @@ import org.junit.Test
 class PrewarmViewModelTest {
 
     private class Store : DevicesSettings {
-        val alarm = MutableStateFlow(false)
+        val alert = MutableStateFlow(false)
         val networks = PrewarmNetwork.entries.associateWith { MutableStateFlow(it == PrewarmNetwork.WIFI) }
-        override val alarmMessagesEnabled: Flow<Boolean> = alarm
-        override suspend fun setAlarmMessages(on: Boolean) { alarm.value = on }
+        override val alertMessagesEnabled: Flow<Boolean> = alert
+        override suspend fun setAlertMessages(on: Boolean) { alert.value = on }
         override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = networks.getValue(network)
         override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) { networks.getValue(network).value = allowed }
     }

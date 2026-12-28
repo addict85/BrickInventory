@@ -116,7 +116,7 @@ export async function takeChallenge(db: DbInterface, f: Family, challenge: strin
   return row?.action ?? null;
 }
 
-export async function openRelease(
+export async function openApproval(
   db: DbInterface,
   f: Family,
   action: string,
@@ -132,7 +132,7 @@ export async function openRelease(
 }
 
 /** Check and extend in one step, never beyond `max_until`. */
-export async function useRelease(db: DbInterface, f: Family, action: string, idleS: number): Promise<boolean> {
+export async function useApproval(db: DbInterface, f: Family, action: string, idleS: number): Promise<boolean> {
   return (
     (
       await db.get<{ ok: boolean }>('SELECT sys_step_up_approval_use($1, $2, $3, $4) AS ok', [

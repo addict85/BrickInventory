@@ -1,7 +1,7 @@
-/** Checking credentials: password, account state, second factor, brake. */
+/** Checking credentials: password, account state, second factor, throttle. */
 import {
   PASSWORD_MIN_CHARS,
-  passwordToShort,
+  passwordTooShort,
   HashOverload,
   needsNewHash,
   hashPassword,
@@ -9,7 +9,7 @@ import {
   DUMMY_HASH,
   loginAllowed,
   knownLogin,
-  giveLoginSpaceFree,
+  releaseLoginSlots,
   loginFailed,
   loginSucceeded,
   reportLoginEvent,
@@ -17,9 +17,9 @@ import {
   factorCodeLocked,
   factorCodeWrong,
   dailyLimitReached,
-  brakedAttempt,
-  giveBrakedSpaceFree,
-  releaseToken,
+  countThrottledAttempt,
+  releaseThrottledSlots,
+  loginApprovalToken,
   countRequest,
   MAX_ATTEMPTS,
   type LoginEvent,
@@ -28,7 +28,7 @@ import {
   passkeyOnlyActive,
 } from '../credentials';
 import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../../infra/errorTexts';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import { logAndContinue } from '../../infra/error';
 import { tokenDigest } from '../deviceAuth';
 import { accessTransaction } from '../accesses';
@@ -36,7 +36,7 @@ import { loginNameValid } from '../nameRules';
 import type { AccountContext } from '../context';
 import { relyingParty } from '../../factors';
 
-const TAG_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 
 export interface AccountState {
   is_active: boolean;
@@ -54,7 +54,7 @@ export async function verifyEmailToken(
 ): Promise<{ userId: number }> {
   const empty = token === undefined || token === null || String(token).trim() === '';
   const hash = tokenDigest(String(token));
-  const id = empty ? undefined : await k.accounts.accountToEmailToken(hash);
+  const id = empty ? undefined : await k.accounts.accountByEmailToken(hash);
   if (id === undefined) failDomain('invalid', 'confirmation_link_invalid');
   const ok = await accessTransaction(k, t => t.accounts.adoptEmailNew(id, hash)).catch(duplicateAs(false));
   if (!ok) {
@@ -65,7 +65,7 @@ export async function verifyEmailToken(
 }
 
 /** A constant, so all routes that set a password check the same length. */
-export { PASSWORD_MIN_CHARS, passwordToShort };
+export { PASSWORD_MIN_CHARS, passwordTooShort };
 
 /** After a successful password check. The rejection comes as a CODE, because the
  * route knows which language the requester sees.
@@ -122,7 +122,7 @@ export interface Origin {
   device?: string | null;
 }
 
-/** Where an attempt comes from: the address for the brakes on it, the device for "known". */
+/** Where an attempt comes from: the address for the throttles on it, the device for "known". */
 type At = { ip: string; device: string | null };
 
 function refusal(
@@ -185,7 +185,7 @@ async function checkValidCredentials(
   const locked = await loginAllowed(k, ip, name, at.device);
   if (locked) return lockedRefusal(k, { ip, name, password, withFactor }, locked);
 
-  const user = await k.accesses.accountToLogin(name);
+  const user = await k.accesses.accountForLogin(name);
   const { passkeyOnly, factorOn } = await factorState(k, user?.id ?? 0);
   const limited = await overDailyLimit(k, at, name, user?.id, factorOn && withFactor);
   if (!withFactor && (!user || factorOn || limited)) return askForCode(k, at, name, user, password);
@@ -201,7 +201,7 @@ async function checkValidCredentials(
   return { ok: true, user, method };
 }
 
-type LoginUser = Awaited<ReturnType<AccountContext['accesses']['accountToLogin']>>;
+type LoginUser = Awaited<ReturnType<AccountContext['accesses']['accountForLogin']>>;
 
 /** Runs for unknown names too (id 0 has none): the same queries, the same time. „Nur Passkey“ answers
  * like an active factor, so it reveals neither itself nor the password. */
@@ -245,7 +245,7 @@ async function hashCompared(
     return await passwordFitsEvenly(password, user?.password_hash || DUMMY_HASH, await legacyHashCost(k), priority);
   } catch (e) {
     if (!(e instanceof HashOverload)) throw e;
-    await giveLoginSpaceFree(k, at.ip, name);
+    await releaseLoginSlots(k, at.ip, name);
     return refusal('unavailable', 'server_busy');
   }
 }
@@ -295,7 +295,7 @@ async function checkSecondFactor(
     await failedAttempt(k, 'second_factor_wrong', at, name, uid);
     // Immediately, not only with the account lock: whoever guesses here knows the password.
     const reached = !withPasskey && !passkeyOnly && (await factorCodeWrong(k, uid));
-    if (reached) hintInBackground(k, uid, 'second_factor_locked');
+    if (reached) notifyInBackground(k, uid, 'second_factor_locked');
     return { refused: codeRefusal(k, 'credentials_or_code_invalid') };
   }
   return { method: withPasskey ? 'password+passkey' : 'password+code' };
@@ -314,7 +314,7 @@ async function overDailyLimit(
   if (factorProof || !(await dailyLimitReached(k, ip, name, at.device))) return false;
   reportLoginEvent('login_daily_limit', { ip, account: account ?? null });
   // Not awaited: its queries run only for an existing account and would show in the answer's time.
-  if (account !== undefined) void offerRelease(k, ip, account).catch(logAndContinue('login:offer-release'));
+  if (account !== undefined) void offerLoginApproval(k, ip, account).catch(logAndContinue('login:offer-release'));
   return true;
 }
 
@@ -332,7 +332,7 @@ async function asWrongCode(
   return codeRefusal(k, 'credentials_or_code_invalid');
 }
 
-/** A lock the requester caused answers 429. The account's own brake answers like a failed login
+/** A lock the requester caused answers 429. The account's own throttle answers like a failed login
  * (askForCode's rules): a 429 would hold for every name of the account and so link them. The hash runs
  * for the time; only the requester's own counters count. */
 async function lockedRefusal(
@@ -341,26 +341,29 @@ async function lockedRefusal(
   locked: NonNullable<Awaited<ReturnType<typeof loginAllowed>>>,
 ): Promise<LoginResult> {
   const { ip, name } = a;
-  reportLoginEvent('login_locked', { ip, account: (await k.accesses.accountToLogin(name))?.id ?? null });
-  if (locked !== 'braked') return refusal('too_many', locked.code, locked.vars);
+  reportLoginEvent('login_locked', { ip, account: (await k.accesses.accountForLogin(name))?.id ?? null });
+  if (locked !== 'throttled') return refusal('too_many', locked.code, locked.vars);
   try {
     await passwordFitsEvenly(a.password, DUMMY_HASH, await legacyHashCost(k), false);
   } catch (e) {
     if (!(e instanceof HashOverload)) throw e;
-    await giveBrakedSpaceFree(k, ip, name);
+    await releaseThrottledSlots(k, ip, name);
     return refusal('unavailable', 'server_busy');
   }
-  await brakedAttempt(k, ip, name);
+  await countThrottledAttempt(k, ip, name);
   return codeRefusal(k, a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
 }
 
 /** Without a second factor the owner would only have "forgot password" at a new place: one link per
  * address and hour, at most ten a day, so a stranger does not flood the mailbox. */
-async function offerRelease(k: AccountContext, ip: string, account: number): Promise<void> {
+async function offerLoginApproval(k: AccountContext, ip: string, account: number): Promise<void> {
   if (await k.factors.isActive(account)) return;
   if ((await countRequest(k, `freigabe-mail|konto:${account}`, ip, 3_600_000)).count > 1) return;
-  if (await accountThrottled(k, 'freigabe-mail', account, 10, TAG_MS)) return;
-  hintInBackground(k, account, 'login_release', undefined, { releaseToken: releaseToken(k, ip, account), address: ip });
+  if (await accountThrottled(k, 'freigabe-mail', account, 10, DAY_MS)) return;
+  notifyInBackground(k, account, 'login_release', undefined, {
+    loginApprovalToken: loginApprovalToken(k, ip, account),
+    address: ip,
+  });
 }
 
 /** When the account lock is reached, the owner learns about it, at most once a day:
@@ -375,12 +378,12 @@ async function failedAttempt(
   if (event) reportLoginEvent(event, { ip: at.ip, account: account ?? null });
   const { n, dailyLimit } = await loginFailed(k, at.ip, name, at.device);
   if (account === undefined) return;
-  if (dailyLimit) hintInBackground(k, account, 'login_daily_limit');
-  // Not awaited, as offerRelease: only an existing account reaches this query.
+  if (dailyLimit) notifyInBackground(k, account, 'login_daily_limit');
+  // Not awaited, as offerLoginApproval: only an existing account reaches this query.
   else if (n === MAX_ATTEMPTS) void throttledHint(k, account).catch(logAndContinue('login:throttled-hint'));
 }
 
 async function throttledHint(k: AccountContext, account: number): Promise<void> {
-  if (!(await accountThrottled(k, 'sperr-hinweis', account, 1, TAG_MS)))
-    hintInBackground(k, account, 'login_throttled');
+  if (!(await accountThrottled(k, 'sperr-hinweis', account, 1, DAY_MS)))
+    notifyInBackground(k, account, 'login_throttled');
 }

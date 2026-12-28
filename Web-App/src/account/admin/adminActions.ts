@@ -12,7 +12,7 @@ import {
 } from '../accounts';
 import { withAccessEnd, accessTransaction } from '../accesses';
 import { duplicateAs, failDomain, notFound } from '../../infra/errorTexts';
-import { hintInBackground, adminHintInBackground } from '../accountNotice';
+import { notifyInBackground, notifyAdminsInBackground } from '../accountNotice';
 import { hashPassword, approveLogin } from '../credentials';
 import { forgetSessionVersion } from '../session';
 import { tokenDigest } from '../deviceAuth';
@@ -56,7 +56,11 @@ export async function setActive(k: AccountContext, actor: number, target: number
 /** Deleting a foreign account cannot be undone, so it waits out the deadline for every account: a captured
  * admin session destroys nothing at once, and the owner can still object (login or link in the mail).
  * The own account goes immediately. */
-export async function accountRemoveBy(k: AccountContext, target: number, actor: number | null): Promise<Date | null> {
+export async function removeAccountByAdmin(
+  k: AccountContext,
+  target: number,
+  actor: number | null,
+): Promise<Date | null> {
   const byOther = actor !== null && actor !== target && (await k.accounts.accountExists(target));
   if (byOther) return announce(k, { target_id: target, type: 'delete', initiated_by: actor, password_hash: null });
   await removeAccount(k, target, actor);
@@ -72,7 +76,7 @@ export async function withdrawAnnouncements(k: AccountContext, actor: number, ta
     return kinds;
   });
   if (kinds.length)
-    adminHintInBackground(k, 'admin_takeover_cancelled', {
+    notifyAdminsInBackground(k, 'admin_takeover_cancelled', {
       account: await accountDisplayName(k, target),
       what: kinds.join(', '),
     });
@@ -82,7 +86,7 @@ export async function withdrawAnnouncements(k: AccountContext, actor: number, ta
 /** 23505 means: another account got the address at the same time. */
 export async function unlockRegistration(k: AccountContext, actor: number, target: number): Promise<void> {
   const r = await accessTransaction(k, async t => {
-    const r = await t.accounts.switchRegistrationFree(target);
+    const r = await t.accounts.activateRegistration(target);
     if (r === 'ok') await rememberAdminAction(t, actor, target, 'account_unlocked');
     return r;
   }).catch(duplicateAs('taken' as const));
@@ -142,8 +146,8 @@ async function announce(k: AccountContext, u: Takeover): Promise<Date> {
   });
   const details = { actor: await accountDisplayName(k, u.initiated_by), what: u.type, until: until.toISOString() };
   // Only the target gets the link: with it, it cancels, even deactivated and without login.
-  hintInBackground(k, u.target_id, 'takeover_announced', undefined, { ...details, cancelToken });
-  adminHintInBackground(k, 'admin_takeover_announced', {
+  notifyInBackground(k, u.target_id, 'takeover_announced', undefined, { ...details, cancelToken });
+  notifyAdminsInBackground(k, 'admin_takeover_announced', {
     ...details,
     account: await accountDisplayName(k, u.target_id),
   });
@@ -153,8 +157,8 @@ async function announce(k: AccountContext, u: Takeover): Promise<Date> {
 async function afterTakeover(k: AccountContext, u: Takeover): Promise<void> {
   const [actor, account] = [await accountDisplayName(k, u.initiated_by), await accountDisplayName(k, u.target_id)];
   const pw = u.type === 'password';
-  hintInBackground(k, u.target_id, pw ? 'password_by_admin' : 'second_factor_removed', undefined, { actor });
-  adminHintInBackground(k, pw ? 'admin_password_set' : 'admin_factor_removed', { account, actor });
+  notifyInBackground(k, u.target_id, pw ? 'password_by_admin' : 'second_factor_removed', undefined, { actor });
+  notifyAdminsInBackground(k, pw ? 'admin_password_set' : 'admin_factor_removed', { account, actor });
 }
 
 async function executeTeardown(k: AccountContext, u: Takeover): Promise<void> {
@@ -163,12 +167,12 @@ async function executeTeardown(k: AccountContext, u: Takeover): Promise<void> {
   else if (u.type === 'revoke_role') await writeRole(k, u.initiated_by, u.target_id, false);
   else await removeAccount(k, u.target_id, u.initiated_by);
   if (u.type !== 'delete')
-    hintInBackground(k, u.target_id, 'admin_action_performed', undefined, { actor, what: u.type });
-  adminHintInBackground(k, 'admin_action_received', { account, actor, what: u.type });
+    notifyInBackground(k, u.target_id, 'admin_action_performed', undefined, { actor, what: u.type });
+  notifyAdminsInBackground(k, 'admin_action_received', { account, actor, what: u.type });
 }
 
 /** The cleanup run (hourly): due announcements, as long as their administrator still is one. */
-export async function runDueTakeoversFrom(k: AccountContext): Promise<number> {
+export async function runDueTakeovers(k: AccountContext): Promise<number> {
   const { done, teardown } = await withAccessEnd(
     k,
     () => null,
@@ -210,7 +214,7 @@ export async function cancelTakeovers(
   const kinds = await k.takeovers.abortTakeovers(uid);
   if (!kinds.length) return kinds;
   for (const type of kinds) await rememberAdminAction(k, uid, uid, 'takeover_cancelled', `${route}:${type}`);
-  adminHintInBackground(k, 'admin_takeover_cancelled', {
+  notifyAdminsInBackground(k, 'admin_takeover_cancelled', {
     account: await accountDisplayName(k, uid),
     what: kinds.join(', '),
   });
@@ -252,5 +256,5 @@ export async function lockByLink(k: AccountContext, token: string): Promise<void
   });
   if (!resolved) failDomain('conflict', 'cancel_link_invalid');
   k.household.reportHouseholdChange();
-  hintInBackground(k, uid, 'account_locked', undefined, { resolved });
+  notifyInBackground(k, uid, 'account_locked', undefined, { resolved });
 }

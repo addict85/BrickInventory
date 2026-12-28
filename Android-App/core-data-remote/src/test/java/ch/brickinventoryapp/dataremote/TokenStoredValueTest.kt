@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * that halts every write until the test releases it.
  *
  * Counter-checks (Robolectric, each measured red once):
- *   token-after-typing    _authTokenState set only after dataStore.edit → red “token and address …”
+ *   A                     TokenWriter.write() sets the memory value only after disk.edit → red “token and address …”
  *   address-after-typing  _serverUrlState set only after dataStore.edit → red, the same test
  *   token-without-lag          the mirror for _authTokenState removed → red “a new process …”
  */
@@ -44,9 +44,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class TokenStoredValueTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
-    private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val file = File(ctx.filesDir, "token-${System.nanoTime()}.preferences_pb")
-    private val real = PreferenceDataStoreFactory.create(scope = area) { file }
+    private val real = PreferenceDataStoreFactory.create(scope = scope) { file }
     private val device = TestDevice(
         ctx,
         PreferenceDataStoreFactory.create { File(ctx.filesDir, "geraet-${System.nanoTime()}.preferences_pb") },
@@ -74,26 +74,26 @@ class TokenStoredValueTest {
     }
 
     @After
-    fun tearDown() { area.cancel() }
+    fun tearDown() { scope.cancel() }
 
     /** Starts [write], halts it at the disk and returns the memory value at that moment. */
     private fun duringTheSpelling(store: Hesitant, write: suspend () -> Unit, read: () -> String?): String? = runBlocking {
         val gate = CompletableDeferred<Unit>()
         store.gate = gate
         val before = store.waiting.get()
-        val jobRun = area.launch { write() }
+        val writing = scope.launch { write() }
         withTimeout(5_000) { while (store.waiting.get() == before) delay(5) }
         val seen = read()
         store.gate = null
         gate.complete(Unit)
-        jobRun.join()
+        writing.join()
         seen
     }
 
     @Test
     fun `token and address apply already while writing to disk`() {
         val store = Hesitant(real)
-        val tokenStore = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+        val tokenStore = testTokenStore(store, PlainVault, device, scope).also { it.waitOnStart() }
         val address = "https://brick.example"
         assertEquals(
             "The address only follows the disk",
@@ -109,11 +109,11 @@ class TokenStoredValueTest {
 
     @Test
     fun `a new process gets token and address from the DataStore`() = runBlocking {
-        val first = testTokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
+        val first = testTokenStore(real, PlainVault, device, scope).also { it.waitOnStart() }
         first.saveServerUrl("https://brick.example")
         first.saveAuthToken("token-brickfan")
 
-        val newValue = testTokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
+        val newValue = testTokenStore(real, PlainVault, device, scope).also { it.waitOnStart() }
         assertEquals("https://brick.example", newValue.serverUrlState.value)
         assertEquals("token-brickfan", newValue.authTokenState.value)
     }

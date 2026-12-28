@@ -32,6 +32,7 @@ import java.io.File
  *   C  in loginBegins() `store.forgetAll()` removed → red “a sign-in starts with all accounts”
  *   D  `choosing.withLock` struck in ScopeService.setAccount → red “two quick choices end on the later one, shown and
  *      stored” (shown "7", stored "8")
+ *   E  in loadMembers() a household of one kept its filters → red “when the last other account leaves, its filter goes too”
  */
 class ScopeTest {
 
@@ -119,6 +120,14 @@ class ScopeTest {
         assertEquals(2, glance.accounts.value.householdMembers.size)
         assertNull("account 9 no longer exists", glance.accountFor(ScopeFilter.View.GALLERY))
         assertEquals(AccountSelection.Account(7), glance.accountFor(ScopeFilter.View.PARTS))
+    }
+
+    @Test
+    fun `when the last other account leaves, its filter goes too`() = runTest {
+        glance.setAccount(ScopeFilter.View.GALLERY, "7")
+        server.enqueue(TestApi.response("""{"success":true,"members":[{"id":1,"username":"brickfan","is_self":true}]}"""))
+        glance.loadMembers()
+        assertNull("a household of one shows no account filter to take back", glance.accountFor(ScopeFilter.View.GALLERY))
     }
 
     @Test

@@ -44,8 +44,8 @@ internal fun PinStep(state: RedeemUiState, onTypePin: (String) -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val wrong = when (state.pinCheck) {
-        Transcript.TO_SHORT -> stringResource(R.string.cert_input_too_short, input.count { it.isLetterOrDigit() }, Transcript.NEEDED)
-        Transcript.FITS_NOT -> stringResource(R.string.cert_input_wrong)
+        Transcript.TOO_SHORT -> stringResource(R.string.cert_input_too_short, input.count { it.isLetterOrDigit() }, Transcript.NEEDED)
+        Transcript.DOES_NOT_MATCH -> stringResource(R.string.cert_input_wrong)
         else -> null
     }
     OutlinedTextField(

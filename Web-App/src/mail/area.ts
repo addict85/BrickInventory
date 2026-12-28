@@ -18,6 +18,7 @@ export function createMail(a: MailDependencies, inspect?: Inspect<MailContext>) 
     buildAlertMail: bound(k)(mailer.buildAlertMail),
     ...bindAll(k, mailer, ['mailReady', 'mailConfigured']),
     reportSmtpLegacySetting: bound(k)(mailer.reportSmtpLegacySetting),
+    reportUnusableSender: bound(k)(mailer.reportUnusableSender),
     mailUsernameTaken: bound(k)(mailer.sendUsernameTakenMail),
     mailEmailChanged: bound(k)(mailer.sendEmailChangedMail),
     mailHouseholdLinked: bound(k)(mailer.sendHouseholdLinkedMail),
@@ -39,10 +40,10 @@ export function createMail(a: MailDependencies, inspect?: Inspect<MailContext>) 
         ...a,
         settings: {
           ...a.settings,
-          globalValue: ((key: string, spare?: string) =>
+          globalValue: ((key: string, fallback?: string) =>
             Object.hasOwn(server, key)
               ? Promise.resolve(server[key])
-              : a.settings.globalValue(key, spare as string)) as SettingsServices['globalValue'],
+              : a.settings.globalValue(key, fallback as string)) as SettingsServices['globalValue'],
         },
       }),
   });

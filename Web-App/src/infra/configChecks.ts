@@ -137,6 +137,20 @@ function confirmedSwitches(env: NodeJS.ProcessEnv): Set<string> {
   );
 }
 
+/** Apps can deposit no request key at all, yet from the operator's day on every access needs one: each sign-in would
+ * end after ten minutes. A warning, not a ban: a server used in the browser alone may want exactly this. */
+export function appBindingHint(k: {
+  androidCertificates: readonly string[];
+  requestProofRequiredFrom: Date | null;
+}): string | null {
+  if (k.androidCertificates.length || !k.requestProofRequiredFrom) return null;
+  return (
+    '[start] the list of accepted app certificates is empty (PASSKEY_ANDROID_CERTIFICATES, PASSKEY_ANDROID_PACKAGE), ' +
+    `but app requests must be signed (since or from ${k.requestProofRequiredFrom.toISOString().slice(0, 10)}): every ` +
+    'app sign-in ends after ten minutes. Remove `only:` or name the certificate of your app (.env.example).'
+  );
+}
+
 interface ProtectionOff {
   /** The variable PROTECTION_OFF_CONFIRMED has to name. */
   name: string;
@@ -166,8 +180,16 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
       name: 'REQUEST_PROOF_REQUIRED_FROM',
       risk:
         '[start] REQUEST_PROOF_REQUIRED_FROM=off: a copied app token without a request key keeps working until ' +
-        `its fixed maximum age (TOKEN_MAX_DAYS). Remove \`off\` for the default day (${REQUEST_PROOF_DEFAULT_DAY}) ` +
+        `its fixed maximum age (TOKEN_MAX_DAYS). Remove \`off\` to demand it at once (default ${REQUEST_PROOF_DEFAULT_DAY}) ` +
         'or set a day (YYYY-MM-DD) (docs/SECURITY-DESIGN.md, .env.example).',
+    });
+  if (readVariable(env, 'REQUEST_KEY_WITHOUT_ATTESTATION', flag, false, []))
+    off.push({
+      name: 'REQUEST_KEY_WITHOUT_ATTESTATION',
+      risk:
+        '[start] REQUEST_KEY_WITHOUT_ATTESTATION=1: an app access may be bound to a key that Android does not vouch ' +
+        'for, so malware on such a device can copy token and key together. Meant for devices with an unlocked ' +
+        'bootloader or a foreign system (docs/SECURITY-DESIGN.md).',
     });
   if (env.REQUIRE_SECOND_FACTOR?.trim() === 'admins')
     off.push({

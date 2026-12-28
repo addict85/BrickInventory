@@ -31,6 +31,7 @@ import ch.brickinventoryapp.offline.Slots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -60,6 +61,11 @@ internal class VouchersRepositoryImpl @Inject constructor(
      */
     private val masks = MutableStateFlow<Pair<String, Map<Int, VoucherView>>?>(null)
 
+    /** The area whose server said it asks LEGO for no balance; bound to it, or it would count for the next server too. */
+    private val lookupOffIn = MutableStateFlow<String?>(null)
+
+    override val balanceLookupOff: Flow<Boolean> = lookupOffIn.map { it != null && it == store.area() }
+
     override fun observeVouchers(): Flow<Local<VoucherView>> =
         combine(store.observe(Slots.VOUCHERS), masks) { local, m ->
             val own = m?.takeIf { it.first == store.area() }?.second.orEmpty()
@@ -73,7 +79,12 @@ internal class VouchersRepositoryImpl @Inject constructor(
             { l: List<VoucherView> -> l.also { keepMasks(area, it) }.map(::withoutSecret) },
             { it.size },
             retry
-        ) { _ -> safeCall { api.getVouchers() }.mapData { l -> l.vouchers.map { it.asView() } } }
+        ) { _ ->
+            safeCall { api.getVouchers() }.mapData { l ->
+                lookupOffIn.value = area.takeIf { l.balanceLookupOff }
+                l.vouchers.map { it.asView() }
+            }
+        }
     }
 
     private fun keepMasks(area: String?, list: List<VoucherView>) {
@@ -116,7 +127,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
     /**
      * Query the balance at LEGO. Without a refresh of its own: a run asks card after card, and its caller
      * fetches the list once at the end (refreshVouchers). A blocked query becomes success=false because the
-     * pass over all cards needs `reason` and `waitSec` from the body; other errors stay errors.
+     * pass over all cards needs `reason` and `waitSeconds` from the body; other errors stay errors.
      */
     override suspend fun balance(id: Int): Outcome<BalanceInfo> = safeCall {
         val response = api.queryBalance(id)
@@ -144,7 +155,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
             displayed = it.displayed,
             currencyChanged = it.currencyChanged,
             reason = it.reason,
-            waitSec = it.waitSeconds,
+            waitSeconds = it.waitSeconds,
             error = it.error,
             removed = it.removed
         )
@@ -181,13 +192,13 @@ internal class VouchersRepositoryImpl @Inject constructor(
                 val raw = response.errorBody()?.string()
                 // Too many pages: nothing was read, the form has nothing to prefill.
                 // An error with sentence and code, otherwise it would say „read incompletely“.
-                val toLang = ErrorBody.read(raw).errorCode == ErrorCode.PDF_TOO_MANY_PAGES
-                val parsed = raw?.takeIf { !toLang }?.let {
+                val tooLong = ErrorBody.read(raw).errorCode == ErrorCode.PDF_TOO_MANY_PAGES
+                val parsed = raw?.takeIf { !tooLong }?.let {
                     decodeOrNull<VoucherReply>(json, it)
                 }
                 when {
                     parsed != null -> retrofit2.Response.success(parsed)
-                    toLang -> retrofit2.Response.error<VoucherReply>(
+                    tooLong -> retrofit2.Response.error<VoucherReply>(
                         response.code(),
                         (raw ?: "").toResponseBody("application/json".toMediaType())
                     )

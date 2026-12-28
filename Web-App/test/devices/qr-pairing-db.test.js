@@ -17,6 +17,7 @@
  *      from the app …” (picking up gives a token after all)
  *   G  (11.11.2026) in createQrPairing() the count condition deleted → red:
  *      “above the limit of open pairings …” (200 instead of 503)
+ *   H  the count above the limit no longer refuses a right code → red: “a try past the limit …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -165,6 +166,32 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
     assert.equal((await confirm(qr, m.code)).status, 409, 'After the rejection even the right code does not help');
     const r = await pickUp(m);
     assert.deepEqual([r.status, r.body.code], [403, 'qr_rejected']);
+  });
+
+  await t.test('a try past the limit is refused even with the right code', async () => {
+    // Guesses sent side by side all find the pairing waiting; only their numbers tell them apart.
+    /** @type {string[]} */
+    const did = [];
+    const waiting = {
+      id: 7,
+      state: 'waiting',
+      code_hash: _req('src/account/deviceAuth/deviceToken.js').tokenDigest('123456'),
+    };
+    const k = (/** @type {number} */ attempt) => ({
+      qrPairing: {
+        qrPairingOfAccount: async () => waiting,
+        countQrAttempt: async () => attempt,
+        markRejected: async () => {
+          did.push('rejected');
+        },
+        markConfirmed: async () => !!did.push('confirmed'),
+      },
+    });
+    // Without the helper's context: this one stands in for it.
+    const { confirmPairing } = require(path.join(__dirname, '../../dist/src/account/deviceAuth/qrPairing.js'));
+    await confirmPairing(k(3), 7, 1, '123456');
+    await assert.rejects(confirmPairing(k(4), 7, 1, '123456'), { code: 'qr_rejected' });
+    assert.deepEqual(did, ['confirmed', 'rejected']);
   });
 
   await t.test('rejecting in the browser ends the pairing', async () => {

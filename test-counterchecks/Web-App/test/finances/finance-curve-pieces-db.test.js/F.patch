@@ -1,0 +1,16 @@
+Counter-check F of Web-App/test/finances/finance-curve-pieces-db.test.js
+Breaks: the curve's first bucket stands at its last price
+Red: a bucket's first and last price
+
+diff --git a/Web-App/src/finances/portfolio/curve.ts b/Web-App/src/finances/portfolio/curve.ts
+--- a/Web-App/src/finances/portfolio/curve.ts
++++ b/Web-App/src/finances/portfolio/curve.ts
+@@ -68,7 +68,7 @@
+     if (i !== undefined) prices[i] = row.prices[n]!;
+   });
+   // In the curve's first bucket the first price stands for the item, not the last of that bucket.
+-  prices[0] = row.first_price;
++  if (!prices[0]) prices[0] = row.first_price;
+   // 0 marks a gap: a recorded price is above it (marketPriceSql).
+   for (let i = 1; i < prices.length; i++) if (!prices[i]) prices[i] = prices[i - 1]!;
+   return prices;

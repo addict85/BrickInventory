@@ -14,7 +14,7 @@ import ch.brickinventoryapp.management.ui.screens.CacheEvents
 import ch.brickinventoryapp.management.ui.screens.MonitoringScreen
 import ch.brickinventoryapp.management.ui.screens.MonitoringState
 import ch.brickinventoryapp.management.ui.viewmodel.BackgroundUiState
-import ch.brickinventoryapp.management.ui.viewmodel.Jobstart
+import ch.brickinventoryapp.management.ui.viewmodel.JobStart
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringUiState
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.JobStateView
@@ -50,10 +50,10 @@ class MonitoringJobsDisplayTest {
 
     private fun text(id: Int) = compose.activity.getString(id)
 
-    private val started = mutableListOf<Jobstart>()
+    private val started = mutableListOf<JobStart>()
 
     private val actions = object : SilentActions() {
-        override fun launch(job: Jobstart) { started += job }
+        override fun launch(job: JobStart) { started += job }
     }
 
     private fun show() {
@@ -119,7 +119,7 @@ class MonitoringJobsDisplayTest {
             compose.onNode(button).performClick()
             compose.waitForIdle()
         }
-        assertEquals(listOf(Jobstart.STOCK_IMAGES, Jobstart.CATALOG_IMAGES), started)
+        assertEquals(listOf(JobStart.STOCK_IMAGES, JobStart.CATALOG_IMAGES), started)
     }
 
     @Test

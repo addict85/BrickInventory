@@ -56,8 +56,8 @@ class BarcodeFormTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     private class Recorder : EntryActions {
-        var wish: EntryRequest? = null
-        override fun confirmAddBarcode(wish: EntryRequest) { this.wish = wish }
+        var request: EntryRequest? = null
+        override fun confirmAddBarcode(request: EntryRequest) { this.request = request }
         var cancelled = 0
         override fun cancelBarcode() { cancelled++ }
         override fun cancelCheck() = Unit
@@ -95,7 +95,7 @@ class BarcodeFormTest {
         compose.onNodeWithText("3", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(ctx.getString(R.string.barcode_add)).performClick()
         compose.waitForIdle()
-        assertEquals(3, actions.wish?.quantity)
+        assertEquals(3, actions.request?.quantity)
     }
 
     @Test
@@ -107,7 +107,7 @@ class BarcodeFormTest {
         price.performScrollTo().performTextInput(",")
         add.performClick()
         compose.waitForIdle()
-        assertEquals("nothing silently sent without the price", null, actions.wish)
+        assertEquals("nothing silently sent without the price", null, actions.request)
 
         price.performTextReplacement("649.90")
         compose.onNode(hasClickAction() and hasText("CHF")).performScrollTo().performClick()

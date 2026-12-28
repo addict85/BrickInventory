@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * Every combination of the trust decision's inputs against a rule list written independently of the code:
- * pin (none, private, other private, public) × chain (kind, anchor) × fitsPin × fromCode × code leaf × leaf pin ×
+ * pin (none, private, other private, public) × chain (kind, anchor) × matchesPin × fromCode × code leaf × leaf pin ×
  * announced leaves, and the same for the hostless path. [TrustDecisionMatrixTest] names the notable rows;
  * this one leaves no row out, so pitest finds no mutant in TrustDecision.kt that a combination does not reveal.
  *
@@ -58,7 +58,7 @@ class TrustDecisionTableTest {
         override val leaf = LEAF
         override val pin = pinCase.value
         override val publicPin = pinCase.public
-        override fun fitsPin() = fits
+        override fun matchesPin() = fits
         override fun chain() = chainCase.state
         override fun leafPin() = knownLeaf
         override fun announcedLeaves() = announced
@@ -68,7 +68,7 @@ class TrustDecisionTableTest {
     }
 
     private sealed interface Outcome {
-        data class Ask(val kind: Kind, val fingerprint: String, val expected: String?, val sheet: String?, val public: Boolean) : Outcome
+        data class Ask(val kind: Kind, val fingerprint: String, val expected: String?, val leaf: String?, val public: Boolean) : Outcome
         data class Recording(val leaf: String) : Outcome
         data object Trusted : Outcome
         data object SystemOnly : Outcome
@@ -76,7 +76,7 @@ class TrustDecisionTableTest {
     }
 
     private fun TrustDecision.outcome(): Outcome = when (this) {
-        is TrustDecision.Ask -> Outcome.Ask(question.kind, question.fingerprint, question.expected, question.sheet, question.publicChain)
+        is TrustDecision.Ask -> Outcome.Ask(question.kind, question.fingerprint, question.expected, question.leaf, question.publicChain)
         is TrustDecision.TrustedRecordingLeaf -> Outcome.Recording(leaf)
         TrustDecision.Trusted -> Outcome.Trusted
         TrustDecision.SystemOnly -> Outcome.SystemOnly
@@ -163,7 +163,7 @@ class TrustDecisionTableTest {
     ) : HostlessFacts {
         override val pin = pinCase.value
         override val publicPin = pinCase.public
-        override fun fitsPin() = fits
+        override fun matchesPin() = fits
         override fun root() = anchor
         override fun leafPin() = knownLeaf
         override fun announcedLeaves() = announced

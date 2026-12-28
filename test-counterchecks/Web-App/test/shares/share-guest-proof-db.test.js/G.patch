@@ -1,0 +1,17 @@
+Counter-check G of Web-App/test/shares/share-guest-proof-db.test.js
+Breaks: a guest proof is checked without the server origin
+Red: a proof made for this server holds, one made for another address does not
+
+diff --git a/Web-App/src/shares/guest.ts b/Web-App/src/shares/guest.ts
+index 18b42bb5..209dd6e1 100644
+--- a/Web-App/src/shares/guest.ts
++++ b/Web-App/src/shares/guest.ts
+@@ -168,7 +168,7 @@ async function requireProof(k: SharesContext, key: string, hash: string, r: Gues
+   const p = r?.proof ?? null;
+   if (!r || p === null) failDomain('not_signed_in', 'request_proof_required');
+   const { method, target, contentType } = r;
+-  const signed = { method, target, tokenDigest: hash, contentType, origin: proofOrigin(k) };
++  const signed = { method, target, tokenDigest: hash, contentType };
+   if (p === 'malformed' || !proofSignatureHolds(key, signed, p, k.clock.now() / 1000))
+     failDomain('not_signed_in', 'request_proof_invalid');
+   const n = await k.throttle.countInWindow(`share-proof|${hash}|${p.nonce}`, PROOF_NONCE_MIN);

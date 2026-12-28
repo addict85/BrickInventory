@@ -6,6 +6,9 @@
  * Counter-check (measured 01.11.2026): `...FORM_LIMITS` removed from all multer
  * calls → red: “too many fields …” (settings import with 30
  * fields 200, voucher PDF with a 100 KB field 422 from the PDF check).
+ * Counter-checks (each alone):
+ *   B  FORM_BROKEN emptied → red: “a form that breaks off or is none is 400” (500)
+ *   C  '22021' and '22P05' out of DB_RULES → red: “a binary file as a list is 400” (500)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -65,5 +68,27 @@ test('limits for forms with a file', { concurrency: 1 }, async t => {
         [400, 'upload_invalid'],
       ],
     );
+  });
+
+  await t.test('a form that breaks off or is none is 400', async () => {
+    const head = '--a\r\nContent-Disposition: form-data; name="file"; filename="x.csv"\r\n\r\nabc';
+    /** @type {[string, string][]} */
+    const forms = [
+      ['multipart/form-data', 'x'],
+      ['multipart/form-data; boundary=a', 'x'],
+      ['multipart/form-data; boundary=a', head],
+      ['multipart/form-data; boundary=a', '--a\r\nfoo\r\n\r\nabc\r\n--a--\r\n'],
+    ];
+    for (const path of ['/api/v2/sets/import/csv', '/api/v2/settings/import'])
+      for (const [type, body] of forms) {
+        const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': type }, body });
+        assert.deepEqual([r.status, (await r.json()).code], [400, 'upload_invalid'], `${path} ${type} ${body}`);
+      }
+  });
+
+  await t.test('a binary file as a list is 400', async () => {
+    const fd = new FormData();
+    fd.append('file', new Blob(['set_number,quantity\n10\u00001-1,1\n']), 'x.csv');
+    assert.equal((await send('/api/v2/sets/import/csv?check=0', fd))[0], 400);
   });
 });

@@ -195,5 +195,6 @@
 [data-theme="noppe"] .hint-band > .ico{color:var(--chart-new)}
 
 /* Focus ring on the red bar white, also on the active tab: ink only reached 2.8:1 on the red. */
-[data-theme="noppe"],[data-theme="hochglanz"]{--focus-header:#fff;--focus-nav:#fff;--focus-nav-active:#fff}
+/* --header-text, --logo-w: for the page name drawn on the header (mobile.css), the logo with its white plate. */
+[data-theme="noppe"],[data-theme="hochglanz"]{--header-text:#fff;--logo-w:36px;--focus-header:#fff;--focus-nav:#fff;--focus-nav-active:#fff}
 [data-theme="noppe"][data-dark],[data-theme="hochglanz"][data-dark]{--focus-nav-active:#fff}

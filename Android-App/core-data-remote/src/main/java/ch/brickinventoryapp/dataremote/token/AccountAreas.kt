@@ -34,8 +34,8 @@ internal class AccountAreas(
             // Locked the account stays the same; only the token is out of memory.
             .filter { it.second != TokenStore.TOKEN_WIPED }
             .map { (s, t, name) ->
-                val srv = s?.trim()?.trimEnd('/').orEmpty()
-                if (srv.isBlank() || t.isNullOrBlank()) null else "$srv\n" + name.ifBlank { t }
+                val server = s?.trim()?.trimEnd('/').orEmpty()
+                if (server.isBlank() || t.isNullOrBlank()) null else "$server\n" + name.ifBlank { t }
             }.distinctUntilChanged()
 
     override suspend fun cacheArea(): String? {

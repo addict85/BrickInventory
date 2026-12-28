@@ -8,10 +8,10 @@ index 041f74d..c523ec0 100644
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
 @@ -92,7 +92,7 @@ internal fun decideTrust(f: TrustFacts): TrustDecision {
      val pin = f.pin ?: return f.chain().let {
-         ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf, public = it.public)
+         ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, leaf = f.leaf, public = it.public)
      }
--    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
-+    if (f.fitsPin()) return TrustDecision.Trusted
+-    if (!f.publicPin && f.matchesPin()) return TrustDecision.Trusted
++    if (f.matchesPin()) return TrustDecision.Trusted
      val chain = f.chain()
      if (!carries(f, chain, pin)) {
          val kind = if (f.fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED

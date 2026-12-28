@@ -34,7 +34,7 @@ import org.junit.Test
  *  A  in runStepFrom() DELETE without `deleted = b.id` → red “undo restores …”
  *     (no card for the snackbar).
  *  B  restoreVoucher() calls repo.restore() no more → red “undo restores …”.
- *  C  deletedAcknowledge() calls restoreVoucher() → red “without undo …”.
+ *  C  acknowledgeDeleted() calls restoreVoucher() → red “without undo …”.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoucherUndoTest {
@@ -88,7 +88,7 @@ class VoucherUndoTest {
     fun `without undo nothing more goes to the server`() {
         delete()
         val before = paths.requests.size
-        vm.deletedAcknowledge()
+        vm.acknowledgeDeleted()
         assertNull(vm.state.value.deleted)
         assertEquals(before, paths.requests.size)
         assertEquals(emptyList<String>(), paths.requestsTo("/restore"))

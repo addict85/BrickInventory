@@ -6,6 +6,7 @@
  *   A  sign-apk.sh without the early end for a missing key → red “no key at all …”
  *   B  that early end also when only the keystore is missing → red “a half stored key …”
  *   C  publish.sh without the check for an APK beside an empty checksum → red “an APK without a checksum …”
+ *   D  publish.sh taking the first certificate of the file (27.12.2026) → red “a release without a free build …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -44,7 +45,7 @@ function publish(t, { apk, sum }) {
     JSON.stringify({ elements: [{ versionCode: 7, versionName: '2026.12.25.1' }] }),
   );
   fs.mkdirSync(path.join(dir, 'tools'));
-  fs.writeFileSync(path.join(dir, 'tools/release-certificate.sha256'), `${'c'.repeat(64)}\n`);
+  fs.writeFileSync(path.join(dir, 'tools/release-certificate.sha256'), `${'c'.repeat(64)}\n${'d'.repeat(64)} # play\n`);
   const foss = path.join(dir, 'foss');
   fs.mkdirSync(foss);
   if (apk) fs.writeFileSync(path.join(foss, 'BrickInventory-foss-2026.12.25.1.apk'), apk);
@@ -88,8 +89,11 @@ test('a half stored key stops the run', t => {
 test('a release without a free build carries no attachment and says so', t => {
   const r = publish(t, { sum: '' });
   assert.equal(r.status, 0, r.log);
-  assert.match(r.created, /Eine Fassung ohne Google-Dienste gibt es zu diesem Release nicht/);
+  assert.match(r.created, /This release has no version without Google services/);
   assert.doesNotMatch(r.created, /\.apk/);
+  // The file also lists the former key; the notes name the one Play signs with.
+  assert.ok(r.created.includes(`SHA-256: \`${'d'.repeat(64)}\``));
+  assert.ok(!r.created.includes('c'.repeat(64)));
 });
 
 test('a signed free build is attached and named', t => {

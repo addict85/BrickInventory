@@ -159,6 +159,15 @@ export const DE = {
   csv_skipped: '{count} Zeile(n) übersprungen (Zeile {rows})',
   csv_quantity_invalid: 'Anzahl «{value}» ungültig',
   csv_no_set_number: 'keine Setnummer',
+  csv_price_invalid: 'Preis «{value}» nicht lesbar',
+  csv_price_ambiguous:
+    'Preis «{value}» ist mehrdeutig: Tausender oder Komma? Schreibe ihn mit zwei Nachkommastellen, z. B. 1299.00',
+  csv_price_negative: 'Preis «{value}» ist negativ',
+  csv_price_too_high: 'Preis «{value}» ist unplausibel hoch',
+  csv_price_currency: 'Preis «{value}» ist nicht in deiner Währung {currency}',
+  csv_condition_unknown: 'Zustand «{value}» unbekannt; erlaubt sind N (neu) und U (gebraucht)',
+  csv_date_invalid: 'Datum «{value}» nicht lesbar',
+  csv_too_many_fields: 'mehr Felder als die Kopfzeile; ein Betrag mit Komma gehört in Anführungszeichen',
   import_timeout: 'Zeitüberschreitung',
   import_quota: 'Abruflimit erreicht',
   field_required: '{field} erforderlich',
@@ -248,6 +257,8 @@ export const DE = {
   theme_invalid: 'Ungültiges Design',
   daily_limit_area: 'Tageslimit muss zwischen 1 und 100000 liegen',
   unknown_task: 'Unbekannte Aufgabe: {aufgabe}',
+  smtp_sender_invalid:
+    'Mit diesem Absender geht keine Mail hinaus. Bitte eine Adresse eintragen, mit oder ohne Namen davor: BrickInventory <noreply@example.org>',
   smtp_not_configured: 'SMTP nicht konfiguriert (Host oder Benutzername fehlt)',
   smtp_certificate:
     'Zertifikat des Mailservers nicht bestätigt ({reason}). Unter Menü → Einstellungen → E-Mail das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen.',

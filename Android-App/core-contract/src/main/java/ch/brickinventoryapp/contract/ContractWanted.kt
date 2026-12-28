@@ -4,7 +4,7 @@
 
 package ch.brickinventoryapp.contract
 
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.serialization.SerialName
@@ -58,7 +58,7 @@ public data class WantedItem(
 
 @Serializable
 public data class WantedItemAlert(
-    @SerialName("direction") val direction: AlarmDirection,
+    @SerialName("direction") val direction: AlertDirection,
     @SerialName("threshold") val threshold: Double,
     @SerialName("triggered") val triggered: Boolean,
 )

@@ -1,11 +1,10 @@
 // For both apps: cookie and token. The work lives in src/vouchers/service.ts.
-import type express from 'express';
 import multer from 'multer';
-import { FORM_LIMITS, reserveUpload } from '../../src/http/fileUpload';
+import { FORM_LIMITS } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
-import { accessGuards, accountGate, requireRevealRelease, signedInUserId } from '../../src/account/http';
+import { accessGuards, accountGate, bookedUpload, requireRevealApproval } from '../../src/account/http';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -37,7 +36,10 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'vouchers' | 'sets' | 'config' | 'clock'>;
+type Deps = Pick<
+  Services,
+  'account' | 'login' | 'accesses' | 'vouchers' | 'sets' | 'externalSources' | 'config' | 'clock'
+>;
 
 export function buildVouchersRouter(d: Deps) {
   const router = contractRouter('/api/v2', accessGuards(d));
@@ -59,12 +61,8 @@ export function buildVouchersRouter(d: Deps) {
   router.endpoint(
     'POST /api/v2/vouchers/pdf',
     accountGate('voucherPdf'),
-    // The PDF lands under vouchers/ after reading: booked until the response is done (reserveUpload).
-    async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-      const length = Number(req.headers['content-length']) || PDF_MAX_BYTES;
-      res.on('close', await reserveUpload(length, d.config, d.sets.uploads, signedInUserId(req)));
-      next();
-    },
+    // The PDF lands under vouchers/ after reading: booked until the response is done.
+    bookedUpload(PDF_MAX_BYTES, d.config, d.sets.uploads),
     upload.single('file'),
     req => postVouchersPdf(d, req),
   );
@@ -86,7 +84,8 @@ export function buildVouchersRouter(d: Deps) {
 
 async function getVouchers(d: Deps, req: ContractRequest<'GET /api/v2/vouchers'>) {
   const { entries, ...page } = pageFrom(await d.vouchers.voucherList(req.apiUser.user_id), req.queryArgs);
-  return { vouchers: entries.map(forOuter), ...page };
+  const balance_lookup_off = !(await d.externalSources.balanceLookupOn());
+  return { vouchers: entries.map(forOuter), balance_lookup_off, ...page };
 }
 
 async function postVouchers(d: Deps, req: ContractRequest<'POST /api/v2/vouchers'>) {
@@ -108,7 +107,7 @@ async function postVouchersExportPdfGrant(
   req: ContractRequest<'POST /api/v2/vouchers/export/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/export/pdf-grant'>,
 ) {
-  await requireRevealRelease(d, req, res);
+  await requireRevealApproval(d, req, res);
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, null), valid_seconds: TICKET_SEC };
 }
 
@@ -121,9 +120,9 @@ async function getVouchersExportPdf(
   if (!(await d.vouchers.redeemTicket(req.queryArgs.ticket, uid, 'export')))
     failDomain('forbidden', 'pdf_grant_required');
   const { pdf, results } = await d.vouchers.exportVouchers(uid);
-  const tag = d.clock.date().toISOString().slice(0, 10);
+  const day = d.clock.date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${tag}.pdf"`);
+  res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${day}.pdf"`);
   // base64: an umlaut in the reason would otherwise break the header line.
   res.setHeader('X-Gutschein-Befunde', Buffer.from(JSON.stringify(results), 'utf-8').toString('base64'));
   res.setHeader('Access-Control-Expose-Headers', 'X-Gutschein-Befunde');
@@ -151,7 +150,7 @@ async function postVouchersPlaintext(
   req: ContractRequest<'POST /api/v2/vouchers/:id/plaintext'>,
   res: Reply<'POST /api/v2/vouchers/:id/plaintext'>,
 ) {
-  await requireRevealRelease(d, req, res);
+  await requireRevealApproval(d, req, res);
   const id = req.pathArgs.id;
   const row = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
   return { id: row.id, number: row.number, pin: row.pin };
@@ -162,7 +161,7 @@ async function postVouchersPdfGrant(
   req: ContractRequest<'POST /api/v2/vouchers/:id/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/:id/pdf-grant'>,
 ) {
-  await requireRevealRelease(d, req, res);
+  await requireRevealApproval(d, req, res);
   const id = req.pathArgs.id;
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, id), valid_seconds: TICKET_SEC };
 }

@@ -40,7 +40,7 @@ import javax.inject.Provider
  * Real TokenStore on Robolectric, a restart is a new instance.
  *
  * Counter-checks (Robolectric, each measured red once):
- *   switch-after-save        saveServerUrl decides via tokenNow() again →
+ *   A                        saveServerUrl decides via tokenNow() again →
  *                                red “a locked keystore …” (the token of A is still there)
  *   discarded-token-forgotten  no job for the discarded token → red, the same test
  *                                („A wird nachgeholt abgemeldet“)
@@ -52,7 +52,7 @@ import javax.inject.Provider
 class TokenBindingLockedTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val areas = mutableListOf<CoroutineScope>()
+    private val scopes = mutableListOf<CoroutineScope>()
     private val scheduled = Collections.synchronizedList(mutableListOf<RedemptionJob>())
 
     /** The first [lock] openings answer „locked“, afterwards the keystore is back. */
@@ -73,13 +73,13 @@ class TokenBindingLockedTest {
     private val planner = Provider { RedemptionPlanner { job -> scheduled += job } }
 
     private fun startParts(vault: TokenEncryption): TokenParts {
-        val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenParts(store, vault, TestDevice(ctx, store, testTrustCipher()), area)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
+        return testTokenParts(store, vault, TestDevice(ctx, store, testTrustCipher()), scope)
     }
 
-    private fun end() = areas.forEach { it.cancel() }.also { areas.clear() }
+    private fun end() = scopes.forEach { it.cancel() }.also { scopes.clear() }
 
-    private fun plate() = runBlocking { store.data.first() }
+    private fun stored() = runBlocking { store.data.first() }
 
     @After
     fun tearDown() = end()
@@ -93,8 +93,8 @@ class TokenBindingLockedTest {
             first.saveServerUrl(a)
             first.saveAuthToken("tA")
         }
-        assertFalse("The origin is not in plaintext", TokenStore.TOKEN_ORIGIN in plate().asMap())
-        assertTrue(TokenStore.TOKEN_ORIGIN_SECRET in plate().asMap())
+        assertFalse("The origin is not in plaintext", TokenStore.TOKEN_ORIGIN in stored().asMap())
+        assertTrue(TokenStore.TOKEN_ORIGIN_SECRET in stored().asMap())
         assertEquals(NetworkPolicy.origin(a), runBlocking { first.tokenStatus().origin })
         end()
 
@@ -105,7 +105,7 @@ class TokenBindingLockedTest {
             assertEquals("The startup reports the sign-in mask", "", locked.tokenNow())
             locked.saveServerUrl(b)
         }
-        val p = plate()
+        val p = stored()
         assertFalse("A's token is still there after the switch", TokenStore.AUTH_TOKEN_ENC in p.asMap())
         assertFalse(TokenStore.AUTH_TOKEN in p.asMap())
         assertFalse(TokenStore.TOKEN_ORIGIN in p.asMap() || TokenStore.TOKEN_ORIGIN_SECRET in p.asMap())
@@ -135,8 +135,8 @@ class TokenBindingLockedTest {
         }
         val prefs = start(Vault(0))
         val expected = NetworkPolicy.origin("https://alt.example/brick")
-        assertTrue("Bound, and encrypted", TokenStore.TOKEN_ORIGIN_SECRET in plate().asMap())
-        assertFalse(TokenStore.TOKEN_ORIGIN in plate().asMap())
+        assertTrue("Bound, and encrypted", TokenStore.TOKEN_ORIGIN_SECRET in stored().asMap())
+        assertFalse(TokenStore.TOKEN_ORIGIN in stored().asMap())
         assertEquals(expected, prefs.tokenOriginState.value)
         assertEquals("alt", runBlocking { prefs.tokenNow() })
     }

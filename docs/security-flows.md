@@ -33,7 +33,7 @@ sequenceDiagram
 
 - Route and response: `routes/auth.ts` (`postAuthLogin`, `postAuthPasskeyLogin`, `signedInResponses`).
 - Check: `src/account/login/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
-- Throttles and daily limit: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
+- Throttles and daily limit: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_dayKey`).
 - Session: `src/account/http/login.ts` (`establishSession`, `saveNewSession`).
 - A plain password yields for the app only a token with scope `app` (`postAuthLogin`).
 
@@ -64,10 +64,10 @@ sequenceDiagram
   and code in the database; three failed attempts), `src/account/login/loginFlow.ts` (`fp`, `leaf` only via TLS),
   `src/infra/tlsRoot.ts` (`fp` = SPKI SHA-256, Base64).
 - App: `feature-login/…/login/ui/QrLogin.kt` (format, `fp`/`leaf` only with `https://`),
-  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `fitsToPin`, `carriesPin`),
+  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `chainMatchesPin`, `carriesPin`),
   `core-security/…/security/CertificateCode.kt`.
 - A pin on a private root does not check revocation lists (`isRevocationEnabled = false` in
-  `fitsToPin`); see SECURITY-DESIGN.md, “Android: resilience”.
+  `chainMatchesPin`); see SECURITY-DESIGN.md, “Android: resilience”.
 
 ## 3. Device token and signed requests
 
@@ -108,7 +108,7 @@ sequenceDiagram
   exactly the address it is connected to (`proofOrigin()`, `token_info.request_proof_origin`).
   App: `ProofOrigin` (`RequestProof.kt`), filled by `AccountRepositoryImpl.getMe()`; a guest share stays on version 2.
 - A family without a key stays valid unsigned until `REQUEST_PROOF_REQUIRED_FROM` takes effect
-  (without a value from 2027-02-01 in every mode except `NODE_ENV=test`, can be switched off with `off`; tokens created in the browser end after `WEB_TOKEN_MAX_DAYS` anyway, default 30 days); the administration counts them
+  (without a value at once in every mode except `NODE_ENV=test`, can be switched off with `off`; tokens created in the browser end after `WEB_TOKEN_MAX_DAYS` anyway, default 30 days); the administration counts them
   (`GET /api/v2/admin/request-binding`).
 
 ## 4. Share link, mail code and guest session

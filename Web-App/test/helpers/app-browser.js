@@ -460,7 +460,11 @@ async function startApp(t, opt = {}) {
   }
   if (opt.phone)
     await b.tab('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await b.tab('Emulation.setLocaleOverride', { locale: opt.locale || 'de-DE' });
+  const locale = opt.locale || 'de-DE';
+  await b.tab('Emulation.setLocaleOverride', { locale });
+  // The override changes what scripts see, not the header the server picks the page's language from.
+  await b.tab('Network.enable');
+  await b.tab('Network.setExtraHTTPHeaders', { headers: { 'Accept-Language': locale } });
   // What is measured is the final state, not a transition.
   await b.tab('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: opt.movement ? 'no-preference' : 'reduce' }],

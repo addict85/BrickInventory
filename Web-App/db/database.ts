@@ -32,8 +32,6 @@ import type { Database, TxHandle } from './db';
 export type { Database } from './db';
 export { dbConfigFromEnvironment } from './pools';
 export type { DbConfig } from './pools';
-
-export { TransactionEnded, SecondConnectionInTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
 export type { FirstStart } from './schemaStart';
 
 // All dependencies are up here: a require() in the body hides them

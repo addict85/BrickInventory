@@ -17,6 +17,8 @@
  * stay seven days. Running or waiting runs are never touched, and neither are the real runs of
  * the release and publish workflows (KEPT_WORKFLOWS). The newest successful run of each workflow
  * on an open pull request's head stays too: main's rule reads the required checks from those runs.
+ * A pull request's finished runs stay 90 days, so anyone can still see what was checked before a merge;
+ * GitHub deletes their logs after that anyway. Cancelled ones were replaced by a newer run.
  * @param {{ id: number, workflow_id: number, path?: string, head_branch: string | null, head_sha: string, event: string, status: string, conclusion: string | null, created_at: string }[]} runs
  * @param {number} now milliseconds since the epoch
  * @param {Set<string>} openHeads head commits of the open pull requests
@@ -47,6 +49,7 @@ function deletable(runs, now = Date.now(), openHeads = new Set()) {
     !noise(r) &&
     (kept(r) ||
       latest.has(r.id) ||
+      (r.event === 'pull_request' && r.conclusion !== 'cancelled' && age(r) <= PR_MAX_AGE_MS) ||
       (tagRun.has(r.id) && age(r) <= TAG_MAX_AGE_MS) ||
       (r.conclusion !== 'success' && age(r) <= FAILED_MAX_AGE_MS));
   return runs.filter(r => r.status === 'completed' && !stays(r)).map(r => r.id);
@@ -72,6 +75,7 @@ const kept = r =>
 
 const FAILED_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const TAG_MAX_AGE_MS = 7 * FAILED_MAX_AGE_MS;
+const PR_MAX_AGE_MS = 90 * FAILED_MAX_AGE_MS;
 
 async function api(path, method = 'GET') {
   const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${path}`, {

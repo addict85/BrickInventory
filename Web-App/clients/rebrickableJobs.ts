@@ -5,8 +5,8 @@ import { fetchHttps } from '../src/infra/fetch';
 import { apiUserAgent } from '../src/infra/appVersion';
 import { reportError } from '../src/infra/error';
 import { log } from '../src/infra/log';
-import { attempts } from '../src/infra/result';
-import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, numbersList, pathSegment } from '../src/infra/foreignAddresses';
+import { attempt } from '../src/infra/result';
+import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, numbersList, pathSegment } from '../src/infra/externalAddresses';
 import type { ClientsAccess } from './access';
 import {
   RbColor,
@@ -26,7 +26,7 @@ export const API_MAX_BYTES = 32 * 1024 * 1024;
 /** When in doubt let it through: an exceeded daily quota only costs
  * calls — the opposite of the login counter, where the fallback locks. */
 export async function dailyQuotaFree(method: ClientsAccess): Promise<boolean> {
-  const r = await attempts('pace:check-and-count-quota', method.count('rebrickable'));
+  const r = await attempt('pace:check-and-count-quota', method.count('rebrickable'));
   return r.ok ? r.value.allowed : true;
 }
 

@@ -52,6 +52,28 @@ languages, are in `docs/ui-glossary.md`.
 | Anzahl (eines Sets, einer Erfassung) | quantity | Menge, Stückzahl |
 | Hinzugefügt am (Tag der Erfassung im Konto) | added at (`added_at`) | Erfasst am, Kaufdatum |
 | Importlauf (CSV, rückgängig machbar) | import run (`run_id`) | batch, job |
+| Sperre (Datenbank, Platz) | lock, slot: claim, try, release | receipt, attempt, give free, approval |
+| Drossel (Anmeldung, Code) | throttle | brake |
+| Freigabe (eines Schritts, einer Anmeldung) | approval | release (= give a lock back; version of the app) |
+| Preisalarm | price alert (`triggered`) | alarm, resolve |
+| Tag (Kalender) | day | tag (= ETag, git tag, HTML tag) |
+| fremd (anderes Konto) | foreign | external |
+| extern (anderer Dienst) | external | foreign |
+| Fächer eines Bereichs (Caches, Sperrverbindungen) | compartment (`Compartments.slot()`) | global state |
+
+Context letters
+
+One letter stands for one thing, so the thousands of places that pass it on stay short. Anything
+else gets a word.
+
+| Letter | Holds |
+|---|---|
+| `k` | the context of the own area (`SetsContext`, …): bound repositories, services of lower areas, `clock`, `config`, `transact` |
+| `t` | the same context inside `k.transact(async t => …)`, bound to the transaction |
+| `tx` | the bare database handle of a transaction (repositories, `db/`) |
+| `db` | the access a repository query gets as its first parameter |
+| `d` | the services handed to a route, a job or an HTTP helper |
+| `a` | the dependencies an area's factory receives (`create…(a)`) |
 
 Rules
 

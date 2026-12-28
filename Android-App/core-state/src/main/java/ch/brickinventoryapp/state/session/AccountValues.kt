@@ -33,12 +33,12 @@ public interface AccountValues {
 public class StoreAccountValues @Inject constructor(
     private val store: SessionStore,
     appearance: AppearanceStore,
-    @param:ApplicationScope private val area: CoroutineScope,
+    @param:ApplicationScope private val scope: CoroutineScope,
 ) : AccountValues {
-    override val currency: StateFlow<CurrencyCode> = store.currency.stateIn(area, SharingStarted.Eagerly, CurrencyCode.DEFAULT)
+    override val currency: StateFlow<CurrencyCode> = store.currency.stateIn(scope, SharingStarted.Eagerly, CurrencyCode.DEFAULT)
     override val design: StateFlow<Design> =
-        store.appTheme.stateIn(area, SharingStarted.Eagerly, appearance.rememberedDesign())
+        store.appTheme.stateIn(scope, SharingStarted.Eagerly, appearance.rememberedDesign())
 
-    override fun setCurrency(w: CurrencyCode) { area.launch { store.saveCurrency(w) } }
-    override fun setDesign(d: Design) { area.launch { store.saveAppTheme(d) } }
+    override fun setCurrency(w: CurrencyCode) { scope.launch { store.saveCurrency(w) } }
+    override fun setDesign(d: Design) { scope.launch { store.saveAppTheme(d) } }
 }

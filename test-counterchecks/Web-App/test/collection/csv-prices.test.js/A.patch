@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/csv-prices.test.js
+Breaks: a price read with parseFloat after swapping the comma
+Red: every notation of the forms is read
+Red: what is not certain is refused with its line
+
+diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
+--- a/Web-App/src/contract/csvValues.ts
++++ b/Web-App/src/contract/csvValues.ts
+@@ -68,6 +68,7 @@
+     if (!value) return null;
+     const refuse = (code: ErrorCode, vars = {}): never =>
+       failDomain('invalid', code, { value: value.slice(0, 30), ...vars });
++    if (Number.isFinite(parseFloat(value))) return parseFloat(value.replace(',', '.'));
+     const written = partsOf(raw);
+     if (!written) return refuse('csv_price_invalid');
+     checkMark(written.mark, o.currency, refuse);

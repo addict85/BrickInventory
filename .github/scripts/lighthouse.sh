@@ -16,7 +16,7 @@ mkdir -p "$out"
 nohup node scripts/ops/demo.js --port=3000 > "$out/demo.log" 2>&1 &
 for i in $(seq 1 90); do
   if curl -fsS "$BASE/api/v2/health" > /dev/null; then echo "Demo ready after ${i}x2 s"; break; fi
-  if [ "$i" = 90 ]; then echo "::error title=Demo startet nicht::$(tail -c 1500 "$out/demo.log" | tr '\n' ' ')"; exit 1; fi
+  if [ "$i" = 90 ]; then echo "::error title=Demo does not start::$(tail -c 1500 "$out/demo.log" | tr '\n' ' ')"; exit 1; fi
   sleep 2
 done
 
@@ -56,7 +56,7 @@ XDG_DATA_HOME="$out/caddy-data" XDG_CONFIG_HOME="$out/caddy-config" \
   nohup "$CADDY_BIN" run --config "$out/Caddyfile" --adapter caddyfile > "$out/caddy.log" 2>&1 &
 for i in $(seq 1 30); do
   if curl -fsSk --http2 "https://localhost:3443/api/v2/health" > /dev/null; then break; fi
-  if [ "$i" = 30 ]; then echo "::error title=Caddy startet nicht::$(tail -c 1500 "$out/caddy.log" | tr '\n' ' ')"; exit 1; fi
+  if [ "$i" = 30 ]; then echo "::error title=Caddy does not start::$(tail -c 1500 "$out/caddy.log" | tr '\n' ' ')"; exit 1; fi
   sleep 1
 done
 

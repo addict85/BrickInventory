@@ -37,6 +37,11 @@ internal class ScriptedSender : EditingSender {
     val versions = mutableMapOf<String, String>()
     var beforeSend: () -> Unit = {}
 
+    /** Runs when the run takes the session it sends under. */
+    var onSession: () -> Unit = {}
+
+    override fun forThisSession(): EditingSender = also { onSession() }
+
     fun answer(target: String, vararg outcomes: SendOutcome) {
         answers.getOrPut(target) { ArrayDeque() }.addAll(outcomes)
     }

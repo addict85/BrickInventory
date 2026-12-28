@@ -74,7 +74,7 @@ class MorePageTest {
         compose.setContent { MoreScreen(onTarget = { opened += it }, isAdmin = true, onLogout = {}) }
         compose.waitForIdle()
         compose.onAllNodes(hasClickAction()).onFirst().performClick()
-        assertEquals(listOf<Any>(AccountTarget.PriceAlarms), opened)
+        assertEquals(listOf<Any>(AccountTarget.PriceAlerts), opened)
     }
 
     @Test

@@ -21,6 +21,12 @@ public data class AccountName(
 )
 
 @Serializable
+public data class AttestationRefusal(
+    @SerialName("reason") val reason: String,
+    @SerialName("permanent") val permanent: Boolean,
+)
+
+@Serializable
 public data class BrickLinkRef(
     @SerialName("type") val type: String,
     @SerialName("number") val number: String,

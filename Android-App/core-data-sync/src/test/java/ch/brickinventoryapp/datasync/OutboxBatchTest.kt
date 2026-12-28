@@ -29,7 +29,7 @@ import org.junit.Test
  *   C  (26.12.2026) inOneBatch() without the row limit → red “long lists of missing parts …” (one request of all four)
  *
  * Counter-checks (not measured):
- *   jobRun ignoring sendBatch (always single) → red there (no batch recorded)
+ *   sendAll ignoring sendBatch (always single) → red there (no batch recorded)
  *   `run.batch = run.batch && group.size == 1` struck (retrying the missing route every round) → red “an older server
  *      gets the edits one by one” (asked twice); a null from sendBatch not falling back → red there (nothing sent)
  *   accepted() ignoring adoptAccepted (always reloading) → red “an accepted edit whose row is up to date reloads nothing”

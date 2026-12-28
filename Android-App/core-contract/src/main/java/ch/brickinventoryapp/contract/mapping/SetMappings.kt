@@ -8,7 +8,7 @@ import ch.brickinventoryapp.contract.WantedItemAlert
 import ch.brickinventoryapp.model.domain.BrickLinkView
 import ch.brickinventoryapp.model.domain.InstructionView
 import ch.brickinventoryapp.model.domain.SetView
-import ch.brickinventoryapp.model.domain.WantedItemAlarmView
+import ch.brickinventoryapp.model.domain.WantedItemAlertView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.domain.asMoneyRequired
@@ -67,11 +67,11 @@ public fun WantedItem.asView(): WantedItemView = WantedItemView(
     marketPrice = marketPrice.asMoney(),
     currency = currency,
     owned = owned,
-    alarm = alarm?.asView(),
+    alert = alarm?.asView(),
     priceComparisonUrl = priceComparisonUrl,
 )
 
-public fun WantedItemAlert.asView(): WantedItemAlarmView = WantedItemAlarmView(
+public fun WantedItemAlert.asView(): WantedItemAlertView = WantedItemAlertView(
     direction = direction,
     threshold = threshold.asMoneyRequired(),
     triggered = triggered,

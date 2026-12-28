@@ -19,9 +19,9 @@ In the folder with `compose.yaml`, step by step:
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # name or IP address of the server
 echo UPSTREAM_PROXY=none >> .env         # or the address of a proxy in front (README, “Proxy in front of Caddy”)
-sh scripts/ops/setup-secrets.sh      # session secret and DB passwords into ./secrets/; asks whether the data key should go there as a Docker secret (recommended, Enter = yes)
+sh scripts/ops/setup-secrets.sh      # session secret and DB passwords into ./secrets/, and the data key
 sudo sh scripts/ops/setup-ca.sh          # own CA that is valid only for BRICK_HOST (see below)
-sh scripts/ops/check-image.sh               # verify signature, image as digest in .env, pull (needs cosign)
+sh scripts/ops/check-image.sh               # verify signature, image as digest in .env, pull
 docker compose up -d
 docker compose exec app cat /app/keys/start-password/admin.txt   # initial password of admin
 ```
@@ -44,7 +44,7 @@ creates and why:
    `data-permissions` and `migration`. `scripts/ops/check-image.sh` verifies with `cosign verify` the
    signature of the tag (`BRICK_TAG`, default `latest`), enters the checked
    digest as `BRICK_IMAGE` into `.env` and pulls it; without `BRICK_IMAGE`
-   compose does not start. cosign must be installed for this ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Likewise it checks `addict85/brickinventory-caddy` and enters
+   compose does not start. It uses cosign if installed, otherwise its container image ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Likewise it checks `addict85/brickinventory-caddy` and enters
    it as `CADDY_IMAGE` ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)), plus `addict85/brickinventory-postgres`
    (PostgreSQL with the role script) as `POSTGRES_IMAGE`. Whoever builds themselves sets
    `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`
@@ -56,9 +56,8 @@ creates and why:
    first sign-in; the file disappears afterwards. The first start is done by the service `migration`; its log
    (`docker compose logs migration`) names only the path, not the password.
 
-**Update:** `sh scripts/ops/check-image.sh && docker compose up -d` (built yourself:
-`docker compose up -d --build`). Read `UPGRADE.md` first; its sections
-are in chronological order.
+**Update:** read [`UPGRADE.md`](docs/ops/UPGRADE.md#update) first; it fetches the files of the new release, then the
+images. **Remove everything:** [`UNINSTALL.md`](docs/ops/UNINSTALL.md).
 
 ### HTTPS with an own CA (Caddy)
 
@@ -174,8 +173,17 @@ no own CA and no `/ca.crt`; the certificate comes from the proxy.
 
 ### Without HTTPS (deliberate exception)
 
-Whoever wants to run without TLS (for instance to try it out on `localhost`) uncomments in
-`compose.yaml` the lines `ports:` of the service `app` and sets in `.env`
+Whoever wants to run without TLS (for instance to try it out on `localhost`) publishes the app's port in an own
+file `compose.override.yaml` next to `compose.yaml` (Compose reads both; the original stays unchanged):
+
+```yaml
+services:
+  app:
+    ports:
+      - "127.0.0.1:3000:3000"
+```
+
+and sets in `.env`
 `COOKIE_SECURE=0`, `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE` and
 `APP_BASE_URL=http://…`. Without the confirmation production refuses to start;
 with it every start names the exception in the log (UPGRADE.md#schutz-aus).
@@ -187,10 +195,15 @@ gets 421 (UPGRADE.md#startpruefungen).
 
 ### Adjusting paths
 
-```yaml
-volumes:
-  - /mnt/data:/app/data   # own data path — also contains all images
+In `.env`; `compose.yaml` never has to be edited:
+
+```bash
+APP_DATA_DIR=/mnt/data          # own data path — also contains all images
+PG_DATA_DIR=/mnt/pgdata18       # database
 ```
+
+The other folders have variables too (`CADDY_DIR`, `SECRETS_DIR`, `DATA_KEY_DIR`; `.env.example`). Move existing
+files there before the next start.
 
 Images need **no separate volume**: they lie under `data/images/`
 (sets in `data/images/sets/`, parts in `data/images/parts/`, minifigures in
@@ -382,8 +395,8 @@ a plausibility check; a difference between the major versions only shows up
 in the CI. `.github/scripts/release-guard.js` keeps Dockerfile, CI, `.nvmrc` and
 `@types/node` on the same Node major version.
 
-**Version number.** `package.json` carries `0.0.0` and `"private": true`: the package is not
-published anywhere, and the version of a build does not come from there. At build time `scripts/version.js` takes
+**Version number.** `package.json` carries the version of the last release and `"private": true`: the
+package is not published anywhere, and the version of a build does not come from there. At build time `scripts/version.js` takes
 `APP_VERSION` (CI, build argument in the `Dockerfile`), otherwise `git describe`, and writes it to
 `dist/version.json`; the server reports that one.
 
@@ -419,6 +432,13 @@ otherwise you only notice a backup that cannot be restored in an
 emergency: `./scripts/ops/restore.sh <db_….sql.gz> <data_….tar.gz>` on a
 test installation (own directory, own `compose.yaml`), then
 sign in and look through a collection.
+
+**A restore signs everyone out.** The backup still holds app tokens, guest sessions, invitations and announced
+administrator takeovers that were revoked or cancelled since; `restore.sh` ends all of them while loading. Only
+for a plain move to another machine, with nothing happening in between, `--keep-access` as the first argument
+keeps them. Passwords, second factors, passkeys, roles and guest shares are as on the day of the backup, also
+where someone changed or revoked them since; the script lists this at the end. After a break-in, set new
+passwords for all accounts.
 
 Dump and `data/` archive are created one after the other, not at the same moment.
 Whoever uploads an image or instructions during the backup finds after
@@ -556,8 +576,10 @@ the session or token of the account), to the schema only as `brickinventory_migr
 | `REQUIRE_SECOND_FACTOR` | `all` (default) or `admins`: who must first set up a code generator after sign-in before the application opens. With `all` this applies to every account; an account with “Passkey only” and at least one passkey is exempt. With `admins` only for administrators; in production that starts only with `REQUIRE_SECOND_FACTOR` in `PROTECTION_OFF_CONFIRMED`. |
 | `TOKEN_MAX_DAYS` | Maximum lifetime of a device access from sign-in, in days (default `90`, `1` to `365`). The exchange (rotation) does not extend it; afterwards the app signs in again. There is no access without expiry. |
 | `WEB_TOKEN_MAX_DAYS` | Maximum lifetime of a device access created in the browser (settings, `token-create`), in days (default `30`, `1` to `365`, never above `TOKEN_MAX_DAYS`): such a token carries no request key. |
-| `REQUEST_PROOF_REQUIRED_FROM` | From this day (`YYYY-MM-DD`, UTC) every app access must sign its requests with the device key. An access without a request key (app before request signing, device without key attestation, token created via the API) receives, ten minutes after its sign-in — at the exchange as at every request — `401 request_proof_required` and must sign in again with a current app. Empty: `2027-02-01`. `off`: such accesses keep working unsigned; in production that starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`. Whether an access is bound is shown in the device list in the account. |
-| `PROTECTION_OFF_CONFIRMED` | Names of the settings that deliberately switch off a protective layer (`COOKIE_SECURE`, `HSTS_MAX_AGE`, `REQUEST_PROOF_REQUIRED_FROM`, `REQUIRE_SECOND_FACTOR`, `DB_SUPERUSER_ALLOWED`, `PGSSLMODE`, `DATA_KEY_FILE`), separated by commas. Without naming them production refuses to start (UPGRADE.md#schutz-aus). Final deletion (trash, all data) always requires password, code or passkey, also from the app; `APP_DELETION_STEP_UP_FROM` no longer exists. |
+| `REQUEST_PROOF_REQUIRED_FROM` | From this day (`YYYY-MM-DD`, UTC) every app access must sign its requests with the device key. An access without a request key (app before request signing, device without key attestation, token created via the API) receives, ten minutes after its sign-in — at the exchange as at every request — `401 request_proof_required` and must sign in again with a current app. Empty: at once (`2026-12-28`). A later day gives older apps time. `off`: such accesses keep working unsigned; in production that starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`. Whether an access is bound is shown in the device list in the account. |
+| `REQUEST_KEY_WITHOUT_ATTESTATION` | `1` binds app accesses of devices whose key Android does not vouch for (unlocked bootloader, another system, no key attestation), marked in the device list; default `0`: such devices are signed out ten minutes after each sign-in from `REQUEST_PROOF_REQUIRED_FROM` on. Weakens the binding for every account (docs/SECURITY-DESIGN.md, “Device-bound app tokens”); production starts with it only when `PROTECTION_OFF_CONFIRMED` names it. |
+| `PASSKEY_ANDROID_CERTIFICATES` | SHA-256 fingerprints of further app signing certificates (comma-separated), for example of the free version. The published app is built in. They decide whose passkeys and device keys the server accepts and what `/.well-known/assetlinks.json` names. `only:` in front replaces the built-in ones, `only:` alone accepts no app. |
+| `PROTECTION_OFF_CONFIRMED` | Names of the settings that deliberately switch off a protective layer (`COOKIE_SECURE`, `HSTS_MAX_AGE`, `REQUEST_PROOF_REQUIRED_FROM`, `REQUEST_KEY_WITHOUT_ATTESTATION`, `REQUIRE_SECOND_FACTOR`, `DB_SUPERUSER_ALLOWED`, `PGSSLMODE`, `DATA_KEY_FILE`), separated by commas. Without naming them production refuses to start (UPGRADE.md#schutz-aus). Final deletion (trash, all data) always requires password, code or passkey, also from the app; `APP_DELETION_STEP_UP_FROM` no longer exists. |
 | `SESSION_IDLE_MINUTES` | Minutes without activity after which a **web app session** is signed out (default `240`, i.e. four hours). Only affects the browser — the Android app comes with a bearer token and without a cookie; `TOKEN_IDLE_DAYS` applies to it. The deadline SLIDES: as long as someone works, it does not expire; it counts from the last request. It cannot be switched off: `0` is invalid and, like every invalid value, refuses the start. |
 | `SESSION_MAX_HOURS` | Hours from sign-in after which a **web app session** ends, even if it is being used (default `168`, one week). Unlike `SESSION_IDLE_MINUTES` this deadline does not slide. An invalid value refuses the start with a message that names the variable. |
 | `SESSION_ADMIN_IDLE_MINUTES`, `SESSION_ADMIN_MAX_HOURS` | Shorter deadlines for **administrator sessions** in the browser: idle time in minutes (default `30`) and maximum lifetime from sign-in in hours (default `12`). At most as long as `SESSION_IDLE_MINUTES` or `SESSION_MAX_HOURS`. Every request of the open page counts as activity. |
@@ -565,10 +587,17 @@ the session or token of the account), to the schema only as `brickinventory_migr
 See `UPGRADE.md` for the changes compared to the previous version.
 
 ## Setting up API keys
-**BrickLink:** https://www.bricklink.com/v2/api/register_consumer.page  
-→ IP Address: `0.0.0.0`, IP Mask: `0.0.0.0`
+An administrator enters them in the setup wizard or under *More → Server administration*; they are stored encrypted.
 
-**Brickset:** https://brickset.com/tools/webservices/requestkey
+| Provider | What for | Where |
+| --- | --- | --- |
+| **Rebrickable** (needed) | catalogue, sets, parts, minifigures, images | <https://rebrickable.com/api/> (account, then settings → API) |
+| **BrickLink** (optional) | market prices | <https://www.bricklink.com/v2/api/register_consumer.page> |
+| **Brickset** (optional) | instructions, barcodes | <https://brickset.com/tools/webservices/requestkey> |
+
+BrickLink ties the token to an IP address. If your connection has a **fixed public address**, enter that with the mask
+`255.255.255.255`. Only with a changing address use `0.0.0.0` for both: the token then works from **any** address,
+so whoever gets hold of it can use your BrickLink access. Treat it like a password and delete it there when in doubt.
 
 ## CSV format
 ```csv
@@ -678,6 +707,6 @@ The API exists only under `/api/v2/`. Its contract (zod schemas in
 with the Android app reads `shared/app-interface.json` (generated from the app's source code;
 `test/contract/app-interface.test.js`).
 
-Rules for new tests are in `CLAUDE.md` in the root folder (in German): a test checks
+Rules for new tests are in `docs/CONTRIBUTING-RULES.md`: a test checks
 behaviour, not source text; it names its counter-check in its header (what was broken
 and which part then turned red); empty lists check nothing.

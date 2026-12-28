@@ -27,7 +27,8 @@ const VALUATION_PAGE = 500;
 
 /**
  * The sets valuation page by page after the server's cursor; later pages' rows join the first answer,
- * whose sums already cover everything. A share's guest route takes no cursor and answers in one piece.
+ * whose sums already cover everything. A page that fails fails the whole: a table with rows missing would look
+ * complete. A share's guest route takes no cursor and answers in one piece.
  * @param {string} scope `?accounts=…` or ''
  */
 async function valuation(scope) {
@@ -40,7 +41,7 @@ async function valuation(scope) {
   let next = first.success ? nextOf(first) : null;
   while (next) {
     const d = await api('GET', `/v2/finance/valuation${at(next)}`);
-    if (!d.success) break;
+    if (!d.success) return d;
     first.sets = [...(first.sets ?? []), ...(d.sets ?? [])];
     next = nextOf(d);
   }

@@ -28,6 +28,8 @@ public sealed interface AppLink {
 
     public data object Wanted : AppLink
 
+    public data object Finance : AppLink
+
     /**
      * A read-only share: [host] (`name-or-ip[:port]`, always https), the share [token] and, for a server with
      * its own CA, the root's fingerprint [fp]. It opens without an account or server: the guest has neither.
@@ -45,7 +47,7 @@ public sealed interface AppLink {
         public fun setDetail(raw: String?): AppLink? = setNumberFromMessage(raw)?.let(::SetDetail)
 
         /**
-         * `brickinventory://set/{number}`, `…://scan`, `…://add`, `…://wanted`, `…://share/{host}?h=…[&fp=…]`
+         * `brickinventory://set/{number}`, `…://scan`, `…://add`, `…://wanted`, `…://finance`, `…://share/{host}?h=…[&fp=…]`
          * (ShareLink.kt); null for everything else.
          * Strict on purpose (no query, fragment, port, user or extra path): a new form is added here, not guessed.
          */
@@ -64,6 +66,7 @@ public sealed interface AppLink {
                 "scan" -> Scan.takeIf { segments.isEmpty() }
                 "add" -> AddSet.takeIf { segments.isEmpty() }
                 "wanted" -> Wanted.takeIf { segments.isEmpty() }
+                "finance" -> Finance.takeIf { segments.isEmpty() }
                 else -> null
             }
         }

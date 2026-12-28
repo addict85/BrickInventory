@@ -27,7 +27,7 @@ internal class VoucherPlaintext(
     /** Number or PIN onto the clipboard; the UI copies and acknowledges. */
     fun copy(id: Int, isNumber: Boolean) = request(if (isNumber) VoucherStep.NUMBER_COPY else VoucherStep.PIN_COPY, id)
 
-    fun copyAcknowledge() = state.update { it.copy(copyTo = null) }
+    fun acknowledgeCopy() = state.update { it.copy(copyTo = null) }
 
     /** Plain text gone, PINs hidden again — when the app goes into the background. */
     fun forget() = state.update { it.copy(plaintext = emptyMap(), pinVisible = emptySet(), copyTo = null) }

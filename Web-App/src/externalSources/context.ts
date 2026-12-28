@@ -8,18 +8,18 @@ import * as apiQuota from './repository/apiQuota';
 import * as apiTick from './repository/apiTick';
 import type { Sources } from './sources';
 import type { Clock } from '../infra/clock';
+import type { ExternalSourcesConfig } from '../infra/config';
 
-export interface ForeignSourcesDependencies {
+export interface ExternalSourcesDependencies {
   clock: Clock;
   db: Database;
   settings: SettingsServices;
   jobQueue: JobsServices;
   jobState: JobStateServices;
-  /** False: no request to LEGO's hosts (config legoComRequests); omitted means on. Asked per call,
-   * so a test can switch it on a running set of services. */
-  legoComRequests?: (() => boolean) | undefined;
+  /** Read per call, so a test can switch LEGO off on a running set of services. */
+  config: Readonly<ExternalSourcesConfig>;
   /** What a test provides instead of the real clients; read at call time (area.ts). */
-  spare?: Partial<Sources> | undefined;
+  overrides?: Partial<Sources> | undefined;
 }
 
 export const access = (db: Database) => ({
@@ -30,4 +30,4 @@ export const access = (db: Database) => ({
     ...bindAll(db, apiTick),
   },
 });
-export type ForeignSourcesContext = Context<ForeignSourcesDependencies, ReturnType<typeof access>>;
+export type ExternalSourcesContext = Context<ExternalSourcesDependencies, ReturnType<typeof access>>;

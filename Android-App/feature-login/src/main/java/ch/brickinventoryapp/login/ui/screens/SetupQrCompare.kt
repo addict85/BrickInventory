@@ -37,7 +37,7 @@ internal class KeyConfirmation {
 
     /** True if nothing is needed or the input matches; otherwise the finding names what is wrong. */
     fun confirmed(type: Boolean, fp: String?): Boolean {
-        val check = if (type) fp?.let { Transcript.of(input, it) } ?: Transcript.FITS_NOT else Transcript.MATCHES
+        val check = if (type) fp?.let { Transcript.of(input, it) } ?: Transcript.DOES_NOT_MATCH else Transcript.MATCHES
         if (check != Transcript.MATCHES) finding = check
         return check == Transcript.MATCHES
     }
@@ -98,9 +98,9 @@ private fun QrFingerprintInput(input: String, finding: Transcript?, changed: Boo
         error = { counted ->
             when (finding) {
                 null, Transcript.MATCHES -> null
-                Transcript.EMPTY, Transcript.TO_SHORT ->
+                Transcript.EMPTY, Transcript.TOO_SHORT ->
                     stringResource(R.string.cert_input_too_short, counted, Transcript.NEEDED)
-                Transcript.FITS_NOT -> stringResource(R.string.cert_input_wrong)
+                Transcript.DOES_NOT_MATCH -> stringResource(R.string.cert_input_wrong)
             }
         },
     )

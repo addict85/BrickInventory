@@ -4,7 +4,8 @@ import { proxyTrust, withoutV4Shell, inDockerNetwork, isDockerGateway } from '..
 import { log } from '../infra/log';
 
 /** From here on "always the same client address" no longer counts as the coincidence of a
- * single user, but as a sign of a further proxy in front of Caddy. */
+ * single user, but as a sign of a further proxy in front of Caddy.
+ * @internal only tests read it */
 export const ONE_ADDRESS = { requests: 300, ms: 60 * 60_000 };
 
 export type ProxyState =

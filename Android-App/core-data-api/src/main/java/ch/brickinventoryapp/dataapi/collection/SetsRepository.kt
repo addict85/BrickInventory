@@ -31,8 +31,8 @@ public interface SetsRepository : SetLookup {
     ): Outcome<SetRecorded>
 
     /** Like [addSet], with purchase currency and date ([EntryRequest]). */
-    public suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> =
-        addSet(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
+    public suspend fun addSet(request: EntryRequest): Outcome<SetRecorded> =
+        addSet(request.setNumber, request.quantity, request.purchasePrice, request.condition, request.owner, request.storageLocation)
 
     public suspend fun setQuantity(
         setNumber: String,

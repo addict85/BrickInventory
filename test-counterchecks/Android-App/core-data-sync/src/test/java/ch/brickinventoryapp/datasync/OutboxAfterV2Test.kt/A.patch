@@ -1,17 +1,16 @@
 Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxAfterV2Test.kt
-Breaks: the set creation goes to api/v1/sets again
+Breaks: the addresses of outbox items go to api/v1 again
 Red: items stored before the move to v2 are sent over v2
 
-diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
-index f1a41629..1e8e60ad 100644
---- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
-+++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/SetsApi.kt
-@@ -139,7 +139,7 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
-         @Path("setNumber") setNumber: String,
-     ): Response<SetResponse>
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
+@@ -110,7 +110,7 @@ private fun item(key: String, method: String, path: String, body: JsonElement? =
  
--    @POST("api/v2/sets")
-+    @POST("api/v1/sets")
-     public suspend fun addSet(
-         @Body request: AddSetRequest,
-         @Header("Idempotency-Key") key: String? = null,
+ /** Path and query encoded as an HTTP client encodes them, so they read as the single request's original URL. */
+ private fun path(vararg segments: String, query: Pair<String, String?>? = null): String {
+-    val url = HttpUrl.Builder().scheme("https").host("outbox.invalid").addPathSegments("api/v2")
++    val url = HttpUrl.Builder().scheme("https").host("outbox.invalid").addPathSegments("api/v1")
+         .apply { segments.forEach { addPathSegment(it) } }
+         .apply { query?.second?.let { addQueryParameter(query.first, it) } }
+         .build()

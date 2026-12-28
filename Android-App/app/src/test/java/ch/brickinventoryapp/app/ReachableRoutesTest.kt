@@ -103,7 +103,7 @@ class ReachableRoutesTest {
         val ofMore = mutableListOf<Any>()
         lateinit var bar: List<Tab>
         compose.setContent {
-            bar = tabTheBar()
+            bar = bottomBarTabs()
             MoreScreen(onTarget = { ofMore += it }, isAdmin = true, onLogout = {})
         }
         val items = compose.onAllNodes(hasClickAction() and !hasText(ctx.getString(R.string.main_menu_logout)))

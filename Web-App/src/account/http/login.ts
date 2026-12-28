@@ -1,5 +1,5 @@
 /** Here we only read from the request and write into the response; the
- * rules live in src/account/loginCheck.ts and loginLimiter.ts. */
+ * rules live in src/account/login/loginCheck.ts and credentials/loginLimiter.ts. */
 import type { Request, Response, NextFunction } from 'express';
 import { rotationDue, deviceSummary } from '../deviceAuth';
 import type { LoginResult } from '../login';
@@ -9,14 +9,14 @@ import { DomainError } from '../../infra/errorTexts';
 import { log } from '../../infra/log';
 import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 import type { AccountEdge } from '../area';
 import { deviceSecret, sentDeviceSecret } from './deviceCookie';
 import type { AppConfig } from '../../infra/config';
 import { bodyProofHolds } from '../../http/bodyDigest';
 import { proofRefusal } from './requestProof';
 
-/** Until the factor is set up only this works (loginAtInbox); the rule lives in openFactorRequired. */
+/** Until the factor is set up only this works (loginAtEntry); the rule lives in openFactorRequired. */
 export async function secondFactorRequired(d: AccountEdge, req: Request): Promise<boolean> {
   const uid = userId(req);
   const admin = req.session?.userId ? !!req.session.isAdmin : !!req.apiUser?.is_admin;
@@ -28,7 +28,8 @@ export function markRotationDue(res: Response): void {
   res.setHeader('X-Token-Rotation', 'faellig');
 }
 
-/** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from a trusted proxy. */
+/** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from a trusted proxy.
+ * @internal only tests read it */
 export function address(req: Request): string {
   return req.ip || req.socket?.remoteAddress || '?';
 }
@@ -62,7 +63,7 @@ export async function establishSession(
   await saveNewSession(d, req, data);
   if (!req.sessionID) return;
   // A failure keeps the notice: a mail too many rather than a sign-in unreported.
-  await attempts('login:known-device', d.login.confirmDevice(req.sessionID, deviceSecret(req, config)));
+  await attempt('login:known-device', d.login.confirmDevice(req.sessionID, deviceSecret(req, config)));
 }
 
 async function saveNewSession(
@@ -89,7 +90,7 @@ async function saveNewSession(
       req.session.save((e2?: Error) =>
         e2
           ? reject(e2)
-          : attempts('login:limit-sessions', d.accesses.limit(data.userId, req.sessionID)).then(() =>
+          : attempt('login:limit-sessions', d.accesses.limit(data.userId, req.sessionID)).then(() =>
               resolve(undefined),
             ),
       );
@@ -186,7 +187,7 @@ export function ipThrottle(d: AccountEdge, bucket: string, max: number, windowMs
   };
 }
 
-/** Brake key of the access: the session (hashed, the id is a secret)
+/** Throttle key of the access: the session (hashed, the id is a secret)
  * or the token family; every successor inherits `created_at` on the swap. */
 export function accessOf(req: Request): string {
   if (req.session?.userId)

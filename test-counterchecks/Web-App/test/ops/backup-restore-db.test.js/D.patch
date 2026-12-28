@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/ops/backup-restore-db.test.js
+Breaks: a restore brings revoked accesses back
+Red: what was revoked since the backup does not come back, except with --keep-access
+
+diff --git a/Web-App/scripts/ops/restore.sh b/Web-App/scripts/ops/restore.sh
+index ddc2e053..6b001cb7 100644
+--- a/Web-App/scripts/ops/restore.sh
++++ b/Web-App/scripts/ops/restore.sh
+@@ -125,7 +125,7 @@ RESTRICT=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+   /^ALTER [A-Z ]+ [^\047;]+ OWNER TO [^\047;]+;$/ { next }
+   /^DROP EXTENSION IF EXISTS [a-z_"]+;$/ { next }
+   /^COMMENT ON EXTENSION [a-z_"]+ IS \047[^\047]*\047;$/ { next }
+-  { print }'; cat "$REVOKE"; } | docker compose exec -T "$DB_SERVICE" \
++  { print }'; true; } | docker compose exec -T "$DB_SERVICE" \
+   psql -X -v ON_ERROR_STOP=1 -q -1 -U "$DB_MIGRATION_USER" "$DB_NAME"
+ echo "[restore] database restored."
+ 

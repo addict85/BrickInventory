@@ -2,15 +2,18 @@
 import { textBefore, errorMessage, publicError } from '../../infra/error';
 import { buildJobStatus } from '../../jobQueue';
 import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
-import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../../contract/csvFormat';
+import { csvReadIn, defusingUndo, rowsList, csvAny, csvFirst } from '../../contract/csvFormat';
+import { amountReader, csvCondition, csvDateOf, refusal, type AmountReader } from '../../contract/csvValues';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 import { errorText, failDomain, type ErrorCode, type Language } from '../../infra/errorTexts';
 import { randomUUID } from 'node:crypto';
 import * as repo from '../repository/setDetail';
 import { setQuantity } from '../repository/sets';
 import { forgetJournal, journalOfRun, type JournalRow } from '../repository/importJournal';
 import { deleteSetRows } from '../delete';
-import { attempts } from '../../infra/result';
+import { attempt } from '../../infra/result';
 import type { SetsContext } from '../context';
+import { lockInventories } from '../../../db/txLock';
 
 export interface ImportRow {
   sn: string;
@@ -21,14 +24,16 @@ export interface ImportRow {
   /** The export's field `missing_parts` (missingParts.ts); only filled when the file has one. */
   missing?: string;
   row?: number;
-  error?: { code: 'csv_quantity_invalid' | 'csv_no_set_number'; value?: string };
+  /** Why the row cannot be booked, with what the sentence names. */
+  error?: { code: ErrorCode; vars: Record<string, string | number> };
 }
 
 /** Turning "x" into a 1 and "-2" into a 2 would silently book something other than what is in the file. */
-function csvQuantity(raw: string): number | null {
+function csvQuantity(raw: string): number {
   const s = raw.trim();
   if (s === '') return 1;
-  return /^\d{1,6}$/.test(s) && Number(s) >= 1 ? Number(s) : null;
+  if (!/^\d{1,6}$/.test(s) || Number(s) < 1) failDomain('invalid', 'csv_quantity_invalid', { value: s.slice(0, 20) });
+  return Number(s);
 }
 
 /** Header keys in lower case without BOM; values without the CSV defusing. */
@@ -39,33 +44,36 @@ function normalizedRow(raw: Record<string, unknown>): Record<string, string> {
   return row;
 }
 
-function importRowOf(row: Record<string, string>, line: number | undefined): ImportRow {
+const priceOf = (row: Record<string, string>) =>
+  csvAny(row, 'purchase_price', 'kaufpreis', 'einkaufspreis', 'price', 'preis');
+
+function importRowOf(
+  row: Record<string, string>,
+  line: number | undefined,
+  overlong: boolean,
+  price: AmountReader,
+): ImportRow {
   const rawSn = csvFirst(row, 'set_number', 'setnummer', 'set') || Object.values(row)[0];
   const sn = rawSn ? textBefore(String(rawSn), ';').trim() : '';
   const base = { sn, qty: 0, purchasePrice: null, condition: null, acquiredAt: null, ...(line ? { row: line } : {}) };
-  if (!sn) return { ...base, error: { code: 'csv_no_set_number' } };
-  const quantityRaw = String(csvAny(row, 'quantity', 'anzahl', 'qty', 'menge') ?? '');
-  const qty = csvQuantity(quantityRaw);
-  if (qty === null) return { ...base, error: { code: 'csv_quantity_invalid', value: quantityRaw.trim().slice(0, 20) } };
-  const rawPrice = csvAny(row, 'purchase_price', 'kaufpreis', 'einkaufspreis', 'price') ?? '';
-  const priceValue = String(rawPrice).trim() !== '' ? parseFloat(String(rawPrice).replace(',', '.')) : null;
-  const state = String(csvFirst(row, 'condition', 'zustand', 'kondition') || '')
-    .trim()
-    .toUpperCase();
-  return {
-    sn,
-    qty,
-    ...(line ? { row: line } : {}),
-    purchasePrice: priceValue !== null && !Number.isNaN(priceValue) ? priceValue : null,
-    condition: ['N', 'U'].includes(state) ? state : null,
-    // 05.03.2026 is the 5th of March, not the 3rd of May.
-    acquiredAt: csvDate(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum')),
-    ...(row.missing_parts?.trim() ? { missing: row.missing_parts.trim() } : {}),
-  };
+  try {
+    if (!sn) failDomain('invalid', 'csv_no_set_number');
+    if (overlong) failDomain('invalid', 'csv_too_many_fields');
+    return {
+      ...base,
+      qty: csvQuantity(csvAny(row, 'quantity', 'anzahl', 'qty', 'menge') ?? ''),
+      purchasePrice: price(priceOf(row)),
+      condition: csvCondition(csvFirst(row, 'condition', 'zustand', 'kondition')),
+      acquiredAt: csvDateOf(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum')),
+      ...(row.missing_parts?.trim() ? { missing: row.missing_parts.trim() } : {}),
+    };
+  } catch (e) {
+    return { ...base, error: refusal(e) };
+  }
 }
 
-/** Column names without case and BOM. */
-export async function setCsvRows(text: string): Promise<{ rows: ImportRow[]; skipped: number[] }> {
+/** Column names without case and BOM. `currency`: the account's, in which the prices are booked. */
+export async function setCsvRows(text: string, currency?: string): Promise<{ rows: ImportRow[]; skipped: number[] }> {
   let parsed: Awaited<ReturnType<typeof csvReadIn>>;
   try {
     parsed = await csvReadIn(text);
@@ -76,16 +84,20 @@ export async function setCsvRows(text: string): Promise<{ rows: ImportRow[]; ski
     if (parsed.skipped.length) failDomain('invalid', 'csv_no_usable_row', { rows: rowsList(parsed.skipped) });
     failDomain('invalid', 'csv_no_data_rows');
   }
-  const rows = parsed.records.map((raw, i) => importRowOf(normalizedRow(raw), parsed.rows[i]));
+  const cleaned = parsed.records.map(normalizedRow);
+  const price = amountReader(cleaned.map(priceOf), currency ? { currency } : {});
+  const rows = cleaned.map((row, i) =>
+    importRowOf(row, parsed.rows[i], parsed.overlong.has(parsed.records[i]!), price),
+  );
   return { rows, skipped: parsed.skipped };
 }
 
-const presentNumbers = async (sk: SetsContext, userId: number) =>
-  (await repo.setsWithQuantity(sk.db, userId)).map(s => s.set_number);
+const presentNumbers = async (k: SetsContext, userId: number) =>
+  (await repo.setsWithQuantity(k.db, userId)).map(s => s.set_number);
 
 /** For existing sets the import increases the quantity, the single capture rejects it: the UI asks. */
-async function alreadyPresent(sk: SetsContext, userId: number, rows: ImportRow[]): Promise<string[]> {
-  const found = new Set(await presentNumbers(sk, userId));
+async function alreadyPresent(k: SetsContext, userId: number, rows: ImportRow[]): Promise<string[]> {
+  const found = new Set(await presentNumbers(k, userId));
   const hits = rows
     .filter(r => !r.error)
     .map(r => normalizeSetNumber(r.sn))
@@ -98,8 +110,7 @@ type PreviewError = { row: number | null; set_number: string; code: ErrorCode; e
 function rowError(r: ImportRow, sn: string, language: Language): PreviewError | null {
   const code: ErrorCode | null = r.error ? r.error.code : possibleSetNumber(sn) ? null : 'set_number_invalid';
   if (!code) return null;
-  const vars = r.error?.value !== undefined ? { value: r.error.value } : undefined;
-  return { row: r.row ?? null, set_number: r.sn, code, error: errorText(code, language, vars) };
+  return { row: r.row ?? null, set_number: r.sn, code, error: errorText(code, language, r.error?.vars) };
 }
 
 /** What the import would do, row by row, without writing: a new set, another copy of a set already
@@ -124,27 +135,28 @@ function previewOf(rows: ImportRow[], present: Set<string>, language: Language) 
 
 /** A running import of the same account is aborted; `checkOnly` only reads and previews. */
 export async function startSetCsvImport(
-  sk: SetsContext,
+  k: SetsContext,
   userId: number,
   text: string,
   checkOnly = false,
-  language: Language = 'de',
+  language: Language = 'en',
 ) {
-  const { rows, skipped } = await setCsvRows(text);
-  const existing = await alreadyPresent(sk, userId, rows);
+  const currency = String(await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
+  const { rows, skipped } = await setCsvRows(text, currency);
+  const existing = await alreadyPresent(k, userId, rows);
   if (checkOnly)
     return {
       total: rows.length,
       skipped,
       existing,
       started: false,
-      preview: previewOf(rows, new Set(await presentNumbers(sk, userId)), language),
+      preview: previewOf(rows, new Set(await presentNumbers(k, userId)), language),
     };
-  const running = await sk.jobTracking.jobGet(userId);
-  if (running && running.status === 'running') await sk.jobTracking.jobUpdate(userId, { status: 'cancelled' });
+  const running = await k.jobTracking.jobGet(userId);
+  if (running && running.status === 'running') await k.jobTracking.jobUpdate(userId, { status: 'cancelled' });
   const run = randomUUID();
-  await forgetJournal(sk.db, userId, { before: new Date(sk.clock.now() - UNDO_WINDOW_MS) });
-  await sk.jobTracking.jobSet(userId, {
+  await forgetJournal(k.db, userId, { before: new Date(k.clock.now() - UNDO_WINDOW_MS) });
+  await k.jobTracking.jobSet(userId, {
     status: 'running',
     total: rows.length,
     done: 0,
@@ -154,15 +166,15 @@ export async function startSetCsvImport(
     run_id: run,
   });
   try {
-    await sk.jobQueue.enqueue('csv_import', { user_id: userId, run: run, rows }, { userId, maxAttempts: 3 });
+    await k.jobQueue.enqueue('csv_import', { user_id: userId, run: run, rows }, { userId, maxAttempts: 3 });
   } catch (e) {
-    await attempts(
+    await attempt(
       'csv-import:fehler vermerken',
-      sk.jobTracking.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
+      k.jobTracking.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
     );
     throw e;
   }
-  await sk.jobTracking.reportJobStatus(userId);
+  await k.jobTracking.reportJobStatus(userId);
   return { total: rows.length, skipped, existing, started: true };
 }
 
@@ -183,16 +195,20 @@ async function undoSet(t: SetsContext, userId: number, setNumber: string, rows: 
 }
 
 /** Takes back the account's last CSV import run within UNDO_WINDOW_MS. */
-export async function undoSetCsvImport(sk: SetsContext, userId: number) {
-  const state = await sk.jobTracking.jobGet(userId);
+export async function undoSetCsvImport(k: SetsContext, userId: number) {
+  const state = await k.jobTracking.jobGet(userId);
   if (!state?.run_id || state.status === 'running') failDomain('conflict', 'import_undo_unavailable');
   const run = state.run_id;
-  const since = new Date(sk.clock.now() - UNDO_WINDOW_MS);
-  return sk.transact(async t => {
+  const since = new Date(k.clock.now() - UNDO_WINDOW_MS);
+  return k.transact(async t => {
     const rows = await journalOfRun(t.db, userId, run, since);
     if (!rows.length) failDomain('conflict', 'import_undo_unavailable');
     const perSet = new Map<string, JournalRow[]>();
     for (const r of rows) perSet.set(r.set_number, [...(perSet.get(r.set_number) ?? []), r]);
+    await lockInventories(
+      t.db,
+      [...perSet.keys()].map(key => ({ account: userId, key })),
+    );
     let removed = 0,
       reduced = 0;
     for (const [setNumber, booked] of perSet)
@@ -222,7 +238,7 @@ export async function csvImportStatusForStream(k: SetsContext, uid: number, req:
 
 /** Reports every state of this account's CSV import, from this and from other processes. */
 export function subscribeCsvImportStatus(k: SetsContext, uid: number, report: () => void): () => void {
-  return k.jobTracking.atImportStatus(account => {
+  return k.jobTracking.onImportStatus(account => {
     if (String(account) === String(uid)) report();
   });
 }

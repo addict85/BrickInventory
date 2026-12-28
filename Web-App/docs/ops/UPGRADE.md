@@ -16,7 +16,12 @@ git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; older states with
 
 ## Update
 
+`compose.yaml`, `Caddyfile` and the scripts come from the repository, the programs from the images. Both must be from
+the same release:
+
 ```bash
+sh scripts/ops/backup.sh           # a backup first
+git fetch --depth 1 origin tag vX.Y.Z && git checkout vX.Y.Z   # the release; .env, secrets/ and data/ stay
 sh scripts/ops/check-image.sh      # verifies the signature, enters BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE as digests
 docker compose up -d           # db-roles, migration, db-grants, then app and jobs
 ```
@@ -24,6 +29,10 @@ docker compose up -d           # db-roles, migration, db-grants, then app and jo
 **Always update server and Android app together**: the app only speaks
 `/api/v2` in the version of the same state. First the server, then the
 app right away.
+
+Whoever sets `BRICK_TAG` in `.env` gives it the same number (without `v`); the default `latest` is the newest release.
+If `git checkout` refuses because of changed files, keep your changes in `.env` or `compose.override.yaml` instead
+and undo them with `git checkout -- <file>`.
 
 An update is supported from every database from migration 0050 on. For older ones
 see [cut-off 0050](#stichtag-0050).
@@ -34,7 +43,7 @@ see [cut-off 0050](#stichtag-0050).
 | --- | --- | --- |
 | App, Caddy and PostgreSQL image as a signature-checked digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
 | Passwords as Docker secrets | `./secrets/` (700, files 444) | [Secrets](#geheimnisse) |
-| Data key outside `data/` | `./keys/data-key` (folder: `DATA_KEY_DIR`) or secret `data_key` | [Data key](#datenschluessel-ort) |
+| Data key outside `data/` | secret `./secrets/data_key` (new installations); older ones keep `./keys/data-key`, named in `DATA_KEY_SECRET_FILE` | [Data key](#datenschluessel-ort) |
 | Five database roles: migration, runtime, jobs, system, web system | `postgres/app-role.sh` in the PostgreSQL image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
 | Migrations only via the service `migration` | `compose.yaml` | [Migration role](#migrationsrolle) |
 | Certificate from an own CA restricted to `BRICK_HOST` or Let's Encrypt | `./caddy/ca/` or `BRICK_TLS=acme` | [CA](#ca-einrichten) |
@@ -107,6 +116,7 @@ in `.env` names exactly this setting (several separated by commas):
 | `COOKIE_SECURE=0` (operation without TLS, README “Without HTTPS”) | `COOKIE_SECURE` |
 | `HSTS_MAX_AGE=0` | `HSTS_MAX_AGE` |
 | `REQUEST_PROOF_REQUIRED_FROM=off` | `REQUEST_PROOF_REQUIRED_FROM` |
+| `REQUEST_KEY_WITHOUT_ATTESTATION=1` | `REQUEST_KEY_WITHOUT_ATTESTATION` |
 | `REQUIRE_SECOND_FACTOR=admins` | `REQUIRE_SECOND_FACTOR` |
 | `DB_SUPERUSER_ALLOWED=1` | `DB_SUPERUSER_ALLOWED` |
 | remote database without `PGSSLMODE=verify-full` | `PGSSLMODE` |
@@ -134,7 +144,12 @@ via `CADDY_IMAGE` and `postgres`, `db-roles`, `db-grants` via
 `POSTGRES_IMAGE` from `.env`, all as digests. `sh scripts/ops/check-image.sh`
 verifies the signatures with `cosign verify` against `docker-publish.yml` on `main`,
 only then enters all three digests and pulls the images; if a
-check fails, it changes nothing. `cosign` must be on the Docker machine.
+check fails, it changes nothing. If `cosign` is not on the machine, the script runs it as the container
+`ghcr.io/sigstore/cosign/cosign`, pinned by digest (`COSIGN_IMAGE` in the environment names another one).
+An image older than the installed one is refused: its signature is still valid, so a tag moved back would
+pass otherwise, and the database does not go back with the programs. On purpose, together with a backup from
+that version: `check-image.sh --allow-downgrade`. If the files in the folder belong to another release than the
+images, the script says so and names the `git checkout`.
 `BRICK_TAG` chooses which tag it follows: `latest` (default, newest release), a version
 such as `1.1` or `1.1.0`, or `edge` (every build of `main`).
 Built yourself: `BRICK_IMAGE=brickinventory:lokal`,
@@ -173,9 +188,9 @@ for an older `./geheimnisse/` see [Operating names](#secrets-ordner).
 ### Data key
 
 The key of the encrypted values (API keys, SMTP password,
-vouchers, second factor, email addresses and names) lies in `./keys/data-key`; the folder is
-`DATA_KEY_DIR` in `.env` (default `./keys`). The service `keys` creates it
-at the first start, as long as `./data` is empty.
+vouchers, second factor, email addresses and names) lies in `./secrets/data_key` on a new installation
+([Docker secret](#datenschluessel-secret)). Installations from before that have it in `./keys/data-key`; the
+folder is `DATA_KEY_DIR` in `.env` (default `./keys`). The rest of this section is about them.
 
 If one still lies in `data/.datenschluessel` (in every backup of `data/`),
 the service `keys` copies it to `./keys/data-key`, and the start of `app`
@@ -619,7 +634,9 @@ contract (`legacy`). Their responses carry `Deprecation` (RFC 9745, day of marki
 and `Sunset` (RFC 8594, from `sunset`); a response that only an older app receives (`appBelow`)
 carries them only for that app. Today: `GET /api/v2/catalog/bricklink` (all callers) and
 `GET /api/v2/trash` (apps below `X-App-Api` 3) and `DELETE /api/v2/trash/:id` (apps below `X-App-Api` 4,
-which may delete the entry without step-up until 2027-02-01). The other entries are fields or read paths
+which may delete the entry without step-up until 2027-02-01), and `GET /api/v2/sets` and the lists under
+`/api/v2/finance/` when a caller asks for neither `page_size` nor `cursor` (`unpaged-lists`: the whole list in one
+answer, until 2027-12-31; a browser session already gets the first 500). The other entries are fields or read paths
 without a route of their own; their end is only in `compat.json` and in the OpenAPI contract (`deprecated`).
 
 ## Fallback names and their end
@@ -654,6 +671,14 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="app-zertifikate"></a>
+- **The published app is accepted without a setting (December 2026):** the certificates of the Google
+  Play app and of the former GitHub APK are built in; `PASSKEY_ANDROID_CERTIFICATES` now **adds** to them.
+  A line with just these two values can go. Without them no app could bind its access to the device, and
+  every sign-in in the app would end after ten minutes now that signatures are mandatory; accesses that are
+  still unbound [sign in once more](#anfragesignatur-vorgabe). `/.well-known/assetlinks.json` therefore answers on every server.
+  Whoever deliberately listed only an own build puts `only:` in front of the list; `only:` alone accepts
+  no app, as an empty value did before. The start warns if the list is empty while signatures are required.
 <a id="container-names"></a>
 - **Containers named service first (2.1.0, December 2026):** `app-brickinventory`, `db-brickinventory`,
   `jobs-brickinventory`, `caddy-brickinventory` and so on instead of `brickinventory-app`, …. `docker compose up -d`
@@ -716,9 +741,12 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
   but warns; replace it with `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` or
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser exception](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Request signing mandatory from 1 February 2027 (December 2026):** without `REQUEST_PROOF_REQUIRED_FROM`
-  `2027-02-01` applies, also without `NODE_ENV=production`: from then on every app access without a
-  device key ends ten minutes after sign-in (apps since android-v2026.12.13.1 bind it).
+- **Request signing mandatory at once (December 2026):** without `REQUEST_PROOF_REQUIRED_FROM` every app
+  access without a device key ends with this update, and later ones ten minutes after sign-in, also without
+  `NODE_ENV=production` (earlier versions announced 1 February 2027). Whoever used the app on such an access
+  signs in once more with a current app (since android-v2026.12.13.1); changes not yet sent stay on the
+  device and go out afterwards. The same ends app guest sessions of shares without a device key. To give
+  older apps time, set a later day before the update, for example `REQUEST_PROOF_REQUIRED_FROM=2027-02-01`.
   The administration shows under “Background work” how many accesses are still unbound. With
   `REQUEST_PROOF_REQUIRED_FROM=off` everything stays as before (production starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Switching protection off](#schutz-aus)); with your own
   day, that one applies. API tokens for own scripts (`token-create`) fall under this and additionally

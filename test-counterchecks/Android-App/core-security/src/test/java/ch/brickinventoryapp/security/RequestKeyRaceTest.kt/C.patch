@@ -1,0 +1,15 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/RequestKeyRaceTest.kt
+Breaks: a busy Keystore is taken for a device that cannot attest
+Red: a device that cannot attest gets a key without attestation, a busy one none
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt
+@@ -94,7 +94,6 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
+             generate(challenge)
+         } catch (e: ProviderException) {
+             // Only a device that can never attest goes on without: a busy Keystore would otherwise bind an unproven key.
+-            if (e.passes()) throw e
+             generate(null)
+         }
+         return keystore().getCertificateChain(alias)?.map { it.encoded }.orEmpty()

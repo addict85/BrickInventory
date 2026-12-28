@@ -34,7 +34,7 @@ import java.net.URLEncoder
  *   F  HoldingPart built with blPartNumber → red, the same case (body)
  *   G  on a failed answer computed onward with an empty stock → red “an
  *      error on the stock gives null …”
- *   H  in resolveSetOn() a failed parts fetch taken as an empty list → red “a failed parts
+ *   H  in resolveSetAt() a failed parts fetch taken as an empty list → red “a failed parts
  *      fetch is an error, not an empty list”
  *   I  (26.12.2026, not measured) getSetMinifigsList()/getSetPartsList() without `it.error.isBlank()` → red “a source
  *      the server cannot ask …” (complete, or an empty list)
@@ -77,7 +77,7 @@ class PartListTest {
 
     @Test
     fun `a set is grouped by Rebrickable number and carries the catalog name`() = runBlocking {
-        val (name, rows, complete) = list.resolveSetOn("75192-1", "http://srv/").data()
+        val (name, rows, complete) = list.resolveSetAt("75192-1", "http://srv/").data()
         assertEquals("Millennium Falcon", name)
         assertTrue(complete)
         assertEquals(listOf("3001", "970c00", "970c11", "sw0001"), rows.map { it.partNumber })
@@ -90,7 +90,7 @@ class PartListTest {
 
     @Test
     fun `an image from the CDN runs via the server and a local image goes first`() = runBlocking {
-        val rows = list.resolveSetOn("75192-1", "http://srv/").data().parts
+        val rows = list.resolveSetAt("75192-1", "http://srv/").data().parts
         assertEquals("http://srv/images/parts/3001.jpg", rows.single { it.partNumber == "3001" }.imageUrl)
         assertEquals(
             "http://srv/api/v2/img-proxy?url=" + URLEncoder.encode(cdn, "UTF-8"),
@@ -101,15 +101,15 @@ class PartListTest {
 
     @Test
     fun `the stock asks only the own account without sub-accounts and optionally counts only loose parts`() = runBlocking {
-        val rows = list.resolveSetOn("75192-1", "http://srv").data().parts.filter { !it.isFig }
+        val rows = list.resolveSetAt("75192-1", "http://srv").data().parts.filter { !it.isFig }
 
-        val loose = list.withInventory(rows, onlyLose = true, withSubAccounts = false)!!
+        val loose = list.withInventory(rows, looseOnly = true, withSubAccounts = false)!!
         assertEquals(listOf(2, 0, 0), loose.map { it.present })
         assertTrue(paths.requestsTo("POST /api/v2/parts/owned").single().endsWith("?accounts=own"))
         val body = paths.bodyBytes[paths.requests.indexOfFirst { "parts/owned" in it }]
         assertTrue(body, "\"970c11\"" in body)
 
-        val all = list.withInventory(rows, onlyLose = false, withSubAccounts = true)!!
+        val all = list.withInventory(rows, looseOnly = false, withSubAccounts = true)!!
         assertEquals(listOf(7, 0, 1), all.map { it.present })
         assertFalse(paths.requestsTo("POST /api/v2/parts/owned").last().contains("accounts"))
     }
@@ -117,25 +117,25 @@ class PartListTest {
     @Test
     fun `a failed parts fetch is an error, not an empty list`() = runBlocking {
         paths.codes["/api/v2/sets/75192-1/parts-list"] = 500
-        assertTrue(list.resolveSetOn("75192-1", "http://srv") is Outcome.Failure)
+        assertTrue(list.resolveSetAt("75192-1", "http://srv") is Outcome.Failure)
     }
 
     @Test
     fun `a source the server cannot ask is no empty list`() = runBlocking {
         paths.responses["/api/v2/sets/75192-1/minifigs-list"] = """{"success":true,"source":"disrupted","figs":[],"error":"no key"}"""
-        val set = list.resolveSetOn("75192-1", "http://srv").data()
+        val set = list.resolveSetAt("75192-1", "http://srv").data()
         assertEquals("the parts still help", 3, set.parts.size)
         assertFalse("but the list is not whole", set.complete)
 
         paths.responses["/api/v2/sets/75192-1/parts-list"] = """{"success":true,"parts":[],"error":"no key"}"""
-        assertTrue("without parts it is an error", list.resolveSetOn("75192-1", "http://srv") is Outcome.Failure.Refusal)
+        assertTrue("without parts it is an error", list.resolveSetAt("75192-1", "http://srv") is Outcome.Failure.Refusal)
     }
 
     @Test
     fun `an error in the stock gives null instead of a list full of zeros`() = runBlocking {
         paths.codes["/api/v2/parts/owned"] = 500
-        val rows = list.resolveSetOn("75192-1", "http://srv").data().parts
-        assertNull(list.withInventory(rows, onlyLose = false, withSubAccounts = false))
+        val rows = list.resolveSetAt("75192-1", "http://srv").data().parts
+        assertNull(list.withInventory(rows, looseOnly = false, withSubAccounts = false))
     }
 }
 

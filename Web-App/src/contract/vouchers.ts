@@ -9,6 +9,7 @@ import {
   queryField,
   PAGE,
   PAGES_DETAIL,
+  added,
 } from './base';
 import { GenericResponse } from './shared';
 import { input } from './input';
@@ -93,6 +94,9 @@ export const VoucherList = z.looseObject({
   success: z.boolean(),
   ...PAGES_DETAIL,
   vouchers: z.array(Voucher),
+  /** This server does not ask LEGO for balances: offer no query and promise no nightly one. Named by the
+   * exception, since the app reads a missing field as false and an older server always asked. */
+  ...added({ balance_lookup_off: z.boolean() }),
 });
 
 export const VoucherPlaintext = z.looseObject({

@@ -34,17 +34,17 @@ class LoadTest {
     @Test
     fun `only data carries a value`() {
         assertEquals(listOf(1), Load.Data(listOf(1)).dataOrNull())
-        assertNull((Load.Loads as Load<List<Int>>).dataOrNull())
+        assertNull((Load.Loading as Load<List<Int>>).dataOrNull())
         assertNull((error as Load<List<Int>>).dataOrNull())
     }
 
     @Test
     fun `loading and error say what they are`() {
-        assertTrue(Load.Loads.loading)
+        assertTrue(Load.Loading.loading)
         assertFalse(error.loading)
         assertEquals(Message.Resource(7), error.errorMessage)
         assertEquals(ErrorClass.OFFLINE, error.errorKind)
         assertNull(Load.Data(Unit).errorMessage)
-        assertNull(Load.Loads.errorKind)
+        assertNull(Load.Loading.errorKind)
     }
 }

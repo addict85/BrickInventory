@@ -7,7 +7,7 @@ public data class PurchaseCorrection(
     val price: Money? = null,
     val condition: Condition? = null,
     val quantity: Int? = null,
-    val datum: LocalDate? = null,
+    val date: LocalDate? = null,
     val owner: Int? = null,
 )
 

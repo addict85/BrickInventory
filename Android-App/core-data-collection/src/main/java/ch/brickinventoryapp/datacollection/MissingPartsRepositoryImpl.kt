@@ -36,13 +36,13 @@ internal class MissingPartsRepositoryImpl @Inject constructor(
      * The lists being saved right now, by set: until an answer comes nothing waits in the outbox, and the set detail
      * opened meanwhile would show the count from before.
      */
-    private val here = MutableStateFlow(Here())
+    private val saveState = MutableStateFlow(SaveState())
 
-    private data class Here(val saving: Map<String, MissingParts> = emptyMap(), val saves: Map<String, Int> = emptyMap())
+    private data class SaveState(val saving: Map<String, MissingParts> = emptyMap(), val saves: Map<String, Int> = emptyMap())
 
     override suspend fun load(setNumber: String): Outcome<StoredMissing> {
         // Before the server is asked: what is sent while the question runs may be missing from its answer.
-        val waiting = here.value.saving[setNumber] ?: store.queue.items().first().missingOf(setNumber)
+        val waiting = saveState.value.saving[setNumber] ?: store.queue.items().first().missingOf(setNumber)
         return when (val r = safeCall { api.getMissingParts(setNumber) }.promised({ it.success }) { it }) {
             is Outcome.Success -> r.mapData { StoredMissing(it.owned, it.owned, waiting?.takeIf { _ -> it.owned } ?: it.asMissing()) }
             is Outcome.Failure -> if (r.unknown) Outcome.Success(StoredMissing(held(setNumber), kept = false)) else r
@@ -53,7 +53,7 @@ internal class MissingPartsRepositoryImpl @Inject constructor(
     private suspend fun held(setNumber: String) = store.readOne(Slots.SETS, setNumber) { it.setNumber == setNumber } != null
 
     override suspend fun save(setNumber: String, missing: MissingParts): Outcome<Unit> {
-        here.update { it.copy(saving = it.saving + (setNumber to missing)) }
+        saveState.update { it.copy(saving = it.saving + (setNumber to missing)) }
         try {
             val r = store.write(Editing.SetMissing(setNumber, missing), { }, { Outcome.Success(Unit) }) { key ->
                 safeCall { api.putMissingParts(setNumber, missing.asRequest(), key) }.promised({ it.success }) { }
@@ -61,15 +61,15 @@ internal class MissingPartsRepositoryImpl @Inject constructor(
             return if (r is Outcome.Failure && r.unknown) Outcome.Success(Unit) else r
         } finally {
             // A newer list of the same set may be waiting behind this one.
-            here.update {
+            saveState.update {
                 val left = if (it.saving[setNumber] === missing) it.saving - setNumber else it.saving
-                Here(left, it.saves + (setNumber to (it.saves[setNumber] ?: 0) + 1))
+                SaveState(left, it.saves + (setNumber to (it.saves[setNumber] ?: 0) + 1))
             }
         }
     }
 
     override fun observeUnsent(setNumber: String): Flow<UnsentMissing> =
-        combine(here, store.queue.items()) { h, waiting ->
+        combine(saveState, store.queue.items()) { h, waiting ->
             UnsentMissing((h.saving[setNumber] ?: waiting.missingOf(setNumber))?.total, h.saves[setNumber] ?: 0)
         }.distinctUntilChanged()
 

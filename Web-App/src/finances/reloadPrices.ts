@@ -17,16 +17,16 @@ async function fetchOne(k: FinancesContext, p: Item, uid: number, currency: stri
 }
 
 /** If the daily quota is exhausted, the rest waits until tomorrow; a single failure does not stop the list. */
-async function reloadPrices(kx: FinancesContext, n: Payload<'price_refresh'>, k: JobContext): Promise<void> {
-  const ttl = await kx.settings.globalSetting('price_cache_ttl');
+async function reloadPrices(k: FinancesContext, n: Payload<'price_refresh'>, job: JobContext): Promise<void> {
+  const ttl = await k.settings.globalSetting('price_cache_ttl');
   for (const [i, p] of n.items.entries()) {
-    checkAbort(k);
-    if (!(await kx.externalSources.quotaFree('bricklink')).allowed)
-      throw new JobMove(new Date(kx.clock.now() + 6 * 3600_000), 'BrickLink daily quota used up');
-    await fetchOne(kx, p, n.user_id, n.currency, ttl).catch((e: unknown) =>
+    checkAbort(job);
+    if (!(await k.externalSources.quotaFree('bricklink')).allowed)
+      throw new JobMove(new Date(k.clock.now() + 6 * 3600_000), 'BrickLink daily quota used up');
+    await fetchOne(k, p, n.user_id, n.currency, ttl).catch((e: unknown) =>
       reportError(`price-reload:${p.kind} ${p.number}`, e),
     );
-    if (i % 10 === 9) await k.progress({ done: i + 1, total: n.items.length });
+    if (i % 10 === 9) await job.progress({ done: i + 1, total: n.items.length });
   }
 }
 

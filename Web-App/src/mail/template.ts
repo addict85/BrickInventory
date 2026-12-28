@@ -71,6 +71,7 @@ const LOGO_HTML = `
  * would silently go stale with the next new field. */
 export type MailTheme = typeof MAIL_THEMES.classic;
 
+/** @internal only tests read it */
 export const MAIL_THEMES = {
   classic: {
     primary: '#2563eb', // --b600

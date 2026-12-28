@@ -11,7 +11,14 @@ import { loggedInAccount } from '../../core/state.js';
 import { setAccount } from '../../core/state-store.js';
 import { background } from '../../generic/error-capture.js';
 import { showOffline } from '../../components/start-box.js';
-import { showCodeRow, showLogin, showRequiredSwitch, showSecondRequired } from '../../components/login-panels.js';
+import {
+  codeUsedHere,
+  rememberCodeUsed,
+  showCodeRow,
+  showLogin,
+  showRequiredSwitch,
+  showSecondRequired,
+} from '../../components/login-panels.js';
 import { jumpTo } from '../../core/targets.js';
 import { viewState } from '../../core/view-state.js';
 import { clearOfflineData } from '../../generic/offline-data.js';
@@ -46,6 +53,10 @@ export const cookieMissingHint = admin => ({
 /** http://localhost counts as a secure context for the browser, but carries no Secure cookie from the server. */
 export const withoutHttps = () => window.isSecureContext === false || location.protocol === 'http:';
 
+/** On the own machine nothing travels over a network, so the warning would be false. */
+export const readableOnTheWay = () =>
+  withoutHttps() && !/^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname);
+
 export function requiredLogout() {
   byId('btn-logout')?.click();
 }
@@ -78,15 +89,16 @@ function loginFieldsFilled() {
   return !empty.length;
 }
 
-/** The server answers every failed login alike (no oracle), so the error stands at the password, naming
- * the code as the other cause; the code row opens, focus stays on the password.
+/** The server answers every failed login alike (no oracle), so the text names both causes for everyone. The
+ * first time the cursor goes to the code field that just opened; with it left empty, back to the password.
  * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
+  const opened = byId('lc-row').hidden;
   byId('lc').value = '';
   byId('lc-passkey').hidden = !d.passkey;
   showCodeRow(true);
   if (code) formError(byId('lerr'), d.error || tText('login.refused'), ['lp', 'lc']);
-  else formError(byId('lerr'), tText('login.code_maybe'), ['lp']);
+  else formError(byId('lerr'), tText('login.code_maybe'), [opened ? 'lc' : 'lp']);
 }
 
 /** "All accounts" before showApp(), so the selects are created with the reset value.
@@ -145,9 +157,10 @@ export async function doLogin() {
     askSecondFactor(d, code);
     return;
   }
-  showCodeRow(false);
+  showCodeRow(codeUsedHere());
   byId('lc').value = '';
   // The server did not set the cookie at all: opening the app would mean "expired" again right away.
+  if (d.success && code) rememberCodeUsed();
   if (d.success && d.cookie_missing) showLogin({ expired: true, ...cookieMissingHint(d.user?.is_admin) });
   else if (d.success) enterAfterLogin(d);
   else loginRefused(d);

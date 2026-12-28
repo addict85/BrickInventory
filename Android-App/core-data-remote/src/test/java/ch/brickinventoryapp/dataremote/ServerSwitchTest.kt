@@ -66,7 +66,7 @@ class ServerSwitchTest {
 
     @Volatile private var origin: String? = null
 
-    private val situation = object : AccessState {
+    private val state = object : AccessState {
         override fun serverUrl() = url
         override fun token() = token
         override fun tokenOrigin() = origin
@@ -118,7 +118,7 @@ class ServerSwitchTest {
     private fun client(rotation: RotationReason? = null) = OkHttpClient.Builder()
         .addInterceptor(
             ServerGuard(
-                situation,
+                state,
                 true,
                 development = true,
                 sessionExpired = { expired.incrementAndGet() },

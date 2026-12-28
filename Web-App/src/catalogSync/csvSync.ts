@@ -35,9 +35,9 @@ function fileOverall(stepNum: number, phase: 'download' | 'import', pct: number)
 /** A step as codes: the start screen, the monitor and the job list word it in the reader's language. */
 type Step = TextPart[];
 
-function reporter(kx: CatalogSyncContext, csvRun: CsvRun) {
+function reporter(k: CatalogSyncContext, csvRun: CsvRun) {
   return (step: Step, progress: number, sub: string | null = null, subPart?: TextPart) => {
-    void kx.jobState
+    void k.jobState
       .reportStartState({ ready: false, parts: step, progress, total: TOTAL_STEPS, sub })
       .catch(logAndContinue('rb-csv:start'));
     void csvRun
@@ -106,13 +106,13 @@ function reportImport(
 }
 
 function importInWorker(
-  kx: CatalogSyncContext,
+  k: CatalogSyncContext,
   csvRun: CsvRun,
   _workerPath: ImportProcess,
   task: string,
   stepNum: number,
 ) {
-  const report = reporter(kx, csvRun);
+  const report = reporter(k, csvRun);
   return new Promise((resolve, reject) => {
     if (!_workerPath) {
       reject(new Error('no import process set (jobs/startJobs.ts)'));
@@ -178,22 +178,22 @@ const FILES = [
 ] as const;
 
 async function loadEverything(
-  kx: CatalogSyncContext,
+  k: CatalogSyncContext,
   csvRun: CsvRun,
   process: ImportProcess,
   today: string,
 ): Promise<void> {
   report(`Starting CSV sync for ${today}...`);
   try {
-    for (const [i, task] of FILES.entries()) await runWorker(kx, csvRun, process, task, i + 1, `${task}.csv.gz`);
+    for (const [i, task] of FILES.entries()) await runWorker(k, csvRun, process, task, i + 1, `${task}.csv.gz`);
     // Written first, then "done today": otherwise a run whose marker is missing would count as finished.
-    for (const k of [SYNC_KEY, PART_CAT_KEY, CATALOG_EXTRAS_KEY]) await kx.jobState.setState(k, today);
+    for (const key of [SYNC_KEY, PART_CAT_KEY, CATALOG_EXTRAS_KEY]) await k.jobState.setState(key, today);
     report(`CSV sync complete for ${today}`);
   } catch (e) {
     report(`CSV sync failed: ${errorMessage(e)}`);
     // Without a catalog the app is usable; without this message the
     // start screen would stay. The job schedules the next attempt with backoff.
-    await kx.jobState.reportStartState({
+    await k.jobState.reportStartState({
       ready: true,
       parts: [textPart('catalog_not_loaded')],
       progress: TOTAL_STEPS,
@@ -214,7 +214,8 @@ async function loadBlColors(k: CatalogSyncContext): Promise<void> {
   report(`[colors] BrickLink color mapping: ${pairs.length} colors cached`);
 }
 
-async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
+/** @internal only tests read it */
+export async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
   await fs.promises.mkdir(DATA_DIR, { recursive: true });
   const today = k.clock.date().toISOString().slice(0, 10);
   if ((await k.jobState.readState(SYNC_KEY)) === today) {
@@ -252,4 +253,4 @@ async function csvReconcile(
   await run(k, csvRun, process);
 }
 
-export { run, csvReconcile };
+export { csvReconcile };

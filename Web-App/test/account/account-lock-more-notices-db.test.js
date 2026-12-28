@@ -83,11 +83,11 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
 
   await t.test('the mails about a new access carry a lock link', async () => {
     const account = testArea('account');
-    account.hintInBackground(uid, 'token_added', 'Probe');
+    account.notifyInBackground(uid, 'token_added', 'Probe');
     assert.match((await mailTo(/App-Zugang \(«Probe»\)/))?.text ?? '', LINK, 'token_added');
-    account.hintInBackground(uid, 'passkey_added', 'Telefon');
+    account.notifyInBackground(uid, 'passkey_added', 'Telefon');
     assert.match((await mailTo(/Passkey \(«Telefon»\)/))?.text ?? '', LINK, 'passkey_added');
-    account.hintInBackground(uid, 'qr_access_added');
+    account.notifyInBackground(uid, 'qr_access_added');
     assert.match((await mailTo(/QR-Code/))?.text ?? '', LINK, 'qr_access_added');
   });
 

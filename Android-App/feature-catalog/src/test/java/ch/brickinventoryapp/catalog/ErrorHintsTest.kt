@@ -97,7 +97,7 @@ class ErrorHintsTest {
         var typed = 0
         show {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                CameraPermissionHint("Zweck", "Eintippen", typeInOn = {}, denied = true) { typed++ }
+                CameraPermissionHint("Zweck", "Eintippen", onTypeIn = {}, denied = true) { typed++ }
             }
         }
         compose.onNodeWithText(ctx.getString(R.string.scanner_camera_locked)).fetchSemanticsNode("the explanation is missing")
@@ -114,7 +114,7 @@ class ErrorHintsTest {
         val typeIn = ctx.getString(R.string.scanner_number_type_in)
         show {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                CameraPermissionHint(purpose, typeIn, typeInOn = { typed++ }) {}
+                CameraPermissionHint(purpose, typeIn, onTypeIn = { typed++ }) {}
             }
         }
         compose.onNodeWithText(purpose).fetchSemanticsNode("the purpose is missing")

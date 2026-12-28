@@ -13,5 +13,5 @@ index ca854598..0d62dea3 100644
 -  eitherText(f, params, p => `search_text LIKE lower(${p})${E}`);
 +  eitherText(f, params, p => `search_text LIKE ${p}${E}`);
  
- export interface ManualPart {
+ interface ManualPart {
    id: number;

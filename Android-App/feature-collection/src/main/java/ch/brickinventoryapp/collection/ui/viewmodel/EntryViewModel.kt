@@ -70,21 +70,22 @@ public class EntryViewModel @Inject constructor(
     /** Sets from the catalog for what is typed in the add dialog: most people know the name, not the number. */
     public suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
 
-    public fun addSet(wish: EntryRequest): Unit = recording.byNumber(wish)
+    public fun addSet(request: EntryRequest): Unit = recording.byNumber(request)
 
     /** The confirmation dialog after a scan: watchlist, hand to the parts list, or enter. */
-    override fun confirmAddBarcode(wish: EntryRequest) {
+    override fun confirmAddBarcode(request: EntryRequest) {
         val state = _barcodeState.value
         if (state.add.running) return
         when (state.source) {
             ScannerOrigin.WANTED_LIST -> {
                 viewModelScope.launch {
-                    messages.show(createWantedItem(wantedList, messages, wish.setNumber, wish.condition ?: Condition.NEW, wish.owner))
+                    val condition = request.condition ?: Condition.NEW
+                    messages.show(createWantedItem(wantedList, messages, request.setNumber, condition, request.owner))
                 }
                 cancelBarcode()
             }
-            ScannerOrigin.PART_LIST -> _barcodeState.update { withoutResult(it).copy(forPartList = wish.setNumber) }
-            ScannerOrigin.GALLERY, ScannerOrigin.GALLERY_SEARCH, ScannerOrigin.GALLERY_FILTER -> recording.scanned(wish)
+            ScannerOrigin.PART_LIST -> _barcodeState.update { withoutResult(it).copy(forPartList = request.setNumber) }
+            ScannerOrigin.GALLERY, ScannerOrigin.GALLERY_SEARCH, ScannerOrigin.GALLERY_FILTER -> recording.scanned(request)
         }
     }
 
@@ -117,22 +118,29 @@ public class EntryViewModel @Inject constructor(
 
 private const val SCAN = "entry.scan"
 
-/** The confirmation dialog's values as a bundle-safe list; null without a pending result. */
+/**
+ * The confirmation dialog's values by name; null without a pending result. An update can meet the state an earlier
+ * version saved, so reading takes only what it knows and starts without a scan when the set number is missing.
+ */
 private fun SavedStateHandle.storePendingScan(b: BarcodeUiState) {
     this[SCAN] = b.result?.let {
-        arrayListOf(
-            it, b.source.name, b.setName, b.imageUrl, b.imageLocal, b.year, b.pieces, b.theme, b.minifigs,
-            b.ownershipQuantity, b.unsafe
+        hashMapOf(
+            "result" to it, "source" to b.source.name, "name" to b.setName, "image" to b.imageUrl,
+            "imageLocal" to b.imageLocal, "year" to b.year, "pieces" to b.pieces, "theme" to b.theme,
+            "minifigs" to b.minifigs, "owned" to b.ownershipQuantity, "unsafe" to b.uncertain,
         )
     }
 }
 
 private fun SavedStateHandle.pendingScan(): BarcodeUiState? {
-    val v = get<ArrayList<Any?>>(SCAN) ?: return null
+    val v = get<Any>(SCAN) as? Map<*, *> ?: return null
     return BarcodeUiState(
-        result = v[0] as String, source = ScannerOrigin.entries.firstOrNull { it.name == v[1] } ?: ScannerOrigin.GALLERY,
-        setName = v[2] as String?, imageUrl = v[3] as String?, imageLocal = v[4] as String?, year = v[5] as Int?,
-        pieces = v[6] as Int?, theme = v[7] as String?, minifigs = v[8] as Int?, ownershipQuantity = v[9] as Int,
-        unsafe = v[10] as Boolean,
+        result = v["result"] as? String ?: return null,
+        source = ScannerOrigin.entries.firstOrNull { it.name == v["source"] } ?: ScannerOrigin.GALLERY,
+        setName = v["name"] as? String, imageUrl = v["image"] as? String, imageLocal = v["imageLocal"] as? String,
+        year = v["year"] as? Int, pieces = v["pieces"] as? Int, theme = v["theme"] as? String,
+        minifigs = v["minifigs"] as? Int, ownershipQuantity = v["owned"] as? Int ?: 0,
+        // Without the mark the number counts as a guess, and the dialog says so.
+        uncertain = v["unsafe"] as? Boolean ?: true,
     )
 }

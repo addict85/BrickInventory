@@ -26,7 +26,7 @@ export async function postSets(d: SetsDeps, req: ContractRequest<'POST /api/v2/s
   // A job fetches catalog, image and market price; the response says so with `supplement`.
   const r = await d.sets.acquireSet({
     requester: req.apiUser.user_id,
-    ownerWish: e.owner_user_id,
+    requestedOwner: e.owner_user_id,
     setNumber: e.set_number,
     quantity: e.quantity ?? 1,
     purchasePrice: e.purchase_price ?? null,

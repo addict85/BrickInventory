@@ -5,6 +5,8 @@
  *
  * Counter-check (measured 06.12.2026, bundle rebuilt): show() again with the class `missing` for every
  * step not done → red: “optional steps are not errors” (https and ca carry `missing`).
+ * Counter-check B: buildRows() writing the administrator's name for every reader again → red: the same test
+ * (“Startpasswort ersetzt” signed out, where the server never says it).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,6 +24,7 @@ test('optional steps are not errors', async () => {
           { id: 'base_url', ok: false, required: true },
           { id: 'https', ok: false, required: false },
           { id: 'ca', ok: false, required: false },
+          { id: 'account', ok: true, required: true },
         ],
         ca: { existing: false, download: '/ca.crt' },
         base_url: null,
@@ -49,6 +52,7 @@ test('optional steps are not errors', async () => {
       { cls: ['optional'], value: 'optional, nicht eingerichtet' },
       { cls: ['optional'], value: 'optional, nicht eingerichtet' },
     ]);
+    assert.equal(d.querySelector('#es-account .es-name').textContent, 'Konto angelegt');
   } finally {
     w.close();
   }

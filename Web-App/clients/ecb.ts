@@ -5,16 +5,16 @@
  * every valuation.
  */
 import { inflateRawSync } from 'node:zlib';
-import { hostAllowed } from '../src/infra/foreignAddresses';
+import { hostAllowed } from '../src/infra/externalAddresses';
 import { fetchHttps } from '../src/infra/fetch';
 
 export const ECB_HISTORY = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip';
 export const ECB_DAILY_RATES = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
 const ALLOWED_RATE_HOSTS = ['www.ecb.europa.eu'] as const;
 
-/** One rate: how many units of `currency` one euro costs on `tag` (the day). */
+/** One rate: how many units of `currency` one euro costs on `day`. */
 export interface Rate {
-  tag: string;
+  day: string;
   currency: string;
   per_eur: number;
 }
@@ -38,15 +38,15 @@ export const ecbFetch: Fetch = async (url, signal) => {
 };
 
 const CURRENCY = /^[A-Z]{3}$/;
-const TAG = /^\d{4}-\d{2}-\d{2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The daily file: <Cube time="…"><Cube currency="USD" rate="1.08"/>…</Cube>. */
 export function readDailyRates(xml: string): Rate[] {
   const from: Rate[] = [];
-  for (const tagBlock of xml.matchAll(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]\s*>([\s\S]*?)<\/Cube>/g)) {
-    for (const k of (tagBlock[2] ?? '').matchAll(/<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
+  for (const dayBlock of xml.matchAll(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]\s*>([\s\S]*?)<\/Cube>/g)) {
+    for (const k of (dayBlock[2] ?? '').matchAll(/<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
       const rate = Number(k[2]);
-      if (Number.isFinite(rate) && rate > 0) from.push({ tag: tagBlock[1] ?? '', currency: k[1] ?? '', per_eur: rate });
+      if (Number.isFinite(rate) && rate > 0) from.push({ day: dayBlock[1] ?? '', currency: k[1] ?? '', per_eur: rate });
     }
   }
   return from;
@@ -59,13 +59,13 @@ export function readHistory(csv: string): Rate[] {
   const from: Rate[] = [];
   for (const row of rows) {
     const fields = row.split(',').map(s => s.trim());
-    const tag = fields[0] ?? '';
-    if (!TAG.test(tag)) continue;
+    const day = fields[0] ?? '';
+    if (!DAY.test(day)) continue;
     for (let i = 1; i < header.length; i++) {
       const w = header[i] ?? '',
         rate = Number(fields[i]);
       if (CURRENCY.test(w) && w !== 'EUR' && fields[i] && Number.isFinite(rate) && rate > 0)
-        from.push({ tag, currency: w, per_eur: rate });
+        from.push({ day, currency: w, per_eur: rate });
     }
   }
   return from;

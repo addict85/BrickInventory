@@ -33,13 +33,15 @@ import org.junit.Test
  * Counter-checks (each on its own):
  *   A  `affected += p.editing.kind` after Accepted removed → red “accepted items leave in order”
  *   B  `if (store.area() != area)` check removed → red “an account switch stops the run before the next send”
+ *   E  forThisSession() taken after the area check (27.12.2026) → red “the session is taken before …”
+ *   F  the session in send() taken after the account → red “a created set of an account that just ended …”
  *   C  `code in RETRYABLE` → `code !in RETRYABLE` → red “a refusal another attempt may overcome is held, a final one not”
  *   D  `p.attempts + 1 < MAX_ATTEMPTS` → `p.attempts < MAX_ATTEMPTS` → red “after the last attempt the item is discarded and held”
- *   `reportFinished(…)` struck in jobRun → red “a list reloads as soon as its last waiting item went out” (one event at the end)
+ *   `reportFinished(…)` struck in sendAll → red “a list reloads as soon as its last waiting item went out” (one event at the end)
  *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
  *      answers while a send hangs” (timeout)
  *   (not measured) heads() taking every item instead of the first per entry → red “later keeps the item
- *      and holds back only its own entry” (k-3001-b is sent); jobRun returning on the first „later“ as before → red
+ *      and holds back only its own entry” (k-3001-b is sent); sendAll returning on the first „later“ as before → red
  *      there too (10305-1 not sent); STOP_AFTER_LATER check removed → red “two later answers in a row end the run”
  *
  * Counter-checks (not measured):
@@ -120,6 +122,26 @@ class ReconcileSendTest {
         assertEquals(ReconcileOutcome.NOT_SIGNED_IN, outcome)
         assertEquals(listOf("10305-1"), bench.sender.sent.map { it.first })
         assertEquals(listOf("3001"), bench.storage.all("a").map { it.editing.target })
+    }
+
+    @Test
+    fun `the session is taken before the account is compared`() = runBlocking {
+        bench.enqueue(part)
+        // A switch as the run takes its session again for the send: the sender holds the next account's session, so
+        // only the comparison can stop the run.
+        var taken = 0
+        bench.sender.onSession = { if (++taken == 2) bench.area = "b" }
+        assertEquals(ReconcileOutcome.NOT_SIGNED_IN, run())
+        assertEquals(emptyList<Pair<String, String>>(), bench.sender.sent)
+    }
+
+    @Test
+    fun `a created set of an account that just ended is not asked for`() = runBlocking {
+        val left = bench.enqueue(Editing.RecordSet(EntryRequest(setNumber = "6000")), key = "old")
+        bench.storage.accept("a", left, null, CreatedSet("old", "6000", "6000-1"))
+        bench.sender.onSession = { bench.area = null }
+        assertEquals(ReconcileOutcome.NOT_SIGNED_IN, run())
+        assertEquals(emptyList<Pair<CreatedSet, String>>(), bench.sender.adopted)
     }
 
     @Test

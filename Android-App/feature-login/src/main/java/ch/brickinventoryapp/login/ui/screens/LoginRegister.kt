@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.*
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.model.util.PASSWORD_MIN_CHARS
-import ch.brickinventoryapp.model.util.passwordToShort
+import ch.brickinventoryapp.model.util.passwordTooShort
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.PasswordField
@@ -56,7 +56,7 @@ internal fun RegisterFields(
     var ownError by rememberSaveable { mutableStateOf<String?>(null) }
 
     val checks = rememberFormChecks()
-    val toShort     = stringResource(R.string.register_password_short)
+    val tooShort     = stringResource(R.string.register_password_short)
     val unequal   = stringResource(R.string.register_password_mismatch)
 
     LoginTitle(stringResource(R.string.register_title))
@@ -72,15 +72,15 @@ internal fun RegisterFields(
         val emailField = checks.required(email.isBlank(), stringResource(R.string.register_email_missing))
         val pwField = checks.required(pw1.isBlank(), stringResource(R.string.register_password_missing))
         val nextOptions = KeyboardOptions(imeAction = ImeAction.Next)
-        val moveOn: () -> Unit = { focusMgr.moveFocus(FocusDirection.Down) }
-        val next = KeyboardActions(onNext = { moveOn() })
+        val moveDown: () -> Unit = { focusMgr.moveFocus(FocusDirection.Down) }
+        val next = KeyboardActions(onNext = { moveDown() })
         // The same checks as in the web form, in the same order; the length limit (PASSWORD_MIN_CHARS) is
         // the server's (`src/infra/passwordRule.ts`), anticipated here to save a round trip.
         val send = send@{
             // Never locked for what is missing: the fields say it and the focus goes to the first (INVARIANTS.md).
             if (!checks.submit()) return@send
             ownError = when {
-                passwordToShort(pw1) -> toShort
+                passwordTooShort(pw1) -> tooShort
                 pw1 != pw2     -> unequal
                 else           -> null
             }
@@ -96,7 +96,7 @@ internal fun RegisterFields(
             singleLine = true, shape = Shapes.field,
             keyboardOptions = nextOptions, keyboardActions = next
         )
-        val (emailKeys, emailNext) = formKeyboard(PersonField.EMAIL, onNext = moveOn)
+        val (emailKeys, emailNext) = formKeyboard(PersonField.EMAIL, onNext = moveDown)
         OutlinedTextField(
             value = email, onValueChange = { email = it },
             label = { Text(stringResource(R.string.register_email)) },
@@ -106,7 +106,7 @@ internal fun RegisterFields(
             modifier = Modifier.fillMaxWidth().checked(emailField).autofill(PersonField.EMAIL), singleLine = true, shape = Shapes.field,
             keyboardOptions = emailKeys, keyboardActions = emailNext
         )
-        NamedFields(firstName, { firstName = it }, lastName, { lastName = it }, namesSideBySide, moveOn)
+        NamedFields(firstName, { firstName = it }, lastName, { lastName = it }, namesSideBySide, moveDown)
         // The minimum length is shown from the start, not only as an error after sending.
         PasswordField(
             pw1,

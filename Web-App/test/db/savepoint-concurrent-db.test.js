@@ -32,6 +32,7 @@ const { noDb } = require('../helpers/db');
 const { sleep } = require('../helpers/time');
 // The built module itself, not the facade from buildAndRequire().
 const mod = require(path.join(__dirname, '..', '..', 'dist', 'db', 'database.js'));
+const errors = require(path.join(__dirname, '..', '..', 'dist', 'db', 'transaction.js'));
 
 const TABLE_NAME = `sp_gleichzeitig_${process.pid}`;
 
@@ -79,7 +80,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
     });
     assert.equal(results[0].status, 'rejected');
     assert.equal(results[1].status, 'rejected', 'the second is rejected instead of reporting success');
-    assert.ok(results[1].reason instanceof mod.ConcurrentSavepoint, String(results[1].reason));
+    assert.ok(results[1].reason instanceof errors.ConcurrentSavepoint, String(results[1].reason));
     assert.match(results[1].reason.message, /sp_\d+ of the same transaction is still running.*one after another/);
     assert.deepEqual(await values(), ['aussen'], 'what was reported holds');
   });
@@ -92,7 +93,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
           await Promise.all([innerPart(inner, async () => sleep(20)), innerPart(inner, async () => sleep(20))]);
         }),
       ),
-      mod.ConcurrentSavepoint,
+      errors.ConcurrentSavepoint,
     );
     assert.deepEqual(await values(), []);
   });
@@ -120,7 +121,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
         await Promise.allSettled([stragglers]);
         await write(tx, 'fremd');
       });
-      await assert.rejects(stragglers, mod.TransactionEnded);
+      await assert.rejects(stragglers, errors.TransactionEnded);
       assert.deepEqual(await values(), ['fremd']);
     } finally {
       await eng.pool.end();

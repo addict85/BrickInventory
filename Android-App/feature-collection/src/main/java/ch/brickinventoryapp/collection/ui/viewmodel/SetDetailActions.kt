@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.collection.ui.viewmodel
 
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.file.FileRef
 
@@ -11,10 +11,10 @@ import ch.brickinventoryapp.model.file.FileRef
 internal interface SetDetailActions {
     /** Fetch everything anew; loading happens on creation, not from the screen. */
     fun refresh()
-    fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition)
+    fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition)
     fun changeQuantityBy(setNumber: String, step: Int)
     fun setSetLocation(setNumber: String, location: String)
     fun loadLocationStock(owner: List<Int>)
     fun uploadInstruction(setNumber: String, file: FileRef)
-    fun deleteInstruction(setNumber: String, instrId: Int)
+    fun deleteInstruction(setNumber: String, instructionId: Int)
 }

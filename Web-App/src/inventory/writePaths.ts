@@ -27,7 +27,7 @@ export const writePaths = (k: InventoryContext) => ({
   ...bindAll(k.db, shared, ['createSet']),
   ...bindAll(k.db, purchases, ['setNewest']),
   acquisition: {
-    inWriteScope: bound(k.db, acquisitions.entryInWriteField),
+    inWriteScope: bound(k.db, acquisitions.entryInWriteScope),
     change: bound(k)(change),
     remove: bound(k.db, acquisitions.deleteEntry),
     withdraw: bound(k.db, purchaseAcquisitions.withdrawEntry),

@@ -2,7 +2,9 @@
 'use strict';
 /**
  * The cheap half of the counter-check rule, for every pull request (no test runs):
- *   - a test file added or changed since <base> has at least one patch under test-counterchecks/;
+ *   - a test file added or changed since <base> names its counter-check in the header;
+ *   - one about security, money, data loss or sync (needsPatch in lib.js) also has at least one patch
+ *     under test-counterchecks/;
  *   - every patch names its broken code (`Breaks:`) and at least one red test (`Red:`), touches no test
  *     file, still applies to the tree, and its letter stands in the counter-checks of the test's header;
  *   - no patch directory outlives its test file;
@@ -16,7 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { ROOT, isTestFile, git, patchDirOf, allPatches, header, parsePatch } = require('./lib');
+const { ROOT, isTestFile, needsPatch, git, patchDirOf, allPatches, header, parsePatch } = require('./lib');
 const { staleFindings } = require('./stale-heads');
 
 const args = process.argv.slice(2);
@@ -89,8 +91,12 @@ function main() {
     const changed = git('diff', '--name-only', '--diff-filter=AMR', `${base}...HEAD`).split('\n').filter(isTestFile);
     const covered = new Set(patches.map(p => p.test));
     const cache = {};
-    for (const t of changed.filter(t => changesCode(base, t)))
-      if (!covered.has(t) && !isMove(base, t, cache)) problems.push(`${t}: new or changed test without a patch in ${patchDirOf(t)}/<letter>.patch`);
+    for (const t of changed.filter(t => changesCode(base, t))) {
+      if (!/counter-?check/i.test(header(fs.readFileSync(path.join(ROOT, t), 'utf8')).join(' ')))
+        problems.push(`${t}: the header names no counter-check (what was broken, which part turned red)`);
+      if (needsPatch(t) && !covered.has(t) && !isMove(base, t, cache))
+        problems.push(`${t}: new or changed test about security, money, data loss or sync without a patch in ${patchDirOf(t)}/<letter>.patch`);
+    }
     problems.push(...staleFindings(changed));
   }
   if (problems.length) {

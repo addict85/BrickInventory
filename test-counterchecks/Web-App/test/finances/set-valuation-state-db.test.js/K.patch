@@ -1,0 +1,16 @@
+Counter-check K of Web-App/test/finances/set-valuation-state-db.test.js
+Breaks: the first price is the newest one
+Red: the stored valuation gives the calculated /pnl
+
+diff --git a/Web-App/src/finances/repository/profitLoss.ts b/Web-App/src/finances/repository/profitLoss.ts
+--- a/Web-App/src/finances/repository/profitLoss.ts
++++ b/Web-App/src/finances/repository/profitLoss.ts
+@@ -24,7 +24,7 @@
+       CROSS JOIN LATERAL (
+         SELECT avg_price, qty_avg_price FROM price_history
+          WHERE set_number = k.nr AND condition = c.condition AND currency_code = $2
+-         ORDER BY (recorded_at AT TIME ZONE 'UTC')::date LIMIT 1) h`,
++         ORDER BY (recorded_at AT TIME ZONE 'UTC')::date DESC LIMIT 1) h`,
+     [setNumbers, currency],
+   );
+ }

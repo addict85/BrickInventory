@@ -171,6 +171,6 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     await L.loginSucceeded(ip, NAME, device);
     assert.equal(await L.knownLogin(device, NAME), false, 'after 30 sign-ins …');
     assert.equal(await L.loginAllowed(ip, NAME), null, 'the soft limit does not lock');
-    await L.giveLoginSpaceFree(ip, NAME);
+    await L.releaseLoginSlots(ip, NAME);
   });
 });

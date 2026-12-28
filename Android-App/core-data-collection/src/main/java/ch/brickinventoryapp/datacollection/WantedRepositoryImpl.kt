@@ -61,9 +61,9 @@ internal class WantedRepositoryImpl @Inject constructor(
         condition: Condition,
         ownerUserId: Int?
     ): Outcome<Boolean> {
-        val wish = WantedRequest(setNumber, condition, ownerUserId)
-        val request = wish.asRequest()
-        return store.write(Editing.CreateWantedItem(wish), {
+        val request = WantedRequest(setNumber, condition, ownerUserId)
+        val body = request.asRequest()
+        return store.write(Editing.CreateWantedItem(request), {
             WantedItemReply(
                 success = true,
                 wasNew = true,
@@ -73,7 +73,7 @@ internal class WantedRepositoryImpl @Inject constructor(
                     marketPrice = null, currency = CurrencyCode.NONE, owned = false, alarm = null, priceComparisonUrl = null
                 )
             )
-        }, ::refreshWanted) { key -> safeCall { api.createWantedItem(request, key) } }.mapData { it.wasNew }
+        }, ::refreshWanted) { key -> safeCall { api.createWantedItem(body, key) } }.mapData { it.wasNew }
     }
 
     override suspend fun moveWantedItem(
@@ -111,7 +111,7 @@ internal class WantedRepositoryImpl @Inject constructor(
         ownerUserId: Int?,
         storage: String?
     ): Outcome<Boolean> {
-        val wish = EntryRequest(
+        val request = EntryRequest(
             setNumber = setNumber,
             quantity = quantity,
             purchasePrice = purchasePrice,
@@ -119,7 +119,7 @@ internal class WantedRepositoryImpl @Inject constructor(
             owner = ownerUserId,
             storageLocation = storage
         )
-        return store.caughtUp({ r -> FollowUp.WantedItemAdopted(setNumber, condition, ownerUserId, wish).takeIf { r.success } }) {
+        return store.caughtUp({ r -> FollowUp.WantedItemAdopted(setNumber, condition, ownerUserId, request).takeIf { r.success } }) {
             safeCall {
                 api.adoptWantedItem(
                     setNumber,

@@ -100,7 +100,11 @@ const CASES = [
 ];
 
 test('error messages do not move neighbors', { concurrency: 1, timeout: 300_000 }, async t => {
-  const app = await startApp(t, { name: `sprung_${process.pid}` });
+  const app = await startApp(t, {
+    name: `sprung_${process.pid}`,
+    // Without BrickLink access the alarm page shows no fields.
+    holding: () => require('../helpers/inventory').bricklinkAccess(),
+  });
   if (app.reason) {
     t.skip(app.reason);
     return;

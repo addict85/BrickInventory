@@ -3,7 +3,7 @@
  * may be the intruder's, who would then receive the only trace himself.
  *
  * Counter-checks (measured 26.12.2026, each alone):
- *   A  saveSettings() passes no server to adminHintInBackground() → red: “the hint travels through the previous
+ *   A  saveSettings() passes no server to notifyAdminsInBackground() → red: “the hint travels through the previous
  *      mail server”
  *   B  saveSettings() sends the hint for every sensitive key → red: “a first mail server sends no hint”
  *

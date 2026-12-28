@@ -2,6 +2,8 @@
 
 *[Deutsch](TALKBACK-CHECKLIST.de.md) · English*
 
+> **No results yet.** Nobody has walked through this list on a device; the table at the end is empty.
+
 The automatic checks (Accessibility Test Framework in the Robolectric tests, Lint) find missing
 labels, too small touch targets and weak contrast. Whether the app can be *operated* with TalkBack –
 order, announcements, feedback – is shown only by a walk-through on a device. This list leads through the
@@ -11,6 +13,22 @@ The expected announcements are given by meaning: depending on the version TalkBa
 “edit box”), the state (“selected”, “off”) and hints (“double-tap to activate”).
 What is checked is that the **content** is right, not the exact wording. The German version of this page
 lists the German interface texts; with the device in English, the English texts of the app are announced.
+
+## Short version: 30 minutes
+
+The path of a normal day, in this order. Tick each line: works / works with trouble / does not work.
+
+| Min. | Steps | The question |
+| --- | --- | --- |
+| 0–5 | Preparation 1, 3, 4 | |
+| 5–10 | 1.1, 1.5–1.9 | Can you sign in without looking at the screen? |
+| 10–15 | 2.1–2.3, 2.5 | Do you find a set by its name? |
+| 15–20 | 3.1, 3.4–3.6 | Can you change a quantity, delete, and **reach "Undo" in time**? |
+| 20–25 | 4.1, 4.2, 4.5 | Can you add a set and hear that it worked? |
+| 25–30 | 5.2, 5.4, 6.1, 6.2 | Do you understand a part and the value of the collection? |
+
+Do one of the paths with the screen dark (TalkBack has a setting to hide the screen). Enter what
+you did in the results table and note "short" in the column "App version".
 
 ## Preparation
 

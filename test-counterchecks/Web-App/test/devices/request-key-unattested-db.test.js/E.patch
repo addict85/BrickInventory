@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/devices/request-key-unattested-db.test.js
+Breaks: a key without attestation is stored as attested
+Red: with the setting the access is bound and marked
+
+diff --git a/Web-App/src/devices/repository/requestKeys.ts b/Web-App/src/devices/repository/requestKeys.ts
+index 3473f6f7..c4040bd0 100644
+--- a/Web-App/src/devices/repository/requestKeys.ts
++++ b/Web-App/src/devices/repository/requestKeys.ts
+@@ -41,7 +41,7 @@ export async function createRequestKey(
+         f.since,
+         public_key,
+         deadlineS,
+-        attested,
++        true || attested,
+       ])
+     )?.ok === true
+   );

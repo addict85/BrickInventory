@@ -1,7 +1,7 @@
 /** Per key one waiting job that keeps counting across jobs (`versuch` in the
  * payload): whoever wants to ask a remote side again later queues until the limit is reached. */
 import type { JobKind, PayloadInput } from './jobs';
-import { wakeWorker, pullBefore } from './service';
+import { wakeWorker, bringForward } from './service';
 import type { JobsContext } from './context';
 
 /** @returns queued false if the key was already queued `atMost` times */
@@ -33,11 +33,11 @@ export async function forget(k: JobsContext, key: string): Promise<void> {
 
 /** Due right away, without a key the whole kind; a pause of the kind stays. */
 export async function now(k: JobsContext, kind: JobKind, key?: string): Promise<number> {
-  return pullBefore(k, kind, key);
+  return bringForward(k, kind, key);
 }
 
 export async function prefer(k: JobsContext, kind: JobKind, dueBy: Date): Promise<void> {
-  await k.jobs.pullAppointmentsBefore(kind, dueBy);
+  await k.jobs.bringDueTimesForward(kind, dueBy);
 }
 
 export function waiting(k: JobsContext, kind: JobKind) {

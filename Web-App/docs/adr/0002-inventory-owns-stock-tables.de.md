@@ -22,4 +22,4 @@ den Bestand über sein Lesemodell bekommt.
 
 Wer die Tabelle `sets` in `src/sets` sucht, findet sie in `scripts/checks/table-owners.js`.
 Beim Umnummerieren eines Sets (`src/sets/renumber.ts`) verschiebt jeder Besitzer seine Zeilen
-selbst; die Wunschliste meldet sich dafür mit `atAccountRenumbered` an (`startup/wiring.ts`).
+selbst; die Wunschliste meldet sich dafür mit `onAccountRenumbered` an (`startup/wiring.ts`).

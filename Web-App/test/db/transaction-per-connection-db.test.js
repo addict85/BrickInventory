@@ -23,6 +23,7 @@ require('../helpers/sources').buildAndRequire();
 const { noDb } = require('../helpers/db');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const mod = require(path.join(DIST, 'db', 'database.js'));
+const errors = require(path.join(DIST, 'db', 'transaction.js'));
 const { buildServices } = require(path.join(DIST, 'startup', 'wiring.js'));
 const { config } = require(path.join(DIST, 'src', 'infra', 'config.js'));
 const { inSystemContext } = require(path.join(DIST, 'src', 'infra', 'accountContext.js'));
@@ -69,7 +70,7 @@ test('transaction context per connection', { concurrency: 1 }, async t => {
     await asSystem(() =>
       k.transact(async (/** @type {any} */ t) => {
         go();
-        await assert.rejects(/** @type {Promise<unknown>} */ (stragglers), mod.TransactionEnded);
+        await assert.rejects(/** @type {Promise<unknown>} */ (stragglers), errors.TransactionEnded);
         assert.ok((await t.db.get('SELECT txid_current() AS id')).id, 'the second one itself keeps querying');
       }),
     );

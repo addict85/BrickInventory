@@ -347,7 +347,10 @@ async function openUi(answers = {}, opt = {}) {
     };
   };
   w.console.warn = () => {};
-  if (opt.browserLanguage) Object.defineProperty(w.navigator, 'language', { value: opt.browserLanguage });
+  if (opt.browserLanguage) {
+    Object.defineProperty(w.navigator, 'language', { value: opt.browserLanguage });
+    Object.defineProperty(w.navigator, 'languages', { value: [opt.browserLanguage] });
+  }
   // jsdom knows no IntersectionObserver; nothing is loaded later here.
   w.IntersectionObserver = class {
     observe() {}

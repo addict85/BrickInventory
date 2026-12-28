@@ -9,7 +9,7 @@ import { processWide } from '../../infra/processWide';
  * the next set. */
 export { PASSWORD_MIN_CHARS };
 
-export function passwordToShort(password: unknown): boolean {
+export function passwordTooShort(password: unknown): boolean {
   return String(password ?? '').length < PASSWORD_MIN_CHARS;
 }
 
@@ -34,7 +34,7 @@ function common(): Set<string> {
 
 /** For every path that sets a password: the reason for rejection or null. */
 export function passwordLack(password: unknown, username?: unknown): ErrorCode | null {
-  if (passwordToShort(password)) return 'password_too_short';
+  if (passwordTooShort(password)) return 'password_too_short';
   const p = String(password);
   if (p.length > PASSWORD_MAX_CHARS) return 'password_too_long';
   const small = p.toLowerCase();

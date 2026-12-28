@@ -37,9 +37,9 @@ public fun cleanUpConfidentialPdfs(cacheDir: File) {
 private const val LEGACY_PART_LIST_FILE = "teileliste.pdf"
 
 /** The parts list carries the inventory, so it goes into filesDir; older plaintext copies are removed on the way. */
-internal fun partListsStore(intern: File, extern: File?): File {
-    extern?.let { File(File(it, "pdf"), LEGACY_PART_LIST_FILE).delete() }
-    val folder = File(intern, "pdf").apply { mkdirs() }
+internal fun partListsStore(internalDir: File, externalDir: File?): File {
+    externalDir?.let { File(File(it, "pdf"), LEGACY_PART_LIST_FILE).delete() }
+    val folder = File(internalDir, "pdf").apply { mkdirs() }
     File(folder, LEGACY_PART_LIST_FILE).delete()
     return File(folder, PART_LIST_FILE)
 }
@@ -48,14 +48,14 @@ internal fun partListsStore(intern: File, extern: File?): File {
 public const val PART_LIST_DEADLINE_MS: Long = 30L * 60 * 1000
 
 /** Deletes the parts list if it is older than [deadline]; at start and in the job after the export. */
-public fun cleanOldPartListOn(intern: File, now: Long, deadline: Long = PART_LIST_DEADLINE_MS): Boolean {
-    File(File(intern, "pdf"), LEGACY_PART_LIST_FILE).delete()
-    val file = File(File(intern, "pdf"), PART_LIST_FILE)
+public fun cleanOldPartListOn(internalDir: File, now: Long, deadline: Long = PART_LIST_DEADLINE_MS): Boolean {
+    File(File(internalDir, "pdf"), LEGACY_PART_LIST_FILE).delete()
+    val file = File(File(internalDir, "pdf"), PART_LIST_FILE)
     return file.isFile && now - file.lastModified() >= deadline && file.delete()
 }
 
 /** At sign-out, both roots: filesDir survives it, and the next user would otherwise open the previous inventory. */
-internal fun cleanUpAccountFiles(intern: File, extern: File?) {
-    File(intern, "pdf").deleteRecursively()
-    extern?.let { File(it, "pdf").deleteRecursively() }
+internal fun cleanUpAccountFiles(internalDir: File, externalDir: File?) {
+    File(internalDir, "pdf").deleteRecursively()
+    externalDir?.let { File(it, "pdf").deleteRecursively() }
 }

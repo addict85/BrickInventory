@@ -7,8 +7,13 @@
 # Runs in Android-App with write access, so it uses no tool from the repository.
 set -euo pipefail
 META=app/build/outputs/apk/release/output-metadata.json
-# The certificate devices see after Play's re-signing; the server's key attestation expects it.
-CERT=$(grep -Eo '^[0-9a-f]{64}' tools/release-certificate.sha256 | head -1)
+# The certificate devices see after Play's re-signing; the server's key attestation expects it. The file also
+# lists former keys, so the marked line counts and not the position.
+CERT=$(sed -nE 's/^([0-9a-f]{64})[[:space:]]+# play$/\1/p' tools/release-certificate.sha256)
+if ! printf '%s' "$CERT" | grep -Exq '[0-9a-f]{64}'; then
+  echo "::error::tools/release-certificate.sha256 marks no single line with # play. Nothing is published."
+  exit 1
+fi
 V_CODE=$(jq -r '.elements[0].versionCode' "$META")
 V_NAME=$(jq -r '.elements[0].versionName' "$META")
 if ! printf '%s' "$V_CODE" | grep -Eq '^[0-9]+$' || [ -z "$V_NAME" ] || [ "$V_NAME" = null ]; then
@@ -23,7 +28,7 @@ if [ -z "$FOSS_SUM" ]; then
   fi
   set --
   ATTACHED=""
-  FREE="Eine Fassung ohne Google-Dienste gibt es zu diesem Release nicht."
+  FREE="This release has no version without Google services."
 else
   if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
     echo "::error::Expected exactly one signed APK of the free build in $FOSS_DIR. Nothing is published."
@@ -31,20 +36,20 @@ else
   fi
   printf '%s  %s\n' "$FOSS_SUM" "$1" | sha256sum -c -
   ATTACHED=$(basename "$1")
-  FREE="Ohne Google-Dienste: \`$ATTACHED\` hängt an diesem Release (Fassung \`foss\`: Strichcodes über ZXing, keine Texterkennung, Passkeys ab Android 14). Es trägt einen eigenen Schlüssel; Android nimmt es darum nicht als Update der Play-Fassung an und umgekehrt (README, „Installieren“).
-Freie Fassung SHA-256: \`$FOSS_SUM\`
-Herkunft der freien Fassung: gh attestation verify $ATTACHED --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-foss-attestation.yml"
+  FREE="Without Google services: \`$ATTACHED\` is attached to this release (distribution \`foss\`: barcodes via ZXing, no text recognition, passkeys from Android 14). It carries its own key, so Android does not accept it as an update of the Play version, nor the other way round (README, “Installing”).
+Free version SHA-256: \`$FOSS_SUM\`
+Provenance of the free version: gh attestation verify $ATTACHED --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-foss-attestation.yml"
 fi
 PLAY="https://play.google.com/store/apps/details?id=ch.brickinventoryapp"
-TEXT="Fassung $V_NAME ($V_CODE) aus dem Etikett \`$SOURCE\` ($COMMIT), am $(date -u '+%d.%m.%Y %H:%M UTC') in Google Play eingeliefert (Track \`$TRACK\`).
+TEXT="Version $V_NAME ($V_CODE) from the tag \`$SOURCE\` ($COMMIT), delivered to Google Play on $(date -u '+%Y-%m-%d %H:%M UTC') (track \`$TRACK\`).
 
-Installieren und aktualisieren über Google Play: $PLAY
+Install and update through Google Play: $PLAY
 
 $FREE
 
-App-Signaturzertifikat (Google Play signiert damit) SHA-256: \`$CERT\`
-Eingeliefertes Bundle (Upload-Schlüssel) SHA-256: \`$AAB_SUM\`
-Herkunft des Bundles (Artefakt \`bundle-signiert\` des Laufs $GITHUB_RUN_ID): gh attestation verify app-release.aab --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-attestation.yml"
+App signing certificate (Google Play signs with it) SHA-256: \`$CERT\`
+Delivered bundle (upload key) SHA-256: \`$AAB_SUM\`
+Provenance of the bundle (artifact \`bundle-signiert\` of run $GITHUB_RUN_ID): gh attestation verify app-release.aab --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-attestation.yml"
 if ! gh release view "$SOURCE" >/dev/null 2>&1; then
   gh release create "$SOURCE" --verify-tag --latest=false --title "BrickInventory $V_NAME" --notes "$TEXT" "$@"
 fi
@@ -55,15 +60,15 @@ if [ "$ASSETS" != "$ATTACHED" ]; then
   exit 1
 fi
 {
-  echo "## Release-Eintrag"
+  echo "## Release entry"
   echo ""
   echo "| | |"
   echo "| --- | --- |"
-  echo "| Fassung | $V_CODE ($V_NAME) |"
-  echo "| Gebaut aus | \`$SOURCE\` ($COMMIT) |"
+  echo "| Version | $V_CODE ($V_NAME) |"
+  echo "| Built from | \`$SOURCE\` ($COMMIT) |"
   echo "| Bundle SHA-256 | \`$AAB_SUM\` |"
   echo ""
-  echo "| Freie Fassung | ${ATTACHED:-keine} |"
+  echo "| Free version | ${ATTACHED:-none} |"
   echo ""
-  echo "Installiert wird über Google Play: $PLAY${ATTACHED:+, ohne Google-Dienste mit dem angehängten APK}."
+  echo "Installed through Google Play: $PLAY${ATTACHED:+, without Google services with the attached APK}."
 } >> "$GITHUB_STEP_SUMMARY"

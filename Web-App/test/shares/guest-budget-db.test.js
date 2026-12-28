@@ -11,6 +11,8 @@
  *      smaller budget” (200)
  *   C  (15.12.2026) in routes/api/shareGuest.ts /share/finances/sets behind guest('finances', true) → red:
  *      “the finances view has its own smaller budget” (429 for the list)
+ *   D  the guests' finances queued under the signed-in account (pageQueue without accountOf in shareGuest.ts) → red:
+ *      “the guests of an owner queue apart from him” (200: a guest has no account, so nothing waits)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -26,6 +28,7 @@ const { testServer } = require('../helpers/server');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const db = S.testData();
 const { GUEST_BUDGET, GUEST_FINANCES_BUDGET } = _req('src/shares/guestBudget.js');
+const { queueForPage, PAGE_QUEUE } = _req('src/http/accountLimit.js');
 
 const { OWNER_PASSWORD, ownerHash } = require('../helpers/share-owner');
 
@@ -111,6 +114,18 @@ test('a budget per share for the guest routes', { concurrency: 1 }, async t => {
     assert.equal((await asGuest('/api/v2/share/sets')).status, 200, 'the other views go on');
     // The finances' tables come with every visit of the page; only the value curve is the expensive read.
     assert.equal((await asGuest('/api/v2/share/finances/sets')).status, 200, 'the finances list');
+  });
+
+  await t.test('the guests of an owner queue apart from him', async () => {
+    await clear();
+    const n = PAGE_QUEUE.running + PAGE_QUEUE.waiting;
+    const places = Array.from({ length: n }, () => queueForPage(ownerId, 'guestFinances'));
+    for (const path of ['', '/overview', '/sets', '/parts', '/minifigs'])
+      assert.equal((await asGuest(`/api/v2/share/finances${path}`)).status, 429, path);
+    assert.equal((await call(ownerSrv.base, 'GET', '/api/v2/finance/overview')).status, 200);
+    for (const place of places) (await place)?.();
+    await clear();
+    assert.equal((await asGuest('/api/v2/share/finances/sets')).status, 200);
   });
 
   await t.test("the guest's requests leave the owner's budget alone", async () => {

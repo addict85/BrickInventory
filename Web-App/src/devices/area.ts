@@ -17,7 +17,7 @@ export function createDevices(a: DevicesDependencies, inspect?: Inspect<DevicesC
         'newChallenge',
         'resolveOne',
         'checkApproval',
-        'openProvenRelease',
+        'openProvenApproval',
         'nonceForQrToken',
       ]),
       ...bindAll(k, requestProof, [

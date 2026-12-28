@@ -1,6 +1,6 @@
 /** POST /settings without HTTP. Here instead of in src/settings, because mail, log
  * and Brickset queue are higher levels (scripts/checks/layers.js). */
-import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../../settings';
+import { SECRET_KEYS, isMasked, checkedGlobalValue } from '../../settings';
 import { failDomain } from '../../infra/errorTexts';
 import { inSystemContext } from '../../infra/accountContext';
 import { GLOBAL_SETTINGS, ACCOUNT_SETTINGS } from '../../contract/settings';
@@ -54,44 +54,45 @@ async function serverBefore(k: ManagementContext, sensitive: string[]): Promise<
 
 /** A mask sent back unchanged is not a new value, otherwise every save would
  * overwrite the real keys with dots. */
-async function writeGlobal(kx: ManagementContext, uid: number, e: SettingsInput): Promise<void> {
+async function writeGlobal(k: ManagementContext, uid: number, e: SettingsInput): Promise<void> {
   const changed: string[] = [];
   for (const key of GLOBAL_SETTINGS) {
     if (e[key] === undefined || (SECRET_KEYS.has(key) && isMasked(e[key]))) continue;
-    if (String(e[key]) !== String((await kx.settings.globalValue(key)) ?? '')) changed.push(key);
-    await kx.settings.setGlobalValue(key, e[key]);
+    if (String(e[key]) !== String((await k.settings.globalValue(key)) ?? '')) changed.push(key);
+    await k.settings.setGlobalValue(key, e[key]);
   }
-  if (changed.length) await kx.accountAdmin.rememberAdminAction(uid, uid, 'settings_changed', changed.join(', '));
+  if (changed.length) await k.accountAdmin.rememberAdminAction(uid, uid, 'settings_changed', changed.join(', '));
   // Whoever saved the mail form has seen the hint about the old exception.
   if (GLOBAL_SETTINGS.some(k => k.startsWith('smtp_') && e[k] !== undefined))
-    await kx.settings.deleteGlobalValues('smtp_insecure_tls');
+    await k.settings.deleteGlobalValues('smtp_insecure_tls');
 }
 
 /** All writes including the log in one transaction: if one value fails,
  * none of the others is left half saved. */
-export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: SaveSettingsOptions): Promise<void> {
+export async function saveSettings(k: ManagementContext, e: SettingsInput, o: SaveSettingsOptions): Promise<void> {
   const global = o.admin && hasGlobalValues(e);
   if (global) {
-    if (GLOBAL_SETTINGS.some(k => e[k] !== undefined && !isValidGlobalValue(k, e[k])))
-      failDomain('invalid', 'value_invalid');
+    GLOBAL_SETTINGS.filter(key => e[key] !== undefined).forEach(key => {
+      checkedGlobalValue(key, e[key]);
+    });
     if (
       String(e.registration_enabled) === '1' &&
-      (await kx.settings.globalValue('registration_enabled')) !== '1' &&
-      !(await kx.mail.mailReady(e))
+      (await k.settings.globalValue('registration_enabled')) !== '1' &&
+      !(await k.mail.mailReady(e))
     )
       failDomain('invalid', 'registration_needs_mail');
   }
-  const sensitive = global ? await sensitiveKeys(kx, e) : [];
-  const oldServer = await serverBefore(kx, sensitive);
+  const sensitive = global ? await sensitiveKeys(k, e) : [];
+  const oldServer = await serverBefore(k, sensitive);
 
   // The currency applies to the whole household and therefore needs the system frame, which
   // cannot be entered within a transaction: beforehand and on its own. If it fails,
   // nothing has been written yet; the price job only follows a real change.
-  if (e.currency !== undefined) await kx.settings.setUserSetting(o.uid, 'currency', e.currency);
+  if (e.currency !== undefined) await k.settings.setUserSetting(o.uid, 'currency', e.currency);
   // Global values are only written by the system role (0117): then the whole transaction in its frame.
   const frame = <T>(f: () => Promise<T>) => (global ? inSystemContext('globale Einstellungen', f) : f());
   const bricksetOld = await frame(() =>
-    kx.transact(async t => {
+    k.transact(async t => {
       const previous =
         global && e.api_limit_brickset !== undefined ? await t.settings.globalSetting('api_limit_brickset') : null;
       if (global) await writeGlobal(t, o.uid, e);
@@ -102,9 +103,9 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
   );
   if (!global) return;
   // Only after the COMMIT: a cache would otherwise still read the old value.
-  await kx.settings.notifyGlobalChange();
+  await k.settings.notifyGlobalChange();
   // A first mail server alone replaces nobody's way to be told.
   if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
-    kx.account.adminHintInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);
-  if (bricksetOld !== null) await bricksetLimitSet(kx, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
+    k.account.notifyAdminsInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);
+  if (bricksetOld !== null) await bricksetLimitSet(k, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
 }

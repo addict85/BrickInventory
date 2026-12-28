@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const { openUi, switchTab } = require('../helpers/ui');
 const { buildAndRequire } = require('../helpers/sources');
 
-const { DECLARED_KINDS } = buildAndRequire()('startup/wiring.js');
+const { DECLARED_KINDS } = buildAndRequire()('startup/jobKinds.js');
 const KINDS = Object.keys(DECLARED_KINDS).sort();
 
 for (const language of ['de', 'en']) {

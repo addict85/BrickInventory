@@ -3,20 +3,20 @@
  * the request submits and waits; without a job process the job stays open.
  *
  * Counter-checks (measured 05.11.2026):
- *   A  in jobs/startJobs.ts csv_import always via runCsvImportFrom
+ *   A  in jobs/startJobs.ts csv_import always via runSetCsvImport
  *      (without looking at `quelle`) → red: “with a worker the result comes”
  *   B  importAlsAuftrag() does not forget the result (setResult(id, null)
  *      deleted) → red: the same test (result stays in the table)
  *   C  importAlsAuftrag() calls importPartsCsv directly instead of submitting
  *      → red: “without a worker the job stays open” (and the second case)
- *   D  runImportFrom() does not catch the domain error → red: “a domain error
+ *   D  runImportJob() does not catch the domain error → red: “a domain error
  *      arrives with a code” (500 import_failed)
  *   E  (14.11.2026) the calls here without asAccount (without the request's account) → red: all
  *      three (import_cancelled: jobStatus runs under row security and only sees the
  *      own job in the request's account).
  *   F  (11.12.2026) 0153 without the rename of `eingabe` → red: “a job placed before 0153 still runs”
  *      (the job ends as error, the part is missing)
- *   G  (26.12.2026) waitOnJob() reads the row every 150 ms again → red: “a long wait reads the row rarely …”
+ *   G  (26.12.2026) waitForJob() reads the row every 150 ms again → red: “a long wait reads the row rarely …”
  *      (13 reads instead of at most 4)
  *   H  statusSignal() does not listen → red: the same test (the answer waits for the next look, 5 s)
  *

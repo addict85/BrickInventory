@@ -85,6 +85,7 @@ const DANGEROUS = new Set([
   'toggleActive',
   'openRpw',
   'saveRegEnabled',
+  'saveThirdPartyLookup',
   'importConfig',
   'cancelJob',
   'emptyJobKind',

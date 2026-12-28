@@ -7,6 +7,6 @@ for actual in */build/outputs/roborazzi/*_actual.png; do
   ref="${actual%%/*}/src/test/screenshots/$name.png"
   [ -f "$ref" ] || continue
   pixels=$(compare -metric AE "$ref" "$actual" null: 2>&1 || true)
-  echo "::warning title=Foto weicht ab::$name: $pixels pixels differ"
+  echo "::warning title=Screenshot differs::$name: $pixels pixels differ"
 done
 bash "$(dirname "$0")/../android-red-tests.sh" "$1"

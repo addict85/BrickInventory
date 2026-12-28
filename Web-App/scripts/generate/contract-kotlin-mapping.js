@@ -23,9 +23,9 @@ const DOMAIN_TYPES = {
     pkg: 'ch.brickinventoryapp.model.domain.RunStatus',
     empty: 'RunStatus.UNKNOWN',
   },
-  AlarmDirection: {
-    pkg: 'ch.brickinventoryapp.model.domain.AlarmDirection',
-    empty: 'AlarmDirection.BELOW',
+  AlertDirection: {
+    pkg: 'ch.brickinventoryapp.model.domain.AlertDirection',
+    empty: 'AlertDirection.BELOW',
   },
   Design: {
     pkg: 'ch.brickinventoryapp.model.appearance.Design',
@@ -81,6 +81,8 @@ const CONSTANTS = {
 
 /** Response fields that may be missing and are then null instead of empty. */
 const NULLABLE = new Set([
+  // Missing is an older server: unknown, not “no access”.
+  'PriceAlertsResponse.bricklink_access',
   'QrMessage.pickup',
   'QrMessage.code',
   'QrPickup.username',

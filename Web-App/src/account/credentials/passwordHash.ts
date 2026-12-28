@@ -5,8 +5,10 @@ import { bcryptPool, hashGate } from './hashLimit';
 
 /** RFC 9106's memory-constrained choice (64 MiB, 3 passes), above OWASP's floor of 19 MiB: memory is what a
  * guessing GPU lacks. hashGate caps concurrent hashes at four, so at most 256 MiB besides the 384 MiB heap in
- * the 1 GiB app container. Older hashes differ in ARGON2_PREFIX and are replaced at the next login. */
+ * the 1 GiB app container. Older hashes differ in ARGON2_PREFIX and are replaced at the next login.
+ * @internal only tests read it */
 export const ARGON2_COST = { memoryCost: 65_536, timeCost: 3, parallelism: 1 } as const;
+/** @internal only tests read it */
 export const ARGON2_PREFIX = `$argon2id$v=19$m=${ARGON2_COST.memoryCost},t=${ARGON2_COST.timeCost},p=${ARGON2_COST.parallelism}$`;
 
 /** A hash with a different method or different costs is rebuilt after the login. */

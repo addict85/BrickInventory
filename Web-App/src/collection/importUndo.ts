@@ -19,6 +19,9 @@ async function undoHolding(t: CollectionContext, kind: 'part' | 'fig', rows: Jou
   const pn = String(item.part_number ?? '');
   const cid = Number(item.color_id);
   const fn = String(item.fig_number ?? '');
+  // Every purchase of the item waits here: one booked after counting would be deleted without a trash entry.
+  if (kind === 'part') await t.parts.partStillAt(owner, pn, cid, null);
+  else await t.minifigs.minifigStillAt(owner, fn, null);
   const held = sumOf(
     kind === 'part'
       ? await t.parts.partAcquisitions([owner], pn, cid)

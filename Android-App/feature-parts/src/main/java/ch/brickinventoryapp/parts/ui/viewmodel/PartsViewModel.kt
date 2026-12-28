@@ -87,7 +87,7 @@ public class PartsViewModel @Inject constructor(
 
     /** „Try again“ for the list; for the side fetches. */
     private val again = Requests()
-    private val againExtras = Requests()
+    private val refetchExtras = Requests()
 
     /** What the lists ask: the filter without the order (that only sorts), the search after the pause. */
     private data class PartsQuery(val filter: PartsFilter, val accounts: AccountSelection?, val storage: String?) {
@@ -148,27 +148,27 @@ public class PartsViewModel @Inject constructor(
     // addresses (PartsApi.getPartsFilterColors) and carry counts per account.
     private val extras = account.flatMapLatest { a ->
         // A selected account is a new question to the server; one's own scope waits for the address.
-        val due = merge(session.servers(), againExtras, if (a != null) flowOf(Unit) else emptyFlow())
+        val due = merge(session.servers(), refetchExtras, if (a != null) flowOf(Unit) else emptyFlow())
         // The key figures come with every list fetch as well; the filter lists only on showing and „again“.
         combine(
             fetchedOn(merge(due, again, changes.partsChanged())) { repo.getPartsStats(a) },
             fetchedOn(due) { repo.getPartsFilterColors(a) },
             fetchedOn(due) { repo.getPartsCategories(a) },
-            fetchedOn(merge(session.servers(), againExtras)) { repo.getBrickColors() },
+            fetchedOn(merge(session.servers(), refetchExtras)) { repo.getBrickColors() },
             ::PartsExtras
         )
     }
 
     /** A manual part that is only deleted once the snackbar ends without „Rückgängig“. */
-    public data class ReservedPart(val partNumber: String, val colorId: Int, val owner: Int?, val name: String)
+    public data class MarkedPart(val partNumber: String, val colorId: Int, val owner: Int?, val name: String)
 
     // Shared with the detail page's own ViewModel: it marks, the tab below shows „Rückgängig“.
-    public val delete: DeletionMark<ReservedPart> = area.deletions.mark(DELETE_KEY, viewModelScope) { v ->
+    public val delete: DeletionMark<MarkedPart> = area.deletions.mark(DELETE_KEY, viewModelScope) { v ->
         val r = repo.deletePart(v.partNumber, v.colorId, v.owner)
         if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
     }
 
-    private fun withoutReserved(st: PartsUiState, v: ReservedPart?): PartsUiState =
+    private fun withoutReserved(st: PartsUiState, v: MarkedPart?): PartsUiState =
         if (v == null) {
             st
         } else {
@@ -182,7 +182,7 @@ public class PartsViewModel @Inject constructor(
     public val partsState: StateFlow<PartsUiState> = combine(
         partsState(
             filterValue,
-            listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
+            listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loading)) },
             extras.onStart { emit(PartsExtras(none(), none(), none(), none())) },
             area.compute,
         ),
@@ -204,9 +204,9 @@ public class PartsViewModel @Inject constructor(
     // ── List and filter ─────────────────────────────────────────────────────
 
     override fun loadParts(): Unit = again.request()
-    public fun loadPartsFilters(): Unit = againExtras.request()
-    override fun loadPartsColors() { againExtras.request() }
-    override fun retryExtras() { againExtras.request() }
+    public fun loadPartsFilters(): Unit = refetchExtras.request()
+    override fun loadPartsColors() { refetchExtras.request() }
+    override fun retryExtras() { refetchExtras.request() }
 
     /**
      * Set a new filter. A click is a finished wish; only typing in the search waits (the
@@ -256,8 +256,8 @@ public class PartsViewModel @Inject constructor(
             repo.updatePart(partNumber, colorId, quantity, unitPrice, condition, owner)
         }
 
-    override fun partDeleteReserve(partNumber: String, colorId: Int, owner: Int?, name: String): Unit =
-        delete.reserve(ReservedPart(partNumber, colorId, owner, name))
+    override fun markPartForDeletion(partNumber: String, colorId: Int, owner: Int?, name: String): Unit =
+        delete.mark(MarkedPart(partNumber, colorId, owner, name))
 
     /**
      * Change a manual part's color. The color is part of the key

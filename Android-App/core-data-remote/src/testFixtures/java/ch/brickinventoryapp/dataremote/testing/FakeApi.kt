@@ -76,7 +76,7 @@ class StorageSessionStore : SessionStore {
     override suspend fun loginExpired(now: Long) = expired
     override suspend fun loginExpiresSoon(now: Long) = expiresSoon
     override suspend fun saveAppTheme(theme: Design) { design.value = theme }
-    override suspend fun saveCurrency(cur: CurrencyCode) { currencyState.value = cur }
+    override suspend fun saveCurrency(currency: CurrencyCode) { currencyState.value = currency }
     override fun failedRedemptions(): Set<String> = failed.toSet()
     override fun acknowledgeFailedRedemptions() = failed.clear()
 }

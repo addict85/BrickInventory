@@ -27,9 +27,9 @@ function ownHosts(req: Request, address: string | null): Set<string> {
 }
 
 export const onlyOwnOrigin =
-  (k: Pick<AppConfig, 'appBaseUrl'>) =>
+  (config: Pick<AppConfig, 'appBaseUrl'>) =>
   (req: Request, res: Response, next: NextFunction): void =>
-    originFits(req, k.appBaseUrl) ? next() : sendError(req, res, 'forbidden', 'foreign_origin');
+    originFits(req, config.appBaseUrl) ? next() : sendError(req, res, 'forbidden', 'foreign_origin');
 
 function originFits(req: Request, address: string | null): boolean {
   if (READING.has(req.method)) return true;
@@ -63,12 +63,13 @@ function ownIp(req: Request): string {
 
 /** Only the name from APP_BASE_URL, against DNS rebinding; without it no name at all. Exempt: loopback,
  * IP addresses (the Android app; only a name can be redirected), root certificate, health. */
-export const onlyOwnHost = (k: Pick<AppConfig, 'appBaseUrl'>) => (req: Request, res: Response, next: NextFunction) => {
-  if (FREE.test(req.path)) return next();
-  const address = k.appBaseUrl;
-  const name = (h: string) => h.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
-  const header = name(String(req.headers.host || ''));
-  if (LOOPBACK.has(header) || IP_ADDRESS.test(header) || (address && header === name(hostOf(address) ?? '')))
-    return next();
-  sendError(req, res, 'misdirected', 'foreign_host', { address: address ?? ownIp(req) });
-};
+export const onlyOwnHost =
+  (config: Pick<AppConfig, 'appBaseUrl'>) => (req: Request, res: Response, next: NextFunction) => {
+    if (FREE.test(req.path)) return next();
+    const address = config.appBaseUrl;
+    const name = (h: string) => h.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
+    const header = name(String(req.headers.host || ''));
+    if (LOOPBACK.has(header) || IP_ADDRESS.test(header) || (address && header === name(hostOf(address) ?? '')))
+      return next();
+    sendError(req, res, 'misdirected', 'foreign_host', { address: address ?? ownIp(req) });
+  };

@@ -15,7 +15,7 @@ export type NewEntry = {
 
 /** In one statement against the index, so that concurrent acquisitions
  * add up. @returns whether topped up, and the row booked into */
-export async function addEntryAdd(
+export async function addToEntry(
   dbh: DbInterface,
   kind: AcquisitionKind,
   userId: number,
@@ -74,12 +74,12 @@ export async function withdrawEntry(
 
 export type Features = { condition: string; price: number | null; estimated: boolean; currency: string | null };
 
-export async function sameEntryAtTag(
+export async function entryOnSameDay(
   dbh: DbInterface,
   kind: AcquisitionKind,
   userId: number,
   key: unknown[],
-  tag: string,
+  day: string,
   except: number,
   m: Features,
 ): Promise<number | null> {
@@ -95,21 +95,22 @@ export async function sameEntryAtTag(
         AND price_estimated = $${n + 6}
         AND ($${n + 7}::text IS NULL OR currency = $${n + 7})
       LIMIT 1`,
-    [userId, ...key, except, tag, m.condition, m.price, m.estimated, m.currency],
+    [userId, ...key, except, day, m.condition, m.price, m.estimated, m.currency],
   );
   return row ? Number(row.id) : null;
 }
 
 /** With the day, as the index carries it. */
 export function lockEntry(tx: DbInterface, kind: AcquisitionKind, id: number) {
-  return tx.get<Row<{ user_id: number; tag: string; condition: string; currency: string | null; quantity: number }>>(
-    `SELECT *, (${acquisitionDaySql()})::text AS tag FROM ${SHAPES[kind].table} WHERE id = $1 FOR UPDATE`,
-    [id],
-  );
+  return tx.get<
+    Row<{ user_id: number; purchase_day: string; condition: string; currency: string | null; quantity: number }>
+  >(`SELECT *, (${acquisitionDaySql()})::text AS purchase_day FROM ${SHAPES[kind].table} WHERE id = $1 FOR UPDATE`, [
+    id,
+  ]);
 }
 
 /** Put quantity back into an existing row of the account (trash). @returns whether the row existed */
-export async function stallEntryOn(
+export async function addQuantityToEntry(
   tx: DbInterface,
   kind: AcquisitionKind,
   id: number,
@@ -126,7 +127,7 @@ export async function stallEntryOn(
 
 /** Both rows must belong to the accounts: the ids come from a locked row, but a
  * wrong id must never move quantity across accounts. */
-export async function putEntryTogether(
+export async function mergeEntries(
   tx: DbInterface,
   kind: AcquisitionKind,
   fromValue: number,

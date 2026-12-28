@@ -33,7 +33,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.uistate.Load
 import org.json.JSONArray
 import org.json.JSONObject
@@ -110,7 +110,7 @@ class SharesPageTest {
         return vm
     }
 
-    private fun settle(vm: SharesViewModel) = world.settle("shares", { vm.state.value.fetch !is Load.Loads }, { vm.state.value })
+    private fun settle(vm: SharesViewModel) = world.settle("shares", { vm.state.value.fetch !is Load.Loading }, { vm.state.value })
 
     private fun text(id: Int, vararg args: Any) = ctx.getString(id, *args)
 
@@ -148,7 +148,7 @@ class SharesPageTest {
             .fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
         assertTrue(
             annaDates,
-            annaDates.contains(text(R.string.shares_expires, checkNotNull(fmtTag(Instant.parse("2027-01-31T09:00:00Z")))))
+            annaDates.contains(text(R.string.shares_expires, checkNotNull(fmtDay(Instant.parse("2027-01-31T09:00:00Z")))))
         )
         assertTrue(annaDates, annaDates.contains(text(R.string.shares_last_opened, "")))
         compose.onNode(hasText(text(R.string.shares_never_opened), substring = true)).performScrollTo()

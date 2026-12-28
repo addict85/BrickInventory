@@ -3,9 +3,9 @@ import { reportError, errorMessage, logAndContinue } from '../infra/error';
 import { JobMove, type JobContext, progressWithout, textPart } from '../jobQueue';
 import { hasPrice, withoutBricklinkPrice } from '../catalog';
 import { BricklinkNotReachable } from '../externalSources';
-import { receiptsSessionLock } from '../../db/txLock';
+import { claimSessionLock } from '../../db/txLock';
 import { LOCKS } from '../infra/lockNamespaces';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { conditionOf } from '../contract/input';
 import type { FinancesContext } from './context';
 import { checkSets } from './priceAlert';
@@ -22,16 +22,16 @@ const PRICE_JOB_LOCK = LOCKS.PRICE_JOB;
  * run in other processes, `state.running` does not see them.
  * @returns release function, or null if a run is already going on elsewhere */
 async function acquireRunLock(k: FinancesContext): Promise<(() => Promise<void>) | null> {
-  let approval: (() => Promise<void>) | null;
+  let releaseLock: (() => Promise<void>) | null;
   try {
-    approval = await receiptsSessionLock(k.db, PRICE_JOB_LOCK);
+    releaseLock = await claimSessionLock(k.db, PRICE_JOB_LOCK);
   } catch (e) {
     // Exception: better to run without a lock than not at all; within the process the kind's exclusivity protects.
     report(k, `lock not available (${errorMessage(e)}) — run without cross-process protection`);
     return async () => {};
   }
-  if (!approval) return null;
-  const f = approval;
+  if (!releaseLock) return null;
+  const f = releaseLock;
   return () => f().catch(e => report(k, `lock could not be released: ${errorMessage(e)}`));
 }
 
@@ -42,7 +42,8 @@ function report(k: Pick<FinancesContext, 'clock'>, msg: string) {
   if (_log.length > 50) _log.length = 50;
 }
 
-async function fetchAndCachePrice(
+/** @internal only tests read it */
+export async function fetchAndCachePrice(
   k: FinancesContext,
   setNumber: string,
   condition: string,
@@ -102,9 +103,9 @@ interface RunState {
 }
 
 /** Wishlist items too: /price-history only reads the cache; without this run their history would stay empty. */
-async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, string[]>> {
-  const own = await k.holdings.inventoryPlaces();
-  const wanted = await attempts('price-job:wanted', k.holdings.wantedListsPlaces());
+async function pricedSetsPerAccount(k: FinancesContext): Promise<Map<number, string[]>> {
+  const own = await k.holdings.ownedSets();
+  const wanted = await attempt('price-job:wanted', k.holdings.wantedSets());
   if (!wanted.ok) report(k, 'wanted list not readable — own sets only');
   const perAccount = new Map<number, string[]>();
   for (const r of [...own, ...(wanted.ok ? wanted.value : [])].sort((a, b) => a.user_id - b.user_id)) {
@@ -159,22 +160,28 @@ async function refreshSet(
 }
 
 /** 'sold' = prices actually achieved in the last six months; five sets in parallel. */
-async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: string[], st: RunState, k?: JobContext) {
-  const currency = await kx.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
-  const ttlHours = await kx.settings.globalSetting('price_cache_ttl');
+async function refreshAccount(
+  k: FinancesContext,
+  userId: number,
+  setNumbers: string[],
+  st: RunState,
+  job?: JobContext,
+) {
+  const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
+  const ttlHours = await k.settings.globalSetting('price_cache_ttl');
   const valid = setNumbers.filter(sn => /^[a-zA-Z0-9]+-\d+$/.test(sn));
   // Three queries per account instead of per set.
-  const states = await statesPerSet(kx, userId, valid);
+  const states = await statesPerSet(k, userId, valid);
   const tasks = valid.map(sn => async () => {
     st.current++;
-    k?.signal.throwIfAborted();
+    job?.signal.throwIfAborted();
     if (st.limitReached || st.notReachable) {
       st.omitted++;
       return 'rate_limited';
     }
-    if (k && st.current % 10 === 1)
-      await k.progress({ done: st.current, total: st.total, text: `${sn} (${st.current}/${st.total})` });
-    return refreshSet(kx, sn, states.get(sn) ?? ['N'], currency, ttlHours, st);
+    if (job && st.current % 10 === 1)
+      await job.progress({ done: st.current, total: st.total, text: `${sn} (${st.current}/${st.total})` });
+    return refreshSet(k, sn, states.get(sn) ?? ['N'], currency, ttlHours, st);
   });
   await parallelLimit(tasks, 5);
 }
@@ -182,10 +189,10 @@ async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: s
 /** Once per run, not per fetch; a failure is recorded in the state, throwing it would repeat the whole run. */
 async function afterRun(k: FinancesContext, job?: JobContext) {
   report(k, 'Writing daily price_history snapshot from price_cache...');
-  const state = await attempts('price-job:daily-state', k.priceRun.writeDailyStatus());
+  const state = await attempt('price-job:daily-state', k.priceRun.writeDailyStatus());
   if (state.ok) report(k, `Daily snapshot: ${state.value} price history entries inserted`);
-  const alerts = await attempts('price-job:price-alerts', async () => {
-    const waiting = await k.priceRun.setsWithAlarm();
+  const alerts = await attempt('price-job:price-alerts', async () => {
+    const waiting = await k.priceRun.setsWithAlert();
     const reported = await checkSets(k, waiting, k.mail);
     if (waiting?.length) report(k, `price alert: ${waiting.length} sets checked, ${reported} reported`);
   });
@@ -196,19 +203,19 @@ async function afterRun(k: FinancesContext, job?: JobContext) {
   if (missing.length) await job?.progress(progressWithout(missing));
 }
 
-async function reportResult(kx: FinancesContext, st: RunState, duration: number, k?: JobContext) {
+async function reportResult(k: FinancesContext, st: RunState, duration: number, job?: JobContext) {
   const reason = st.notReachable ? 'BrickLink not reachable' : 'the daily limit';
   report(
-    kx,
+    k,
     `Done: ${st.updated} updated, ${st.skipped} skipped, ${st.errors} errors${st.omitted ? `, ${st.omitted} left out because of ${reason}` : ''} — ${(duration / 1000).toFixed(1)}s`,
   );
-  await rememberStatus(kx, {
-    lastRun: kx.clock.date().toISOString(),
+  await rememberStatus(k, {
+    lastRun: k.clock.date().toISOString(),
     lastDuration: duration,
     lastUpdated: st.updated,
     lastErrors: st.errors,
   });
-  await k?.progress({
+  await job?.progress({
     done: st.total,
     total: st.total,
     text: `${st.updated} aktualisiert, ${st.errors} Fehler — ${(duration / 1000).toFixed(1)}s`,
@@ -217,33 +224,33 @@ async function reportResult(kx: FinancesContext, st: RunState, duration: number,
 }
 
 /** If another process holds the lock, the job is retried one minute later. */
-async function runPriceRefresh(kx: FinancesContext, k?: JobContext) {
-  if (!(await kx.settings.globalValue('bricklink_consumer_key', ''))) {
-    report(kx, 'BrickLink credentials not configured, skipping');
-    await rememberStatus(kx, {});
+async function runPriceRefresh(k: FinancesContext, job?: JobContext) {
+  if (!(await k.settings.globalValue('bricklink_consumer_key', ''))) {
+    report(k, 'BrickLink credentials not configured, skipping');
+    await rememberStatus(k, {});
     return;
   }
-  const releaseLock = await acquireRunLock(kx);
-  if (!releaseLock) throw new JobMove(new Date(kx.clock.now() + 60_000), 'already running in another process');
-  const t0 = kx.clock.now();
+  const releaseLock = await acquireRunLock(k);
+  if (!releaseLock) throw new JobMove(new Date(k.clock.now() + 60_000), 'already running in another process');
+  const t0 = k.clock.now();
   const st: RunState = { updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
-  await k?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
+  await job?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
   try {
-    const perAccount = await pricePlacesPerAccount(kx);
+    const perAccount = await pricedSetsPerAccount(k);
     st.total = [...perAccount.values()].reduce((n, l) => n + l.length, 0);
     if (!st.total) {
-      report(kx, 'No sets, nothing to do');
-      await rememberStatus(kx, { lastRun: kx.clock.date().toISOString() });
+      report(k, 'No sets, nothing to do');
+      await rememberStatus(k, { lastRun: k.clock.date().toISOString() });
       return;
     }
-    report(kx, `Starting: ${st.total} set-slots`);
-    await k?.progress({ done: 0, total: st.total, text: `0/${st.total} Sets` });
-    for (const [userId, setNumbers] of perAccount) await refreshAccount(kx, userId, setNumbers, st, k);
-    await reportResult(kx, st, kx.clock.now() - t0, k);
-    await afterRun(kx, k);
+    report(k, `Starting: ${st.total} set-slots`);
+    await job?.progress({ done: 0, total: st.total, text: `0/${st.total} Sets` });
+    for (const [userId, setNumbers] of perAccount) await refreshAccount(k, userId, setNumbers, st, job);
+    await reportResult(k, st, k.clock.now() - t0, job);
+    await afterRun(k, job);
   } catch (e) {
-    report(kx, `Fatal: ${errorMessage(e)}`);
-    await rememberStatus(kx, {});
+    report(k, `Fatal: ${errorMessage(e)}`);
+    await rememberStatus(k, {});
     throw e;
   } finally {
     await releaseLock(); // MUST stay here: otherwise a crashed run blocks the lock
@@ -289,8 +296,9 @@ async function statesPerSet(
 
 /** On capture the acquisition does not exist yet; without the hint the
  * rule would fall back to 'N'.
- * @returns e.g. ['N'], ['U'] or ['N','U'] */
-async function conditionsNeededFor(
+ * @returns e.g. ['N'], ['U'] or ['N','U']
+ * @internal only tests read it */
+export async function conditionsNeededFor(
   k: FinancesContext,
   setNumber: string,
   userId: number,
@@ -348,4 +356,4 @@ async function rememberStatus(k: FinancesContext, fresh: Record<string, unknown>
     .catch(logAndContinue('price-job:progress'));
 }
 
-export { runPriceRefresh, fetchPriceForSet, fetchAndCachePrice, conditionsNeededFor };
+export { runPriceRefresh, fetchPriceForSet };

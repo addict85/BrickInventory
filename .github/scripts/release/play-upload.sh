@@ -58,4 +58,4 @@ fi
 jq -n --arg t "$TRACK" --arg c "$CODE" --arg s "$STATUS" '{track:$t, releases:[{versionCodes:[$c], status:$s}]}' \
   | curl -sS --fail-with-body -X PUT -H "$AUTH" -H 'Content-Type: application/json' --data @- "$API/edits/$EDIT/tracks/$TRACK" | jq -c .
 curl -sS --fail-with-body -X POST -H "$AUTH" "$API/edits/$EDIT:commit" | jq -c '{id}'
-printf '## Google Play\nversionCode %s im Track `%s` (Status `%s`) eingeliefert.\n' "$CODE" "$TRACK" "$STATUS" >> "$GITHUB_STEP_SUMMARY"
+printf '## Google Play\nversionCode %s delivered to the track `%s` (status `%s`).\n' "$CODE" "$TRACK" "$STATUS" >> "$GITHUB_STEP_SUMMARY"

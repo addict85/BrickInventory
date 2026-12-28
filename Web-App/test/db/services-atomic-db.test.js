@@ -93,7 +93,7 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
   const user = await fresh(`${NAME}-nutzer`);
   const { account: K, accountAdmin } = require('../helpers/sources').testServices();
   const G = _req('src/vouchers/service.js');
-  const dir = path.join(_req('src/vouchers/index.js').VOUCHER_DIR, String(user));
+  const dir = path.join(_req('src/vouchers/voucherFiles.js').VOUCHER_DIR, String(user));
   t.after(async () => {
     fs.rmSync(dir, { recursive: true, force: true });
     await db.run('DELETE FROM users WHERE username LIKE $1', [`${NAME}%`]);

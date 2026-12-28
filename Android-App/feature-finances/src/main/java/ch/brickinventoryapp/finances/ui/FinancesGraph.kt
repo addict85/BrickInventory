@@ -87,7 +87,7 @@ public fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
                 vouchers.vouchers.find { it.id == target.id }?.number.orEmpty()
             }
             navigation.showPdf(voucherPdfAddress(state.serverUrl, target), title)
-            voucherVm.steps.pdfAcknowledge()
+            voucherVm.steps.acknowledgePdf()
         }
         VouchersRoute(voucherVm, navigation.snackbar, navigation.stepGuard) { navController.popBackStack() }
     }

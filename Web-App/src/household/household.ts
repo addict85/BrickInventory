@@ -39,7 +39,7 @@ const householdChange = (k: HouseholdContext) =>
   });
 
 /** Callback instead of import: areas that need the household would otherwise form a cycle. */
-export function atHouseholdChange(k: HouseholdContext, empty: () => void): () => void {
+export function onHouseholdChange(k: HouseholdContext, empty: () => void): () => void {
   return householdChange(k).listen(empty);
 }
 
@@ -74,7 +74,8 @@ export function reportHouseholdChange(k: HouseholdContext): void {
  * the main account is not a shared pot but a view. */
 const children = (k: HouseholdContext, id: number) => repo.subAccounts(k.db, id);
 
-/** Whoever asks is the row security's account (checkRequester); others via the system frame. */
+/** Whoever asks is the row security's account (checkRequester); others via the system frame.
+ * @internal only tests read it */
 export async function householdOf(k: HouseholdContext, uid: number): Promise<Household> {
   const id = parseInt(String(uid), 10);
   checkRequester(id);
@@ -91,7 +92,8 @@ export async function householdOf(k: HouseholdContext, uid: number): Promise<Hou
 }
 
 /** Freshly queried, not from memory: after unlinking, no former parent account
- * may keep writing for minutes. */
+ * may keep writing for minutes.
+ * @internal only tests read it */
 export async function mayWriteFor(k: HouseholdContext, actorId: number, ownerId: number): Promise<boolean> {
   const actor = parseInt(String(actorId), 10);
   const owner = parseInt(String(ownerId), 10);
@@ -124,7 +126,7 @@ export async function createInvitation(k: HouseholdContext, uid: number) {
   const id = parseInt(String(uid), 10);
   // Every account may invite, even a sub-account: an intermediate account is parent
   // AND child.
-  await k.repository.cleanInvitationsOn();
+  await k.repository.cleanUpInvitations();
   // Every open invitation is an access to the household; nobody needs arbitrarily many.
   if ((await repo.openInvitations(k.db, id)) >= OPEN_INVITATIONS_MAX)
     failDomain('conflict', 'too_many_invites', { n: OPEN_INVITATIONS_MAX });
@@ -138,7 +140,7 @@ export async function createInvitation(k: HouseholdContext, uid: number) {
 export async function checkInvitation(k: HouseholdContext, uid: number, code: string) {
   if (typeof code !== 'string' || code.trim().length < 8) failDomain('conflict', 'invite_code_invalid');
   const subId = parseInt(String(uid), 10);
-  const mainId = await k.repository.inviterToCode(invitationHash(code));
+  const mainId = await k.repository.inviterByCode(invitationHash(code));
   if (mainId === null) failDomain('conflict', 'invite_code_expired');
   if (mainId === subId) failDomain('conflict', 'account_with_itself');
   if (await repo.isLinked(k.db, mainId, subId)) failDomain('conflict', 'account_already_linked');
@@ -160,7 +162,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   if (typeof code !== 'string' || code.length < 8) failDomain('conflict', 'invite_code_invalid');
   const th = invitationHash(code);
 
-  const inviter = await k.repository.inviterToCode(th);
+  const inviter = await k.repository.inviterByCode(th);
   if (inviter === null) failDomain('conflict', 'invite_code_expired');
   if (inviter === subId) failDomain('conflict', 'account_with_itself');
   // Early answers without the lock; the link re-checks both under it.
@@ -179,7 +181,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   const mainId = await inSystemContext('household join', () =>
     k.transact(async t => {
       await lockHouseholdCurrency(t.db);
-      const main = await t.repository.receiptsInvitation(th, subId);
+      const main = await t.repository.claimInvitation(th, subId);
       if (main !== inviter) return failDomain('conflict', 'invite_code_expired');
       const [curMain, curSub] = await Promise.all([
         t.settings.foreignUserValue(main, 'currency'),
@@ -195,9 +197,9 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   );
   reportHouseholdChange(k);
   // The link already exists; if only the name is missing, the response carries the ID and says so.
-  const ab = new Degradations();
-  const name = await ab.orElse('account-name', k.repository.accountName(mainId), null);
-  return { linked_to: { id: mainId, username: name || String(mainId) }, ...ab.detail() };
+  const degradations = new Degradations();
+  const name = await degradations.orElse('account-name', k.repository.accountName(mainId), null);
+  return { linked_to: { id: mainId, username: name || String(mainId) }, ...degradations.detail() };
 }
 
 /** Allowed from BOTH sides. Without `subUserId` and `mainUserId` the account
@@ -237,10 +239,10 @@ export async function householdStatus(k: HouseholdContext, uid: number) {
   const id = parseInt(String(uid), 10);
   const h = await householdOf(k, id);
   const members = await householdMembers(k, id);
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const [parents, openInvites, currency, separated] = await Promise.all([
     k.repository.accountNames(h.parentIds, 'username'),
-    ab.orElse('invitations', k.repository.openInvitations(id), 0),
+    degradations.orElse('invitations', k.repository.openInvitations(id), 0),
     k.settings.userValue(id, 'currency', DEFAULT_CURRENCY),
     k.repository.separateChains(id),
   ]);
@@ -256,7 +258,7 @@ export async function householdStatus(k: HouseholdContext, uid: number) {
     view: members,
     open_invites: openInvites,
     former_links: separated,
-    ...ab.detail(),
+    ...degradations.detail(),
   };
 }
 
@@ -280,7 +282,7 @@ export async function scopeFrom(k: HouseholdContext, v: Viewer | ScopeInput): Pr
   return typeof v === 'object' && !Array.isArray(v) ? scopeIds(k, v.user, scopeKind(v.accounts)) : asIds(v);
 }
 
-export async function writeAreaFrom(k: HouseholdContext, v: Writer | number[]): Promise<number[]> {
+export async function writeScopeFrom(k: HouseholdContext, v: Writer | number[]): Promise<number[]> {
   return Array.isArray(v) ? v : writeScope(k, v.writer);
 }
 
@@ -331,19 +333,26 @@ export async function moveSource(
   return owner;
 }
 
-/** Both forms here, so that name resolution exists only once. */
-// biome-ignore lint/suspicious/noExplicitAny: the callers pass rows of different shapes and need their shape back; the function reads owner_ids and user_id unchecked.
-export async function attachOwners(k: HouseholdContext, uids: number[], rows: any[]) {
-  if (uids.length < 2 || !rows?.length) return rows;
+/** The accounts a row belongs to, as badges; only in a household, alone they would say nothing. */
+export type WithOwners<R> = R & { owners?: { id: number; username: string }[] };
+
+/** A row names its accounts as `owner_ids` (one row for several) or as `user_id`; both forms here, so that
+ * name resolution exists only once. */
+export async function attachOwners<
+  R extends { user_id?: number | string | null; owner_ids?: readonly (number | string)[] | null },
+>(k: HouseholdContext, uids: number[], rows: R[]): Promise<WithOwners<R>[]> {
+  if (uids.length < 2 || !rows.length) return rows;
   const owners = await repo.userNames(k.db, k.readContract, uids);
   const nameById = new Map<number, string>(owners.map(u => [parseInt(String(u.id), 10), u.username]));
-  const disk = (id: number) => ({ id, username: nameById.get(id) || String(id) });
+  const badge = (id: number | string) => {
+    const n = parseInt(String(id), 10);
+    return { id: n, username: nameById.get(n) || String(n) };
+  };
   return rows.map(r => {
     // array_agg returns NULL if the FILTER excludes everything — then an
     // EMPTY badge list, not none.
-    if ('owner_ids' in r)
-      return { ...r, owners: (r.owner_ids || []).map((n: unknown) => disk(parseInt(String(n), 10))) };
-    if (r.user_id != null) return { ...r, owners: [disk(parseInt(String(r.user_id), 10))] };
+    if ('owner_ids' in r) return { ...r, owners: (r.owner_ids ?? []).map(badge) };
+    if (r.user_id != null) return { ...r, owners: [badge(r.user_id)] };
     return r;
   });
 }

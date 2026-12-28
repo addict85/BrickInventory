@@ -1,0 +1,15 @@
+Counter-check A of Web-App/test/db/kept-behaviour-migrations-db.test.js
+Breaks: WHERE EXISTS (…) left out of 0321
+Red: an empty installation takes the new defaults
+
+diff --git a/Web-App/db/migrations/0321-fallback-language.sql b/Web-App/db/migrations/0321-fallback-language.sql
+index f71ab687..17fd7526 100644
+--- a/Web-App/db/migrations/0321-fallback-language.sql
++++ b/Web-App/db/migrations/0321-fallback-language.sql
+@@ -3,5 +3,5 @@
+ -- db/base.sql leaves row_security off in its session; reading users under a policy would then be an error (0301).
+ SET LOCAL row_security = on;
+ INSERT INTO global_settings (key, value)
+-SELECT 'fallback_language', 'de' WHERE EXISTS (SELECT FROM users)
++SELECT 'fallback_language', 'de'
+ ON CONFLICT (key) DO NOTHING;

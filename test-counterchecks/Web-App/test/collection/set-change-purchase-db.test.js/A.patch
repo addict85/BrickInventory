@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/set-change-purchase-db.test.js
+Breaks: price and condition written outside the transaction
+Red: half an edit does not remain
+
+diff --git a/Web-App/src/sets/service.ts b/Web-App/src/sets/service.ts
+--- a/Web-App/src/sets/service.ts
++++ b/Web-App/src/sets/service.ts
+@@ -185,7 +185,7 @@
+   }
+   await k.transact(
+     async t => {
+-      if (price !== undefined) await t.inventory.setNewest('set', 'price', price, ownerId, [sn]);
++      if (price !== undefined) await k.inventory.setNewest('set', 'price', price, ownerId, [sn]);
+       if (condition !== null) await t.inventory.setNewest('set', 'condition', condition, ownerId, [sn]);
+     },
+     { locks: [{ account: ownerId, key: sn }] },

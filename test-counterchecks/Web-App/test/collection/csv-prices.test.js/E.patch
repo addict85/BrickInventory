@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/collection/csv-prices.test.js
+Breaks: an export writes three decimals
+Red: an exported price reads back
+
+diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
+--- a/Web-App/src/contract/csvValues.ts
++++ b/Web-App/src/contract/csvValues.ts
+@@ -112,7 +112,7 @@
+ export function amountForCsv(amount: unknown): string {
+   if (amount === null || amount === undefined || amount === '') return '';
+   const n = Number(amount);
+-  return Math.round(n * 100) / 100 === n ? String(n) : n.toFixed(4);
++  return String(n);
+ }
+ 
+ /** How the languages of the UI write the two conditions. */

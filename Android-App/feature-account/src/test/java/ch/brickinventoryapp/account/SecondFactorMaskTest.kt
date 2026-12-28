@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.Density
 import androidx.core.content.IntentCompat
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.CODES_FILE
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
+import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
 import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
@@ -51,7 +51,7 @@ import java.io.ByteArrayOutputStream
 import java.util.Locale
 
 /**
- * The admins' mandatory-factor mask, run through: setup only with
+ * The admins' mandatory-factor form, run through: setup only with
  * password, the key in groups of four, only digits go out as the code, the
  * emergency codes before Next (and only with the "secured" checkbox checked), the step indicator,
  * the announced hint without an authenticator app, sign-out at every step, and at
@@ -97,7 +97,7 @@ class SecondFactorMaskTest {
 
     private fun text(id: Int) = compose.activity.getString(id)
 
-    /** The Android level the mask picks by; Robolectric itself runs against API 35. */
+    /** The Android level the form picks by; Robolectric itself runs against API 35. */
     private val level = mutableStateOf(Build.VERSION.SDK_INT)
 
     private fun show(font: Float = 1f) {
@@ -108,13 +108,13 @@ class SecondFactorMaskTest {
                     LocalDensity provides Density(d.density, font),
                     LocalSdkLevel provides level.value,
                 ) {
-                    SecondFactorRequiredMask(
+                    SecondFactorRequiredForm(
                         uiState = uiState.value,
                         onSetUp = { setUp += it },
                         onConfirm = { confirmed += it },
                         onNext = { nextTapped++ },
                         onLogout = { loggedOut++ },
-                        // The device lock counts as confirmed; the mask is what's checked.
+                        // The device lock counts as confirmed; the form is what's checked.
                         guard = { _, next -> next() },
                     )
                 }

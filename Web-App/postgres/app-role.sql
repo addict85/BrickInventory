@@ -78,6 +78,7 @@ INSERT INTO pg_temp.read_columns (table_name, column_names) VALUES
   ('passkeys', ARRAY['id', 'user_id', 'sign_count', 'transports', 'name', 'created_at', 'last_used']),
   ('price_alerts', ARRAY['user_id', 'set_number', 'condition', 'direction', 'threshold', 'currency_code', 'triggered', 'last_triggered_at', 'last_price', 'created_at']),
   ('price_cache', ARRAY['id', 'set_number', 'condition', 'currency_code', 'min_price', 'avg_price', 'max_price', 'qty_avg_price', 'total_quantity', 'fetched_at']),
+  ('price_curves', ARRAY['kind', 'number', 'color_id', 'estimated', 'condition', 'currency_code', 'first_at', 'first_price', 'month_at', 'month_price', 'recent_at', 'recent_price']),
   ('price_history', ARRAY['id', 'set_number', 'condition', 'currency_code', 'avg_price', 'qty_avg_price', 'min_price', 'max_price', 'recorded_at']),
   ('rate_limit_attempts', ARRAY['key', 'count', 'first_at', 'last_at', 'ongoing', 'ongoing_since']),
   ('rb_colors', ARRAY['id', 'name', 'rgb', 'is_trans', 'bl_color_id']),
@@ -163,7 +164,6 @@ INSERT INTO pg_temp.web_tables (table_name, privileges) VALUES
   ('set_parts', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('shared_instructions', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('subsets_cache', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
-  ('valuation_price_state', ARRAY['SELECT', 'UPDATE']),
   ('set_minifigs_catalog', ARRAY['SELECT']),
   ('set_parts_catalog', ARRAY['SELECT']);
 

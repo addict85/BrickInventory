@@ -1,0 +1,16 @@
+Counter-check L of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/CertificatePinTest.kt
+Breaks: CertificateQuestion.confirm() demands the transcript only for a changed key
+Red: without a known CA a tap is not enough, the fingerprint is transcribed
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
+@@ -143,7 +143,7 @@ internal class CertificatePrompt : CertificateQuestion {
+     override fun confirm(pins: PinStore, input: String?): Boolean {
+         val f = _open.value ?: return false
+         if (!f.confirmable) return false
+-        if (f.transcriptNeeded && !Transcript.confirmed(input, f.fingerprint)) return false
++        if (f.kind == CertificateUnresolved.Kind.CHANGED && !Transcript.confirmed(input, f.fingerprint)) return false
+         adopt(pins, f)
+         return true
+     }

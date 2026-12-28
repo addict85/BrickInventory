@@ -22,8 +22,8 @@ class PartListVaultTest {
             val key = ByteArray(32) { it.toByte() }
             val pdf = "%PDF-1.7 Teileliste 3001 rot x4".toByteArray()
             val file = PartListVault(StoreCipher { key.copyOf() }).put(intern, null, pdf)
-            val plate = file.readBytes()
-            assertFalse("plain text on disk", plate.decodeToString(throwOnInvalidSequence = false).contains("Teileliste 3001"))
+            val onDisk = file.readBytes()
+            assertFalse("plain text on disk", onDisk.decodeToString(throwOnInvalidSequence = false).contains("Teileliste 3001"))
             assertArrayEquals("the provider reads it back", pdf, PartListVault(StoreCipher { key.copyOf() }).read(intern))
             assertNull(
                 "unreadable under another key",

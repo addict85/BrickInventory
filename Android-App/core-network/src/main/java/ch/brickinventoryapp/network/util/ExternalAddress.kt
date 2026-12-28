@@ -16,10 +16,10 @@ internal fun externalAddress(url: String?): String? =
  * `local_path` would otherwise lead the token client to a foreign application.
  */
 public fun ownAddress(serverUrl: String, path: String): String? {
-    val basis = (serverUrl.trim().trimEnd('/') + "/").toHttpUrlOrNull() ?: return null
-    val target = basis.resolve(path.trim().removePrefix("/")) ?: return null
+    val base = (serverUrl.trim().trimEnd('/') + "/").toHttpUrlOrNull() ?: return null
+    val target = base.resolve(path.trim().removePrefix("/")) ?: return null
     return target.takeIf {
-        it.scheme == basis.scheme && it.host == basis.host && it.port == basis.port &&
+        it.scheme == base.scheme && it.host == base.host && it.port == base.port &&
             NetworkPolicy.inBasePath(it, serverUrl)
     }?.toString()
 }

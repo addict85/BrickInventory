@@ -858,7 +858,7 @@
             },
             {
               "in": "path",
-              "name": "acqId",
+              "name": "acquisitionId",
               "type": "Int"
             },
             {
@@ -878,7 +878,7 @@
             },
             {
               "in": "path",
-              "name": "acqId",
+              "name": "acquisitionId",
               "type": "Int"
             }
           ]
@@ -2405,7 +2405,7 @@
             },
             {
               "in": "path",
-              "name": "instrId",
+              "name": "instructionId",
               "type": "Int"
             }
           ]
@@ -2559,6 +2559,13 @@
               "in": "path",
               "name": "setNumber",
               "type": "String"
+            },
+            {
+              "in": "tag",
+              "name": "session",
+              "type": "SessionBound?",
+              "import": "ch.brickinventoryapp.model.trust.SessionBound",
+              "default": "null"
             }
           ]
         },
@@ -2652,7 +2659,7 @@
           ]
         },
         {
-          "name": "setPriceAlarm",
+          "name": "setPriceAlert",
           "route": "PUT /api/v2/sets/{setNumber}/alert",
           "params": [
             {
@@ -3093,12 +3100,19 @@
             {
               "in": "body",
               "name": "request"
+            },
+            {
+              "in": "tag",
+              "name": "session",
+              "type": "SessionBound?",
+              "import": "ch.brickinventoryapp.model.trust.SessionBound",
+              "default": "null"
             }
           ],
           "doc": [
             "/**",
             " * The outbox's waiting edits in one request: each item is the single request it stands for, with its own",
-            " * Idempotency-Key, and gets its own status and body back (Reconcile, BatchSender).",
+            " * Idempotency-Key, and gets its own status and body back (Reconcile, ServerSender).",
             " */"
           ]
         }

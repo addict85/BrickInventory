@@ -54,11 +54,14 @@ jobs.ts         die Auftragsarten des Bereichs (optional)
 ```
 
 `startup/wiring.ts` baut alle Bereiche in `buildServices`; Server und Tests rufen dieselbe
-Funktion. Ein grosser Bereich bildet Teilbereiche mit eigener `index.ts`, die Kontext und
+Funktion. Sie reicht einem Bereich jeden vorher gebauten Dienst; welche davon und welche Gruppen der
+Konfiguration (`src/infra/config.ts`) er benutzen darf, sagt sein Typ `Dependencies` in `context.ts`, und
+nur dort. Ein grosser Bereich bildet Teilbereiche mit eigener `index.ts`, die Kontext und
 Repositories teilen; Vorbild ist `src/account/` (`ACCOUNT_LAYERS` in `layers.js`: `credentials`,
 `session`, `deviceAuth`, `accesses`, `accounts`, `login`, `registration`, `admin` über dem Kern im
 Wurzelordner). Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` lässt ohne Ausnahme
-höchstens 30 Dienste je `area.ts` zu. Ein breiterer Bereich teilt eine Aufgabe in `<bereich>/<teil>/`
+höchstens 45 Dienste je `area.ts` zu; die Grenze lässt Luft, damit ein Teilbereich aus einer Aufgabe
+entsteht und nicht aus einer Zahl. Ein breiterer Bereich teilt eine Aufgabe in `<bereich>/<teil>/`
 ab (`SUB_AREAS` in `layers.js`): eigene `area.ts` mit dem `access` und den Abhängigkeiten der Wurzel,
 eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
 `area-root-below-sub-areas`, `sub-area-not-to-assembly`. Heute: `jobQueue` (`jobTracking`, `jobState`,
@@ -67,10 +70,8 @@ eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-t
 (`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). Ein Teilordner ohne eigene
 Fassade (`sets/instructions`) liefert sein Modul über die `index.ts`, die Wurzel bindet es.
 
-Eine Fassade mit nur einem oder zwei Aufrufern wird mit ihrer Wurzel zusammengelegt, solange die
-Wurzel unter 30 Diensten bleibt. Die übrigen kleinen Fassaden (`instanceSetup`, `setCsvImport`,
-`setPrices`, `imageMisses`, `jobAdmin`) bleiben eigen, weil ihre Wurzel sonst über die Grenze ginge;
-`idempotency` ist ein eigener Bereich mit eigenen Tabellen.
+Eine Fassade mit nur einem oder zwei Aufrufern gehört zu ihrer Wurzel, ausser sie ist eine eigene
+Aufgabe (`instanceSetup`, `setCsvImport`, `setPrices`, `imageMisses`, `jobAdmin`); `idempotency` ist ein eigener Bereich mit eigenen Tabellen.
 
 Gebunden werden Dienste mit `bindAll(k, modul, [namen])` (`src/infra/area.ts`), ohne Namen alle
 Exporte eines reinen Dienstmoduls; `bound(k)(f)` nur für generische Funktionen, deren Typparameter
@@ -114,11 +115,15 @@ ein abgebildeter Typ verlöre.
   jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`), und für Preise und Kurse die
   vermerkten Änderungen der eigenen Sets (`list_changes_global`, `heldSetsChanges()`) sagen, ob der Stand noch
   gilt; ein veralteter wird neu berechnet, nie ausgeliefert. Der Preis eines Sets, das die Sicht nicht besitzt,
-  ändert für sie nichts. Der frühere Preiszähler (`valuation_price_state`, 16 Zeilen, Migration 0250) wird nur
-  noch geschrieben, für einen Webprozess der vorigen Fassung während eines Updates; Tabelle und Trigger gehen mit
-  der nächsten Fassung. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
+  ändert für sie nichts. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
   ein Savepoint, sonst eine eigene kurze Transaktion; misslingt es, antwortet die Anfrage aus der
   eigenen Rechnung.
+- **Preisverlauf:** eine Zeile je Artikel, Zustand, Währung und UTC-Tag (der eindeutige Index
+  `idx_*_price_history_day` bedient jede Abfrage). Die tägliche Bereinigung (`src/finances/priceHistory.ts`) dünnt
+  alles, was älter als 90 Tage ist, auf einen Preis pro Woche aus. Der letzte Preis eines Monats und der erste eines
+  Artikels bleiben immer: Den einen liest die Wertkurve, am anderen misst sich ein Artikel ohne Kaufpreis. Was eine
+  Kurve von jedem Verlauf braucht (erster Preis, letzter Preis je Monat, die letzten 35 Tage), steht in `price_curves`
+  bereit, eine Zeile je Artikel; Trigger auf den Verläufen halten es nach (Migration 0314), kein Code schreibt es.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
   nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
 
@@ -127,7 +132,7 @@ ein abgebildeter Typ verlöre.
 - Eine Absage ist ein `DomainError` mit `ErrorKind` (`failDomain()`, `notFound()`). Den Status wählt
   nur `src/http/errorKind.ts`, die Antwort schreibt nur `errorResponse` (mit `request_id`).
   Dienste geben keine Absage als Ergebnis zurück.
-- Lesepfade mit Teilen, die ausfallen dürfen, nehmen `attempts()` oder `Degradations` und nennen
+- Lesepfade mit Teilen, die ausfallen dürfen, nehmen `attempt()` oder `Degradations` und nennen
   sie in `degraded`.
 - `logAndContinue('kennwort')` nur für Nebenwirkungen ohne Folgen fürs Ergebnis; stumme Fänge
   verbietet `biome/silent-catch.grit`. Signale sind Fehlerklassen, keine Zeichenketten.
@@ -150,7 +155,7 @@ mit dem Klartext ihrer Sitzung oder ihres Tokens (`prove_account`), ein Auftrag 
   maskierenden Views in `guest_read` öffnen dann Zeilen des Besitzers ([`sharing.md`](sharing.de.md)).
 - Ohne Zeilenschutz (`users`, `global_settings`, Kataloge, Zwischenspeicher) schützen der Filter im
   Repository und die Rechte der Rolle (`postgres/app-role.sh`). Die Systemrollen prüfen die
-  Berechtigung selbst. Mehr: [`docs/SICHERHEIT.md`](../../docs/SICHERHEIT.md).
+  Berechtigung selbst. Mehr: [`docs/SECURITY-DESIGN.md`](../../docs/SECURITY-DESIGN.md).
 
 ## API-Vertrag
 
@@ -181,4 +186,4 @@ mit Bindestrich, Felder `snake_case`; Ausnahmen für veröffentlichte Clients:
 | [0013](adr/0013-conditional-sync-and-outbox.de.md) | Bedingte Listen und gebündelte Outbox |
 
 Ein neuer Entscheid bekommt die nächste Nummer, sagt Stand, Entscheid und Gründe und wird hier
-eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (CLAUDE.md).
+eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (docs/CONTRIBUTING-RULES.md).

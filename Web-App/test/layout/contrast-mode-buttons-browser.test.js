@@ -3,6 +3,7 @@
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle rebuilt):
  *   A  .btn.btn-primary in contrast mode without a border → red: “contrast mode” (0px)
+ *   B  the Highlight rule for the current page and the chosen view removed → red: “contrast mode”
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -37,6 +38,11 @@ async function contrastMode(_t, a) {
       `getComputedStyle(document.querySelector('#tab-gallery .btn.btn-primary')).borderTopWidth`,
     );
     assert.ok(parseFloat(rand) >= 1, `main button without border: ${rand}`);
+    const look =
+      await b.evaluate(`['nav .ntab[aria-current="page"]', 'nav .ntab:not([aria-current])', '.vb.active', '.vb:not(.active)']
+      .map(s => getComputedStyle([...document.querySelectorAll(s)].find(e => e.getClientRects().length)).backgroundColor)`);
+    assert.notEqual(look[0], look[1], 'the current page looks like the others');
+    assert.notEqual(look[2], look[3], 'the chosen view looks like the other');
   } finally {
     await b.tab('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   }

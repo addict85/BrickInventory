@@ -53,11 +53,11 @@ interface Row {
   price: number | null;
   price_estimated: boolean;
   currency: string;
-  tag: string;
+  purchase_day: string;
 }
 
 /** Only for the lock key and price fallback; the query inside the transaction checks the rights. */
-async function beforehand(k: CollectionContext, kind: AcquisitionKind, uid: number, id: number, keys: Keys) {
+async function currentEntry(k: CollectionContext, kind: AcquisitionKind, uid: number, id: number, keys: Keys) {
   return k.inventory.acquisition.inWriteScope(kind, id, await k.household.writeScope(uid), keys);
 }
 
@@ -136,14 +136,14 @@ async function incomingPrice(
   kind: AcquisitionKind,
   at: { uid: number; id: number; keys: Keys },
   body: Change,
-  ab: Degradations,
+  degradations: Degradations,
 ): Promise<{ value: number | null; estimated: boolean }> {
   const { condition } = body;
   const p = moneyInput(body[priceColumn(kind)], priceColumn(kind));
   if (p !== null) return { value: p, estimated: false };
-  const previous = condition ? null : ((await beforehand(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
+  const previous = condition ? null : ((await currentEntry(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
   const market = kinds(k)[kind].resolvePrice(at.uid, at.keys, String(condition || previous || '') || null);
-  return { value: await ab.orElse('market-price', market, null), estimated: true };
+  return { value: await degradations.orElse('market-price', market, null), estimated: true };
 }
 
 function newDateOf({ date }: Change): string | null {
@@ -199,11 +199,11 @@ async function refuseDateClash(
   },
 ): Promise<void> {
   const { ownerId, keys, id, acq } = at;
-  const clash = await t.inventory.entryAtSameTag(
+  const clash = await t.inventory.purchaseOnSameDay(
     kind,
     ownerId,
     keys,
-    target.newDate || acq.tag,
+    target.newDate || acq.purchase_day,
     id,
     target.targetCondition,
     { price: target.price ? target.price.value : acq.price, estimated: target.targetEstimated, currency: acq.currency },
@@ -225,13 +225,13 @@ export async function changeAcquisition(
   if (ownerReq !== undefined && ownerReq !== null && ownerReq !== '') return moveToOwner(k, kind, uid, id, keys, body);
 
   const at = { uid, id, keys };
-  const ab = new Degradations();
-  const price = rawPrice !== undefined ? await incomingPrice(k, kind, at, body, ab) : undefined;
-  const owner = (await beforehand(k, kind, uid, id, keys))?.user_id ?? uid;
+  const degradations = new Degradations();
+  const price = rawPrice !== undefined ? await incomingPrice(k, kind, at, body, degradations) : undefined;
+  const owner = (await currentEntry(k, kind, uid, id, keys))?.user_id ?? uid;
   await k.transact(t => changeInTransaction(t, a, kind, at, body, price), {
     locks: [{ account: owner, key: inventoryKey(kind, keys) }],
   });
-  return response(k, kind, uid, keys, { ...ab.detail() });
+  return response(k, kind, uid, keys, { ...degradations.detail() });
 }
 
 /** If nothing is left afterwards, the holding row goes with it. */
@@ -243,7 +243,7 @@ export async function deleteAcquisition(
   keys: Keys,
 ) {
   const a = kinds(k)[kind];
-  const owner = (await beforehand(k, kind, uid, id, keys))?.user_id ?? uid;
+  const owner = (await currentEntry(k, kind, uid, id, keys))?.user_id ?? uid;
   const quantity = await k.transact(
     async t => {
       const acq = await rowInWriteScope(t, kind, await t.household.writeScope(uid), id, keys);

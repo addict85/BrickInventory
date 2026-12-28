@@ -30,7 +30,7 @@ async function adminWithFactor(_req, uid) {
  */
 async function takeoverNow(_req, db, target) {
   await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [target]);
-  return _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
+  return _req('src/account/admin/adminActions.js').runDueTakeovers();
 }
 
 module.exports = { adminWithFactor, takeoverNow };

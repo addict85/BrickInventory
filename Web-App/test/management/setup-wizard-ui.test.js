@@ -17,6 +17,11 @@
  * Counter-check (each alone, bundle rebuilt):
  *   F  wiz-bl-cs back to type="text" without the toggle in views/setup/setup.html → red: “keys and
  *      secrets are hidden until shown”
+ * Counter-checks (each alone, bundle rebuilt):
+ *   G  stepDone() returns true for a source step → red: “next saves and checks a typed key …” (nothing stored)
+ *   H  sourceStepDone() without the comparison with `checked` → red: the same test (a failing check holds the
+ *      wizard for good)
+ *   I  saveCurrencyStep() without the comparison with savedCurrency → red: “next with the currency already …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -50,7 +55,9 @@ const click = (d, action, arg) =>
   ).click();
 
 test('next saves the currency for the account and new accounts', async () => {
-  const { w, d, calls } = await wizard({});
+  const { w, d, calls } = await wizard({
+    '/v2/settings/raw': { success: true, settings: { currency: 'EUR', default_currency: 'EUR', language: 'de' } },
+  });
   try {
     assert.equal(step(d), 'currency');
     assert.equal(d.getElementById('wiz-steps').textContent, 'Schritt 1 von 5');
@@ -63,6 +70,22 @@ test('next saves the currency for the account and new accounts', async () => {
     assert.deepEqual(JSON.parse(saved.body), { currency: 'CHF', default_currency: 'CHF' });
     click(d, 'setupBack');
     assert.equal(step(d), 'currency', 'back works');
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => step(d) === 'rebrickable'));
+    assert.equal(calls.filter(c => c.method === 'POST' && c.url.endsWith('/v2/settings')).length, 1, 'saved once');
+  } finally {
+    w.close();
+  }
+});
+
+test('next with the currency already in place saves nothing and asks for no proof', async () => {
+  const { w, d, calls } = await wizard({
+    '/v2/settings/raw': { success: true, settings: { currency: 'EUR', default_currency: 'EUR', language: 'de' } },
+  });
+  try {
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => step(d) === 'rebrickable'), 'on to Rebrickable');
+    assert.ok(!calls.some(c => c.method === 'POST' && c.url.endsWith('/v2/settings')), 'the same value is sent again');
   } finally {
     w.close();
   }
@@ -109,7 +132,7 @@ test('a rejected key marks every field of the source', async () => {
     click(d, 'setupNext');
     await waitFor(() => step(d) === 'rebrickable');
     click(d, 'setupNext');
-    assert.equal(step(d), 'bricklink');
+    assert.ok(await waitFor(() => step(d) === 'bricklink'));
     for (const id of ['wiz-bl-ck', 'wiz-bl-cs']) d.getElementById(id).value = 'x';
     click(d, 'setupSource', 'bricklink');
     const box = d.getElementById('wiz-error-bricklink');
@@ -150,6 +173,50 @@ test('later closes and leaves the key banner, finish completes the setup', async
     assert.ok(await waitFor(() => calls.some(c => c.url.endsWith('/v2/settings/setup/complete'))), 'completed');
     assert.equal(d.getElementById('setup-modal').classList.contains('open'), false);
     assert.ok(d.getElementById('tab-catalog').classList.contains('active'), 'the catalog opens for the first set');
+  } finally {
+    w.close();
+  }
+});
+
+test('next saves and checks a typed key instead of dropping it, and a failing check holds it only once', async () => {
+  let refuse = true;
+  const { w, d, calls } = await wizard({
+    '/v2/settings/test-source': () =>
+      refuse
+        ? { $status: 502, success: false, code: 'source_unreachable', error: 'Rebrickable antwortet nicht' }
+        : { success: true },
+  });
+  const stored = () =>
+    calls.filter(c => c.method === 'POST' && c.url.endsWith('/v2/settings')).map(c => JSON.parse(c.body));
+  const checks = () => calls.filter(c => c.url.includes('/test-source')).length;
+  try {
+    click(d, 'setupNext');
+    await waitFor(() => step(d) === 'rebrickable');
+    d.getElementById('wiz-rb').value = 'rb-key';
+    click(d, 'setupNext');
+    const box = d.getElementById('wiz-error-rebrickable');
+    assert.ok(await waitFor(() => box.textContent.includes('Nochmals «Weiter»')), 'the failed check is named');
+    assert.deepEqual(stored().at(-1), { rebrickable_api_key: 'rb-key' }, 'the key is stored');
+    assert.ok(await waitFor(() => !d.getElementById('wiz-next').disabled), 'the button is free again');
+    assert.equal(step(d), 'rebrickable', 'the wizard waits');
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => step(d) === 'bricklink'), 'the same key again goes on');
+    assert.equal(checks(), 1, 'the same key is not checked twice');
+
+    d.getElementById('wiz-bl-ck').value = 'only one of four';
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => d.getElementById('wiz-error-bricklink').hidden === false), 'the rest is asked for');
+    assert.ok(await waitFor(() => !d.getElementById('wiz-next').disabled), 'the button is free again');
+    assert.equal(step(d), 'bricklink', 'a half-filled access is not skipped');
+    d.getElementById('wiz-bl-ck').value = '';
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => step(d) === 'brickset'), 'empty fields may be skipped');
+
+    refuse = false;
+    d.getElementById('wiz-bs').value = 'bs-key';
+    click(d, 'setupNext');
+    assert.ok(await waitFor(() => step(d) === 'first-set'), 'a good key goes on at once');
+    assert.deepEqual(stored().at(-1), { brickset_api_key: 'bs-key' });
   } finally {
     w.close();
   }

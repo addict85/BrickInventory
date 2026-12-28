@@ -54,7 +54,7 @@ class FileLimitTest {
         val reader = object : FileReader {
             override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = "text/csv" to ByteArray(11)
         }
-        assertEquals(Read.ToLarge, runBlocking { reader.readAtMost(FileRef("content://x"), 10) })
+        assertEquals(Read.TooLarge, runBlocking { reader.readAtMost(FileRef("content://x"), 10) })
         val content = runBlocking { reader.readAtMost(FileRef("content://x"), 11) }
         assertTrue(content is Read.Content && content.type == "text/csv" && content.bytes.size == 11)
     }

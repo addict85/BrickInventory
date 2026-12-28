@@ -4,7 +4,7 @@ import { emailValid } from '../infra/validate';
 import { viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
 import { checkRequester } from '../infra/accountContext';
-import { devicesNameValid } from '../account';
+import { deviceNameValid } from '../account';
 import type { SharesContext } from './context';
 import { underLimit } from './guest';
 import type { AccessEntry, ShareRow } from './repository/shares';
@@ -132,8 +132,8 @@ function mailNames(input: ShareInput, fallbackOwnerName: string) {
   const ownerName = typed || cleanName(fallbackOwnerName).replace(/\./g, ' ').trim();
   if (!inviteeName || inviteeName.length > 80 || !ownerName || ownerName.length > 80)
     failDomain('invalid', 'share_name_required');
-  if (!devicesNameValid(inviteeName)) failDomain('invalid', 'share_name_invalid');
-  if (!devicesNameValid(ownerName)) failDomain('invalid', 'share_owner_name_invalid');
+  if (!deviceNameValid(inviteeName)) failDomain('invalid', 'share_name_invalid');
+  if (!deviceNameValid(ownerName)) failDomain('invalid', 'share_owner_name_invalid');
   return { inviteeName, ownerName };
 }
 
@@ -154,7 +154,7 @@ export async function createShare(k: SharesContext, uid: number, input: ShareInp
   if ((await k.repository.activeShares(uid)) >= ACTIVE_SHARES_MAX)
     failDomain('conflict', 'too_many_shares', { n: ACTIVE_SHARES_MAX });
   await inviteBudget(k, uid);
-  const language = input.language ?? String(await k.settings.userValue(uid, 'language', 'de'));
+  const language = input.language ?? (await k.settings.accountLanguage(uid));
   const token = newSecret();
   const row = await k.repository.insertShare({
     uid,

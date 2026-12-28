@@ -35,10 +35,10 @@ import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 
@@ -74,7 +74,7 @@ internal fun PasskeysCard(state: PasskeysUiState, actions: PasskeysActions) {
             OutlinedButton(
                 onClick = { actions.addPasskey(create, Build.MODEL) },
                 colors = secondaryButtonColors(),
-                border = secondaryButtonRand(),
+                border = secondaryButtonBorder(),
                 modifier = Modifier.padding(top = Spacing.medium).testTag(PASSKEY_ADD),
             ) {
                 Icon(Icons.Default.Add, null)
@@ -113,8 +113,8 @@ private fun PasskeyRow(p: PasskeyView, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {
             Text(name, fontWeight = FontWeight.SemiBold)
-            val created = fmtTag(p.created) ?: "—"
-            val lastUsed = fmtTag(p.lastUsed)
+            val created = fmtDay(p.created) ?: "—"
+            val lastUsed = fmtDay(p.lastUsed)
             Text(
                 if (lastUsed != null) {
                     stringResource(R.string.passkeys_row_hint, created, lastUsed)

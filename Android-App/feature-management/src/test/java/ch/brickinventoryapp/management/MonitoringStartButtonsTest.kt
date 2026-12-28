@@ -6,7 +6,7 @@ import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.text
-import ch.brickinventoryapp.management.ui.viewmodel.Jobstart
+import ch.brickinventoryapp.management.ui.viewmodel.JobStart
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
@@ -70,33 +70,33 @@ class MonitoringStartButtonsTest {
     @Test
     fun `a start button shows starting, then started, after four seconds its label again`() = runTest {
         val vm = vm()
-        vm.launch(Jobstart.PRICE_RUN)
-        assertEquals(Message.Resource(R.string.monitoring_starting), vm.current.value.buttons[Jobstart.PRICE_RUN])
+        vm.launch(JobStart.PRICE_RUN)
+        assertEquals(Message.Resource(R.string.monitoring_starting), vm.current.value.buttons[JobStart.PRICE_RUN])
         runCurrent()
-        assertEquals(Message.Resource(R.string.monitoring_started), vm.current.value.buttons[Jobstart.PRICE_RUN])
-        vm.launch(Jobstart.PRICE_RUN)
+        assertEquals(Message.Resource(R.string.monitoring_started), vm.current.value.buttons[JobStart.PRICE_RUN])
+        vm.launch(JobStart.PRICE_RUN)
         runCurrent()
         assertEquals("a second tap does not start again", 1, paths.requestsTo("trigger-price-job").size)
         advanceTimeBy(4_001)
-        assertEquals(emptyMap<Jobstart, Message>(), vm.current.value.buttons)
+        assertEquals(emptyMap<JobStart, Message>(), vm.current.value.buttons)
     }
 
     @Test
     fun `the instructions name the number of queued sets`() = runTest {
         val vm = vm()
-        vm.launch(Jobstart.INSTRUCTIONS)
+        vm.launch(JobStart.INSTRUCTIONS)
         runCurrent()
-        assertEquals(Message.Quantity(R.plurals.monitoring_reimport_enqueued, 3), vm.current.value.buttons[Jobstart.INSTRUCTIONS])
+        assertEquals(Message.Quantity(R.plurals.monitoring_reimport_enqueued, 3), vm.current.value.buttons[JobStart.INSTRUCTIONS])
     }
 
     @Test
     fun `a failed start reports and releases the button`() = runTest {
         paths.codes["/api/v2/admin/catalog-images"] = 500
         val vm = vm()
-        vm.launch(Jobstart.CATALOG_IMAGES)
+        vm.launch(JobStart.CATALOG_IMAGES)
         runCurrent()
         assertCause(R.string.monitoring_start_error, channel.message.value)
-        assertEquals(emptyMap<Jobstart, Message>(), vm.current.value.buttons)
+        assertEquals(emptyMap<JobStart, Message>(), vm.current.value.buttons)
     }
 
     @Test

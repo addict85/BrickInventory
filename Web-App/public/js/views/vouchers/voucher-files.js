@@ -16,7 +16,7 @@ import { vouchers, fetchPlaintext, revealing } from '../../components/voucher-li
 /** @param {string} id */
 async function openVoucherPdf(id) {
   const g = vouchers().find(x => String(x.id) === String(id));
-  const f = await pdfRelease(`/v2/vouchers/${id}/pdf-grant`);
+  const f = await pdfTicket(`/v2/vouchers/${id}/pdf-grant`);
   if (!f) return;
   const r = await apiRaw('GET', `/v2/vouchers/${id}/pdf?ticket=${encodeURIComponent(f.ticket)}`, {
     signal: f.deadline,
@@ -36,7 +36,7 @@ async function openVoucherPdf(id) {
  * Confirmation, then a ticket for exactly one fetch of the PDF (60 s).
  * @param {string} path
  */
-async function pdfRelease(path) {
+async function pdfTicket(path) {
   const d = await revealing(proof => api('POST', path, proof));
   if (!d?.success) {
     if (d) showError(d);
@@ -93,7 +93,7 @@ async function copyVoucher(id, field) {
  * could not be replaced — an <a href> would throw away exactly this information.
  */
 async function exportVouchers() {
-  const f = await pdfRelease('/v2/vouchers/export/pdf-grant');
+  const f = await pdfTicket('/v2/vouchers/export/pdf-grant');
   if (!f) return;
   toast(tText('vouchers.export_running'), 'info');
   try {

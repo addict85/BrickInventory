@@ -52,7 +52,7 @@ export function deleteMinifigEntries(tx: DbInterface, owner: number, figNumber: 
 }
 
 /** Recoloring: identical purchases of the same day merge into the new color (unique index). */
-export function stallSameEntriesOn(tx: DbInterface, uid: number, partNumber: string, previous: number, fresh: number) {
+export function addToSameDayEntries(tx: DbInterface, uid: number, partNumber: string, previous: number, fresh: number) {
   return tx.run(
     `UPDATE part_acquisitions z
           SET quantity = z.quantity + a.quantity

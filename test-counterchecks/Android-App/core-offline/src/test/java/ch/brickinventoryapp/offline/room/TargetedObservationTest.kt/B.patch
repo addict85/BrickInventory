@@ -6,7 +6,7 @@ diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
 @@ -269,7 +269,7 @@
-         val newValue = rows.mapIndexed { i, z -> z.copy(position = pos[i]) }
+         val newValue = rows.mapIndexed { i, row -> row.copy(position = pos[i]) }
          val gone = old.keys - newValue.map { it.key }.toSet()
          if (gone.isNotEmpty()) deleteKeys(area, kind, gone)
 -        val (known, fresh) = newValue.filter { old[it.key] != it }.partition { it.key in old }

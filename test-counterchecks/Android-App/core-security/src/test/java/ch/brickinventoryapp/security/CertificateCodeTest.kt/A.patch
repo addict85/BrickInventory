@@ -9,9 +9,9 @@ index 1666263e..481d5dcd 100644
 @@ -32,7 +32,7 @@ internal object CertificateCode {
          val scanned = parse(payload) ?: return refusal(payload)
          val presented = runCatching { Base64.getDecoder().decode(fingerprint) }.getOrNull()
-             ?: return CodeCheck.FITS_NOT
--        return if (MessageDigest.isEqual(scanned, presented)) CodeCheck.MATCHES else CodeCheck.FITS_NOT
-+        return if (MessageDigest.isEqual(scanned.copyOfRange(20, 32), presented.copyOfRange(maxOf(0, presented.size - 12), presented.size))) CodeCheck.MATCHES else CodeCheck.FITS_NOT
+             ?: return CodeCheck.DOES_NOT_MATCH
+-        return if (MessageDigest.isEqual(scanned, presented)) CodeCheck.MATCHES else CodeCheck.DOES_NOT_MATCH
++        return if (MessageDigest.isEqual(scanned.copyOfRange(20, 32), presented.copyOfRange(maxOf(0, presented.size - 12), presented.size))) CodeCheck.MATCHES else CodeCheck.DOES_NOT_MATCH
      }
  
      /**

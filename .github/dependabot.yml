@@ -1,10 +1,8 @@
-# Hält gepinnte Fassungen aktuell: Actions (Commit-SHA), Images in Dockerfile und
-# compose.yaml (Digest), npm der Web-App und Gradle der Android-App. Dependabot statt
-# Renovate, weil es ohne eine zusätzlich installierte App läuft; die renovate.json lag
-# seit dem 2. November ohne einen einzigen PR da (UPGRADE.md bis 83d65e5d, Abschnitt 63).
-# Neue Fassungen erst nach drei Tagen, Basis-Images nach zwei (cooldown): Ein gekapertes Paket fällt
-# meist in dieser Zeit auf. Kleine Sprünge gesammelt, grosse einzeln; montags früh. Basis-Images täglich:
-# Sicherheitskorrekturen kommen als neuer Digest, Image-Updates übernimmt sie (image-updates.yml).
+# Keeps pinned versions current: actions (commit SHA), images in the Dockerfiles and compose.yaml
+# (digest), npm of the web app and Gradle of the Android app. Dependabot instead of Renovate, because
+# it runs without an additionally installed app. New versions wait three days, base images two
+# (cooldown): a hijacked package is usually noticed in that time. Small steps are grouped, big ones
+# come alone. Base images are checked daily: security fixes arrive as a new digest (image-updates.yml).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -33,7 +31,7 @@ updates:
         patterns: ['*']
         update-types: [patch, minor]
     ignore:
-      # Dockerfile.postgres: eine neue PostgreSQL-Hauptversion braucht einen Umzug der Daten (Web-App/docs/ops/POSTGRES-18.md).
+      # Dockerfile.postgres: a new PostgreSQL major version needs a data migration (Web-App/docs/ops/POSTGRES-18.md).
       - dependency-name: postgres
         update-types: [version-update:semver-major]
 
@@ -47,7 +45,7 @@ updates:
     cooldown:
       default-days: 2
     ignore:
-      # Eine neue PostgreSQL-Hauptversion braucht einen Umzug der Daten (Web-App/docs/ops/POSTGRES-18.md).
+      # A new PostgreSQL major version needs a data migration (Web-App/docs/ops/POSTGRES-18.md).
       - dependency-name: postgres
         update-types: [version-update:semver-major]
 
@@ -62,10 +60,10 @@ updates:
     cooldown:
       default-days: 3
     groups:
-      laufzeit:
+      runtime:
         dependency-type: production
         update-types: [patch, minor]
-      werkzeuge:
+      tools:
         dependency-type: development
         update-types: [patch, minor]
 
@@ -80,33 +78,33 @@ updates:
     cooldown:
       default-days: 3
     ignore:
-      # Bewusst direkt gezogen wegen der 16-KB-Ausrichtung (INVARIANTS.md); von Hand.
+      # Pulled in directly on purpose, for the 16 KB alignment (INVARIANTS.md); updated by hand.
       - dependency-name: androidx.graphics:graphics-path
-      # Fest eingebaute Texterkennung: ein anderes Artefakt wäre eine Produktentscheidung.
+      # Bundled text recognition: another artifact would be a product decision.
       - dependency-name: com.google.mlkit:text-recognition
         update-types: [version-update:semver-major]
-      # Nur Untergrenzen gegen bekannte Lücken (…AtLeast in libs.versions.toml); eine neue
-      # Hauptversion hebt nichts davon und kann die Bibliotheken brechen, die sie mitbringen.
+      # Only lower bounds against known vulnerabilities (…AtLeast in libs.versions.toml); a new
+      # major version gains nothing and can break the libraries that bring them along.
       - dependency-name: com.google.protobuf:protobuf-javalite
         update-types: [version-update:semver-major]
       - dependency-name: com.squareup.wire:wire-runtime
         update-types: [version-update:semver-major]
-      # Kotlin 2.5 baut die eigenen detekt-Regeln nicht mehr (API 2.0, die detekt 1.23 mitbringt).
-      # Aufheben, sobald detekt die Regeln mit neuerem Kotlin ausführt.
+      # Kotlin 2.5 no longer builds our own detekt rules (API 2.0, which detekt 1.23 brings along).
+      # Lift this once detekt runs the rules with a newer Kotlin.
       - dependency-name: org.jetbrains.kotlin*
         versions: ['>=2.5.0']
-      # Roborazzis Vorschau-Unterstützung ist gegen 0.9.x gebaut; 0.11 wirft NoSuchMethodError.
+      # Roborazzi's preview support is built against 0.9.x; 0.11 throws NoSuchMethodError.
       - dependency-name: io.github.sergio-sastre.ComposablePreviewScanner:*
         versions: ['>=0.10.0']
     groups:
-      # AGP, Kotlin, KSP und das Compose-Plugin hängen aneinander.
-      werkzeugkette:
+      # AGP, Kotlin, KSP and the Compose plugin depend on each other.
+      toolchain:
         patterns:
           - com.android.tools.build:gradle
           - org.jetbrains.kotlin*
           - com.google.devtools.ksp*
-      kleine-spruenge:
+      small-steps:
         update-types: [patch, minor]
-        # DataStore einzeln: Die CI misst die 16-KB-Ausrichtung am fertigen APK.
+        # DataStore on its own: CI measures the 16 KB alignment on the finished APK.
         exclude-patterns:
           - androidx.datastore:*

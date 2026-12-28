@@ -1,0 +1,16 @@
+Counter-check F of Web-App/test/finances/price-curves-db.test.js
+Breaks: a history of one month is read from the kept points
+Red: the curve and the day change
+
+diff --git a/Web-App/src/finances/portfolio/curve.ts b/Web-App/src/finances/portfolio/curve.ts
+--- a/Web-App/src/finances/portfolio/curve.ts
++++ b/Web-App/src/finances/portfolio/curve.ts
+@@ -113,7 +113,7 @@
+   const rows = await k.portfolioCurve.monthSeries(currency, keys, WINDOW_DAYS[period]);
+   if (new Set(daysOf(rows).map(monthOf)).size < 2) {
+     // One month only says nothing about a trend: then by day, as in the shorter periods.
+-    const whole = await k.portfolioCurve.wholeSeries(currency, keys, WINDOW_DAYS[period]);
++    const whole = rows;
+     const points = valueOver(positions, whole, sameDay, end);
+     return { points, resolution: 'day', daily: points };
+   }

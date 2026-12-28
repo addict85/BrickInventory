@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TokenVaultTest.kt
+Breaks: TokenWriter.write() leaves the plaintext of an older version
+Red: saving stores only encrypted now
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt
+@@ -57,7 +57,6 @@ internal class TokenWriter(
+         mirrors.token.set(token)
+         disk.edit {
+             it[AUTH_TOKEN_ENC] = secret
+-            it.remove(AUTH_TOKEN)
+             if (originSecret != null) it.set(ORIGIN, originSecret) else it.remove(ORIGIN)
+             if (sealed != null) {
+                 it[SIGNED_IN_SECRET] = sealed

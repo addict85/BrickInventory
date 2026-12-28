@@ -54,5 +54,5 @@ public data class WantedItemDetailUiState(
     val prices: WantedItemPricesView? = null,
     val fetch: Load<Unit> = Load.Data(Unit),
     /** This set's price alerts — the same ones as in the set detail. */
-    val priceAlarms: List<PriceAlertView> = emptyList(),
+    val priceAlerts: List<PriceAlertView> = emptyList(),
 )

@@ -7,6 +7,7 @@ import { marketPriceFrom } from '../catalog';
 import { developmentPercent } from './setValue';
 import type { FinancesContext } from './context';
 import type { ItemKey } from './readModel';
+import { HISTORY_KINDS } from './repository/priceThinning';
 
 /** Only conditions with an acquisition: otherwise a curve would stand without a reference value.
  * @param fallback What applies if there is NO acquisition AT ALL. */
@@ -258,10 +259,34 @@ async function priceNumbersForMinifig(
   return [...new Set([figNumber, ...(bl ? [bl] : [])])];
 }
 
-/** @returns number of removed rows */
+/** Days a price keeps its own row; before that one a week tells the course as well as one a day. */
+const DAILY_DAYS = 90;
+/** One statement's share of a history, so that a first run over years stays below the statement timeout. */
+const STEP_MS = 14 * 86_400_000;
+
+/** One price a week for everything older than DAILY_DAYS. How far a history is thinned is remembered: a run
+ * reads only what has aged since, and an aborted one goes on where it stopped. */
+async function thinOldPrices(k: FinancesContext): Promise<number> {
+  const until = (await k.priceThinning.weekBefore(k.clock.date(), DAILY_DAYS)).getTime();
+  let removed = 0;
+  for (const kind of HISTORY_KINDS) {
+    const key = `price_history_thinned_${kind}`;
+    const done = Date.parse((await k.jobState.readState(key)) ?? '');
+    let from = Number.isNaN(done) ? ((await k.priceThinning.oldestPrice(kind))?.getTime() ?? until) : done;
+    while (from < until) {
+      const to = Math.min(from + STEP_MS, until);
+      removed += await k.priceThinning.thinPrices(kind, new Date(from), new Date(to));
+      await k.jobState.setState(key, new Date(to).toISOString());
+      from = to;
+    }
+  }
+  return removed;
+}
+
+/** Drops prices beyond PRICE_HISTORY_KEEP_DAYS and thins the older of the rest.
+ * @returns number of removed rows */
 export async function deleteOldPrices(k: FinancesContext): Promise<number> {
   const days = k.config.priceHistoryDays;
-  if (days <= 0) return 0;
-  const r = await k.priceHistory.deleteOldHistory(String(days));
-  return r?.changes || 0;
+  const aged = days > 0 ? ((await k.priceHistory.deleteOldHistory(String(days))).changes ?? 0) : 0;
+  return aged + (await thinOldPrices(k));
 }

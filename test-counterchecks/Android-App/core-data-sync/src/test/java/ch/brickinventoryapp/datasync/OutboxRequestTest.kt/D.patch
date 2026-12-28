@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxRequestTest.kt
+Breaks: an edit sent alone lacks its precondition
+Red: the outbox sends the request the screen made
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+@@ -106,7 +106,7 @@ internal class ServerSender private constructor(
+     private suspend fun request(item: OutboxBatchRequestItemsEntry): Response<ResponseBody> {
+         val body = item.body ?: JsonObject(emptyMap())
+         return when (item.method) {
+-            "PUT" -> single.put(item.path, body, item.key, item.ifMatch, session)
++            "PUT" -> single.put(item.path, body, item.key, null, session)
+             "POST" -> single.post(item.path, body, item.key, session)
+             "DELETE" -> single.delete(item.path, item.key, item.ifMatch, session)
+             else -> error("no outbox request with ${item.method}")

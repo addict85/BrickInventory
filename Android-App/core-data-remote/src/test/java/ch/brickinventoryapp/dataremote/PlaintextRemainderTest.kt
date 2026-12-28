@@ -4,7 +4,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import ch.brickinventoryapp.dataremote.device.PlaintextRemainder
+import ch.brickinventoryapp.dataremote.device.PlaintextLeftovers
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -26,7 +26,7 @@ class PlaintextRemainderTest {
             booleanPreferencesKey("klartext_alt_uebernommen") to true,
             stringPreferencesKey("server_url") to "https://brick.example.org",
         )
-        PlaintextRemainder.remove(prefs)
+        PlaintextLeftovers.remove(prefs)
         assertEquals(setOf("server_url"), prefs.asMap().keys.map { it.name }.toSet())
     }
 
@@ -39,7 +39,7 @@ class PlaintextRemainderTest {
             stringPreferencesKey("server_url_geheim") to "x",
             stringPreferencesKey("currency") to "CHF",
         )
-        PlaintextRemainder.remove(prefs)
+        PlaintextLeftovers.remove(prefs)
         assertEquals(setOf("server_url_geheim", "currency"), prefs.asMap().keys.map { it.name }.toSet())
     }
 }

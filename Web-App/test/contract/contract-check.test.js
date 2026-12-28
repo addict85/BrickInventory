@@ -26,7 +26,8 @@ const express = require('express');
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { portOf } = require('../helpers/server');
-const { contractRouter: contractRouterFn, checkContract, sampleContract } = _req('src/http/contractRouter.js');
+const { contractRouter: contractRouterFn, checkContract } = _req('src/http/contractRouter.js');
+const { sampleContract } = _req('src/http/contractResponses.js');
 const { renderMetrics } = _req('src/infra/metrics.js');
 const { log } = _req('src/infra/log.js');
 const { config, setConfig } = _req('src/infra/config.js');

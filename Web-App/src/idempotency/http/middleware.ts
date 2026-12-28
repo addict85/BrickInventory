@@ -13,7 +13,8 @@ const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Responses of secret or confirmed routes (contract: `secret`, `stepUp`)
  * never land in the table, not even encrypted. Their retry gets 409 instead of
- * a second run or the old response. */
+ * a second run or the old response.
+ * @internal only tests read it */
 export function responseIsSecret(method: string, path: string): boolean {
   return notRetryable(routeForRequest(method, path));
 }

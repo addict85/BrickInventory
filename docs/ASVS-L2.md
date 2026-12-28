@@ -84,7 +84,7 @@ Paths from the root of the repository; `t/` stands for `Web-App/test/`, `b/` for
 | 3.7.1 step-up before sensitive steps | met | T | `t/login/step-up-db.test.js`, `t/login/mass-deletion-step-up-db.test.js` (every final deletion, also from the app) |
 
 Device binding: an app token without a request key (app before request signing, device without key
-attestation, token created in the browser) is valid until `REQUEST_PROOF_REQUIRED_FROM` (default 2027-02-01),
+attestation, token created in the browser) is valid until `REQUEST_PROOF_REQUIRED_FROM` (default: at once),
 afterwards only in the ten minutes after sign-in — `t/devices/request-proof-required-db.test.js`.
 `off` starts in production only when confirmed — `t/ops/protection-off.test.js`.
 

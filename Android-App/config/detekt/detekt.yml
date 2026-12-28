@@ -159,11 +159,11 @@ brickinventory:
     includes: ['**/core-data-api/src/main/**']
   RepositoryArea:
     # Each repository sees one area of the server interface (XRepositoryImpl: XApi). The sets area
-    # also serves the wanted list, alarms, set files, missing parts and the catalog view of a set; DeviceApi the step binding.
+    # also serves the wanted list, price alerts, set files, missing parts and the catalog view of a set; DeviceApi the step binding.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**']
     areas: ['StepBindingImpl:DeviceApi', 'SetCatalogRepositoryImpl:SetsApi', 'WantedRepositoryImpl:SetsApi',
-      'SetFilesRepositoryImpl:SetsApi', 'AlarmRepositoryImpl:SetsApi', 'MissingPartsRepositoryImpl:SetsApi']
+      'SetFilesRepositoryImpl:SetsApi', 'AlertRepositoryImpl:SetsApi', 'MissingPartsRepositoryImpl:SetsApi']
   RunCatchingSuspend:
     # runCatching swallows a coroutine's cancellation; catchUnlessCancelled lets it through. Tests may
     # catch on purpose, to look at what was thrown.
@@ -265,13 +265,6 @@ brickinventory:
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
-      # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
-      # switch the lock that also guards the activity's window, and both sit outside a common route.
-      - 'LocalAppLock'
-      # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
-      - 'LocalStrictMode'
-      # Activity-scoped like the strict mode, beside it in the same settings group; the lock screen covers the window.
-      - 'LocalAppPin'
       # Platform: what the build's distribution offers, fixed for the process (build-logic, Distribution.kt):
       # the scanners' engine behind the camera screens of three areas, and whether passkeys have a provider.
       - 'LocalFrameReaders'

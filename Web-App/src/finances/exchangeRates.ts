@@ -15,12 +15,12 @@ import { log } from '../infra/log';
 const BLOCK = 5000;
 
 /** An existing day is overwritten: the ECB rarely corrects, but it does. */
-async function saveRates(kx: FinancesContext, rates: Rate[]): Promise<number> {
+async function saveRates(k: FinancesContext, rates: Rate[]): Promise<number> {
   let n = 0;
   for (let i = 0; i < rates.length; i += BLOCK) {
     const part = rates.slice(i, i + BLOCK);
-    const r = await kx.exchangeRates.writeRates(
-      part.map(k => k.tag),
+    const r = await k.exchangeRates.writeRates(
+      part.map(k => k.day),
       part.map(k => k.currency),
       part.map(k => String(k.per_eur)),
     );
@@ -33,13 +33,13 @@ export async function reloadRates(
   k: FinancesContext,
   download: Fetch = k.externalSources.sources.ecbFetch,
   signal?: AbortSignal,
-): Promise<{ source: 'historie' | 'tag'; rates: number }> {
-  const noRatesYet = !(await k.exchangeRates.givesEsRates());
+): Promise<{ source: 'history' | 'day'; rates: number }> {
+  const noRatesYet = !(await k.exchangeRates.hasRates());
   const rates = noRatesYet
     ? readHistory(firstZipFile(await download(ECB_HISTORY, signal)).toString('utf8'))
     : readDailyRates((await download(ECB_DAILY_RATES, signal)).toString('utf8'));
   if (!rates.length) throw new Error(`ECB delivered no rates (${noRatesYet ? 'history' : 'daily rates'})`);
-  return { source: noRatesYet ? 'historie' : 'tag', rates: await saveRates(k, rates) };
+  return { source: noRatesYet ? 'history' : 'day', rates: await saveRates(k, rates) };
 }
 
 /** 15:30 UTC is after the ECB's publication. One key of its own per
@@ -72,5 +72,5 @@ export async function rateJob(
 ): Promise<void> {
   await scheduleRateFetch(k, k.clock.date(), true);
   const r = await reloadRates(k, download, run?.signal);
-  log.info(`[exchange-rates] ${r.rates} rates from the ECB ${r.source === 'historie' ? 'history' : 'daily file'}`);
+  log.info(`[exchange-rates] ${r.rates} rates from the ECB ${r.source === 'history' ? 'history' : 'daily file'}`);
 }

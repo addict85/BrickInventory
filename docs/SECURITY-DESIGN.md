@@ -1,6 +1,6 @@
 # Security of the web app
 
-*[Deutsch](SICHERHEIT.md) · English*
+*English · [deutsche Zusammenfassung](SICHERHEIT.md)*
 
 A short threat model for `Web-App/`. Paths are relative to `Web-App/`,
 tests are under `Web-App/test/`. The reasoning is in the code and in
@@ -362,7 +362,7 @@ sets both the same way.
   - Revealing vouchers (number and PIN, PDF, export of all PDFs: `POST /vouchers/:id/plaintext`,
     `/vouchers/:id/pdf-grant`, `/vouchers/export/pdf-grant`; owner's decision of 8 Dec 2026):
     one proof, then a **release window** for this access, 5 minutes without a voucher step,
-    at most 30 minutes (`src/account/http/revealRelease.ts`). In the browser the window lives in
+    at most 30 minutes (`src/account/http/revealApproval.ts`). In the browser the window lives in
     the server-side session and ends with sign-out; an app access with a device key
     opens it with the signed release (fingerprint or screen lock), one without a key
     with the same proof as in the browser. Here a passkey with user verification counts as proof even
@@ -508,8 +508,8 @@ sets both the same way.
   was requested. Administrator routes additionally require, with the token, the
   step release of the device key — `full-scope-token-db`.
 - Passkeys (WebAuthn) without a password and as a second factor; challenge valid only
-  once, counter, origin from `APP_BASE_URL` or from an app certificate listed in
-  `PASSKEY_ANDROID_CERTIFICATES` — at sign-in as well as at
+  once, counter, origin from `APP_BASE_URL` or from an accepted app certificate
+  (the published app, `PASSKEY_ANDROID_CERTIFICATES`) — at sign-in as well as at
   registration; the app creates passkeys via the Credential Manager, with the same step-up as
   the browser: `src/factors/passkeys.ts` — `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
 - “Passkey only” per account (`users.passkey_only`, migration 0164, Account → Passkeys): as long as the
@@ -536,7 +536,7 @@ sets both the same way.
   If an app access has no device key, the step protection lets the
   voucher steps through to the route; there, revealing requires a step-up proof
   (password, code or passkey) and thereby opens the same window as the signed
-  release (`openProvenRelease`), deleting works without. A stolen app token without a
+  release (`openProvenApproval`), deleting works without. A stolen app token without a
   key therefore no longer reads a PIN (until 8 Dec 2026 the app's screen lock was
   enough). An access with a key still needs the release; administration and the second
   factor stay closed without a key (`device_key_missing`) — `step-protection-db`.
@@ -574,7 +574,9 @@ sets both the same way.
     `GET /auth/me`; an app signs version 3 only while that equals the address it uses, otherwise (LAN address, no
     `APP_BASE_URL`, older server) version 2. Both stay accepted, see the residual risk in ADR 0011.
     A refused version 3 is repeated once as version 2, and the app stays there until the server names its origin again
-    (`ProofOrigin`, only in memory); guest shares always sign version 2. The time may deviate ±120 s from the server's clock (the
+    (`ProofOrigin`, only in memory); for a guest share the server names it to a
+    bound app session in `GET /share/info` (`request_proof_origin`) and accepts version 3, published apps sign
+    version 2 there. The time may deviate ±120 s from the server's clock (the
     app adjusts via the header `Date`); the nonce is valid once per family
     (`request_proof_nonces`; expired ones are dropped at the family's next proof and hourly,
     so the stock stays limited to one time window per family). The server hashes the body
@@ -594,9 +596,9 @@ sets both the same way.
     (ten minutes after sign-in): whoever was allowed to deposit it later
     could also do so with a stolen token. The new app therefore binds at every sign-in;
     an old family ends at the latest with its fixed maximum lifetime (`TOKEN_MAX_DAYS`). From the
-    day in `REQUEST_PROOF_REQUIRED_FROM` this no longer applies either. Without a value, 1 February
-    2027 applies (`REQUEST_PROOF_DEFAULT_DAY`), in every mode except `NODE_ENV=test`: apps bind since
-    android-v2026.12.13.1, which leaves older versions seven weeks for the update. A token created in the browser
+    day in `REQUEST_PROOF_REQUIRED_FROM` this no longer applies either. Without a value that is at once
+    (`REQUEST_PROOF_DEFAULT_DAY`, a day already past), in every mode except `NODE_ENV=test`: apps bind since
+    android-v2026.12.13.1, and a transition would leave copied tokens usable meanwhile. A token created in the browser
     (`token-create`) never binds and therefore ends already after `WEB_TOKEN_MAX_DAYS`
     (default 30 days). Afterwards
     an unbound access receives `401 request_proof_required` with the hint to update the app
@@ -608,6 +610,26 @@ sets both the same way.
     exchange and must sign in again — also one created after the day
     that has not deposited its key. The device list shows per access “Device-bound”
     or “Not device-bound” (`request_bound`) — `request-proof-required-db`.
+  - Refusal: `POST /device/key` answers a refused attestation with 400 `device_key_attestation` and
+    `attestation: { reason, permanent }`, the sign-in with `request_key_refusal`
+    (`src/devices/attestation/refusal.ts`). `permanent: true` (unlocked bootloader, foreign boot key, no
+    attestation, software key, foreign app certificate, unknown root, revoked) means that no attempt on this
+    device can succeed; expired intermediates, an old challenge and a missing revocation list are temporary.
+    The exact reason stays in the server log.
+  - **Devices that can never be attested** (`REQUEST_KEY_WITHOUT_ATTESTATION=1`, off by default, counts as a
+    switched-off protective layer): on a permanent refusal the server binds the key of the chain's first
+    certificate all the same, `request_keys.attested = false`. Without it such devices lose the app ten minutes
+    after every sign-in once signatures are mandatory.
+    *What still holds:* a token copied on its way or from a log opens nothing without the key; one family, one
+    key, ten minutes; the step-up never accepts such a key (`device_keys` keeps demanding the full attestation),
+    so vouchers, administration and factors ask for password, code or passkey.
+    *What no longer holds, and for every account of the server:* the server cannot tell a device that cannot
+    attest from a client that claims so. The key may lie in software, so malware with root on the device copies
+    token and key together; someone with the password can bind a script instead of the app; and in the first ten
+    minutes of a family that did not bind at sign-in, a thief of its token can bind a key of their own without a
+    phone. *Visible:* the device list says “Without device proof” (`request_attested`), the administration counts
+    such accesses (`unattested_families`). Switching it off again binds no new ones; existing ones end with
+    `TOKEN_MAX_DAYS` or in the device list — `request-key-unattested-db`.
   - `request-proof-db`; in the app `RequestSigningTest`, `RequestKeyBindingTest`,
     `LogoutCleansEverythingTest`.
 - Passwords are compared only by `passwordFits()` (`src/account/credentials/passwordHash.ts`):
@@ -645,7 +667,7 @@ sets both the same way.
   also undoes what an intruder might have created: the link with
   parent accounts above this account (the household upwards), open
   household invitations and a pending change of address; the notice mail
-  names what was removed (`setPasswordBack()` in `src/account/accounts/accounts.ts`) —
+  names what was removed (`resetPassword()` in `src/account/accounts/accounts.ts`) —
   `password-forgotten-foreign-access-db`. The change revokes passkeys at the
   API's request (`passkeys_widerrufen`); the interface pre-ticks the box. Notice mail on a new passkey and on a
   password change/reset, with the accounts that see the collection —
@@ -664,7 +686,7 @@ sets both the same way.
   `change-password`, `logout` and `POST /device/key` (the
   app's device key, which the server accepts only right after sign-in),
   otherwise 403 `password_change_required`: `BEFORE_SWITCH` in
-  `src/account/http/inbox.ts` — `password-required-switch-db`, `step-protection-db`.
+  `src/account/http/entry.ts` — `password-required-switch-db`, `step-protection-db`.
 - User names unique regardless of upper/lower case
   (index, migration 0090) — `account-create-db`.
 - “Delete all my data” deletes only one's own account, after a confirmation question
@@ -744,7 +766,9 @@ sets both the same way.
   the same transaction as the row; the overall limit reads `upload_bytes_total()`. `reserveUpload()`
   reads these sums, checks them together with open bookings and books the size without further waiting before
   writing; no folder is read, and uploads of different accounts do not wait for each other.
-  The booking ends with the response. Rows from before 0252 are measured afterwards by the hourly clean-up. Without `Content-Length` the route books its
+  A slot, a booking and an event stream end with the response, also when the client left while the server
+  still asked the database (`src/http/releaseOnClose.ts`); a `Content-Length` larger than the route's largest
+  form is refused before it is booked — `aborted-request-db`. Rows from before 0252 are measured afterwards by the hourly clean-up. Without `Content-Length` the route books its
   maximum size. Instructions check again after writing and delete on overrun, which
   also covers a second web instance; for voucher PDFs (at most 2 MB) a remainder of one file
   stays possible between two instances — `upload-reservation`, `instruction-upload-db`.
@@ -756,7 +780,8 @@ sets both the same way.
   submitted without a CORS preflight arrives as an empty body (400) —
   `form-body-ignored-db`.
 - Voucher PDF at most 2 MB, read and exported in a process of its own (`src/vouchers/pdfProcess.ts`: no
-  secrets, memory and time limit), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts` —
+  secrets, memory and time limit; Node's permission model lets it read only `dist`, `assets` and `node_modules`, no network
+  and no further process, so injected code cannot reach the data key the server's user may read), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts` —
   `voucher-pdf-bomb-db`.
 - Voucher PDFs encrypted; deleting an account removes uploads and
   vouchers: `src/vouchers/voucherFiles.ts` — `account-files-db`.
@@ -774,7 +799,7 @@ sets both the same way.
   in the log — `fetch-helper` (real TLS server), `redirects` (nobody
   else calls `https.get`/`fetch`), `download-limits`, `img-proxy-size`.
   Hosts exact (subdomains only via a `*.` entry, only for `lego.com`), only the
-  standard port, no userinfo: `hostAllowed()` in `src/infra/foreignAddresses.ts` — `redirects`.
+  standard port, no userinfo: `hostAllowed()` in `src/infra/externalAddresses.ts` — `redirects`.
   The only exceptions are `scripts/ops/loadtest.js` and `scripts/checks/check-api-contract.js`,
   which call the own server from the command line.
 - Image proxy: cache key without a timestamp in the query part, CDN fetches throttled per
@@ -1017,7 +1042,7 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
   additionally 3/day per share; otherwise the mail server would be a relay to freely chosen addresses
   (429 `too_many_requests`, `src/shares/owner.ts` — `shares-db`).
 - **Names in the invitation**: the guest's name and the displayed own name are in the subject and
-  text of the mail; for both the rule of device names applies (`devicesNameValid()`: no addresses,
+  text of the mail; for both the rule of device names applies (`deviceNameValid()`: no addresses,
   domains, quotation marks), otherwise 400 `share_name_invalid` or `share_owner_name_invalid`. Without
   an own name the server takes the user name, with dots in it as spaces — `shares-db`.
 - **Lasting access of the account**: creating and extending require the step-up proof (session and
@@ -1141,6 +1166,11 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
 - `scripts/ops/restore.sh` loads the dump as the migration role, in one
   transaction; functions and check rules from the dump never run as
   superuser — `backup-restore-db`.
+- The same transaction ends every access the backup would revive (`scripts/ops/revoke-restored-access.sql`):
+  app tokens, device and request keys, step-up approvals, pairing codes, guest sessions and codes, invitations,
+  announced administrator takeovers, reset links and pending address changes; the session version rises. The
+  services stay connected during a restore, so a later step would leave a gap. `--keep-access` skips this
+  for a plain move — `backup-restore-db`.
 - Session secret and all database passwords only as Docker secrets
   (`./secrets/`, folder 700, `scripts/ops/setup-secrets.sh`); no
   service receives them as an environment variable (`docker inspect`) —
@@ -1158,8 +1188,9 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
   their fixed subnet (UPGRADE.md#caddy-image) — `compose-hardening`.
 - Several web processes per database: the budget per account and PDF tickets count in
   PostgreSQL (`api_budget`, `pdf_tickets`, migration 0135), as do the sign-in and
-  voucher brakes; the account gate deliberately protects the memory
-  of the individual process (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`.
+  voucher brakes; the account gates count uploads, streams and exports across the processes with
+  advisory locks, only the queues for heavy reads (catalog pages, finances) and CDN images guard the individual process
+  (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`, `account-slots-shared-db`.
 - Without `NODE_ENV` all production rules apply (start bans, superuser
   ban, hidden 5xx texts, secure cookie); only `development` and
   `test` relax them — `operation-without-node-env-db`.
@@ -1203,9 +1234,14 @@ without secrets and cache, signed only by the script on `main`, attested; its ce
 `ANDROID_FOSS_CERT_SHA256` and, for operators with users of this version, belongs in
 `PASSKEY_ANDROID_CERTIFICATES`. Google signs the delivered app with the
 app signing key generated by Google (`A9:AE:57:70:…:DD:0F`); neither the owner nor GitHub holds it. The server
-accepts passkeys and the device key only from apps whose certificate is listed in
-`PASSKEY_ANDROID_CERTIFICATES` (values in `Android-App/tools/release-certificate.sha256`;
-the former own key stays there until no GitHub version is in use any more). The CI signs the bundle only with
+accepts passkeys and the device key only from apps whose certificate it knows: the published
+ones are built in (generated from `Android-App/tools/release-certificate.sha256`; the former own
+key stays there until no GitHub version is in use any more), `PASSKEY_ANDROID_CERTIFICATES` adds
+others, and `only:` in front replaces the built-in ones. So `/.well-known/assetlinks.json` answers
+on every server and names the published app: it grants that app the use of passkeys for this host
+after a prompt by the system, no access. Whoever runs the server already trusts the same
+publisher's code; what is added is that Google holds the app's signing key. Without the default,
+every app access of an operator who did not know the variable would have stayed unbound. The CI signs the bundle only with
 the upload key (docs/ANDROID-RELEASE.md step 6). The app neither installs nor checks
 updates itself (`REQUEST_INSTALL_PACKAGES` is missing, see “Known residual risks”). The
 GitHub release of a tag carries only the free version; what is attested (Sigstore) is the
@@ -1242,8 +1278,8 @@ L2 measures where account data lies (sec17 B-N11):
      device lock, app package and signature, locked bootloader and verified
      boot from RootOfTrust, no revoked chain, optionally a minimum patch level;
      see “Sign-in and session”). The signature checked is that of the app signing key;
-     therefore Play must sign with the existing key (PEPK), not with one
-     generated by Google. A Play licence check (“installed from Play”) protects no data.
+     Play signs with the one generated by Google, so `PASSKEY_ANDROID_CERTIFICATES`
+     must accept it. A Play licence check (“installed from Play”) protects no data.
   Sensitive steps (administration, second factor, voucher PIN of an access with a key)
   thus only work from an unmodified device with the genuine app; vouchers of an access
   without a key only with a step-up proof (see above).
@@ -1275,7 +1311,7 @@ L2 measures where account data lies (sec17 B-N11):
   an existing installation is offered it once.
 - **No revocation check under a private pin**: if the pin of an own root applies (internal
   CA from the QR code or a confirmed first contact), the app checks the chain up to it without
-  revocation lists or OCSP (`isRevocationEnabled = false` in `fitsToPin()`,
+  revocation lists or OCSP (`isRevocationEnabled = false` in `chainMatchesPin()`,
   `core-security/…/PinTrust.kt`); an internal CA publishes none. A certificate of this CA
   withdrawn by the server but still valid is therefore accepted by the app as long as
   its chain reaches the pin. The remedy on suspicion is a new key of the CA
@@ -1363,6 +1399,10 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
 
 ## Known residual risks
 
+- **A restore brings back what a backup knows:** passwords, second factors and passkeys changed or removed
+  since, roles, household members and guest shares revoked since (their guests still need a code from the
+  mailbox). Ending these too would lock out the accounts or destroy their settings; `restore.sh` names them at
+  the end, and the operator sets new passwords after a break-in.
 - **Web system role across accounts:** no `BYPASSRLS` (0183), no policy and no table
   with row security (0221–0225): accounts, access, devices, household and jobs only via
   functions of the owner, one account or hash per call, lists only for verified
@@ -1421,7 +1461,7 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   sign-in expires. A merely copied token no longer exchanges for a family with a
   request key (proof needed); without a key it still does.
 - **Families without a request key**: older apps, access from before the update, devices without key
-  attestation (open bootloader, custom ROMs) and tokens created in the web app do not
+  attestation (open bootloader, custom ROMs; unless `REQUEST_KEY_WITHOUT_ATTESTATION` binds them) and tokens created in the web app do not
   sign. For them the following still applies: whoever copies the token reads and writes, and can
   exchange it themselves until the real device comes back with the old one (reuse then locks the
   family). Limited by the fixed maximum lifetime, the notice mail on a new device and the

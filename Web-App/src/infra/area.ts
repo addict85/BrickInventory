@@ -74,7 +74,8 @@ function bindEach(m: Record<string, unknown>, names: readonly string[] | undefin
 }
 
 /** Within a transaction the connection already belongs to a role: silently without a system frame the
- * call would run under row security where it expects all accounts. Enter the frame beforehand. */
+ * call would run under row security where it expects all accounts. Enter the frame beforehand.
+ * @internal only tests read it */
 export class SystemFrameInTransaction extends Error {
   constructor(reason: string) {
     super(`system frame “${reason}” inside a transaction without one: enter it before the transaction`);
@@ -110,7 +111,7 @@ export type Inspect<K> = (k: K) => void;
 /** A set of services that rebuilds itself on top of a transaction; state (compartments, throttles) stays shared. */
 export type Area<D, Z = unknown> = D & { over(db: Z): Area<D, Z> };
 
-function isRebuildBar(w: unknown): w is { over(db: unknown): unknown } {
+function isRebuildable(w: unknown): w is { over(db: unknown): unknown } {
   return typeof w === 'object' && w !== null && typeof (w as { over?: unknown }).over === 'function';
 }
 
@@ -120,7 +121,7 @@ function isRebuildBar(w: unknown): w is { over(db: unknown): unknown } {
 function overDb<Z, A extends { db: Z }>(a: A, db: Z): A {
   const from = Object.create(a) as Record<string, unknown>;
   for (const [name, value] of Object.entries(a)) {
-    if (!isRebuildBar(value)) continue;
+    if (!isRebuildable(value)) continue;
     Object.defineProperty(from, name, {
       configurable: true,
       enumerable: true,

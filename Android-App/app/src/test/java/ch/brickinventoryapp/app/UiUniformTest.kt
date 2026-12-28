@@ -439,13 +439,13 @@ class UiUniformTest {
             "part_name":"Brick 2 x 4","color_id":5,"color_name":"Red","quantity":12}]}"""
         val vm = world.parts().also { it.loadParts() }
         drive("parts") { vm.partsState.value.manualParts?.isNotEmpty() == true }
-        vm.partDeleteReserve("3001", 5, null, "Brick 2 x 4")
+        vm.markPartForDeletion("3001", 5, null, "Brick 2 x 4")
         drive("vorgemerkt") { true }
         assertTrue("marked is missing in the list", vm.partsState.value.manualParts.orEmpty().isEmpty())
         assertTrue("nothing deleted before the end of the snackbar", requests("DELETE /api/v2/parts/3001/5").isEmpty())
         vm.delete.undo()
         assertEquals("undo brings it back", 1, vm.partsState.value.manualParts.orEmpty().size)
-        vm.partDeleteReserve("3001", 5, null, "Brick 2 x 4")
+        vm.markPartForDeletion("3001", 5, null, "Brick 2 x 4")
         vm.delete.execute()
         drive("deleted") { requests("DELETE /api/v2/parts/3001/5").isNotEmpty() }
     }
@@ -499,7 +499,7 @@ class UiUniformTest {
         val vm = settings().also { it.loadOwnLocations() }
         show { LocationsRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
         drive("storage locations") { vm.storageState.value.own.size == 2 }
-        vm.locationDeleteReserve(vm.storageState.value.own.first { it.id == 3 })
+        vm.markLocationForDeletion(vm.storageState.value.own.first { it.id == 3 })
         short()
         assertEquals("marked is missing in the list", listOf(4), vm.storageState.value.own.map { it.id })
         assertTrue("nothing deleted before the end of the snackbar", requests("DELETE /api/v2/storage/locations/3").isEmpty())
@@ -507,7 +507,7 @@ class UiUniformTest {
         short()
         assertEquals("undo brings it back", 2, vm.storageState.value.own.size)
         assertTrue("undo does not delete", requests("DELETE /api/v2/storage/locations/3").isEmpty())
-        vm.locationDeleteReserve(vm.storageState.value.own.first { it.id == 3 })
+        vm.markLocationForDeletion(vm.storageState.value.own.first { it.id == 3 })
         vm.locationRoute.execute()
         drive("deleted") { requests("DELETE /api/v2/storage/locations/3").isNotEmpty() }
     }
@@ -529,7 +529,7 @@ class UiUniformTest {
         compose.onNodeWithText(ctx.getString(R.string.common_undo)).performClick()
         short()
         assertTrue("undo does not delete", requests("DELETE /api/v2/sets/75192-1/acquisitions/1").isEmpty())
-        vm.purchaseDeleteReserve(ItemKind.SET, Examples.SET, 0, 1)
+        vm.markPurchaseForDeletion(ItemKind.SET, Examples.SET, 0, 1)
         vm.markedPurchase.execute()
         drive("deleted") { requests("DELETE /api/v2/sets/75192-1/acquisitions/1").isNotEmpty() }
     }

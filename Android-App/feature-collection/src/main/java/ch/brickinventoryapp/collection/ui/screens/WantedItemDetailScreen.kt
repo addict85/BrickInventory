@@ -37,16 +37,16 @@ import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.rememberMessages
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.ui.util.openExtern
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
@@ -89,7 +89,7 @@ internal fun WantedItemDetailScreen(
     val messages = rememberMessages()
     val area = rememberCoroutineScope()
     // The same dialog as in the list, not a second one: quantity, purchase price
-    // and condition must be the same mask here.
+    // and condition must be the same form here.
     var openTakeover by rememberSaveable { mutableStateOf(false) }
     // Zoom as in the set and catalog detail and in the web app. rememberSaveable: whoever
     // rotates the phone while zoomed should stay in it.
@@ -134,9 +134,9 @@ internal fun WantedItemDetailScreen(
             //
             // The same section as in the set detail: the same entry in price_alerts under the same
             // key, and /sets/:sn/alert requires no ownership.
-            setDetailAlarmSection(
+            setDetailAlertSection(
                 wantedItem.setNumber,
-                detail.priceAlarms,
+                detail.priceAlerts,
                 appState.currency,
                 actions::setPriceAlert,
                 outerGap = false,
@@ -221,7 +221,7 @@ private fun WantedItemImage(imageUrl: String?, name: String?, imageLoader: coil3
     )
 }
 
-/** The same take-over dialog as in the list: quantity, purchase price and condition in the same mask. */
+/** The same take-over dialog as in the list: quantity, purchase price and condition in the same form. */
 @Composable
 private fun WantedTakeover(w: WantedItemView, storageUiState: StorageUiState, actions: WantedListActions, onClose: () -> Unit) {
     AdoptionDialog(
@@ -286,7 +286,7 @@ private fun WantedItemLinks(
                             vertical = Spacing.small
                         ),
                         colors = secondaryButtonColors(),
-                        border = secondaryButtonRand(),
+                        border = secondaryButtonBorder(),
                     ) {
                         // One step smaller, for the same reason as in the
                         // catalog detail: two buttons share the width of one.
@@ -348,12 +348,12 @@ private fun WantedItemFacts(
             )
             CatalogDetailRow(
                 stringResource(R.string.wanted_since),
-                fmtTag(wantedItem.createdAt) ?: "—"
+                fmtDay(wantedItem.createdAt) ?: "—"
             )
 
             // ── The owner, changeable ──
             //
-            // The same picker as in the entry masks; on a single account
+            // The same picker as in the entry forms; on a single account
             // it hides itself.
             if (members.size > 1) {
                 Spacer(Modifier.height(Spacing.small))

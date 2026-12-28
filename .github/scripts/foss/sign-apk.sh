@@ -15,11 +15,11 @@ trap 'rm -rf "$S"' EXIT
 printf '%s' "$IN_SUM" | grep -Eq '^[0-9a-f]{64}$' || { echo "::error::The build job reported no checksum. Nothing is signed."; exit 1; }
 printf '%s  %s\n' "$IN_SUM" "$IN/app-release-unsigned.apk" | sha256sum -c -
 if [ -z "${FOSS_BASE64:-}${FOSS_KS_PASS:-}${FOSS_ALIAS:-}${FOSS_PASS:-}${EXPECTED_CERT:-}" ]; then
-  echo "::notice title=Keine freie Fassung::No key of the free build is stored in the environment release (docs/RELEASING.md): this version ships through Google Play only."
+  echo "::notice title=No free version::No key of the free build is stored in the environment release (docs/RELEASING.md): this version ships through Google Play only."
   exit 0
 fi
 if [ -z "${FOSS_BASE64:-}" ] || [ -z "${FOSS_KS_PASS:-}" ] || [ -z "${FOSS_ALIAS:-}" ] || [ -z "${FOSS_PASS:-}" ]; then
-  echo "::error title=Schlüssel der freien Fassung fehlt::FOSS_KEYSTORE_BASE64, FOSS_KEYSTORE_PASSWORD, FOSS_KEY_ALIAS or FOSS_KEY_PASSWORD is missing in the environment release (docs/RELEASING.md). Nothing is signed."
+  echo "::error title=Key of the free version is missing::FOSS_KEYSTORE_BASE64, FOSS_KEYSTORE_PASSWORD, FOSS_KEY_ALIAS or FOSS_KEY_PASSWORD is missing in the environment release (docs/RELEASING.md). Nothing is signed."
   exit 1
 fi
 EXPECTED=$(printf '%s' "${EXPECTED_CERT:-}" | tr -d ': ' | tr 'A-F' 'a-f')
@@ -45,4 +45,4 @@ if [ "$CERT" != "$EXPECTED" ]; then
   exit 1
 fi
 { echo "sum_apk=$(sha256sum "$OUT/$FILE" | cut -d' ' -f1)"; echo "file=$FILE"; } >> "$GITHUB_OUTPUT"
-echo "Freie Fassung $FILE signiert, Zertifikat $CERT." >> "$GITHUB_STEP_SUMMARY"
+echo "Free version $FILE signed, certificate $CERT." >> "$GITHUB_STEP_SUMMARY"

@@ -2,8 +2,10 @@
  * shared views. Only GET reads data; the guard runs it under the share proof (src/shares/http). */
 import path from 'node:path';
 import type { Response } from 'express';
+import { pageQueue } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import { deliverFile, FOREIGN_FILE_CSP } from '../../src/http/serveFile';
+import { proofOrigin } from '../../src/devices';
 import { guestInfo, handoffShare, redeemHandoff } from '../../src/shares';
 import {
   guestCookieName,
@@ -11,6 +13,7 @@ import {
   guestCookieValue,
   guestCredential,
   guestGuard,
+  type GuestRequest,
 } from '../../src/shares/http';
 import type { Services } from '../../src/services';
 
@@ -18,13 +21,22 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'guestViews' 
   const router = contractRouter('/api/v2', null);
   const guest = (view?: Parameters<typeof guestGuard>[2], heavy = false) =>
     guestGuard(d.shares, d.config, view, { heavy });
+  // Behind the guard, which sets the guest: all guests of a share together take its owner's few places.
+  const queue = pageQueue('guestFinances', req => (req as GuestRequest).guest.owner);
   const views = d.guestViews;
 
   entryRoutes(router, d);
 
   router.endpoint('GET /api/v2/share/info', guest(), async req => {
     await d.shares.noteOpened(req.guest);
-    return { share: { ...guestInfo(req.guest), currency: await views.guestCurrency(req.guest) } };
+    const origin = req.guest.client === 'app' ? proofOrigin(d) : null;
+    return {
+      share: {
+        ...guestInfo(req.guest),
+        currency: await views.guestCurrency(req.guest),
+        ...(origin ? { request_proof_origin: origin } : {}),
+      },
+    };
   });
   router.endpoint('GET /api/v2/share/sets', guest('sets'), req => views.guestSets(req.guest, req.queryArgs));
   router.endpoint('GET /api/v2/share/stats', guest('sets'), req => views.guestStats(req.guest));
@@ -81,19 +93,19 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'guestViews' 
     views.guestWantedDetail(req.guest, req.pathArgs.setNumber),
   );
   // Only the value curve counts as heavy (guestBudget.ts); the lists read what the owner's tables read.
-  router.endpoint('GET /api/v2/share/finances', guest('finances', true), req =>
+  router.endpoint('GET /api/v2/share/finances', guest('finances', true), queue, req =>
     views.guestFinances(req.guest, req.queryArgs),
   );
-  router.endpoint('GET /api/v2/share/finances/sets', guest('finances'), req =>
+  router.endpoint('GET /api/v2/share/finances/sets', guest('finances'), queue, req =>
     views.guestValuationSets(req.guest, req.queryArgs),
   );
-  router.endpoint('GET /api/v2/share/finances/parts', guest('finances'), req =>
+  router.endpoint('GET /api/v2/share/finances/parts', guest('finances'), queue, req =>
     views.guestValuationParts(req.guest, req.queryArgs),
   );
-  router.endpoint('GET /api/v2/share/finances/minifigs', guest('finances'), req =>
+  router.endpoint('GET /api/v2/share/finances/minifigs', guest('finances'), queue, req =>
     views.guestValuationMinifigs(req.guest, req.queryArgs),
   );
-  router.endpoint('GET /api/v2/share/finances/overview', guest('finances', true), req =>
+  router.endpoint('GET /api/v2/share/finances/overview', guest('finances', true), queue, req =>
     views.guestOverview(req.guest, req.queryArgs),
   );
   return router;

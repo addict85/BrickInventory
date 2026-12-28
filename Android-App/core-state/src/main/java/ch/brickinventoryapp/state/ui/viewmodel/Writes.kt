@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
-import ch.brickinventoryapp.model.domain.AlarmInput
+import ch.brickinventoryapp.model.domain.AlertInput
 import ch.brickinventoryapp.state.session.Session
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +36,7 @@ public class Writes @Inject constructor(
  * A field that saves while typing, once nothing was typed for [rest] ms. What still waits goes out at once when the
  * screen is left or another entry (another key) is edited, so no input is lost to the pause.
  */
-public class PendingInput(private val writes: Writes, private val rest: Long = AlarmInput.QUIET_MS) {
+public class PendingInput(private val writes: Writes, private val rest: Long = AlertInput.QUIET_MS) {
     private class Waiting(val key: Any, val write: suspend () -> Unit) {
         lateinit var job: Job
     }

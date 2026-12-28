@@ -24,6 +24,7 @@ import { initScrollbar } from '../../generic/scrollbar.js';
 import {
   loginScreen,
   checkRegistrationEnabled,
+  codeUsedHere,
   showCodeRow,
   showLogin,
   showPanel,
@@ -36,6 +37,7 @@ import {
   doLogin,
   focusField,
   openApp,
+  readableOnTheWay,
   requiredLogout,
   resendConfirmation,
   sessionState,
@@ -68,7 +70,7 @@ subscribe('sessionEnded', path => {
 });
 // The operator's part (COOKIE_SECURE) only when the cookie is really missing.
 const _withoutHttpsHint = byId('login-without-https');
-if (_withoutHttpsHint) _withoutHttpsHint.hidden = !withoutHttps();
+if (_withoutHttpsHint) _withoutHttpsHint.hidden = !readableOnTheWay();
 
 byId('btn-required')?.addEventListener('click', async () => {
   const newValue = byId('required-new').value,
@@ -285,7 +287,7 @@ async function confirmedSignedIn() {
 byId('btn-login').onclick = doLogin;
 // The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
 byId('lu').addEventListener('input', () => {
-  if (byId('lc-row').hidden) return;
+  if (byId('lc-row').hidden || codeUsedHere()) return;
   showCodeRow(false);
   byId('lc').value = '';
 });

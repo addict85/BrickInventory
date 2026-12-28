@@ -2,9 +2,9 @@ package ch.brickinventoryapp.app.di
 
 import android.content.Context
 import androidx.glance.appwidget.updateAll
-import ch.brickinventoryapp.BuildConfig
 import ch.brickinventoryapp.app.BrickInventoryApp
 import ch.brickinventoryapp.app.MessageEntryPoint
+import ch.brickinventoryapp.app.appVersion
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.app.widget.WidgetStore
 import ch.brickinventoryapp.auth.StrictDataState
@@ -52,7 +52,7 @@ object AppModule {
     }
 
     @Provides
-    fun provideAppVersion(): AppVersion = AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+    fun provideAppVersion(): AppVersion = appVersion
 
     /** Otherwise after sign-out the widget shows the numbers of the old account. */
     @Provides

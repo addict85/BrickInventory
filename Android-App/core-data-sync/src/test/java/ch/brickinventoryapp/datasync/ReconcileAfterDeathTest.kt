@@ -104,7 +104,7 @@ class ReconcileAfterDeathTest {
         }
 
         private fun answer(b: Editing, key: String): SendOutcome = when {
-            b is Editing.RecordSet -> SendOutcome.Accepted(createdSet = "${b.wish.setNumber}-1").also { applied += key }
+            b is Editing.RecordSet -> SendOutcome.Accepted(createdSet = "${b.request.setNumber}-1").also { applied += key }
             b.base != null && b.base != "v$version" -> SendOutcome.Conflict(null)
             else -> {
                 version++

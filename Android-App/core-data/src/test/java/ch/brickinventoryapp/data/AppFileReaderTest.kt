@@ -92,7 +92,7 @@ class AppFileReaderTest {
     fun `a file named larger than the limit is never opened`() = runBlocking {
         files.content["big"] = ByteArray(5)
         files.sizes["big"] = 11L
-        assertEquals(Read.ToLarge, reader.readAtMost(ref("big"), 10))
+        assertEquals(Read.TooLarge, reader.readAtMost(ref("big"), 10))
         assertFalse("opened: ${files.opened}", "big" in files.opened)
     }
 
@@ -100,10 +100,10 @@ class AppFileReaderTest {
     fun `a size that lies is still cut at the limit`() = runBlocking {
         files.content["liar"] = ByteArray(11)
         files.sizes["liar"] = 3L
-        assertEquals(Read.ToLarge, reader.readAtMost(ref("liar"), 10))
+        assertEquals(Read.TooLarge, reader.readAtMost(ref("liar"), 10))
         files.content["quiet"] = ByteArray(11)
         files.sizes["quiet"] = null
-        assertEquals("without a size the bytes decide", Read.ToLarge, reader.readAtMost(ref("quiet"), 10))
+        assertEquals("without a size the bytes decide", Read.TooLarge, reader.readAtMost(ref("quiet"), 10))
     }
 
     @Test

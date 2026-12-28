@@ -4,6 +4,7 @@ import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.LogoutPath
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
@@ -28,6 +29,7 @@ public class SessionSignals @Inject constructor(
     private val session: Session,
     private val account: AccountRepository,
     private val addresses: AddressRules,
+    private val binding: RequestBinding,
 ) {
 
     /** RedemptionWorker's notification can be missing, so the failure is reported here once more. */
@@ -54,12 +56,18 @@ public class SessionSignals @Inject constructor(
             if (prefs.tokenNow().isNotBlank()) {
                 val text = when (sessionExpired.reason) {
                     ExpiryReason.TOKEN -> R.string.vm_session_expired
-                    ExpiryReason.DEVICE_UNBOUND -> R.string.vm_session_device_unbound
+                    // Read before the sign-out clears it: where the server refused for good, signing in again changes nothing.
+                    ExpiryReason.DEVICE_UNBOUND -> binding.state().refusedText() ?: R.string.vm_session_device_unbound
                 }
                 messages.show(Message.Resource(text))
                 logout()
             }
         }
+    }
+
+    /** Said right after the sign-in, not only on the device page: the operator needs time to react. */
+    public suspend fun reportRefusedBinding() {
+        binding.refusals.collect { cause -> cause.refusedText()?.let { messages.show(Message.Resource(it)) } }
     }
 
     /** A 403 `only_admins`: catch up on the right; the notification only on the transition. */

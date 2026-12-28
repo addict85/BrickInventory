@@ -9,14 +9,18 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
+import java.net.HttpURLConnection
 
 /**
- * The preview store's tap in the image client, and the one place thumbnails are kept: a copy written within
- * [PreviewMemory.FRESH_MS] answers without the network, any other request goes out with no-store, so the HTTP
- * cache holds only full-resolution images and no thumbnail lies on disk twice. Offline, the store steps in.
+ * The preview store's tap in the image client, and the one place thumbnails are kept: a stored copy answers at once,
+ * whatever the server is doing, or a wall of tiles would wait out the connection timeout of a home server that is out
+ * of reach. A copy older than [PreviewMemory.FRESH_MS] is renewed behind it ([refresh]) and shows the next time.
+ * What goes out carries no-store: the HTTP cache holds only full-resolution images, no thumbnail lies on disk twice.
  */
 internal class PreviewCacheInterceptor(
     private val preview: PreviewMemory,
+    /** Renews a copy that was just shown; called with the request it answered. */
+    private val refresh: (Request) -> Unit,
     private val now: () -> Long = Clock.System::now,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -24,27 +28,35 @@ internal class PreviewCacheInterceptor(
         val address = request.url.toString()
         if (!preview.isPreview(address)) return chain.proceed(request)
         val speculative = request.tag(WarmUp::class.java) != null
-        if (!speculative && preview.fresh(address, now())) previewResponse(request, preview.read(address))?.let { return it }
-        val outgoing = request.newBuilder().cacheControl(CacheControl.Builder().noStore().build()).build()
-        val response = try {
-            chain.proceed(outgoing)
-        } catch (e: IOException) {
-            previewResponse(request, preview.read(address)) ?: throw e
-        }
-        return when {
-            response.isSuccessful -> {
-                // peekBody instead of body.bytes(): the caller still reads the body, which can be read only once.
-                val bytes = runCatching { response.peekBody(PREVIEW_MAX_BYTES).bytes() }.getOrNull()
-                // Only the warmer's requests carry the tag (PreviewPrewarmer); a warmed image becomes a
-                // used one by itself on the first real call.
-                if (bytes != null && bytes.isNotEmpty()) preview.write(address, bytes, speculative)
-                response
+        val renewal = request.tag(Renewal::class.java) != null
+        if (!speculative && !renewal) {
+            previewResponse(request, preview.read(address)?.bytes)?.let { stored ->
+                if (!preview.fresh(address, now())) refresh(request)
+                return stored
             }
-            // 504 comes from the forced cache further down, which holds no thumbnail: the store answers.
-            response.code == HTTP_GATEWAY_TIMEOUT ->
-                previewResponse(request, preview.read(address))?.also { response.close() } ?: response
-            else -> response
         }
+        return ask(chain, request, address, speculative, renewal)
+    }
+
+    private fun ask(chain: Interceptor.Chain, request: Request, address: String, speculative: Boolean, renewal: Boolean): Response {
+        val outgoing = request.newBuilder().cacheControl(CacheControl.Builder().noStore().build())
+        // Unchanged, the server says so in a few bytes instead of sending the image again.
+        if (renewal) preview.read(address)?.tag?.let { outgoing.header("If-None-Match", it) }
+        val response = chain.proceed(outgoing.build())
+        if (response.isSuccessful) {
+            // peekBody instead of body.bytes(): the caller still reads the body, which can be read only once.
+            val bytes = runCatching { response.peekBody(PREVIEW_MAX_BYTES).bytes() }.getOrNull()
+            // Only the warmer's requests carry the tag (PreviewPrewarmer); a warmed image becomes a used one by itself
+            // when it is viewed and renewed.
+            if (bytes != null && bytes.isNotEmpty()) preview.write(address, bytes, speculative, response.header("ETag"))
+        } else if (renewal) {
+            when (response.code) {
+                HttpURLConnection.HTTP_NOT_MODIFIED -> preview.confirmed(address, now())
+                // The server no longer has the image: the copy would otherwise be shown for good.
+                HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_GONE -> preview.remove(address)
+            }
+        }
+        return response
     }
 
     /**
@@ -56,7 +68,7 @@ internal class PreviewCacheInterceptor(
         return Response.Builder()
             .request(request)
             .protocol(Protocol.HTTP_1_1)
-            .code(HTTP_OK)
+            .code(HttpURLConnection.HTTP_OK)
             .message("from the preview store")
             .header("X-Vorschau-Ablage", "1")
             .header("Cache-Control", "no-store")
@@ -65,8 +77,6 @@ internal class PreviewCacheInterceptor(
     }
 
     private companion object {
-        const val HTTP_OK = 200
-        const val HTTP_GATEWAY_TIMEOUT = 504
         const val PREVIEW_MAX_BYTES = 2L * 1024 * 1024
     }
 }

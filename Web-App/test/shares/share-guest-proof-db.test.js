@@ -16,6 +16,7 @@
  *   E  proofRequired() always false → red: “from the operator's day …” (200 and a confirmation without a key)
  *   F  guestGuard's requestFacts() passing `req.url` instead of `req.originalUrl` → red: “a bound session needs …”
  *      (the proof names /api/v2/…, the router path differs: 401 request_proof_invalid)
+ *   G  requireProof() without `origin: proofOrigin(k)` → red: “a proof made for this server …” (version 3 is 401)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -87,14 +88,27 @@ test('device binding of app guest sessions', { concurrency: 1, timeout: 120_000 
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     return { privateKey, spki: publicKey.export({ type: 'spki', format: 'der' }).toString('base64') };
   };
-  /** Version 2 as the app signs it (core-network RequestProof): no body, no Content-Type on a GET. */
-  /** @param {import('node:crypto').KeyObject} key @param {string} token @param {string} target @param {string} [nonce] */
-  const proof = (key, token, target, nonce = randomBytes(18).toString('base64url')) => {
+  /** Version 2 as the app signs it (core-network RequestProof), with [origin] version 3: no body, no Content-Type on
+   * a GET. @param {import('node:crypto').KeyObject} key @param {string} token @param {string} target
+   * @param {string} [nonce] @param {string} [origin] */
+  const proof = (key, token, target, nonce = randomBytes(18).toString('base64url'), origin) => {
+    const v = origin ? 3 : 2;
     const ts = Math.floor(clock.now() / 1000);
     const body = sha256(Buffer.alloc(0)).digest('base64url');
-    const lines = ['BrickInventory-Request/2', 'GET', target, ts, nonce, body, sha256(token).digest('hex'), ''];
+    const digest = sha256(token).digest('hex');
+    const lines = [
+      `BrickInventory-Request/${v}`,
+      'GET',
+      target,
+      ts,
+      nonce,
+      body,
+      digest,
+      '',
+      ...(origin ? [origin] : []),
+    ];
     const sig = sign('sha256', Buffer.from(lines.join('\n'), 'utf8'), { key, dsaEncoding: 'der' });
-    return `v=2;ts=${ts};nonce=${nonce};body=${body};sig=${sig.toString('base64')}`;
+    return `v=${v};ts=${ts};nonce=${nonce};body=${body};sig=${sig.toString('base64')}`;
   };
 
   /** A share of the owner, confirmed by the app with `requestKey` (or without, as an older app). */
@@ -155,6 +169,21 @@ test('device binding of app guest sessions', { concurrency: 1, timeout: 120_000 
       'x-request-proof': proof(key.privateKey, bound.guest, '/api/v2/share/info'),
     });
     assert.deepEqual([elsewhere.status, elsewhere.code], [401, 'request_proof_invalid'], 'a proof for another path');
+  });
+
+  await t.test('a proof made for this server holds, one made for another address does not', async () => {
+    const INFO = '/api/v2/share/info';
+    /** @param {string} [origin] */
+    const info = origin =>
+      asGuest('GET', INFO, undefined, {
+        authorization: `Share ${bound.guest}`,
+        'x-request-proof': proof(key.privateKey, bound.guest, INFO, undefined, origin),
+      });
+    const announced = (await info()).body.share.request_proof_origin;
+    assert.equal(announced, 'http://localhost');
+    assert.equal((await info(announced)).status, 200);
+    const relayed = await info('https://other.example');
+    assert.deepEqual([relayed.status, relayed.code], [401, 'request_proof_invalid']);
   });
 
   await t.test('a key is only an app key, and only a P-256 public key', async () => {

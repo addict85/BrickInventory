@@ -1,10 +1,10 @@
 # JDK, checked Gradle wrapper and Gradle for every Android job except the build job. The cache is
 # read-only here by construction: only android.yml's build job writes it, tags read none.
-name: Android-Werkzeuge
-description: JDK 21, geprüfter Gradle-Wrapper, Gradle mit nur lesendem Cache
+name: Android tools
+description: JDK 21, checked Gradle wrapper, Gradle with a read-only cache
 inputs:
   robolectric:
-    description: Robolectric-Bibliothek aus dem Cache holen (sonst lädt jeder Job ~200 MB von Central)
+    description: Take the Robolectric library from the cache (otherwise every job loads ~200 MB from Central)
     default: 'false'
 runs:
   using: composite
@@ -12,7 +12,7 @@ runs:
     # JDK 21: Robolectric needs it for SDK 36; the Java/Kotlin target stays 17 (build-logic).
     - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
       with: { distribution: temurin, java-version: '21' }
-    - name: Gradle-Prüfsumme gegen die amtliche
+    - name: Gradle checksum against the official one
       shell: bash
       working-directory: Android-App
       run: python3 tools/gradle-wrapper-check.py gradle/wrapper/gradle-wrapper.properties && chmod +x gradlew

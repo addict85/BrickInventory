@@ -31,7 +31,7 @@ export function setKnownInCatalog(k: CatalogContext, setNumber: string): Promise
 
 /** Under the spelling it is stored under. */
 export function catalogEntry(k: CatalogContext, setNumber: string): Promise<CatalogEntry | null> {
-  return k.catalogCache.catalogEntryTo(withVersion(setNumber));
+  return k.catalogCache.catalogEntryFor(withVersion(setNumber));
 }
 
 /** Not found or invalid: then the next kind. */

@@ -64,7 +64,7 @@ internal class InstructionLoader @Inject constructor(
         onConditionChange(PdfLoadState.Rendering)
         return withContext(io) {
             val source = PdfArea.memory(content)
-            if (!open.hold(source)) throw CancellationException("Betrachter verlassen")
+            if (!open.hold(source)) throw CancellationException("viewer closed")
             source to renderer.pageCount(source)
         }
     }
@@ -110,7 +110,7 @@ internal class InstructionLoader @Inject constructor(
             catchUnlessCancelled {
                 return withContext(io) {
                     val source = PdfArea.instruction(instructions, cacheFile, display)
-                    if (!open.hold(source)) throw CancellationException("Betrachter verlassen")
+                    if (!open.hold(source)) throw CancellationException("viewer closed")
                     source to renderer.pageCount(source)
                 }
             }.onFailure { e ->
@@ -140,7 +140,7 @@ internal class InstructionLoader @Inject constructor(
         onConditionChange(PdfLoadState.Rendering)
         return withContext(io) {
             val source = PdfArea.memory(content)
-            if (!open.hold(source)) throw CancellationException("Betrachter verlassen")
+            if (!open.hold(source)) throw CancellationException("viewer closed")
             source to renderer.pageCount(source)
         }
     }

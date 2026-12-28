@@ -14,9 +14,9 @@ import type { Account } from './accountRow';
 export { opened } from './accountRow';
 export type { Account } from './accountRow';
 export {
-  accountAfterResetToken,
-  accountToEmailToken,
-  activeAccountAfterEmail,
+  accountByResetToken,
+  accountByEmailToken,
+  activeAccountByEmail,
   adoptEmailNew,
   discardEmailNew,
   discardPendingAddress,
@@ -24,10 +24,10 @@ export {
   openRegistrations,
   pendingWithoutLink,
   rememberEmailNew,
-  renewEmailTokenIfFree,
-  resetSetPasswordAfter,
-  setResetTokenIfFree,
-  switchRegistrationFree,
+  renewEmailTokenIfAllowed,
+  setPasswordByResetToken,
+  setResetTokenIfAllowed,
+  activateRegistration,
 } from './emailTokens';
 
 /** In the system frame every account goes through the owner's functions of migration 0221: one account,
@@ -105,7 +105,7 @@ export async function activeAdmin(db: DbInterface): Promise<number[]> {
 }
 
 /** An assigned password is known to the admin and whoever passed it on: only until the first change. */
-export async function addAccountOne(
+export async function insertAccount(
   db: DbInterface,
   username: string,
   hash: string,
@@ -129,7 +129,7 @@ const flagResult = (r: FlagOutcome | undefined): { before: boolean } | typeof LA
 /** Without the lock, two concurrent revocations would each still see the other as admin
  * (READ COMMITTED), and none would remain. It holds until the end of the caller's
  * transaction; without one it would end with the query and protect nothing. */
-async function belowAdminLock<T>(tx: Database, fn: (tx: DbInterface) => Promise<T>): Promise<T> {
+async function underAdminLock<T>(tx: Database, fn: (tx: DbInterface) => Promise<T>): Promise<T> {
   if (!tx.inTransaction()) throw new Error('the admin lock only holds inside a transaction (k.transact)');
   await tx.get<unknown>('SELECT pg_advisory_xact_lock($1, 0)', [LOCKS.ADMIN_INVENTORY]);
   return fn(tx);
@@ -141,7 +141,7 @@ export async function setAdmin(
   id: number,
   yes: boolean,
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
-  return belowAdminLock(db, async tx =>
+  return underAdminLock(db, async tx =>
     flagResult(
       (await tx.get<{ r: FlagOutcome }>('SELECT sys_account_set_admin($1, $2, $3) AS r', [requestSecret(), id, yes]))
         ?.r,
@@ -155,7 +155,7 @@ export async function writeActive(
   id: number,
   yes: boolean,
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
-  return belowAdminLock(db, async tx =>
+  return underAdminLock(db, async tx =>
     flagResult(
       (await tx.get<{ r: FlagOutcome }>('SELECT sys_account_set_active($1, $2, $3) AS r', [requestSecret(), id, yes]))
         ?.r,
@@ -184,7 +184,7 @@ export async function deleteAccount(
   id: number,
   own: number | null,
 ): Promise<boolean | typeof LAST_ADMIN> {
-  return belowAdminLock(db, async tx => {
+  return underAdminLock(db, async tx => {
     const r = await tx.get<{ r: 'deleted' | 'last_admin' | 'missing' }>('SELECT sys_account_delete($1, $2, $3) AS r', [
       requestSecret(),
       id,
@@ -196,7 +196,7 @@ export async function deleteAccount(
 
 /** The own account; the last active admin stays. */
 export async function deleteOwnAccount(db: Database, id: number): Promise<boolean> {
-  return belowAdminLock(
+  return underAdminLock(
     db,
     async tx => (await tx.get<{ ok: boolean }>('SELECT sys_account_delete_own($1) AS ok', [id]))?.ok === true,
   );
@@ -337,7 +337,7 @@ export async function mustChangePassword(db: DbInterface, uid: number): Promise<
   return r?.must_change_password === true;
 }
 
-export function accountToNames(db: DbInterface, name: string) {
+export function accountByLoginName(db: DbInterface, name: string) {
   return db.get<{ identifier: string; id: number | null }>('SELECT * FROM sys_account_login_lookup($1, $2)', [
     name,
     addressSearches(name),

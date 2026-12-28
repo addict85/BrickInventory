@@ -27,13 +27,13 @@ class MirrorFollowUpTest {
     fun `an outdated disk value does not turn the memory back`() = runTest {
         val limit = TokenLimit()
         val stream = Channel<String>(Channel.UNLIMITED)
-        var plate = "token-alt"
+        var stored = "token-alt"
         var memory: String? = null
         var onRead = 0
         val mirror = launch {
             limit.mirror(
                 stream.receiveAsFlow(),
-                { plate },
+                { stored },
                 { it },
                 { r: String, report: suspend (String) -> Unit -> report(r) },
                 set = { memory = it },
@@ -48,14 +48,14 @@ class MirrorFollowUpTest {
         // Discard: memory first, then the disk; the disk's notification comes too late.
         limit.write {
             memory = ""
-            plate = ""
+            stored = ""
         }
         stream.send("token-zwischen")
         testScheduler.runCurrent()
         assertEquals("an outdated disk value does not turn the memory back", "", memory)
 
         // A change that did not come via the writes counts.
-        plate = "token-fremd"
+        stored = "token-fremd"
         stream.send("token-fremd")
         testScheduler.runCurrent()
         assertEquals("token-fremd", memory)

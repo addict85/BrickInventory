@@ -1,14 +1,12 @@
 // The parts list's state and its drawn part: colour groups, the window over the entries and the position in view.
 
 import { tText } from '../../../i18n.js';
-import { html } from '../../core/escaping.js';
-import { byId, setHtml } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { tablesView } from '../../components/manual-items.js';
 import { colorGroups, groupHead, observeImages, partsCard, partsTableRow } from '../../components/parts-cards.js';
 import { viewState } from '../../core/view-state.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { showListPosition } from '../../components/list-position.js';
-import { frameLoading } from '../../components/view-frame.js';
 
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 /** @typedef {{ color: string, hex: string | null | undefined, n: number, id: number }} GroupHead */
@@ -20,13 +18,8 @@ export const PARTS_PAGE_SIZE = 100;
 export const PARTS_RESTORE_PAGE = 500;
 
 export const partsState = viewState(() => ({
-  page: 0, // most recently loaded page (a guest's paging)
-  /** The next page's cursor: '' before the first, null after the last. @type {string | null} */
-  cursor: /** @type {string | null} */ (''),
-  total: 0, // total number of parts according to the server
-  shown: 0, // parts already rendered
-  loading: false,
-  done: false,
+  /** Parts in the whole list, not only the loaded ones. */
+  total: 0,
   /** The list's entries so far (colour headers and parts), and its drawn part (components/windowed-rows.js).
    * @type {PartsEntry[]} */
   entries: [],
@@ -107,21 +100,5 @@ function partsInView(first, last) {
   const before = partsState.partsBefore;
   const a = (before[first] ?? 0) + 1;
   const b = (before[last] ?? 0) + (partsState.entries[last]?.part ? 1 : 0);
-  showListPosition('parts-position', a - 1, b - 1, Math.max(partsState.total, partsState.shown));
-}
-
-/** Loading hint or final row below the list. */
-export function updatePartsSentinel() {
-  const s = byId('parts-sentinel');
-  if (!s) return;
-  if (partsState.done) {
-    setHtml(
-      s,
-      partsState.total
-        ? html`<div class="text-medium list-note">${tText('parts.entries', { n: partsState.total })}</div>`
-        : '',
-    );
-  } else {
-    frameLoading(s, { class: 'pad-1' });
-  }
+  showListPosition('parts-position', a - 1, b - 1, partsState.total);
 }

@@ -20,7 +20,7 @@ import { createFinances } from '../src/finances';
 import { createAccount } from '../src/account';
 import { createFactors } from '../src/factors';
 import { createProfile } from '../src/profile';
-import { createForeignSources, type Sources } from '../src/externalSources';
+import { createExternalSources, type Sources } from '../src/externalSources';
 import { createSettings } from '../src/settings';
 import { createThrottle } from '../src/throttle';
 import { createDevices } from '../src/devices';
@@ -33,7 +33,6 @@ import * as setsRead from '../src/sets/readPort';
 import * as catalogRead from '../src/catalog/readPort';
 import * as wantedRead from '../src/wanted/readPort';
 import { registerJobKinds } from './jobKinds';
-export { DECLARED_KINDS, JobKindNotRegistered } from './jobKinds';
 
 export type { Services } from '../src/services';
 
@@ -46,16 +45,22 @@ interface Components {
   config?: Readonly<AppConfig>;
   clock?: Clock;
 }
-type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };
+/** What every area gets besides the services below it. */
+interface Basis {
+  db: Database;
+  clock: Clock;
+  config: Readonly<AppConfig>;
+}
 
-/** Bottom to top, each area with the lower services it needs; upward only through events
- * (e.g. atSetImageLoaded), so there is no late binding. */
+/** Bottom to top; upward only through events (e.g. onSetImageLoaded), so there is no late binding.
+ * An area is handed every service built before it; which of them it may use, and which settings, is
+ * what its own Dependencies type names (src/<area>/context.ts), so the list stands there alone.
+ * @internal only tests read it */
 export function buildServices(db: Database, components: Components = {}): Services {
-  const d = buildAreas(db, {
-    ...components,
-    config: components.config ?? config(),
-    clock: components.clock ?? systemClock,
-  });
+  const basis = { db, clock: components.clock ?? systemClock, config: components.config ?? config() };
+  const show = inspectIn(components.contexts);
+  const lower = buildCatalog(basis, buildCore(basis, show), components, show);
+  const d = { ...buildHoldings(basis, lower, show), config: basis.config, clock: basis.clock };
   registerJobKinds(d);
   return d;
 }
@@ -71,321 +76,91 @@ function inspectIn(contexts: Record<string, unknown> | undefined) {
       : undefined;
 }
 
-/** The areas up to the catalog: they only need each other and the access. */
-function buildFoundation(db: Database, { imageWorker, sources, config, clock }: Assigned, show: Show) {
-  const throttle = createThrottle({ db, clock }, show('throttle'));
-  const settings = createSettings({ db, clock, throttle }, show('settings'));
-  const mail = createMail({ clock, settings, config }, show('mail'));
-  const { jobQueue, jobTracking, jobState, jobAdmin } = createJobs(
-    { db, clock, settings, readContract: accountRead },
-    show,
-  );
+/** Settings, accounts and jobs: what every other area stands on. */
+function buildCore(basis: Basis, show: Show) {
+  const throttle = createThrottle(basis, show('throttle'));
+  const settings = createSettings({ ...basis, throttle }, show('settings'));
+  const mail = createMail({ ...basis, settings }, show('mail'));
+  const jobs = createJobs({ ...basis, settings, readContract: accountRead }, show);
   const household = createHousehold(
-    { db, clock, settings, readContract: { ...accountRead, ...inventoryRead } },
+    { ...basis, settings, readContract: { ...accountRead, ...inventoryRead } },
     show('household'),
   );
-  const devices = createDevices({ db, clock, config, jobQueue, jobState }, show('devices'));
-  const factors = createFactors({ db, clock, config, settings }, show('factors'));
-  const { account, login, registration, accountAdmin, accesses } = createAccount(
-    { db, clock, config, settings, jobQueue, household, mail, throttle, devices, factors, endShares: endAllShares },
-    show,
-  );
-  const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));
-  const idempotency = createIdempotency({ db, clock }, show('idempotency'));
-  const externalSources = createForeignSources(
-    { db, clock, settings, jobQueue, jobState, spare: sources, legoComRequests: () => config.legoComRequests },
+  const core = { throttle, settings, mail, household, ...jobs };
+  const devices = createDevices({ ...basis, ...core }, show('devices'));
+  const factors = createFactors({ ...basis, ...core }, show('factors'));
+  const accounts = createAccount({ ...basis, ...core, devices, factors, endShares: endAllShares }, show);
+  const profile = createProfile({ ...basis, ...core, ...accounts }, show('profile'));
+  const idempotency = createIdempotency(basis, show('idempotency'));
+  return { ...core, devices, factors, ...accounts, profile, idempotency };
+}
+
+/** Third parties, images, the catalog and the instructions: the same for every account. */
+function buildCatalog(basis: Basis, core: ReturnType<typeof buildCore>, components: Components, show: Show) {
+  const externalSources = createExternalSources(
+    { ...basis, ...core, overrides: components.sources },
     show('externalSources'),
   );
-  const { images, imageMisses } = createImages(
+  const images = createImages(
     {
-      db,
-      clock,
-      config,
-      jobQueue,
-      jobState,
-      household,
+      ...basis,
+      ...core,
       externalSources,
-      imageWorker,
+      imageWorker: components.imageWorker,
       readContract: { ...wantedRead, CDN_FOR_IMAGE_MASTER: catalogRead.CDN_FOR_IMAGE_MASTER },
     },
     show,
   );
-  const { catalog, bricklink, catalogPieces } = createCatalog(
-    { db, clock, settings, household, externalSources, images, readContract: { ...inventoryRead, ...setsRead } },
-    show,
-  );
+  const lower = { ...core, externalSources, ...images };
+  const catalog = createCatalog({ ...basis, ...lower, readContract: { ...inventoryRead, ...setsRead } }, show);
   const catalogSync = createCatalogSync(
-    {
-      db,
-      clock,
-      settings,
-      jobQueue,
-      jobState,
-      externalSources,
-      images,
-      imageMisses,
-      catalog,
-      bricklink,
-      catalogPieces,
-      readContract: { ...inventoryRead, ...wantedRead },
-    },
+    { ...basis, ...lower, ...catalog, readContract: { ...inventoryRead, ...wantedRead } },
     show('catalogSync'),
   );
   const instructions = createInstructions(
-    {
-      db,
-      clock,
-      jobQueue,
-      jobTracking,
-      externalSources,
-      throttle,
-      catalog,
-      catalogPieces,
-      catalogSync,
-      readContract: inventoryRead,
-    },
+    { ...basis, ...lower, ...catalog, catalogSync, readContract: inventoryRead },
     show('instructions'),
   );
   // The entry on the set is made by the catalog sync (higher); it listens to the images instead of them calling it.
-  images.atSetImageLoaded((sn, source) => catalogSync.enterSetImageLocal(sn, source));
-  return {
-    throttle,
-    settings: settings,
-    mail,
-    jobQueue,
-    jobTracking,
-    jobState,
-    jobAdmin,
-    household,
-    devices,
-    factors,
-    account,
-    login,
-    registration,
-    accountAdmin,
-    accesses,
-    profile,
-    idempotency,
-    externalSources,
-    images,
-    imageMisses,
-    catalog,
-    bricklink,
-    catalogPieces,
-    catalogSync,
-    instructions,
-  };
+  images.images.onSetImageLoaded((sn, source) => catalogSync.enterSetImageLocal(sn, source));
+  return { ...lower, ...catalog, catalogSync, instructions };
 }
 
-type Foundation = ReturnType<typeof buildFoundation>;
-
-function buildAreas(db: Database, components: Assigned): Services {
-  const show = inspectIn(components.contexts);
-  const foundation = buildFoundation(db, components, show);
-  const holdings = buildHoldings(db, foundation, components, show);
-  const items = buildItems(db, { ...foundation, ...holdings }, components, show);
-  const top = buildTop(db, { ...foundation, ...holdings, ...items }, components, show);
-  return { ...foundation, ...holdings, ...items, ...top, config: components.config, clock: components.clock };
-}
-
-/** Finances and the inventory: the valuation and the tables every item area builds on. */
-function buildHoldings(db: Database, f: Foundation, { config, clock }: Assigned, show: Show) {
-  const { settings, mail, jobQueue, jobState, household, account, externalSources, catalog, bricklink } = f;
-  const { catalogSync } = f;
+/** What accounts own, and everything on top of it. */
+function buildHoldings(basis: Basis, lower: ReturnType<typeof buildCatalog>, show: Show) {
   // The finances read the inventory and the wanted list through the owners' own repositories.
-  const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
-  const { finances, priceAlerts } = createFinances(
-    {
-      db,
-      clock,
-      config,
-      settings,
-      jobQueue,
-      jobState,
-      household,
-      catalog,
-      bricklink,
-      externalSources,
-      mail,
-      readModel: financeReadModel,
-    },
+  const readModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
+  const finances = createFinances({ ...basis, ...lower, readModel }, show);
+  const inventory = createInventory(
+    { ...basis, ...lower, ...finances, readContract: { ...inventoryRead, ...setsRead } },
     show,
   );
-  const { inventory, storageLocations, inventoryTrash } = createInventory(
-    {
-      db,
-      clock,
-      settings,
-      household,
-      account,
-      catalog,
-      bricklink,
-      catalogSync,
-      finances,
-      readContract: { ...inventoryRead, ...setsRead },
-    },
-    show,
-  );
-  return { finances, priceAlerts, inventory, storageLocations, inventoryTrash };
-}
-
-type Holdings = ReturnType<typeof buildHoldings>;
-
-/** Sets, parts and figures over the inventory. */
-function buildItems(db: Database, f: Foundation & Holdings, { config, clock }: Assigned, show: Show) {
-  const { settings, jobQueue, jobState, jobTracking, household, account, externalSources, images } = f;
-  const { catalog, bricklink, catalogPieces, catalogSync, instructions } = f;
-  const { finances, priceAlerts, inventory, storageLocations, inventoryTrash } = f;
-  const { sets, setCsvImport, setPrices, setChanges, setMissing } = createSets(
-    {
-      db,
-      clock,
-      config,
-      catalog,
-      bricklink,
-      catalogPieces,
-      catalogSync,
-      instructions,
-      externalSources,
-      images,
-      finances,
-      priceAlerts,
-      household,
-      jobQueue,
-      jobState,
-      jobTracking,
-      inventory,
-      storageLocations,
-      inventoryTrash,
-      settings,
-      account,
-      readContract: wantedRead,
-    },
-    show,
-  );
-  const parts = createParts(
-    {
-      db,
-      clock,
-      settings,
-      jobQueue,
-      household,
-      catalog,
-      bricklink,
-      catalogPieces,
-      catalogSync,
-      externalSources,
-      finances,
-      inventory,
-      storageLocations,
-    },
-    show('parts'),
-  );
-  const minifigs = createMinifigs(
-    {
-      db,
-      clock,
-      settings,
-      household,
-      catalog,
-      bricklink,
-      catalogPieces,
-      catalogSync,
-      externalSources,
-      jobQueue,
-      finances,
-      inventory,
-      storageLocations,
-    },
-    show('minifigs'),
-  );
-  return { sets, setCsvImport, setPrices, setChanges, setMissing, parts, minifigs };
-}
-
-/** The wanted list, vouchers, the collection, administration and shares on top. */
-function buildTop(db: Database, f: Foundation & Holdings & ReturnType<typeof buildItems>, a: Assigned, show: Show) {
-  const { config, clock } = a;
-  const { throttle, settings, mail, jobQueue, jobState, jobTracking, jobAdmin, household, factors } = f;
-  const { account, accountAdmin, idempotency, externalSources, images, imageMisses } = f;
-  const { catalog, bricklink, catalogSync, instructions } = f;
-  const { finances, priceAlerts, inventory, inventoryTrash, sets, setCsvImport, parts, minifigs } = f;
-  const wanted = createWanted(
-    { db, clock, settings, household, catalog, bricklink, externalSources, images, finances, priceAlerts, sets },
-    show('wanted'),
-  );
+  const holdings = { ...lower, ...finances, ...inventory };
+  const sets = createSets({ ...basis, ...holdings, readContract: wantedRead }, show);
+  const parts = createParts({ ...basis, ...holdings }, show('parts'));
+  const minifigs = createMinifigs({ ...basis, ...holdings }, show('minifigs'));
+  const items = { ...holdings, ...sets, parts, minifigs };
+  const wanted = createWanted({ ...basis, ...items }, show('wanted'));
   // The wanted list sits above the sets; it moves its rows when a set number moves.
-  sets.atAccountRenumbered((d, uid, from, to) => wanted.over(d).renumberWanted(uid, from, to));
-  const vouchers = createVouchers(
-    { db, clock, settings, accountAdmin, externalSources, throttle, jobQueue },
-    show('vouchers'),
-  );
-  const collection = createCollection(
-    {
-      db,
-      clock,
-      household,
-      jobQueue,
-      jobTracking,
-      catalog,
-      bricklink,
-      finances,
-      priceAlerts,
-      inventory,
-      inventoryTrash,
-      sets,
-      setCsvImport,
-      parts,
-      minifigs,
-      wanted,
-    },
-    show('collection'),
-  );
-  const { management, instanceSetup } = createManagement(
-    {
-      db,
-      clock,
-      settings: settings,
-      jobQueue,
-      jobState,
-      jobAdmin,
-      factors,
-      account,
-      accountAdmin,
-      idempotency,
-      catalog,
-      bricklink,
-      catalogSync,
-      instructions,
-      externalSources,
-      images,
-      imageMisses,
-      finances,
-      priceAlerts,
-      inventory,
-      inventoryTrash,
-      sets,
-      wanted,
-      vouchers,
-      mail,
-    },
-    show,
-  );
-  // What a share's guest reads: the owner's areas, never written through (src/shares/views/views.ts).
-  const reads = { finances, sets, parts, minifigs, wanted, inventory, collection, catalog };
-  const { shares, guestViews } = createShares({ db, clock, config, throttle, settings, mail, ...reads }, show);
-  return { wanted, vouchers, collection, management, instanceSetup, shares, guestViews };
+  sets.sets.onAccountRenumbered((d, uid, from, to) => wanted.over(d).renumberWanted(uid, from, to));
+  const vouchers = createVouchers({ ...basis, ...items }, show('vouchers'));
+  const collection = createCollection({ ...basis, ...items, wanted }, show('collection'));
+  const management = createManagement({ ...basis, ...items, wanted, vouchers }, show);
+  // A share's guest reads the owner's areas and never writes through them (src/shares/views/views.ts).
+  const shares = createShares({ ...basis, ...items, wanted, collection }, show);
+  return { ...items, wanted, vouchers, collection, ...management, ...shares };
 }
 
 /** Wired access; the first start creates the first account through the services built on it. */
 export function wireProcess(): { db: Database; services: Services } {
   const finished: { d: Services | null } = { d: null };
-  const k = config();
-  const db = createDb(dbConfigFromEnvironment(k), {
+  const appConfig = config();
+  const db = createDb(dbConfigFromEnvironment(appConfig), {
     firstStart: async () => {
       if (!finished.d) throw new Error('first start before the wiring');
       await finished.d.registration.createStartAdmin();
     },
   });
-  finished.d = buildServices(db, { config: k });
+  finished.d = buildServices(db, { config: appConfig });
   return { db, services: finished.d };
 }

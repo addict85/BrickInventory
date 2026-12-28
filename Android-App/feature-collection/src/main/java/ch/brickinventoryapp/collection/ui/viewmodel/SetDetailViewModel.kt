@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
@@ -84,7 +84,7 @@ public class SetDetailViewModel @Inject constructor(
      * An own instruction marked for removal: it leaves the list at once and the server learns of it only when its
      * snackbar ends without „undo“. The server keeps no trash for uploads, so undo must not need a way back there.
      */
-    public val instructionDelete: DeletionMark<ReservedInstruction> = DeletionMark(viewModelScope) { removeInstruction(it) }
+    public val instructionDelete: DeletionMark<MarkedInstruction> = DeletionMark(viewModelScope) { removeInstruction(it) }
 
     /**
      * Everything on showing, and again when this set changes in the store — here or elsewhere —
@@ -117,7 +117,7 @@ public class SetDetailViewModel @Inject constructor(
 
     // Storage location and alert wait out the debounce period; leaving the page sends them at once.
     private val storageInput = pendingInput(writes)
-    private val alarmInput = sources.alarmInput(
+    private val alertInput = sources.alertInput(
         input = pendingInput(writes),
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
@@ -141,8 +141,8 @@ public class SetDetailViewModel @Inject constructor(
         Section.ALERTS -> sources.priceAlerts(setNumber, _setDetailState)
     }
 
-    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition): Unit =
-        alarmInput.set(setNumber, direction, raw, condition)
+    override fun setPriceAlert(setNumber: String, direction: AlertDirection, raw: String, condition: Condition): Unit =
+        alertInput.set(setNumber, direction, raw, condition)
 
     /**
      * Change the quantity. The new number appears in the view right away; the other
@@ -187,7 +187,7 @@ public class SetDetailViewModel @Inject constructor(
     override fun uploadInstruction(setNumber: String, file: FileRef) {
         writes.launch {
             val read = reader.readAtMost(file, INSTRUCTION_MAX_BYTES)
-            if (read == Read.ToLarge) {
+            if (read == Read.TooLarge) {
                 messages.show(messages.text(R.string.csv_upload_too_big, INSTRUCTION_MAX_BYTES / 1024 / 1024))
                 return@launch
             }
@@ -212,12 +212,12 @@ public class SetDetailViewModel @Inject constructor(
         }
     }
 
-    override fun deleteInstruction(setNumber: String, instrId: Int) {
-        val title = _setDetailState.value.setDetail?.instructions?.firstOrNull { it.id == instrId && it.isManual }?.description
-        instructionDelete.reserve(ReservedInstruction(setNumber, instrId, title))
+    override fun deleteInstruction(setNumber: String, instructionId: Int) {
+        val title = _setDetailState.value.setDetail?.instructions?.firstOrNull { it.id == instructionId && it.isManual }?.description
+        instructionDelete.mark(MarkedInstruction(setNumber, instructionId, title))
     }
 
-    private suspend fun removeInstruction(marked: ReservedInstruction) {
+    private suspend fun removeInstruction(marked: MarkedInstruction) {
         when (val r = files.deleteInstructionNow(marked.setNumber, marked.id)) {
             is Outcome.Success -> loadDetail()
             is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
@@ -225,7 +225,7 @@ public class SetDetailViewModel @Inject constructor(
     }
 
     /** An own upload waiting for its snackbar; [title] is what the snackbar names. */
-    public data class ReservedInstruction(val setNumber: String, val id: Int, val title: String?)
+    public data class MarkedInstruction(val setNumber: String, val id: Int, val title: String?)
 
     private enum class Section { DETAIL, PRICE, HISTORY, PURCHASES, ALERTS }
 
@@ -238,7 +238,7 @@ public class SetDetailViewModel @Inject constructor(
 private const val PREVIEW_HOLD_MS = 5_000L
 
 /** The detail without the instruction that waits for „undo“; the server's own manuals share ids, so only uploads. */
-internal fun withoutInstruction(state: SetDetailUiState, gone: SetDetailViewModel.ReservedInstruction?): SetDetailUiState {
+internal fun withoutInstruction(state: SetDetailUiState, gone: SetDetailViewModel.MarkedInstruction?): SetDetailUiState {
     val detail = state.setDetail ?: return state
     if (gone == null || detail.setNumber != gone.setNumber) return state
     val kept = detail.instructions.filterNot { it.isManual && it.id == gone.id }

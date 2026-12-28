@@ -110,7 +110,7 @@ export interface TxHandleOf<D> extends DbInterface {
 /** The queries over the transaction's connection; `check` guards the frame. */
 export function txQueries(state: TxState, check: () => void): DbInterface {
   const q = async (sql: string, p?: unknown[]) => {
-    openStill(state);
+    stillOpen(state);
     check();
     await contextSync(state);
     noteQuery();
@@ -142,7 +142,7 @@ export class TransactionEnded extends Error {
     super('query after the end of its transaction (a straggler from Promise.all?)');
   }
 }
-function openStill(state: TxState): void {
+function stillOpen(state: TxState): void {
   if (!state.open) throw new TransactionEnded();
 }
 
@@ -169,6 +169,7 @@ export class UnboundQuery extends Error {
   }
 }
 
+/** @internal only tests read it */
 export class ConcurrentSavepoint extends Error {
   constructor(open: string) {
     super(
@@ -199,11 +200,11 @@ export function innerTransaction<T>(
     const accountBefore = state.account;
     const shareBefore = state.share;
     try {
-      openStill(state);
+      stillOpen(state);
       await client.query(`SAVEPOINT ${name}`);
       try {
         const r = await fn(name);
-        openStill(state);
+        stillOpen(state);
         await client.query(`RELEASE SAVEPOINT ${name}`);
         return r;
       } catch (e) {
@@ -212,7 +213,7 @@ export function innerTransaction<T>(
         state.context = contextBefore;
         state.account = accountBefore;
         state.share = shareBefore;
-        if (e !== null && typeof e === 'object') fromSavepointCaught.add(e);
+        if (e !== null && typeof e === 'object') caughtBySavepoint.add(e);
         throw e;
       }
     } finally {
@@ -223,7 +224,7 @@ export function innerTransaction<T>(
 
 /** After ROLLBACK TO SAVEPOINT the transaction is usable again: whoever catches this
  * error and delivers a replacement hides nothing. */
-const fromSavepointCaught = new WeakSet<object>();
+const caughtBySavepoint = new WeakSet<object>();
 
 /** The state of a new transaction; it is also its guard against fallback values. */
 export function newTxStatus(
@@ -236,7 +237,7 @@ export function newTxStatus(
     context: '',
     account: null,
     share: null,
-    spoils: e => state.open && !(e !== null && typeof e === 'object' && fromSavepointCaught.has(e)),
+    spoils: e => state.open && !(e !== null && typeof e === 'object' && caughtBySavepoint.has(e)),
   };
   return state;
 }

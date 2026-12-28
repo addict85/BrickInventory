@@ -1,0 +1,23 @@
+Counter-check A of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TokenStoredValueTest.kt
+Breaks: TokenWriter.write() sets the token in memory only after the disk write
+Red: token and address apply already while writing to disk
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/token/TokenWriter.kt
+@@ -54,7 +54,6 @@ internal class TokenWriter(
+         // Not carried over (tampered): the old seal stays, does not match, and the next start signs out.
+         val sealed = signedInAt?.let { signIn.seal(it, token) }
+         mirrors.setOrigin(origin)
+-        mirrors.token.set(token)
+         disk.edit {
+             it[AUTH_TOKEN_ENC] = secret
+             it.remove(AUTH_TOKEN)
+@@ -64,6 +63,7 @@ internal class TokenWriter(
+                 it.remove(SIGNED_IN_AT)
+             }
+         }
++        mirrors.token.set(token)
+     }
+ 
+     override suspend fun clearSession(): Unit = tokenLimit.write<Unit> {

@@ -6,7 +6,7 @@
  * wide margin keeps a loaded machine (a few hundred ms of jitter) from looking like an awaited notice.
  *
  * Counter-checks (measured 02.12.2026, each alone):
- *   A  in overDailyLimit() `await offerRelease(…)` again → red: "above the daily limit …" (known 836 ms, unknown 48 ms)
+ *   A  in overDailyLimit() `await offerLoginApproval(…)` again → red: "above the daily limit …" (known 836 ms, unknown 48 ms)
  *   B  in failedAttempt() the `sperr-hinweis` check awaited again → red: "at the fifth failure …" (known 423 ms, unknown 23 ms)
  *   C  (17.12.2026, SLOW_MS 1500) A again → red: "above the daily limit …"
  */

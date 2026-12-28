@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.security
 
 import ch.brickinventoryapp.model.trust.announcedLeafKey
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,16 +34,16 @@ class NextLeafAnnouncementTest {
 
     private val pinned = spki(1)
     private val next = spki(2)
-    private val reserve = spki(3)
+    private val spareKey = spki(3)
 
-    private fun pins() = Pins().apply { map[sheetPinKey(KEY)] = pinned }
+    private fun pins() = Pins().apply { map[leafPinKey(KEY)] = pinned }
 
     @Test
     fun `an announcement over the pinned leaf is remembered`() {
         val pins = pins()
-        assertTrue(adoptAnnouncement(pins, KEY, pinned, " $next , $reserve"))
-        assertEquals(setOf(next, reserve), announcedLeavesOf(pins, KEY))
-        assertEquals("$next,$reserve", pins.map[announcedLeafKey(KEY)])
+        assertTrue(adoptAnnouncement(pins, KEY, pinned, " $next , $spareKey"))
+        assertEquals(setOf(next, spareKey), announcedLeavesOf(pins, KEY))
+        assertEquals("$next,$spareKey", pins.map[announcedLeafKey(KEY)])
     }
 
     @Test
@@ -71,8 +71,8 @@ class NextLeafAnnouncementTest {
     fun `a new announcement replaces the old one`() {
         val pins = pins()
         adoptAnnouncement(pins, KEY, pinned, next)
-        adoptAnnouncement(pins, KEY, pinned, reserve)
-        assertEquals(setOf(reserve), announcedLeavesOf(pins, KEY))
+        adoptAnnouncement(pins, KEY, pinned, spareKey)
+        assertEquals(setOf(spareKey), announcedLeavesOf(pins, KEY))
     }
 
     private companion object {

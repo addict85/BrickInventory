@@ -3,6 +3,7 @@ package ch.brickinventoryapp.network.di
 import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.trust.RequestSigner
+import ch.brickinventoryapp.model.trust.SessionBound
 import ch.brickinventoryapp.model.trust.SigningFailed
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.util.APP_API_VERSION
@@ -12,7 +13,7 @@ import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.network.util.RequestProof
 import ch.brickinventoryapp.network.util.ServerClock
 import ch.brickinventoryapp.network.util.VersionsHint
-import ch.brickinventoryapp.network.util.followUpMay
+import ch.brickinventoryapp.network.util.mayRetryWithToken
 import ch.brickinventoryapp.network.util.versionsHint
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -81,7 +82,7 @@ private val CONFIRMATION_NEEDED = setOf(
  * [development]: debug build, http only to NetworkPolicy.DEVELOPMENT_HOSTS.
  */
 public class ServerGuard(
-    private val situation: AccessState,
+    private val state: AccessState,
     private val isApiClient: Boolean,
     private val development: Boolean,
     /** With the 401's code: a refused request proof needs a different word than an expired token. */
@@ -108,32 +109,36 @@ public class ServerGuard(
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
         // First: a change after this point shows up as a different generation.
-        val generation = situation.generation()
-        val serverUrl = situation.serverUrl().trim().trimEnd('/')
-        val token = situation.token()
+        val generation = state.generation()
+        val serverUrl = state.serverUrl().trim().trimEnd('/')
+        val token = state.token()
+        // After the token: writes count the generation up before they set it, so an unchanged one vouches for it.
+        val bound = original.tag(SessionBound::class.java)
+        if (bound != null && bound.generation != state.generation()) throw IOException("the request's session ended")
         val reqBuilder = toServer(original, serverUrl)
         val finalUrl = reqBuilder.build().url
         if (!NetworkPolicy.connectionAllowed(finalUrl, development)) throw PlaintextRejected(finalUrl.host)
         val ourServer = isOurServer(finalUrl, serverUrl)
         // Redirects of our own requests only within the path: they carry the token along.
-        val basis = if (ourServer) NetworkPolicy.basePath(serverUrl).orEmpty() else ""
+        val basePath = if (ourServer) NetworkPolicy.basePath(serverUrl).orEmpty() else ""
         val withToken = setHeaders(original, reqBuilder, token, ourServer, finalUrl)
 
         val outgoing = reqBuilder.build()
         // The session of the token that last went out; only it may evaluate the response.
-        val jobRun = JobRun(outgoing, send(chain, outgoing, basis), withToken && outgoing.header("Authorization") != null, generation)
-        followUp(chain, jobRun, basis, ourServer)
+        val tokenSent = withToken && outgoing.header("Authorization") != null
+        val exchange = Exchange(outgoing, send(chain, outgoing, basePath), tokenSent, generation)
+        followUp(chain, exchange, basePath, ourServer)
 
-        val sameSession = { situation.generation() == jobRun.session }
-        val evaluable = jobRun.tokenSentAlong && ourServer
-        val swapping = rotation
-        if (swapping != null && evaluable && !outgoing.url.encodedPath.endsWith(ROTATIONS_PATH)) {
-            jobRun.response = exchanged(chain, jobRun, basis, swapping, sameSession)
+        val sameSession = { state.generation() == exchange.session }
+        val judgeable = exchange.tokenSent && ourServer
+        val reason = rotation
+        if (reason != null && judgeable && !outgoing.url.encodedPath.endsWith(ROTATIONS_PATH)) {
+            exchange.response = exchanged(chain, exchange, basePath, reason, sameSession)
         }
         // A 401 or 403 from the previous server does not concern the new session.
-        if (evaluable && jobRun.response.code in setOf(401, 403) && sameSession()) reportRejection(jobRun.response)
-        if (ourServer) reportVersion(jobRun.response)
-        return jobRun.response
+        if (judgeable && exchange.response.code in setOf(401, 403) && sameSession()) reportRejection(exchange.response)
+        if (ourServer) reportVersion(exchange.response)
+        return exchange.response
     }
 
     private fun isOurServer(target: HttpUrl, serverUrl: String): Boolean =
@@ -158,7 +163,7 @@ public class ServerGuard(
     /** Token, API version and our own headers, only for our own server. Returns whether the current token goes along. */
     private fun setHeaders(original: Request, reqBuilder: Request.Builder, token: String, ourServer: Boolean, finalUrl: HttpUrl): Boolean {
         // A token only goes to the origin it is bound to; unbound, it goes to none.
-        val origin = situation.tokenOrigin()
+        val origin = state.tokenOrigin()
         val tokenBelongsHere = origin != null && origin == NetworkPolicy.origin(finalUrl.toString())
         val withToken = token.isNotBlank() && ourServer && tokenBelongsHere
         if (withToken && original.header("Authorization") == null) {
@@ -178,22 +183,23 @@ public class ServerGuard(
     }
 
     /** What last went out and came back, whether with the token, and which session it stems from. */
-    private class JobRun(var sent: Request, var response: Response, var tokenSentAlong: Boolean, var session: Long)
+    private class Exchange(var sent: Request, var response: Response, var tokenSent: Boolean, var session: Long)
 
     /**
      * Signing in sets the token and immediately fires requests; one can still
      * have gone out without a header (util/Rejected.kt). The token is read
      * now, so its binding is the current one, not the one at send time.
      */
-    private fun followUp(chain: Interceptor.Chain, jobRun: JobRun, basis: String, ourServer: Boolean) {
-        val outgoing = jobRun.sent
-        if (!followUpMay(jobRun.response.code, ourServer, outgoing.header("Authorization") != null, outgoing.method)) return
+    private fun followUp(chain: Interceptor.Chain, exchange: Exchange, basePath: String, ourServer: Boolean) {
+        val outgoing = exchange.sent
+        if (!mayRetryWithToken(exchange.response.code, ourServer, outgoing.header("Authorization") != null, outgoing.method)) return
         val (now, g) = tokenFor(outgoing.url) ?: return
-        jobRun.response.close()
-        jobRun.sent = outgoing.newBuilder().header("Authorization", "Bearer $now").build()
-        jobRun.response = send(chain, jobRun.sent, basis)
-        jobRun.tokenSentAlong = true
-        jobRun.session = g
+        if (outgoing.tag(SessionBound::class.java)?.let { it.generation != g } == true) return
+        exchange.response.close()
+        exchange.sent = outgoing.newBuilder().header("Authorization", "Bearer $now").build()
+        exchange.response = send(chain, exchange.sent, basePath)
+        exchange.tokenSent = true
+        exchange.session = g
     }
 
     /**
@@ -203,22 +209,22 @@ public class ServerGuard(
      */
     private fun exchanged(
         chain: Interceptor.Chain,
-        jobRun: JobRun,
-        basis: String,
-        swapping: RotationReason,
+        exchange: Exchange,
+        basePath: String,
+        reason: RotationReason,
         sameSession: () -> Boolean
     ): Response {
-        val old = jobRun.sent.header("Authorization")?.removePrefix("Bearer ")?.trim()
-        if (jobRun.response.code == 401) {
-            if (errorCode(jobRun.response) != ErrorCode.TOKEN_ROTATION_NEEDED) return jobRun.response
-            val newValue = swapping.needed(old.orEmpty(), NetworkPolicy.origin(jobRun.sent.url.toString()), jobRun.session)
-                ?.takeIf { sameSession() } ?: return jobRun.response
+        val old = exchange.sent.header("Authorization")?.removePrefix("Bearer ")?.trim()
+        if (exchange.response.code == 401) {
+            if (errorCode(exchange.response) != ErrorCode.TOKEN_ROTATION_NEEDED) return exchange.response
+            val newValue = reason.needed(old.orEmpty(), NetworkPolicy.origin(exchange.sent.url.toString()), exchange.session)
+                ?.takeIf { sameSession() } ?: return exchange.response
             // The new token is already stored; this request goes out once with it.
-            jobRun.response.close()
-            return send(chain, jobRun.sent.newBuilder().header("Authorization", "Bearer $newValue").build(), basis)
+            exchange.response.close()
+            return send(chain, exchange.sent.newBuilder().header("Authorization", "Bearer $newValue").build(), basePath)
         }
-        if (jobRun.response.header("X-Token-Rotation") == "faellig" && sameSession()) old?.let { swapping.due(it) }
-        return jobRun.response
+        if (exchange.response.header("X-Token-Rotation") == "faellig" && sameSession()) old?.let { reason.due(it) }
+        return exchange.response
     }
 
     /**
@@ -255,13 +261,13 @@ public class ServerGuard(
      * generation changes while reading, the values do not reliably match — then neither.
      */
     private fun tokenFor(target: HttpUrl): Pair<String, Long>? {
-        val g = situation.generation()
-        val server = situation.serverUrl().trim().trimEnd('/')
-        val token = situation.token()
-        val origin = situation.tokenOrigin() ?: return null
+        val g = state.generation()
+        val server = state.serverUrl().trim().trimEnd('/')
+        val token = state.token()
+        val origin = state.tokenOrigin() ?: return null
         val matches = token.isNotBlank() && server.isNotBlank() && NetworkPolicy.isSameOrigin(target, server) &&
             NetworkPolicy.inBasePath(target, server) && origin == NetworkPolicy.origin(target.toString())
-        return if (matches && situation.generation() == g) token to g else null
+        return if (matches && state.generation() == g) token to g else null
     }
 
     /**

@@ -129,7 +129,7 @@ export async function readManualMinifigs(
     search = null,
     figNumber = null,
   }: { page?: number; page_size?: number | null; search?: string | null; figNumber?: string | null } = {},
-  ab = new Degradations(),
+  degradations = new Degradations(),
 ) {
   const userId = await k.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);
@@ -146,7 +146,7 @@ export async function readManualMinifigs(
 
   // The market price ONLY from the cache, in one query for the whole list: a
   // live lookup per entry would make the list wait on BrickLink.
-  const prices = await ab.orElse(
+  const prices = await degradations.orElse(
     'market-price',
     k.finances.marketPricesFromCacheForMinifigs(withCondition, viewerId),
     new Map<string, number>(),

@@ -65,7 +65,7 @@ internal fun Vouchers() {
             testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()
         )
     )
-    VouchersPage(vouchers, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, exportOn = {}) { newValue, onNew ->
+    VouchersPage(vouchers, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, onExport = {}) { newValue, onNew ->
         VouchersCard(uiState = vouchers, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
     }
 }

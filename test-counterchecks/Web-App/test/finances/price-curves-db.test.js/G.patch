@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/finances/price-curves-db.test.js
+Breaks: the day change looks back further than a week
+Red: the curve and the day change
+
+diff --git a/Web-App/src/finances/repository/portfolioCurve.ts b/Web-App/src/finances/repository/portfolioCurve.ts
+--- a/Web-App/src/finances/repository/portfolioCurve.ts
++++ b/Web-App/src/finances/repository/portfolioCurve.ts
+@@ -91,7 +91,7 @@
+   days: number | null,
+ ): Promise<MonthSeries[]> {
+   const month = pointsFrom('month', days === null ? `'-infinity'::timestamptz` : START);
+-  const recent = pointsFrom('recent', 'NOW() - make_interval(days => 7)');
++  const recent = pointsFrom('recent', 'NOW() - make_interval(days => 35)');
+   const first =
+     days === null
+       ? '(SELECT h.first_at AS at, h.first_price AS price)'

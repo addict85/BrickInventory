@@ -115,7 +115,8 @@ function checkSample(
 }
 
 /** In operation: a share of the responses is checked after it went out. A deviation is logged and counted,
- * never turned into an error: the client already has its answer, and the check must not cost a request. */
+ * never turned into an error: the client already has its answer, and the check must not cost a request.
+ * @internal only tests read it */
 export function sampleContract(
   rate: number,
   random: () => number = Math.random,
@@ -161,8 +162,8 @@ export function sampleContract(
 /** Decided when the router is built, not per request: tests check every response and fail on a
  * deviation; operation checks a sample and only reports (CONTRACT_SAMPLE_PERCENT, 0 switches it off). */
 export function checkContract(
-  k: Pick<AppConfig, 'checkContract' | 'contractSampleRate'>,
+  config: Pick<AppConfig, 'checkContract' | 'contractSampleRate'>,
 ): ((req: Request, res: Response, next: NextFunction) => void) | null {
-  if (k.checkContract) return responseAgainstContract;
-  return k.contractSampleRate > 0 ? sampleContract(k.contractSampleRate) : null;
+  if (config.checkContract) return responseAgainstContract;
+  return config.contractSampleRate > 0 ? sampleContract(config.contractSampleRate) : null;
 }

@@ -1,0 +1,16 @@
+Counter-check M of Web-App/test/vouchers/voucher-pdf-bomb-db.test.js
+Breaks: the PDF process runs without the permission model
+Red: code in the PDF process reaches no file and no network
+
+diff --git a/Web-App/src/vouchers/pdfProcess.ts b/Web-App/src/vouchers/pdfProcess.ts
+index b847e0c5..a1916371 100644
+--- a/Web-App/src/vouchers/pdfProcess.ts
++++ b/Web-App/src/vouchers/pdfProcess.ts
+@@ -75,7 +75,6 @@ function runChild(task: PdfTask): Promise<PdfAnswers[PdfTask['kind']] | null> {
+       execArgv: [
+         ...process.execArgv,
+         '--max-old-space-size=256',
+-        ...SANDBOX,
+         // The coverage run's own output, written at the child's exit.
+         ...(env.NODE_V8_COVERAGE ? [`--allow-fs-write=${env.NODE_V8_COVERAGE}`] : []),
+       ],

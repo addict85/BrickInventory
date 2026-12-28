@@ -178,6 +178,12 @@ export type AppToken = {
   ip_range: string | null;
   rotated_at: string;
   request_bound?: boolean;
+  request_attested?: boolean | null;
+  [field: string]: unknown;
+};
+export type AttestationRefusal = {
+  reason: string;
+  permanent: boolean;
   [field: string]: unknown;
 };
 export type Backup = {
@@ -625,6 +631,14 @@ export type ErrorCode =
   | 'csv_skipped'
   | 'csv_quantity_invalid'
   | 'csv_no_set_number'
+  | 'csv_price_invalid'
+  | 'csv_price_ambiguous'
+  | 'csv_price_negative'
+  | 'csv_price_too_high'
+  | 'csv_price_currency'
+  | 'csv_condition_unknown'
+  | 'csv_date_invalid'
+  | 'csv_too_many_fields'
   | 'import_timeout'
   | 'import_quota'
   | 'field_required'
@@ -707,6 +721,7 @@ export type ErrorCode =
   | 'theme_invalid'
   | 'daily_limit_area'
   | 'unknown_task'
+  | 'smtp_sender_invalid'
   | 'smtp_not_configured'
   | 'smtp_certificate'
   | 'smtp_no_starttls'
@@ -1424,6 +1439,7 @@ export type GuestShare = {
   show_purchase_prices: boolean;
   expires_at: string;
   currency?: string;
+  request_proof_origin?: string;
   [field: string]: unknown;
 };
 export type GuestShareResponse = {
@@ -1951,6 +1967,12 @@ export type JobStatus = {
   sub_parts: TextPart[];
   [field: string]: unknown;
 };
+export type KeyDeposit = {
+  success: boolean;
+  attested?: boolean | null;
+  attestation?: AttestationRefusal;
+  [field: string]: unknown;
+};
 export type KeyNonce = {
   success: true;
   nonce: string;
@@ -1981,6 +2003,8 @@ export type LoginResponse = {
   token_info?: TokenDetails | null;
   cookie_missing: boolean;
   request_key_bound?: boolean;
+  request_key_attested?: boolean | null;
+  request_key_refusal?: AttestationRefusal;
   [field: string]: unknown;
 };
 export type LoginUser = {
@@ -2535,6 +2559,8 @@ export type PasskeyLogin = {
   token_info?: TokenDetails | null;
   cookie_missing: boolean;
   request_key_bound?: boolean;
+  request_key_attested?: boolean | null;
+  request_key_refusal?: AttestationRefusal;
   [field: string]: unknown;
 };
 export type PasskeyOnlyState = {
@@ -2711,6 +2737,7 @@ export type PriceAlertResponse = {
 export type PriceAlertsResponse = {
   success: boolean;
   alerts: PriceAlert[];
+  bricklink_access?: boolean;
   [field: string]: unknown;
 };
 export type PriceByCondition = {
@@ -2873,6 +2900,7 @@ export type QuantityChanged = {
   quantity: number | null;
   trash?: number;
   degraded?: string[];
+  ignored?: Array<'purchase_price' | 'condition'>;
   dropped?: Array<{
     id: number;
     quantity: number;
@@ -2932,6 +2960,7 @@ export type RemovedPart = {
 export type RequestBindingResponse = {
   success: true;
   unbound_families: number;
+  unattested_families?: number;
   required_from: string | null;
   [field: string]: unknown;
 };
@@ -3558,6 +3587,7 @@ export type VoucherList = {
   page: number;
   page_size: number;
   vouchers: Voucher[];
+  balance_lookup_off?: boolean;
   [field: string]: unknown;
 };
 export type VoucherPlaintext = {
@@ -3808,7 +3838,7 @@ export type Route =
   | { m: 'GET'; p: '/v2/catalog/sets'; a: CatalogSetsResponse }
   | { m: 'GET'; p: `/v2/catalog/sets/${string}`; a: CatalogSetDetailResponse }
   | { m: 'GET'; p: '/v2/catalog/year-distribution'; a: CatalogYearDistributionResponse }
-  | { m: 'POST'; p: '/v2/device/key'; a: DELETE_api_v2_trash_id }
+  | { m: 'POST'; p: '/v2/device/key'; a: KeyDeposit }
   | { m: 'POST'; p: '/v2/device/key/nonce'; a: KeyNonce }
   | { m: 'POST'; p: '/v2/device/step/approval'; a: StepApproval }
   | { m: 'POST'; p: '/v2/device/step/challenge'; a: StepChallenge }

@@ -1,21 +1,16 @@
 // Manual parts and figures, shared by their tabs, the item detail and the wanted XML. A write announces
 // itself ('figsChanged', 'manualPartsChanged') and the showing tab reloads, so no view imports another.
 import { emit, subscribe } from '../core/events.js';
-import { genuine, registerActions } from '../core/registry.js';
-import { condBadges, ownerBadges, rowsButton } from './components.js';
+import { registerActions } from '../core/registry.js';
 import { t, tText } from '../../i18n.js';
-import { colorName } from '../core/foreign-words.js';
-import { escHex, html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
-import { byId, TRASH_ICON_SVG, activeTab, phoneWidth, queryAll } from '../generic/dom.js';
-import { fmtMoney } from '../generic/format.js';
+import { byId, activeTab, phoneWidth, queryAll } from '../generic/dom.js';
 import { toast, showError } from '../generic/messages.js';
 import { deleteRestorable } from './deletion.js';
+import { setPartSearch } from '../core/foreign-words.js';
+import { addLocationParam, addScopeParam } from './account-filter.js';
 import { chooseOne } from '../generic/confirm-prompt.js';
-import { accountCurrency } from '../core/state.js';
 import { viewState } from '../core/view-state.js';
-import { isGuest } from '../core/share-mode.js';
 
 const manualItemsState = viewState(() => ({
   /** @type {ManualMinifig[]} */
@@ -42,6 +37,44 @@ export function setManualMinifigs(list) {
 /** Set by the parts tab after loading. @param {ManualPart[]} list */
 export function setManualParts(list) {
   manualItemsState.manualPartsCache = list;
+}
+
+/**
+ * The account filter and the search text; scopeQuery() alone let the search pass the manual tiles by.
+ * @param {string} view name of the scope ('parts' | 'minifigs')
+ * @param {string} searchId ID of the filter bar's search field
+ */
+export function manualQuery(view, searchId) {
+  const p = new URLSearchParams();
+  addScopeParam(p, view);
+  // The location filter exists only for gallery and parts (LOCATION_VIEWS); for 'minifigs' nothing is added.
+  addLocationParam(p, view);
+  const q = byId(searchId)?.value?.trim();
+  if (q && view === 'parts') setPartSearch(p, q);
+  else if (q) p.set('search', q);
+  const s = p.toString();
+  return s ? '?' + s : '';
+}
+
+/** The parts per request once the unpaged answer reached the server's limit. */
+const REST_PAGE = 500;
+
+/**
+ * Every manually captured part of the filter: tiles, sums and the detail need the whole list. The server cuts
+ * an unpaged answer (MANUAL_UNPAGED_LIMIT) and names the total; the rest of a larger stock follows page by page.
+ */
+export async function fetchManualParts() {
+  const query = manualQuery('parts', 'parts-search');
+  const d = await api('GET', `/v2/parts/manual${query}`);
+  if (!d.success) return null;
+  const parts = d.parts || [];
+  while (parts.length < d.total) {
+    const page = Math.floor(parts.length / REST_PAGE) + 1;
+    const next = await api('GET', `/v2/parts/manual${query || '?'}&page=${page}&page_size=${REST_PAGE}`);
+    if (!next.success || !next.parts?.length) break;
+    parts.push(...next.parts);
+  }
+  return parts;
 }
 
 /**
@@ -229,76 +262,6 @@ export function csvImportStatus(elId, state, msg) {
   el.dataset.state = ['success', 'warn', 'error'].includes(state) ? state : 'running';
   el.hidden = false;
   el.textContent = msg;
-}
-
-/** @param {ManualPart | ManualMinifig} p @param {boolean} isPart */
-function manualImageCell(p, isPart) {
-  const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
-  const ph = isPart ? 'part' : 'minifig';
-  return imgSrc
-    ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph })
-    : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent(ph)}</span>`;
-}
-
-/** For the part the trash carries (number, color, owner), for the figure (number, owner) — the same
- * order as on the tiles. @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {unknown} number */
-function manualDeleteButton(p, isPart, number) {
-  const deleteClick = isPart ? 'deleteManualPartStop' : 'deleteManualFigStop';
-  const deleteTitle = tText(isPart ? 'parts.delete.title' : 'figs.delete');
-  const deleteArgs = isPart
-    ? html`data-arg="${number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}"`
-    : html`data-arg="${number}" data-arg2="${p.user_id || ''}"`;
-  return html`<button class="delbtn" data-click="${deleteClick}"${genuine()} ${deleteArgs} title="${deleteTitle}" aria-label="${deleteTitle}">${TRASH_ICON_SVG}</button>`;
-}
-
-/** @param {ManualPart | ManualMinifig} p */
-function colorCell(p) {
-  const name = 'color_name' in p && typeof p.color_name === 'string' ? p.color_name : null;
-  return html`<td><div class="inline-row-5">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(name)}</div></td>`;
-}
-
-/** @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {'part'|'fig'} kind */
-function manualRow(p, isPart, kind) {
-  const number = isPart ? p.part_number : p.fig_number;
-  const blNumber = (isPart ? p.bl_part_number : p.bl_fig_number) || number;
-  const name = isPart ? p.part_name : p.fig_name;
-  const price = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
-  return html`<tr class="cursor-pointer" data-click="openManDetail" data-arg="${kind}" data-arg2="${number}" data-arg3="${isPart ? p.color_id || 0 : 0}">
-    <td>${manualImageCell(p, isPart)}</td>
-    <td>${rowsButton(
-      { click: 'openManDetail', arg: kind, arg2: String(number), arg3: isPart ? Number(p.color_id) || 0 : 0 },
-      html`<span class="item-number-small" title="${number}">${blNumber}</span>`,
-      tText('row.open', { name: name || number, nr: blNumber }),
-    )}</td>
-    <td class="max-200">${name || '—'}</td>
-    ${isPart ? colorCell(p) : ''}
-    <td><span class="item-number">${p.quantity || 0}</span></td>
-    <td>${condBadges(p, true)}</td>
-    <td class="price">${fmtMoney(price, accountCurrency)}</td>
-    ${isGuest() ? '' : html`<td class="text-small">${p.storage || ''}</td><td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>`}
-  </tr>`;
-}
-
-/**
- * One table function for parts and figures, so the two do not drift apart.
- * @param {(ManualPart | ManualMinifig)[]} items the entries from the respective cache
- * @param {'part'|'fig'} kind
- */
-export function manualTable(items, kind) {
-  const isPart = kind === 'part';
-  const header = [
-    t('col.image_th'),
-    isPart ? t('col.part_nr') : t('col.number'),
-    t('col.name'),
-    ...(isPart ? [t('col.color')] : []),
-    t('detail.qty'),
-    t('common.condition'),
-    t('detail.purchase_price'),
-    // Where it is kept and the delete button: the owner's, never a share's guest's.
-    ...(isGuest() ? [] : [t('detail.storage'), '']),
-  ];
-  const row = (/** @type {ManualPart | ManualMinifig} */ p) => manualRow(p, isPart, kind);
-  return html`<div class="tw"><table class="dt fs-2" aria-label="${tText(isPart ? 'parts.manual_section' : 'finance.figs_section')}"><thead><tr>${header.map(h => html`<th>${h}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
 }
 
 /**

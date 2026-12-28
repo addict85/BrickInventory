@@ -29,5 +29,5 @@ public interface SetFilesRepository {
         description: String,
     ): Outcome<Unit>
 
-    public suspend fun deleteInstructionNow(setNumber: String, instrId: Int): Outcome<Unit>
+    public suspend fun deleteInstructionNow(setNumber: String, instructionId: Int): Outcome<Unit>
 }

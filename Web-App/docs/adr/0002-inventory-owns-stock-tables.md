@@ -22,4 +22,4 @@ receives the stock via its read model.
 
 Whoever looks for the table `sets` in `src/sets` finds it in `scripts/checks/table-owners.js`.
 When a set is renumbered (`src/sets/renumber.ts`), every owner moves its rows
-itself; the wanted list registers for this with `atAccountRenumbered` (`startup/wiring.ts`).
+itself; the wanted list registers for this with `onAccountRenumbered` (`startup/wiring.ts`).

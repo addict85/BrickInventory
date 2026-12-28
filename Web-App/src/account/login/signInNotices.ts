@@ -54,7 +54,7 @@ function mailNotices(k: AccountContext, uid: number, notices: SignInNotice[]): P
     if (!(await k.mail.mailConfigured())) return 'no_mail';
     const profile = await k.accounts.profileRow(uid);
     if (!profile?.email) return 'no_mail';
-    const lang = String(await k.settings.userValue(uid, 'language', 'de'));
+    const lang = await k.settings.accountLanguage(uid);
     const entries = notices.map(n => ({ kind: n.kind, label: n.label, at: n.created_at }));
     const r = await k.mail.mailSignInNotice(profile.email, profile.username, entries, {
       lang,

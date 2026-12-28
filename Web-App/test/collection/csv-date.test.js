@@ -27,6 +27,8 @@ test('day first, not month', () => {
 test('ISO stays ISO', () => {
   // The own export format — it must not be reinterpreted as day-first.
   assert.equal(csvDate('2026-03-05'), '2026-03-05');
+  assert.equal(csvDate('2026-03-05T10:20:30.000Z'), '2026-03-05', 'a time stamp counts by its day');
+  assert.equal(csvDate('2026-02-31'), null, 'an impossible ISO date too');
 });
 
 test('two-digit years', () => {
@@ -60,18 +62,19 @@ test('empty and unusable inputs yield null', () => {
  */
 test('every CSV import normalizes the date', async () => {
   const _req = require('../helpers/sources').buildAndRequire();
-  const { setCsvRows } = require('../helpers/sources').areaPage('sets');
-  const { csvSharedInput } = _req('src/contract/csvFormat.js');
+  const { setCsvRows } = _req('src/sets/csvImport/csvImport.js');
+  const { csvSharedInput, amountReader } = _req('src/contract/csvValues.js');
+  const price = amountReader([]);
   const { rows } = await setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n');
   assert.equal(rows[0].acquiredAt, '2026-02-01', 'Sets: 01.02.2026 is 1 February');
   assert.equal(
-    csvSharedInput({ acquired_at: '01.02.2026' }).acquired_at,
+    csvSharedInput({ acquired_at: '01.02.2026' }, price).acquired_at,
     '2026-02-01',
     'Parts and minifigs: 01.02.2026 is 1 February',
   );
-  assert.equal(
-    csvSharedInput({ erfassungsdatum: '31.02.2026' }).acquired_at,
-    null,
-    'an impossible date is discarded instead of being passed to the database',
+  assert.throws(
+    () => csvSharedInput({ erfassungsdatum: '31.02.2026' }, price),
+    { code: 'csv_date_invalid' },
+    'an impossible date is refused, not booked as today and not passed to the database',
   );
 });

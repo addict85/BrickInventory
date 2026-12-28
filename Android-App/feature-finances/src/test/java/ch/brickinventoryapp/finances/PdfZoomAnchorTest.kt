@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.finances
 
-import ch.brickinventoryapp.finances.ui.screens.PagesSituation
+import ch.brickinventoryapp.finances.ui.screens.PagesPosition
 import ch.brickinventoryapp.finances.ui.screens.zoomTargetX
 import ch.brickinventoryapp.finances.ui.screens.zoomTargetY
 import org.junit.Test
@@ -33,8 +33,8 @@ class PdfZoomAnchorTest {
         val h get() = baseHeight * z
         val step get() = h + spacing
 
-        fun visible(): List<PagesSituation> = (first until first + 6).map { i ->
-            PagesSituation(i, (edge - offset + (i - first) * step).toInt(), h.toInt())
+        fun visible(): List<PagesPosition> = (first until first + 6).map { i ->
+            PagesPosition(i, (edge - offset + (i - first) * step).toInt(), h.toInt())
         }
 
         /** Page and fraction (0..1) under viewport height [y]. */

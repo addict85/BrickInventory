@@ -9,8 +9,8 @@ diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datas
      val outcome = outcomeOf(status, obj)
      val sent = when (this) {
          // A set that is gone (or a server without the route) has nothing to keep the list with.
--        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> deleteClassify(outcome)
-+        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure -> deleteClassify(outcome)
+-        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> classifyDeletion(outcome)
++        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure -> classifyDeletion(outcome)
          else -> classify(outcome)
      }
      if (sent !is SendOutcome.Accepted || obj == null) return sent

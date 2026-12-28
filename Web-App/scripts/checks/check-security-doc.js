@@ -2,16 +2,16 @@
 'use strict';
 
 /**
- * docs/SECURITY-DESIGN.md (English) and docs/SICHERHEIT.md (German) name deadlines and budgets that
- * live in code; operators and reviewers rely on them. Every number there marked `<!-- = NAME -->` must
- * equal the value the code defines, and every name below must be marked at least once in each language,
- * so a changed default cannot leave either threat model behind. `npm run lint` runs it.
+ * docs/SECURITY-DESIGN.md names deadlines and budgets that live in code; operators and reviewers rely
+ * on them. Every number there marked `<!-- = NAME -->` must equal the value the code defines, and every
+ * name below must be marked at least once, so a changed default cannot leave the threat model behind.
+ * docs/SICHERHEIT.md is a German summary and names no such number. `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const DOCS = ['SECURITY-DESIGN.md', 'SICHERHEIT.md'];
+const DOCS = ['SECURITY-DESIGN.md'];
 
 /** Where each value is defined, and the pattern that captures it.
  * @type {Record<string, [string, RegExp]>} */
@@ -61,4 +61,4 @@ if (errors.length) {
   console.error(`[security-doc] ${errors.length} deviation(s):\n  ${errors.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`[security-doc] ${marked} values agree with the code in ${DOCS.length} files`);
+console.log(`[security-doc] ${marked} values agree with the code in ${DOCS.join(', ')}`);

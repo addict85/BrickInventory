@@ -38,14 +38,14 @@ class BasePathTest {
     private val server = MockWebServer().apply { start() }
     private val basis = server.url("/brick").toString().trimEnd('/')
 
-    private val situation = object : AccessState {
+    private val state = object : AccessState {
         override fun serverUrl() = basis
         override fun token() = "geheim"
         override fun tokenOrigin(): String? = NetworkPolicy.origin(basis)
         override fun generation() = 0L
     }
     private val client = OkHttpClient.Builder()
-        .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = {}))
+        .addInterceptor(ServerGuard(state, true, development = true, sessionExpired = {}))
         .followRedirects(false).followSslRedirects(false)
         .readTimeout(2, TimeUnit.SECONDS).build()
 

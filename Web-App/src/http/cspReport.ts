@@ -13,6 +13,7 @@ const PER_ADDRESS = 10;
 const AT_MOST_ADDRESSES = 1000;
 const F = processWide('cspReport', () => ({ since: 0, throttled: 0, perAddress: new Map<string, number>() }));
 
+/** @internal only tests read it */
 export function cspMessageFree(address: string, now: number): boolean {
   const _perAddress = F.perAddress;
   if (now - F.since >= WINDOW_MS) {

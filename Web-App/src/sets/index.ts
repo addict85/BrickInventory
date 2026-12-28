@@ -9,9 +9,5 @@ export type {
   SetChangesServices,
   SetMissingServices,
 } from './area';
-export { setCsvRows } from './csvImport';
 export { INSTRUCTION_ROOT } from './instructions';
-export type { Acquisition, Progress } from './addSet';
-export type { Shift } from './setMove';
-export type { ImportRow } from './csvImport';
 export { SetCsvPayload } from './csvImport';

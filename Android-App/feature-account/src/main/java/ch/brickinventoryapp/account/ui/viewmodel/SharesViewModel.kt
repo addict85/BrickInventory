@@ -13,7 +13,7 @@ import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.PageState
@@ -84,7 +84,7 @@ internal class SharesViewModel @Inject constructor(
 
     override fun load() {
         viewModelScope.launch {
-            _state.update { it.copy(fetch = Load.Loads) }
+            _state.update { it.copy(fetch = Load.Loading) }
             when (val r = repo.list()) {
                 is Outcome.Success -> _state.update {
                     it.copy(
@@ -116,7 +116,7 @@ internal class SharesViewModel @Inject constructor(
         if (r is Outcome.Failure && stepUpRefusal(r)) return r
         when (r) {
             is Outcome.Success -> {
-                messages.show(Message.Resource(R.string.shares_extended, listOf(fmtDatum(r.data.expiresAt, Locale.getDefault()).orEmpty())))
+                messages.show(Message.Resource(R.string.shares_extended, listOf(fmtDate(r.data.expiresAt, Locale.getDefault()).orEmpty())))
                 load()
             }
             is Outcome.Failure -> messages.show(errorMessage(r))

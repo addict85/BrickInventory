@@ -12,4 +12,4 @@ index 3c030c76..b50777d3 100644
 -const MANUAL_UNPAGED_LIMIT = 50_000;
 +const MANUAL_UNPAGED_LIMIT = 1_000_000;
  
- type ManualPartsWish = Omit<repo.ManualPartsFilter, 'exact'> & PagesWish;
+ type ManualPartsRequest = Omit<repo.ManualPartsFilter, 'exact'> & PageRequest;

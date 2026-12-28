@@ -102,7 +102,7 @@ fun MainScaffold(
 
     // Bottom bar and side bar share this path so that both treat the
     // scroll position the same.
-    fun tabChoose(screen: Any) {
+    fun selectTab(screen: Any) {
         onTabTapped(screen)
         if (navController.currentBackStackEntry?.destination?.hasRoute<ManagementTarget.Monitoring>() == true) {
             navController.popBackStack()
@@ -124,7 +124,7 @@ fun MainScaffold(
         val narrow = maxWidth.value < MIDDLE_WIDTH_DP
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
-        TabFrame(kind, bottomNavItems, ::isSelected, ::tabChoose) {
+        TabFrame(kind, bottomNavItems, ::isSelected, ::selectTab) {
             Scaffold(
                 modifier = Modifier.fillMaxSize().nestedScroll(collapse.nestedScrollConnection),
                 topBar = {
@@ -222,7 +222,7 @@ private fun MainContent(
     // web app) as soon as an import runs — no matter where it was started.
     if (csvImport != null) {
         val state by csvImport.state.collectAsStateWithLifecycle()
-        if (state.jobRun.running) {
+        if (state.importRun.running) {
             CsvImportBanner(
                 CsvProgress(
                     done = state.done,
@@ -232,7 +232,7 @@ private fun MainContent(
                     warn = state.warn,
                     err = state.err
                 ),
-                running = state.jobRun.running,
+                running = state.importRun.running,
                 onCancel = csvImport.onCancel,
             )
         }

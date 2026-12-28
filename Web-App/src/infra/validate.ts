@@ -55,7 +55,7 @@ export function urlOrNull(text: string): URL | null {
 
 /** Only a plain address: nodemailer reads `x<a@b.de>` or `a@b.de,c` as a list with
  * display names; the availability check and target throttle would then count a different string. */
-export const EMAIL_RE = /^[^\s@<>",;:()[\]\\]+@[^\s@<>",;:()[\]\\]+\.[^\s@<>",;:()[\]\\]+$/;
+const EMAIL_RE = /^[^\s@<>",;:()[\]\\]+@[^\s@<>",;:()[\]\\]+\.[^\s@<>",;:()[\]\\]+$/;
 export function emailValid(v: unknown): v is string {
   return typeof v === 'string' && v.length <= 254 && EMAIL_RE.test(v) && !/\p{Cc}/u.test(v);
 }

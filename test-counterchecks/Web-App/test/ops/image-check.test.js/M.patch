@@ -1,0 +1,17 @@
+Counter-check M of Web-App/test/ops/image-check.test.js
+Breaks: an older signed image is taken over
+Red: an image older than the installed one is refused, except with --allow-downgrade
+
+diff --git a/Web-App/scripts/ops/check-image.sh b/Web-App/scripts/ops/check-image.sh
+index 8dd7601c..2ecfa1aa
+--- a/Web-App/scripts/ops/check-image.sh
++++ b/Web-App/scripts/ops/check-image.sh
+@@ -85,7 +85,7 @@ if [ -n "$installed" ] && [ "$installed" != "$app" ] && docker image inspect "$i
+ fi
+ docker pull -q "$app" >/dev/null
+ new=$(version_of "$app")
+-if [ -n "$old" ] && [ -n "$new" ] && older "$new" "$old"; then
++if [ -n "$old" ] && [ -n "$new" ] && false; then
+   echo "[image] $REPO:$tag is OLDER than the installed image: ${new% *} (${new#* }) instead of ${old% *} (${old#* })." >&2
+   if [ "$ALLOW_DOWNGRADE" = no ]; then
+     echo "[image] Nothing changed. If you did not ask for an old version, the tag may have been moved: do not install it." >&2

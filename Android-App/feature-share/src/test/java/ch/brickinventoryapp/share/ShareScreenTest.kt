@@ -43,7 +43,7 @@ import java.time.Duration
  * Counter-checks (15.12.2026, each alone, then reverted):
  *   A  ShareScreen's bar from BAR without the filter on the shared views → red „only the shared areas …“
  *      (the wishlist destination is there)
- *   B  GuestGallery's SearchWithFilter with the owner's `scanOn = {}` → red „the owner's gallery without a
+ *   B  GuestGallery's SearchWithFilter with the owner's `onScanNumber = {}` → red „the owner's gallery without a
  *      control …“ (the scanner's button is there)
  *   C  GuestGallery without the GalleryMetrics row → red „the owner's gallery …“ (no „1 Set“ chip)
  *   D  GuestPager.more() asking page 1 again → red „a longer gallery loads its next page …“

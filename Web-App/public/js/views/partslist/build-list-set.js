@@ -6,7 +6,7 @@ import { tText } from '../../../i18n.js';
 import { registerActions } from '../../core/registry.js';
 import { subscribe } from '../../core/events.js';
 import { viewState } from '../../core/view-state.js';
-import { buildList, partKey } from '../../components/build-list-state.js';
+import { buildList, partKey, shortfallOf } from '../../components/build-list-state.js';
 import { flushMissing, rememberMissing, unsavedMissing } from '../../components/missing-saves.js';
 import { reimportParts } from '../../components/set-commands.js';
 import { frameEmpty } from '../../components/view-frame.js';
@@ -37,9 +37,6 @@ const setView = viewState(() => ({
 
 const haveFields = () =>
   [...document.querySelectorAll('#pl-result .pl-have-input')].filter(e => e instanceof HTMLInputElement);
-
-/** @param {HTMLInputElement} el */
-const missingIn = el => Math.max(0, (parseInt(el.dataset.need ?? '', 10) || 0) - (parseInt(el.value, 10) || 0));
 
 function park() {
   setView.parked = {
@@ -99,7 +96,7 @@ function showHead(setNumber, name, known) {
 }
 
 function countMissing() {
-  const n = haveFields().reduce((sum, el) => sum + missingIn(el), 0);
+  const n = haveFields().reduce((sum, el) => sum + shortfallOf(el), 0);
   const out = byId('pl-missing');
   const text = n ? counted('common.n_missing', n) : tText('pl.set_complete');
   if (out.textContent !== text) out.textContent = text;
@@ -111,7 +108,7 @@ function currentList() {
   /** @type {MissingList} */
   const list = { parts: [...setView.hidden.parts], minifigs: [...setView.hidden.minifigs] };
   for (const el of haveFields()) {
-    const quantity = missingIn(el);
+    const quantity = shortfallOf(el);
     if (!quantity) continue;
     const [number = '', color] = String(el.dataset.key).split('__');
     if (el.dataset.type === 'M') list.minifigs.push({ fig_number: number, quantity });

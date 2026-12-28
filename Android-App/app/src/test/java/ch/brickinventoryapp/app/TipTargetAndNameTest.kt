@@ -16,11 +16,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
+import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
 import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
-import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
+import ch.brickinventoryapp.account.ui.screens.StartPasswordForm
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.catalog.ui.CatalogUiState
@@ -270,10 +270,10 @@ class TipTargetAndNameTest {
     ) { SetupScreen(currentUrl = "https://brick.example.org", onSave = {}, addresses = NetworkAddressRules, development = false) }
 
     @Test
-    fun startPassword() = check("start password") { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
+    fun startPassword() = check("start password") { StartPasswordForm(AccountUiState(), { _, _, _ -> }, {}) }
 
     @Test
-    fun secondFactor() = check("second factor") { SecondFactorRequiredMask(SecondFactorUiState(active = false), {}, {}, {}, {}) }
+    fun secondFactor() = check("second factor") { SecondFactorRequiredForm(SecondFactorUiState(active = false), {}, {}, {}, {}) }
 
     @Composable
     private fun LoginContent(form: LoginForm) = LoginScreen(

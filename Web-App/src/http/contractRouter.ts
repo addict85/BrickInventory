@@ -9,11 +9,12 @@ import { sendError } from './httpResponse';
 import { bodyProofHolds } from './bodyDigest';
 import { answerConditionally } from './conditionalList';
 import { revalidates, REVALIDATE } from './cachePolicy';
-import { legacyHeaders } from '../contract/legacy';
+import { legacyHeaders, type Legacy } from '../contract/legacy';
 import { appApiLevel } from './apiVersion';
+import { signedInByCookie } from './userId';
 import { log } from '../infra/log';
 import { reportDeviation } from './contractResponses';
-export { checkContract, sampleContract } from './contractResponses';
+export { checkContract } from './contractResponses';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
@@ -34,12 +35,12 @@ export function ifMatchOf(req: { ifMatch: string | null; apiUser: { user_id: num
 /** The same for a `public` route: nobody has to be signed in. */
 export type OpenRequest<K extends Key> = ContractRequest<K, Request>;
 
-/** A query value is a text: repeated (?a=1&a=2) it becomes a list, and
- * `.trim()` or a regex on it would mistake the type. */
 const QUERY_AT_MOST = 4000;
 
-/** Immediately before the route: it gets query and body as the schema converts them
- * (req.queryArgs, req.input), never raw. */
+/** PostgreSQL stores no NUL: a text with one in the address would come back from any query as a 500. Bodies lose
+ * theirs in the contract's text types. */
+const hasNul = (value: string) => value.includes('\0');
+
 const IDS = new Set(['id']);
 type Checked = { input: unknown; queryArgs: unknown; pathArgs: Record<string, unknown>; ifMatch: string | null };
 
@@ -73,17 +74,18 @@ export function checkedPathArgs(
   for (const [name, schema] of Object.entries(PATH as Record<string, z.ZodType>)) {
     if (!Object.hasOwn(params, name)) continue;
     const r = schema.safeParse(params[name]);
-    if (!r.success) return { field: name, id: IDS.has(name) };
+    if (!r.success || hasNul(String(params[name]))) return { field: name, id: IDS.has(name) };
     args[name] = r.data;
   }
   const unknownParam = Object.keys(params).find(name => !Object.hasOwn(PATH, name));
   return unknownParam ? { field: unknownParam.slice(0, 40), id: false } : { args };
 }
 
-/** Each step sends its own error and then answers false. */
+/** A query value is a text: repeated (?a=1&a=2) it becomes a list, and `.trim()` or a regex on it would
+ * mistake the type. Like the other steps it sends its own error and then answers false. */
 function queryTextsOk(req: Request, res: Response): boolean {
   for (const [name, value] of Object.entries(req.query ?? {}))
-    if (typeof value !== 'string' || value.length > QUERY_AT_MOST) {
+    if (typeof value !== 'string' || value.length > QUERY_AT_MOST || hasNul(value)) {
       sendError(req, res, 'invalid', 'input_invalid', { field: name.slice(0, 40) });
       return false;
     }
@@ -116,6 +118,8 @@ function queryArgsOk(route: Route, req: Request, res: Response, checked: Checked
   return true;
 }
 
+/** Immediately before the route: it gets query and body as the schema converts them
+ * (req.queryArgs, req.input), never raw. */
 function validateInput(route: Route, req: Request, res: Response, next: NextFunction): void {
   const checked = req as unknown as Checked;
   if (
@@ -154,7 +158,7 @@ export function guard<R extends Request>(
 const isGuard = (step: unknown): step is Guard<Request> => typeof step === 'function' && 'accepts' in step;
 
 /** The guards the router puts in front of a `login` or `admin` route; built from the account services
- * (src/account/http/inbox.ts), which this layer does not know. */
+ * (src/account/http/entry.ts), which this layer does not know. */
 export interface AccessGuards {
   readonly login: Guard<AuthedRequest>;
   readonly admin: Guard<AuthedRequest>;
@@ -178,7 +182,7 @@ type KeyBelow<P extends string> = Key extends infer K
 /** What a route returns is put by the router into the envelope `{ success: true, … }`. Only
  * routes whose contract names `success` have one; the others answer themselves. `object`, not
  * `Record<string, unknown>`, for a contract without fields: an interface has no index signature. */
-export type Result<K extends Key> =
+type Result<K extends Key> =
   ResponseBody<K> extends infer R
     ? [keyof R] extends [never]
       ? [R] extends [never]
@@ -207,7 +211,7 @@ type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
   ? T
   : T & { [F in Surplus<K, T>]: 'not in the contract' };
 /** An event of a stream in the same envelope as the query's response (contract: `event`). */
-export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
+export const inEnvelope = <T extends object>(data: T) => ({ success: true as const, ...data });
 
 /** Keys of guest routes: their guard depends on the shared view, so the route passes it and the router checks it. */
 type GuestKey = { [K in Key]: AccessOf<K> extends 'guest' ? K : never }[Key];
@@ -246,10 +250,28 @@ export type ContractRouter<P extends string> = Omit<
 
 /** A router under a different prefix than that of its keys: its routes would be
  * reachable under a path the contract does not know. */
-class WrongMounted extends Error {
+class WronglyMounted extends Error {
   constructor(prefix: string, basis: string) {
     super(`contract router for ${prefix} is mounted under ${basis || '/'}`);
   }
+}
+
+/** The page a browser gets that asked for none: its own code always names one. */
+const BROWSER_PAGE = 500;
+
+/** The end of a legacy form in the answer's headers. A whole list costs megabytes; a browser comes with the
+ * code of this server, so nobody there still needs one, and it gets the first page. */
+function announceLegacy(legacy: Legacy, req: Request, res: Response): void {
+  const q = (req as unknown as { queryArgs: { page_size?: number; cursor?: string } }).queryArgs;
+  if (legacy.unpaged) {
+    if (q.page_size || typeof q.cursor === 'string') return;
+    if (signedInByCookie(req)) {
+      q.page_size = BROWSER_PAGE;
+      return;
+    }
+  }
+  const sunset = legacyHeaders(legacy, appApiLevel(req));
+  if (sunset) res.set(sunset);
 }
 
 /** A `stepUp` route that answers success without deciding forgot its guard: 500 instead. */
@@ -316,7 +338,7 @@ export function contractRouter<P extends string>(
         ...guarded,
         ...steps,
         (req: Request, res: Response, next: NextFunction) => {
-          if (req.baseUrl.toLowerCase() !== prefix.toLowerCase()) throw new WrongMounted(prefix, req.baseUrl);
+          if (req.baseUrl.toLowerCase() !== prefix.toLowerCase()) throw new WronglyMounted(prefix, req.baseUrl);
           res.locals.contractKey = key;
           // If the step guard at the entrance (res.locals.step set) assigned this route to a different
           // brand than Express did, its approval does not apply: closed instead of open.
@@ -329,8 +351,7 @@ export function contractRouter<P extends string>(
           // The last line for the request proof: by now every body the route reads has been read.
           if (bodyProofHolds(req) !== true) return sendError(req, res, 'not_signed_in', 'request_proof_invalid');
           cacheHeaders(req, res, key, route);
-          const sunset = legacy && legacyHeaders(legacy, appApiLevel(req));
-          if (sunset) res.set(sunset);
+          if (legacy) announceLegacy(legacy, req, res);
           const r = await handler(req, res);
           if (r === undefined || r === res || res.headersSent) return;
           res.json({ success: true, ...(r as object) });
@@ -339,7 +360,7 @@ export function contractRouter<P extends string>(
       return router;
     },
     attachOne(kind: ContractRouter<string>) {
-      if (!kind.prefix.startsWith(prefix)) throw new WrongMounted(kind.prefix, prefix);
+      if (!kind.prefix.startsWith(prefix)) throw new WronglyMounted(kind.prefix, prefix);
       const rest = kind.prefix.slice(prefix.length);
       if (rest) router.use(rest, kind);
       else router.use(kind);

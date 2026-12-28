@@ -53,7 +53,7 @@ class ScannerWayOutTest {
         var typed = 0
         compose.setContent {
             BrickInventoryManagerTheme {
-                BarcodeScannerScreen(onResult = {}, onDismiss = {}, typeInOn = { typed++ }, withoutCamera = true)
+                BarcodeScannerScreen(onResult = {}, onDismiss = {}, onTypeIn = { typed++ }, withoutCamera = true)
             }
         }
         compose.waitForIdle()

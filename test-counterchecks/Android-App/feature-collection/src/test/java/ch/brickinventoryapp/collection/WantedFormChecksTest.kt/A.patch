@@ -12,6 +12,6 @@ index 7516b454..1cf6602b 100644
          onConfirm = {
 -            if (checks.submit() && numberError(number, byName = true) == null) {
 +            if (numberError(number, byName = true) == null) {
-                 createOn(number, condition, if (householdMembers.size > 1) owner else null)
+                 onCreate(number, condition, if (householdMembers.size > 1) owner else null)
              }
          },

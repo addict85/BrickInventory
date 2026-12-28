@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-auth/src/test/java/ch/brickinventoryapp/auth/KeyBindingTest.kt
+Breaks: KeyBinding.bind() takes the nonce as text instead of decoding it
+Red: the server's nonce becomes the challenge, the whole chain goes to the server
+
+diff --git a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/KeyBinding.kt b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/KeyBinding.kt
+--- a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/KeyBinding.kt
++++ b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/KeyBinding.kt
+@@ -37,7 +37,7 @@ public class KeyBinding(
+             is KeyNonce.Nonce -> n.value
+             is KeyNonce.Rejected -> return Verdict.Rejected(n.message)
+         }
+-        val challenge = catchUnlessCancelled { Base64.getUrlDecoder().decode(nonce) }.getOrNull()
++        val challenge = catchUnlessCancelled { nonce.toByteArray() }.getOrNull()
+             ?: return Verdict.Rejected(null)
+         val chain = withContext(keystore) { catchUnlessCancelled { key.createWithAttestation(challenge) }.getOrNull() }
+         // Without attestation, the Keystore only supplies the key's self-signed certificate.

@@ -2,7 +2,7 @@ package ch.brickinventoryapp.datasync
 
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.data.repository.classify
-import ch.brickinventoryapp.data.repository.deleteClassify
+import ch.brickinventoryapp.data.repository.classifyDeletion
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.CreatedSet
@@ -40,7 +40,7 @@ import java.util.Collections
  *   (F and G measured)
  *   F  in Reconcile.send `p.key` → `java.util.UUID.randomUUID().toString()`
  *      → red “what goes later … is repeated under its key”
- *   G  in deleteClassify the 404 exception removed → red “on deleting …”
+ *   G  in classifyDeletion the 404 exception removed → red “on deleting …”
  *   H  in Reconcile.send the scope check removed before sending → red “an account switch before sending …” (patch outbox-without-check-before-send)
  *
  * Counter-checks, measured red as patches (patch since removed):
@@ -175,9 +175,9 @@ class OutboxSyncTest {
 
     @Test
     fun `on deleting “no longer exists” counts as arrived, anything else not`() {
-        assertEquals(SendOutcome.Accepted(), deleteClassify(Outcome.Failure.Server(404, "weg")))
-        assertEquals(SendOutcome.Rejected("nein", 403), deleteClassify(Outcome.Failure.Server(403, "nein")))
-        assertEquals(SendOutcome.Later, deleteClassify(Outcome.Failure.Network()))
+        assertEquals(SendOutcome.Accepted(), classifyDeletion(Outcome.Failure.Server(404, "weg")))
+        assertEquals(SendOutcome.Rejected("nein", 403), classifyDeletion(Outcome.Failure.Server(403, "nein")))
+        assertEquals(SendOutcome.Later, classifyDeletion(Outcome.Failure.Network()))
         assertEquals(
             "outside deleting 404 stays a rejection",
             SendOutcome.Rejected("weg", 404),

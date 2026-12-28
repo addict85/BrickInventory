@@ -65,6 +65,7 @@ public data class VoucherList(
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
     @SerialName("vouchers") val vouchers: List<Voucher>,
+    @SerialName("balance_lookup_off") val balanceLookupOff: Boolean = false,
 )
 
 @Serializable

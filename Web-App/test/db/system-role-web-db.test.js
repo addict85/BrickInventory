@@ -11,12 +11,11 @@
  *   B  in db/database.ts poolOfFrame() without `web` (always systemPool) → red: “requests
  *      take …” (current_user is the system role), “… vouchers stay closed” and “… from
  *      the copies …” (the copy is readable)
- *   C  in db/migrate.ts removeAccountFromBackups() again with DELETE per copy → red:
- *      “an account also disappears from the copies …” (0 instead of 2: the web role does not see the
- *      copies in the catalog and silently deletes nothing)
+ *   C  delete_account_from_backups() (0146) without SECURITY DEFINER → red:
+ *      “an account also disappears from the copies …” (the web role may not read the copies itself)
  *   D  in startup/database.ts prepareDatabase() without the branch `jobs === false` → red:
  *      “the web process starts …” (permission denied for table vouchers, no start)
- *   E  waitOnLegacyStock() returns immediately → red: “… waits for the re-encryption”
+ *   E  waitForLegacyData() returns immediately → red: “… waits for the re-encryption”
  *   F  in src/parts/summary.ts catalogFollowUpOnce() without the branch for `web` →
  *      red: “a request does not update the catalog itself …”
  *   G  the loop with REVOKE deleted in 0120 → red: “every view reads …” (the new view
@@ -93,7 +92,6 @@ const EXPECTED = {
   ...Object.fromEntries(WITH_ALL_RIGHT.map(t => [t, FULL])),
   admin_log: 'SELECT, INSERT',
   app_logs: 'SELECT, INSERT',
-  valuation_price_state: 'SELECT, UPDATE',
   set_minifigs_catalog: 'SELECT',
   set_parts_catalog: 'SELECT',
   // A price or catalog row the web process writes notes its key for the app's offline lists (0263).
@@ -391,7 +389,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       inWeb(() => access.get('SELECT * FROM vor_migration_1.users')),
       /permission denied/,
     );
-    const n = await inWeb(() => _req('db/migrate.js').removeAccountFromBackups(access, uid));
+    const { n } = await inWeb(() => access.get('SELECT delete_account_from_backups($1) AS n', [uid]));
     assert.equal(n, 2);
     assert.deepEqual(
       (await db.all('SELECT id FROM vor_migration_1.users')).map(row => row.id),

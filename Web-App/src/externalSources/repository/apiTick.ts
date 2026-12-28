@@ -1,7 +1,7 @@
 import type { DbInterface } from '../../../db/database';
 
 /** In one step so that two processes never get the same slot. */
-export function receiptsTick(db: DbInterface, api: string, gapMs: number) {
+export function claimTick(db: DbInterface, api: string, gapMs: number) {
   return db.get<{ wait_ms: number | string }>(
     `INSERT INTO api_cadence (api, next_at) VALUES ($1, clock_timestamp() + make_interval(secs => $2 / 1000.0))
        ON CONFLICT (api) DO UPDATE

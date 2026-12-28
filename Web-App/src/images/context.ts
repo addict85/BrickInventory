@@ -1,6 +1,6 @@
 /** What the image services receive: access, compartments, jobs, household, external sources and the
  * image works. Separate from area.ts so that a service knows its type without an import cycle. */
-import type { AppConfig } from '../infra/config';
+import type { ImagesConfig } from '../infra/config';
 import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { ImagesReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
@@ -25,7 +25,7 @@ export interface ImageWorker {
 
 export interface ImagesDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<ImagesConfig>;
   db: Database;
   compartments: Compartments;
   imageWorker: ImageWorker;
@@ -55,7 +55,7 @@ export const access = (db: Database, l: ImagesReadContract) => ({
       'renumberDemand',
     ]),
     takeImageRequests: bound(db)(imageDemand.takeImageRequestRows),
-    seriesCatalogImagesOne: bound(db)(imageDemand.seriesCatalogImagesOne),
+    enqueueCatalogImages: bound(db)(imageDemand.enqueueCatalogImages),
   },
 });
 export type ImagesContext = Context<ImagesDependencies, ReturnType<typeof access>>;

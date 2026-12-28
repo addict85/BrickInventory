@@ -45,7 +45,7 @@ import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
 import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogSort
@@ -53,7 +53,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.domain.WantedItemAlarmView
+import ch.brickinventoryapp.model.domain.WantedItemAlertView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.time.Clock
@@ -161,8 +161,8 @@ class AreaFlowsTest {
             }
         }
         // fmtMoney puts a non-breaking space between code and amount.
-        val alarm = ctx.getString(R.string.wanted_alert_below, fmtMoney(349.0, CurrencyCode("CHF")))
-        compose.onAllNodesWithText(alarm, substring = true).fetchSemanticsNodes()
+        val alert = ctx.getString(R.string.wanted_alert_below, fmtMoney(349.0, CurrencyCode("CHF")))
+        compose.onAllNodesWithText(alert, substring = true).fetchSemanticsNodes()
             .let { assertTrue("alert before deleting", it.isNotEmpty()) }
         compose.onNode(hasText("Lion Knights' Castle", substring = true) and hasClickAction()).performClick()
         wait("detail") { !vm.wantedItemDetailState.value.fetch.loading }
@@ -180,7 +180,7 @@ class AreaFlowsTest {
         step()
         wait("back") { vm.wantedState.value.wantedItem.any { it.setNumber == "10305-1" } }
         step()
-        compose.onAllNodesWithText(alarm, substring = true)
+        compose.onAllNodesWithText(alert, substring = true)
             .fetchSemanticsNodes().let { assertTrue("alert visible again", it.isNotEmpty()) }
         assertTrue("never deleted after undo", world.paths.requestsTo("DELETE").isEmpty())
     }
@@ -233,9 +233,9 @@ class AreaFlowsTest {
         var quantity = 0
         var price: Money? = null
         val actions = object : EntryActions {
-            override fun confirmAddBarcode(wish: EntryRequest) {
-                quantity = wish.quantity
-                price = wish.purchasePrice
+            override fun confirmAddBarcode(request: EntryRequest) {
+                quantity = request.quantity
+                price = request.purchasePrice
             }
             override fun cancelBarcode() = Unit
             override fun cancelCheck() = Unit
@@ -266,7 +266,7 @@ class AreaFlowsTest {
             condition = Condition.NEW,
             name = "Lion Knights' Castle",
             currency = CurrencyCode("CHF"),
-            alarm = WantedItemAlarmView(direction = AlarmDirection.BELOW, threshold = Money.from(349.0)!!)
+            alert = WantedItemAlertView(direction = AlertDirection.BELOW, threshold = Money.from(349.0)!!)
         )
         show {
             CatalogDetailScreen(

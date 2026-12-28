@@ -1,5 +1,6 @@
 import { encrypt, decrypt, rekey, context } from '../infra/secret';
-import { failDomain, fileError } from '../infra/errorTexts';
+import { asLanguage, failDomain, fileError, type Language } from '../infra/errorTexts';
+import { senderUsable } from '../infra/mailSender';
 import { GLOBAL_RULES, DESIGNS, type GlobalKey } from '../contract/globalRules';
 import * as repo from './repository/values';
 import type { DbInterface } from '../../db/database';
@@ -110,6 +111,20 @@ export async function setForeignLanguage(k: SettingsContext, userId: number, val
   await k.repository.writeForeignLanguage(userId, v);
 }
 
+/** The language of what an account reads without a request of its own (mails, job reports). One that chose none reads
+ * the installation's fallback (migration 0321: German on installations from before it), else English. */
+export async function accountLanguage(k: SettingsContext, uid: number): Promise<Language> {
+  return orFallback(k, await k.repository.userValue(uid, 'language'));
+}
+
+/** The same for an account that is not the request's, in the system frame (row-level security). */
+export async function foreignAccountLanguage(k: SettingsContext, uid: number): Promise<Language> {
+  return orFallback(k, await k.repository.foreignUserValue(uid, 'language'));
+}
+
+const orFallback = async (k: SettingsContext, own: string | null): Promise<Language> =>
+  asLanguage(own ?? (await k.repository.globalValue('fallback_language')));
+
 /** A global value as its type, with the registry's default for a missing or unreadable row. */
 export async function globalSetting<K extends TypedGlobalKey>(k: SettingsContext, key: K): Promise<GlobalValue<K>> {
   return parseGlobal(key, await getGlobalSetting(k, key));
@@ -159,15 +174,20 @@ export function listenForGlobalChanges(k: SettingsContext): () => void {
   return globalChange(k).connect(k.db.notification);
 }
 
+/** The value as text, or the reason its rule names. */
+export function checkedGlobalValue(key: string, value: unknown): string {
+  const r = ruleFor(key)?.safeParse(value);
+  if (r?.success) return r.data;
+  throw (
+    (r?.error.issues[0] as { params?: { error?: unknown } } | undefined)?.params?.error ??
+    fileError('invalid', 'value_invalid')
+  );
+}
+
 /** THE ONE write site; every key needs a rule in GLOBAL_RULES. */
 export async function setGlobalSetting(k: SettingsContext, key: string, value: unknown) {
-  const r = ruleFor(key)?.safeParse(value);
-  if (!r?.success)
-    throw (
-      (r?.error.issues[0] as { params?: { error?: unknown } } | undefined)?.params?.error ??
-      fileError('invalid', 'value_invalid')
-    );
-  await k.repository.writeGlobalValue(key, SECRET_KEYS.has(key) ? encrypt(r.data, globalContext(key)) : r.data);
+  const text = checkedGlobalValue(key, value);
+  await k.repository.writeGlobalValue(key, SECRET_KEYS.has(key) ? encrypt(text, globalContext(key)) : text);
   await notifyGlobalChange(k);
 }
 
@@ -232,7 +252,7 @@ const MASK_CHAR = '•';
 
 /** Not a single character of the value travels along: even the last four would narrow
  * guessing and reveal whether two installations share one. */
-export function secretMask(value: string | null | undefined) {
+function secretMask(value: string | null | undefined) {
   return String(value ?? '') ? MASK_CHAR.repeat(12) : '';
 }
 
@@ -251,6 +271,8 @@ function globalValuesForView(global: Record<string, unknown>, isAdmin: boolean) 
     if (!isAdmin && ADMIN_ONLY.test(k)) continue;
     out[k] = v;
   }
+  // A sender stored before saving checked it: the page says why no mail goes out.
+  if (isAdmin && !senderUsable(String(global.smtp_from ?? ''))) out.smtp_from_unusable = '1';
   return out;
 }
 

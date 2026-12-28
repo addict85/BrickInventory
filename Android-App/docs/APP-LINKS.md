@@ -15,6 +15,7 @@ place: `app/link/OpenLink.kt`.
 | `brickinventory://scan`            | barcode scanner (as the gallery's scan button)  |
 | `brickinventory://add`             | the gallery's "Add set" form                   |
 | `brickinventory://wanted`          | wishlist                                       |
+| `brickinventory://finance`         | finances; where a tap on the widget leads      |
 | `brickinventory://share/{host[:port]}?h={handoff}[&fp={fp}]` (older pages, until 2027-03-01: `t={token}`) | a read-only share received as a guest (feature-share) |
 
 - Scheme and host are case-insensitive; a trailing `/` is allowed.

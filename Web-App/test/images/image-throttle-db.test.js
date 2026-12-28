@@ -62,7 +62,7 @@ test('a hopeless preview is only attempted ONCE', { concurrency: 1 }, async t =>
     for (let round = 1; round <= 3; round++) {
       await db.run(`DELETE FROM image_wanted WHERE set_number LIKE $1`, [P + '%']);
       await db.run(`INSERT INTO image_wanted (url, set_number) VALUES ($1,$2)`, [`https://cdn/${P}_1.jpg`, `${P}_1`]);
-      await IQ._workStack();
+      await IQ.processBatch();
     }
     assert.equal(
       thumbAttempts.n,
@@ -117,7 +117,7 @@ test('throttling and a missing image are distinguished', { concurrency: 1 }, asy
       attempts = 0;
       await fill();
       const IQ = _req('src/images/imageDemandRun.js');
-      const e = await IQ._workStack();
+      const e = await IQ.processBatch();
       assert.equal(attempts, 1, `${attempts} attempts — after the first throttling the batch must abort`);
 
       // Put back is NOT processed
@@ -147,7 +147,7 @@ test('throttling and a missing image are distinguished', { concurrency: 1 }, asy
 
     await t.test('the pause holds back the next run', async () => {
       const prior = attempts;
-      const n = (await _req('src/images/imageDemandRun.js')._workStack()).total;
+      const n = (await _req('src/images/imageDemandRun.js').processBatch()).total;
       assert.equal(n, 0);
       assert.equal(
         attempts,
@@ -163,7 +163,7 @@ test('throttling and a missing image are distinguished', { concurrency: 1 }, asy
       response = 404;
       attempts = 0;
       await fill();
-      await IQ._workStack();
+      await IQ.processBatch();
       await _req('src/images/imageMisses.js')._writeBuffer();
       assert.equal(attempts, 10, `${attempts} attempts — on 404 the batch runs through`);
       assert.equal(

@@ -15,20 +15,20 @@
  *   B  in loginFailed() the daily counter not increased → red: “the 50th failed attempt
  *      reaches the limit …” and “above the limit …”
  *   C  the exception for code and active factor deleted → red: “… with code it continues”
- *   D  deleteDailyLimit() deleted in setPasswordBack() → red: “after forgot
+ *   D  deleteDailyLimit() deleted in resetPassword() → red: “after forgot
  *      password the password works again”
  *
  * Counter-checks for the separation of known addresses (measured 15.11.2026):
- *   E  in _tagKey() always delivered `login-tag|${tokenId}` → red: “the 50th failed attempt …”
+ *   E  in _dayKey() always delivered `login-tag|${tokenId}` → red: “the 50th failed attempt …”
  *      (the shared counter rose), the two following ones and “50 failed attempts by a
  *      stranger …” (429 instead of 200)
  *   F  in deleteDailyLimit() the deletion with prefix deleted → red: “after forgot
  *      password …” (counter of the known address stayed)
  *
  * Counter-checks for the unlock link (measured 16.11.2026, each on its own):
- *   G  in overDailyLimit() offerRelease() deleted → red: “at an unknown
+ *   G  in overDailyLimit() offerLoginApproval() deleted → red: “at an unknown
  *      address an unlock link comes …” (no mail)
- *   H  in _tagKey() the unlock not respected → red: the same check (429 after the link)
+ *   H  in _dayKey() the unlock not respected → red: the same check (429 after the link)
  *   I  in approveLogin() the one-time check deleted → red: the same check (the link
  *      counted twice)
  *   J  in approveLogin() the signature not checked → red: the same check (a link for

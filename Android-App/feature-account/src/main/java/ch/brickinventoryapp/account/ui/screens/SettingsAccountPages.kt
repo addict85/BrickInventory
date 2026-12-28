@@ -81,7 +81,7 @@ public fun AccountSecurityRoute(
     Subpage(stringResource(R.string.account_security_title), snackbarHostState, onBack, width = ReadingWidth.form) {
         SecondFactorCard(
             secondFactorUiState = secondFactorUiState,
-            onSetUp = { secondFactor.setUpSecondFactorOne() },
+            onSetUp = { secondFactor.startSecondFactorSetUp() },
             onConfirm = { secondFactor.confirmSecondFactor(it) },
             onNewCodes = { secondFactor.renewSecondFactorCodes() },
             onTurnOff = { secondFactor.disableSecondFactor() },

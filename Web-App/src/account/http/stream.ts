@@ -2,6 +2,7 @@
  * exactly once. Every stream must unsubscribe on shutdown, otherwise httpServer.close() waits for it. */
 import { log } from '../../infra/log';
 import type { Request, Response } from 'express';
+import { releaseOnClose } from '../../http/releaseOnClose';
 import { registerSse } from '../../http/sseRegistry';
 import { SSE_ACCESS_ENDED, watchViaAccess } from './accessWatch';
 import type { AccountEdge } from '../area';
@@ -57,7 +58,6 @@ export function openStream(d: AccountEdge, req: Request, res: Response, o: Strea
     const clock = setInterval(() => res.write(': keep-alive\n\n'), 20_000);
     deregister.push(() => clearInterval(clock));
   }
-  req.on('close', end);
   const send = (data: object) => {
     if (closed || res.destroyed) return;
     const json = JSON.stringify(data);
@@ -68,6 +68,8 @@ export function openStream(d: AccountEdge, req: Request, res: Response, o: Strea
       end();
     }
   };
+  // On the response: a POST request closes once its body is read, long before its stream ends.
+  releaseOnClose(res, end);
   return {
     send,
     end,

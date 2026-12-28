@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.login
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import ch.brickinventoryapp.auth.AppLock
@@ -10,7 +9,7 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.uishell.auth.LocalAppLock
+import ch.brickinventoryapp.uishell.auth.AppLocks
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -47,9 +46,7 @@ class SetupAppLockTest {
         val lock = AppLock({ 0L }, Memory())
         compose.setContent {
             BrickInventoryManagerTheme {
-                CompositionLocalProvider(LocalAppLock provides lock) {
-                    SetupScreen(currentUrl = "", onSave = {}, addresses = NetworkAddressRules)
-                }
+                SetupScreen(currentUrl = "", onSave = {}, addresses = NetworkAddressRules, locks = AppLocks(lock))
             }
         }
         val ctx = compose.activity

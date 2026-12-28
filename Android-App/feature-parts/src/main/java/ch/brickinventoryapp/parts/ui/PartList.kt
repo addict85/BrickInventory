@@ -32,7 +32,7 @@ internal class PartList @Inject constructor(
     private val partsRepo: PartsLookupRepository,
 ) : PartListsSource {
     /** Name and rows of a set; identical parts (Rebrickable number + color) merged. */
-    override suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<ResolvedSet> {
+    override suspend fun resolveSetAt(setNumber: String, serverUrl: String): Outcome<ResolvedSet> {
         // The CSV endpoints are not tied to the account and work for any set.
         val parts = when (val r = catalog.getSetPartsList(setNumber)) {
             is Outcome.Success -> r.data
@@ -108,13 +108,13 @@ internal class PartList @Inject constructor(
     )
 
     /**
-     * "Can I build this?" — the same list with `present` set, or null on an error. [onlyLose] counts only
+     * "Can I build this?" — the same list with `present` set, or null on an error. [looseOnly] counts only
      * parts that are not stuck in any set (otherwise one would have to take apart a different set);
      * [withSubAccounts] false queries only one's own account.
      */
     override suspend fun withInventory(
         parts: List<PlPart>,
-        onlyLose: Boolean,
+        looseOnly: Boolean,
         withSubAccounts: Boolean,
     ): List<PlPart>? {
         if (parts.isEmpty()) return parts
@@ -131,7 +131,7 @@ internal class PartList @Inject constructor(
         }
         return parts.map { p ->
             val entry = stock[PartialKey(p.partNumber, p.colorId)]
-            p.copy(present = if (entry == null) 0 else if (onlyLose) entry.loose else entry.total)
+            p.copy(present = if (entry == null) 0 else if (looseOnly) entry.loose else entry.total)
         }
     }
 

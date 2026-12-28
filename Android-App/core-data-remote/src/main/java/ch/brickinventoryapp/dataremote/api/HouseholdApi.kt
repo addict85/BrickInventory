@@ -34,14 +34,14 @@ public interface HouseholdApi {
     @PUT("api/v2/sets/{setNumber}/acquisitions/{id}")
     public suspend fun updateAcquisition(
         @Path("setNumber") setNumber: String,
-        @Path("id") acqId: Int,
+        @Path("id") acquisitionId: Int,
         @Body body: UpdateAcquisitionRequest,
     ): Response<GenericResponse>
 
     @DELETE("api/v2/sets/{setNumber}/acquisitions/{id}")
     public suspend fun deleteAcquisition(
         @Path("setNumber") setNumber: String,
-        @Path("id") acqId: Int,
+        @Path("id") acquisitionId: Int,
     ): Response<GenericResponse>
 
     // Parts acquisitions

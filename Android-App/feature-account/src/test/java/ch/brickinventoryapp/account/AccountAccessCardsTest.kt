@@ -42,7 +42,8 @@ import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
+import kotlinx.coroutines.flow.emptyFlow
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -71,6 +72,8 @@ import org.robolectric.annotation.Config
  *     with its own button …"; the prompt's onConfirm left out → red there too (no DELETE)
  *   DevicesViewModel.loadDevices() not reading binding.state() → red "a binding that ran out says so …" (no notice);
  *     relogin() not calling logout() → red there on the count
+ *   B  BindingNotice without refusedText() → red "a device the server refuses for good …"; `unproven` never set
+ *      in the mapping → red there too
  *   (not measured) PasskeysCard ignoring LocalPasskeysOnDevice → red "without a passkey
  *     provider on the device the card says why and offers no adding" (the add button is there)
  */
@@ -94,7 +97,7 @@ class AccountAccessCardsTest {
             "email":"brickfan@example.org","email_verified":true}}"""
         world.paths.responses["/api/v2/auth/second-factor"] = """{"success":true,"active":false,"codes_left":0}"""
         world.paths.responses["/api/v2/settings/tokens"] = """{"success":true,"tokens":[
-            {"token_id":"b2","label":"Galaxy Tab","created_at":"2026-06-12T10:00:00Z","last_used":null,"scope":"app"}]}"""
+            {"token_id":"b2","label":"Galaxy Tab","created_at":"2026-06-12T10:00:00Z","last_used":null,"scope":"app","request_bound":true,"request_attested":false}]}"""
         world.paths.responses["/api/v2/auth/passkeys"] = """{"success":true,"available":true,"passkeys":[$passkeys]}"""
         world.paths.responses["/api/v2/auth/change-password"] = """{"success":true}"""
         world.paths.responses["/api/v2/settings/tokens/b2"] = """{"success":true}"""
@@ -104,6 +107,7 @@ class AccountAccessCardsTest {
             binding = object : RequestBinding {
                 override fun afterSignIn() = Unit
                 override fun state() = binding
+                override val refusals = emptyFlow<BindingState>()
             },
             logins = logins,
         )
@@ -189,7 +193,7 @@ class AccountAccessCardsTest {
     fun `rows say never used and no expiry in whole phrases`() {
         show()
         open(R.string.account_security_title)
-        compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtTag("2026-09-01T10:00:00Z")))
+        compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtDay("2026-09-01T10:00:00Z")))
             .performScrollTo()
         page = AccountTarget.AccountDevices
         compose.waitForIdle()
@@ -197,7 +201,7 @@ class AccountAccessCardsTest {
         compose.onNodeWithText(
             ctx.getString(
                 R.string.tokens_row_hint,
-                fmtTag("2026-06-12T10:00:00Z"),
+                fmtDay("2026-06-12T10:00:00Z"),
                 ctx.getString(R.string.tokens_unused),
                 ctx.getString(R.string.tokens_never)
             )
@@ -298,6 +302,16 @@ class AccountAccessCardsTest {
         compose.onNode(hasText(ctx.getString(R.string.tokens_binding_relogin)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals("signed out for the new sign-in", 1, logins.logouts)
+    }
+
+    @Test
+    fun `a device the server refuses for good names the operator's setting, not a new sign-in`() {
+        show(binding = BindingState.REFUSED_DEVICE)
+        open(R.string.tokens_title)
+        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
+        compose.onNode(hasText("REQUEST_KEY_WITHOUT_ATTESTATION", substring = true)).performScrollTo()
+        compose.onAllNodes(hasText(ctx.getString(R.string.tokens_binding_relogin))).assertCountEquals(0)
+        compose.onNodeWithText(ctx.getString(R.string.tokens_unproven)).assertExists()
     }
 
     @Test

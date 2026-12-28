@@ -89,12 +89,12 @@ test('the environment needs a reviewer, no admin bypass and only the branch main
   // The owner publishes alone: self-review only warns, the required approval stays.
   const own = run(false, 'branch:main', false);
   assert.equal(own.status, 0, 'self-review is allowed');
-  assert.match(own.stdout, /::warning title=Selbstfreigabe::/);
+  assert.match(own.stdout, /::warning title=Self-approval::/);
   const waiting = run(false, 'branch:main', false, [{}], [{ type: 'wait_timer', wait_timer: 60 }]);
   assert.equal(waiting.status, 0, waiting.log);
   assert.doesNotMatch(waiting.stdout, /Selbstfreigabe/, 'a wait timer of 30 minutes stands in for a second reviewer');
   const short = run(false, 'branch:main', false, [{}], [{ type: 'wait_timer', wait_timer: 5 }]);
-  assert.match(short.stdout, /::warning title=Selbstfreigabe::/, 'five minutes are no time to notice');
+  assert.match(short.stdout, /::warning title=Self-approval::/, 'five minutes are no time to notice');
 });
 
 // The server trusts the app signature via key attestation: the app key never lies in GitHub, Play holds it.
@@ -109,7 +109,7 @@ test('a real release signs the bundle only with the upload key', t => {
   };
   const missing = keys(appKeyOnly);
   assert.notEqual(missing.status, 0, 'without the upload key nothing is signed');
-  assert.match(missing.stdout, /Upload-Schlüssel fehlt/);
+  assert.match(missing.stdout, /Upload key is missing/);
   assert.equal(
     fs.existsSync(path.join(missing.dir, 'keys', 'upload.jks')),
     false,
@@ -166,7 +166,7 @@ test('the checksums come only from the one green handover of the build run', t =
   assert.notEqual(read('55', '').status, 0, 'without an annotation nothing counts');
   assert.notEqual(read('55', `apk=${a} aab=${b}; rm`).status, 0, 'a mangled annotation does not count');
   // The job the query names is the handover job of android.yml.
-  assert.equal(W.job('android.yml', 'handover').name, 'Übergabe an das Signieren');
+  assert.equal(W.job('android.yml', 'handover').name, 'Handover to signing');
 });
 
 test('a job goes on only with the bytes the previous job measured', t => {

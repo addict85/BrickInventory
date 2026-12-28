@@ -112,7 +112,8 @@ Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-gues
   `data-page-head data-title=… data-sub=…`; `generic/page-head.js` zeichnet ihn beim Einhängen, und
   `pageTitle()` gibt den Titel für Kopfzeile, Fenstertitel und Handy-Leiste. Laden, leer und Fehler
   zeigt jede Ansicht über `components/view-frame.js` (`frameLoading`, `frameEmpty`, `frameFailed`).
-- **Listen:** Seiten nach dem Cursor des Servers (`cursor`, `next_cursor`; der Gast nach Nummer),
+- **Listen:** Seiten nach dem Cursor des Servers (`cursor`, `next_cursor`; der Gast nach Nummer), geholt vom
+  einen Pager in `components/list-pager.js`: Nach einer gescheiterten Seite bleibt das Geladene, mit Wiederholung;
   gezeichnet über `components/windowed-rows.js` mit höchstens 300 Einträgen; `list-position.js`
   zeigt «120–180 von 20'000».
 - **Grössenbudget:** `scripts/checks/check-bundle-size.js` (in `npm run lint`) baut in ein

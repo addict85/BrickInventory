@@ -2,8 +2,9 @@
 
 *Deutsch · [English](LOADTEST.md)*
 
-`scripts/ops/loadtest.js` füllt eine **leere** Test-Datenbank mit einer Sammlung
-realistischer Grösse (800 Sets, 60 000 Teile, 3200 Figuren, 36 000 Preisverlaufs-Zeilen)
+`scripts/ops/loadtest.js` füllt eine **leere** Test-Datenbank mit einem Haushalt
+realistischer Grösse (`scripts/ops/household-seed.js`: 800 Sets, 60 000 Teile, 400 lose Teile, 300 lose Figuren, zwei
+verknüpfte Konten und ein fremdes, Marktpreise in der Währung der Konten mit 900 Tagen Verlauf)
 und misst die Endpunkte, die eine Sitzung wirklich berührt:
 
 ```sh
@@ -18,7 +19,8 @@ Die Ausgabe hat drei Teile:
    Verbindungen je Anfrage (Mittel aus fünf). Diese Zahl hängt nicht von der Maschine ab
    und ist der verlässliche Vergleich zwischen zwei Ständen. Mit `--budget` vergleicht das
    Skript sie mit `scripts/ops/loadtest-budget.json` und endet über dem Budget mit Code 1.
-3. **p50/p95/max** unter `--users` gleichzeitigen Nutzern.
+3. **p50/p95/max** unter `--users` gleichzeitigen Nutzern. Alle teilen sich ein Konto; darum wächst
+   dessen Warteraum für Finanzantworten mit `--users`, gerechnet werden wie im Betrieb zwei zugleich.
 
 Nach dem Befüllen baut das Skript die Teilezusammenfassung so, wie es der Job
 `parts_summary` tut; Teile-Statistik und Teile-Liste lesen dann wie in einem echten Haushalt.
@@ -32,6 +34,31 @@ gemessene Rolle den Zeilenschutz, bricht das Skript ab. **Vor dem 26.12.2026 mas
 Superuser**, an allen Regeln vorbei: Die Tabellen weiter unten stammen aus dieser Zeit und liegen um
 die Kosten der Regeln zu tief.
 
+Hat der Haushalt keine Marktpreise, bricht das Skript ab: Die Finanz-Endpunkte rechneten sonst mit nichts.
+
+## Derselbe Haushalt zum Ansehen (`npm run seed`)
+
+```sh
+npm run build
+TEST_DATABASE_URL=postgres://…/seed npm run seed -- --sets 3000 --out /tmp/seed
+PORT=3000 node --env-file=/tmp/seed/web.env dist/server.js
+```
+
+`scripts/ops/seed.js` **leert** die Datenbank, füllt sie mit dem Haushalt des Lasttests und schreibt `web.env` und
+`jobs.env` für einen Server mit den eigenen Rollen der Anwendung. Die Adresse gehört einem Superuser. Das Skript
+nennt am Schluss die Konten und ihr Passwort. Jeder Wert folgt aus der Nummer seiner Zeile, jeder Lauf enthält also
+dieselbe Sammlung; nur die Daten wandern mit dem Tag.
+
+| Parameter | Vorgabe | Bedeutung |
+|---|---:|---|
+| `--sets` | 800 | Sets des Hauptkontos; Partner ein Fünftel, Kind ein Zehntel, das fremde Konto ein Viertel davon |
+| `--parts-per-set` | 75 | Teilesorten je Set |
+| `--manual-parts` | 400 | lose Teile mit je einem Kauf |
+| `--manual-figs` | 300 | lose Minifiguren mit je einem Kauf |
+| `--history-days` | 900 | Alter des Preisverlaufs |
+| `--daily-history` | aus | ein Preis für jeden Tag statt eines pro Woche nach 90 Tagen |
+| `--out` | `brickinventory-seed` im Temp-Ordner | Ordner für `web.env` und `jobs.env` |
+
 ## Latenzbudget (`--latency`)
 
 ```sh
@@ -40,7 +67,7 @@ TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --sets 5000 --part
 ```
 
 füllt eine grosse Sammlung (5000 Sets, 100 000 Setteile, 18 000 manuelle Teile mit Käufen,
-Preisverlauf), erhebt danach die Statistik (`ANALYZE`) und misst je Endpunkt das p95 aus `runs`
+Marktpreise und 900 Tage Verlauf), erhebt danach die Statistik (`ANALYZE`) und misst je Endpunkt das p95 aus `runs`
 aufeinanderfolgenden Aufrufen nach einem Aufwärmaufruf: Galerie, Galerie nach Wert (erste und
 tiefe Seite) und nach Kaufpreis, Set-Detail und seine Teile, eigene Teile, GuV, Finanzübersicht und Datenexport. Über einem Wert aus
 `scripts/ops/latency-budget.json` endet das Skript mit Code 1; der Lauf unter gleichzeitigen
@@ -53,8 +80,49 @@ Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen
   ein Jobstart, und ein Konto darf 20 Jobs in fünf Minuten starten (`JOB_BUDGET`,
   `src/http/apiThrottle.ts`); er misst darum zehn Aufrufe statt zwanzig. Die Bremse bleibt.
 
-Ausserhalb des Latenzlaufs legt das Skript 200 manuelle Teile an: genug, dass eine Abfrage je Teil
-im Leistungsbudget auffällt, ohne den gleichzeitigen Lauf gegenüber früheren zu verändern.
+Ausserhalb des Latenzlaufs legt das Skript 400 manuelle Teile an: genug, dass eine Abfrage je Teil
+im Leistungsbudget auffällt.
+
+### Messung 27.12.2026 (die erste mit Marktpreisen)
+
+Bis zu diesem Tag schrieb das Skript seine Preise in EUR, die Konten rechnen aber in CHF: Jede Finanzzahl davor ist die
+einer Sammlung **ohne** Marktpreise und Verlauf. Nun schreibt es die Währung der Konten, 900 Tage Verlauf und einen
+Haushalt aus drei Konten und prüft das. PostgreSQL 16, vier geteilte Kerne mit Last um 20 (daneben andere Läufe), p95
+aus 20 Aufrufen, alle Spalten mit den neuen Daten:
+
+| Endpunkt | Budget | vorher | Anweisungen überarbeitet | mit `price_curves` |
+|---|---:|---:|---:|---:|
+| GuV | 1500 | 934 | 1090–1183 | 867–890 |
+| Finanzübersicht | 2000 | 6792 | 3245–3702 | 1105–1362 |
+| Finanzübersicht mit Teilen und Figuren | 2000 | 8577 | 3702–3967 | 1470–1477 |
+| Wertkurve | 1000 | 56 804 | 1634–2167 | 466–575 |
+
+Die letzte Spalte stammt aus zwei Läufen bei einer Last von 7 und 17. Die Budgets lassen darüber mindestens ein Drittel Luft: Sie
+halten auf einem beschäftigten Runner und werden trotzdem lange vor dem Stand der Spalte daneben rot. Mit 3000 Sets
+braucht eine einzelne Übersicht bestenfalls 0,6–0,8 s und im Median 0,7–1,0 s, mit Teilen und Figuren 0,8–1,1 und
+1,0–1,6 s; auf einer Maschine ohne andere Läufe wurde nicht gemessen. Der Rest ist die Bewertung von 18 000 losen
+Teilen, davon rund 0,55 s in Node.
+
+**Wo die Zeit blieb (3000 Sets, eine Anfrage, 2,2 s):** der letzte Preis jedes Monats 1,2 s, die letzte Woche für die
+Veränderung zum Vortag 0,3 s, lose Teile mit Käufen und Preisen 0,2 s, Node 0,5 s. `price_curves` (Migration 0314) hält
+bereit, was eine Kurve von jedem Verlauf braucht, nachgeführt von Triggern: Aus beiden Abfragen wurde eine von 0,1 s.
+
+Die ersten zwei Spalten nach Anweisungen, auf 1,7 Millionen Set-, 400 000 Teile- und 120 000 Figurenpreisen:
+
+| Anweisung | vorher | nachher |
+|---|---:|---:|
+| Kurve nach Monaten, ein Jahr | 4,8–6,5 s | 1,1–1,6 s |
+| Kurve nach Monaten, alles | 7,7–9,0 s | 2,0–2,8 s |
+| Erster erfasster Preis von 5000 Sets | 1,6–2,7 s | 0,2–0,4 s |
+| Teileliste eines Haushalts (145 000 Zeilen der Zusammenfassung), Seite und Anzahl | 450 ms | 130 ms |
+
+Mit `--concurrent` (50 Nutzer, Haushalt aus drei Konten mit 800 Sets, zwei Läufe, Last 11 bis 19) lag das p95 der Listen
+bei 96–210 ms: die Teileliste, die drei Konten zusammenfasst, bei 176 und 210 ms, jede andere bei höchstens 167 ms. Darum
+liegt die Grenze bei 250 ms, vor dem Haushalt und seinen Preisen bei 150. Während des Katalogimports waren es bis 230 ms.
+
+Die Zeit hängt kaum noch von der Länge des Verlaufs ab. Alter und neuer Code gaben auf diesen Daten dieselben Antworten,
+für jeden Zeitraum der Übersicht mit Teilen und Figuren und für die Teileliste in jeder Reihenfolge, mit jedem Filter
+und mit Cursor.
 
 ### Messung 26.12.2026 (mit der Rolle der App)
 
@@ -101,12 +169,14 @@ Zusammenstellen der 2-MB-Antwort. Sie hinge zudem an der Uhr (Cache-Dauer, fehle
 
 ## Leistungsbudget (seit 18.12.2026)
 
-`test/ops/loadtest-script-db.test.js` startet das Skript mit `--budget` (20 Sets, ein Nutzer,
+`test/ops/loadtest-script-db.test.js` startet das Skript mit `--budget` (20 Sets, 60 Nutzer,
 eine Sekunde). Rot wird der Test, wenn ein Endpunkt mehr Anweisungen oder Verbindungen je
 Anfrage braucht, als `loadtest-budget.json` erlaubt, oder ein Endpunkt dort fehlt. Die Zahlen
 hängen nicht von der Grösse der Sammlung ab (die Abfragen sind gebündelt), darum genügen 20 Sets.
 
-Seit dem 20.12.2026 legt der Lauf manuelle Teile an; GuV und Finanzübersicht zählen damit 30
+Seit dem 27.12.2026 ist das gemessene Konto das Hauptkonto eines Haushalts aus drei Konten; das kostet bis zu zwei
+Anweisungen mehr (die Aktualität der Teilezusammenfassung wird je Konto gefragt), und die Übersicht liest eine zweite
+Kurve für die Änderung seit gestern, weil es nun einen Verlauf gibt. Seit dem 20.12.2026 legt der Lauf manuelle Teile an; GuV und Finanzübersicht zählen damit 30
 Anweisungen (Budget 32). Ohne die manuellen Teile fiel nicht auf, dass sie je Teil eine Abfrage
 stellten.
 

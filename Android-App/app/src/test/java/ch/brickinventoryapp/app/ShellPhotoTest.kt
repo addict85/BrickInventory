@@ -120,7 +120,7 @@ class ShellPhotoTest {
     ) {
         val nav = rememberNavController()
         // The same tabs as the app, from the resources: fixed German names stood in the English photo too.
-        val tab = tabTheBar()
+        val tab = bottomBarTabs()
         // The title follows the destination as in the app (ToolsGraph sets nav_more).
         val target by nav.currentBackStackEntryAsState()
         val title = stringResource(
@@ -315,8 +315,11 @@ class ShellPhotoTest {
             condition = { gallery.galleryState.value }
         ) {
             Scaffold(gallery, snackbar = message)
+            // The app's own sentence, or the photo shows quotation marks and words no user sees.
+            val deleted = stringResource(R.string.vm_set_deleted, "Millennium Falcon")
+            val undo = stringResource(R.string.common_undo)
             LaunchedEffect(Unit) {
-                message.showSnackbar("„Millennium Falcon“ gelöscht", actionLabel = "Rückgängig", duration = SnackbarDuration.Indefinite)
+                message.showSnackbar(deleted, actionLabel = undo, duration = SnackbarDuration.Indefinite)
             }
         }
         studio.pause()
@@ -381,7 +384,7 @@ class ShellPhotoTest {
                 trustOn = { true },
                 onUserCa = {},
                 onCancel = {},
-                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> }
+                codeScan = CodeScan(trust = { CodeCheck.DOES_NOT_MATCH }) { _, _ -> }
             )
         }
         studio.dialogPhoto(name, "classic", dark, "phone", font)
@@ -422,7 +425,7 @@ class ShellPhotoTest {
                 trustOn = { true },
                 onUserCa = {},
                 onCancel = {},
-                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> }
+                codeScan = CodeScan(trust = { CodeCheck.DOES_NOT_MATCH }) { _, _ -> }
             )
         }
         studio.dialogPhoto(name, "classic", false, "phone", 1f)

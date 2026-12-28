@@ -1,0 +1,31 @@
+Counter-check E of Web-App/test/collection/csv-import-undo-db.test.js
+Breaks: neither the journal's rows nor the sets are locked by an undo
+Red: the run is taken back
+
+diff --git a/Web-App/src/sets/repository/importJournal.ts b/Web-App/src/sets/repository/importJournal.ts
+--- a/Web-App/src/sets/repository/importJournal.ts
++++ b/Web-App/src/sets/repository/importJournal.ts
+@@ -26,7 +26,7 @@
+ export function journalOfRun(db: DbInterface, userId: number, run: string, since: Date) {
+   return db.all<JournalRow>(
+     `SELECT set_number, acquisition_id, quantity, set_created FROM set_import_journal
+-      WHERE user_id = $1 AND run_id = $2 AND created_at >= $3 ORDER BY id FOR UPDATE`,
++      WHERE user_id = $1 AND run_id = $2 AND created_at >= $3 ORDER BY id`,
+     [userId, run, since],
+   );
+ }
+diff --git a/Web-App/src/sets/csvImport/csvImport.ts b/Web-App/src/sets/csvImport/csvImport.ts
+--- a/Web-App/src/sets/csvImport/csvImport.ts
++++ b/Web-App/src/sets/csvImport/csvImport.ts
+@@ -205,10 +205,7 @@
+     if (!rows.length) failDomain('conflict', 'import_undo_unavailable');
+     const perSet = new Map<string, JournalRow[]>();
+     for (const r of rows) perSet.set(r.set_number, [...(perSet.get(r.set_number) ?? []), r]);
+-    await lockInventories(
+-      t.db,
+-      [...perSet.keys()].map(key => ({ account: userId, key })),
+-    );
++
+     let removed = 0,
+       reduced = 0;
+     for (const [setNumber, booked] of perSet)

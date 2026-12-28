@@ -30,7 +30,7 @@ class PendingDeletionsTest {
         val deleted = mutableListOf<String>()
         val detail = deletions.mark<String>("part", scope) { deleted += "detail:$it" }
         val tab = deletions.mark<String>("part", scope) { deleted += "tab:$it" }
-        detail.reserve("3001")
+        detail.mark("3001")
         assertEquals("the tab sees what the detail marked", "3001", tab.value.value)
         tab.execute()
         detail.execute()
@@ -43,7 +43,7 @@ class PendingDeletionsTest {
         val deletions = PendingDeletions(testSession())
         val detail = deletions.mark<String>("part", scope) {}
         val tab = deletions.mark<String>("part", scope) {}
-        detail.reserve("3001")
+        detail.mark("3001")
         tab.undo()
         assertNull(detail.value.value)
     }
@@ -54,7 +54,7 @@ class PendingDeletionsTest {
         val deletions = PendingDeletions(session)
         val deleted = mutableListOf<String>()
         val old = deletions.mark<String>("part", scope) { deleted += it }
-        old.reserve("3001")
+        old.mark("3001")
         session.loggedOut()
         // The old screen's snackbar ends after the sign-out: its token belonged to the previous account.
         old.execute()

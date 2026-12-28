@@ -558,7 +558,7 @@ class CollectionPhotoVariantsTest {
                 CameraPermissionHint(
                     stringResource(R.string.scanner_camera_purpose_barcode),
                     stringResource(R.string.scanner_number_type_in),
-                    typeInOn = {},
+                    onTypeIn = {},
                     onAllow = {}
                 )
             }

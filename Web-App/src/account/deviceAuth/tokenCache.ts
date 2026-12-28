@@ -33,7 +33,8 @@ export interface CacheEntry {
   writing?: boolean;
 }
 
-/** Upper bound for an entry; a revocation clears it immediately (NOTIFY). */
+/** Upper bound for an entry; a revocation clears it immediately (NOTIFY).
+ * @internal only tests read it */
 export const TOKEN_TTL_MS = 5 * 1000;
 
 /** Per access: a token only applies in the database it comes from. `state` counts

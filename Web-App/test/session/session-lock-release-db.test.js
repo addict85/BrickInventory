@@ -8,8 +8,8 @@
  *      → red: “withSessionLock: the lock is free after a release error” and “… error of the run”
  *   B  the release without .catch (error covers the result)
  *      → red: “withSessionLock: the result of the run stays” (and the two other withSessionLock cases)
- *   C  in receiptsSessionLock again client.release() without an error
- *      → red: “receiptsSessionLock: the lock is free after a release error”
+ *   C  in claimSessionLock again client.release() without an error
+ *      → red: “claimSessionLock: the lock is free after a release error”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -22,7 +22,7 @@ const { buildAndRequire, testData, testAccess } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
-const { withSessionLock, receiptsSessionLock } = _req('db/txLock.js');
+const { withSessionLock, claimSessionLock } = _req('db/txLock.js');
 
 test.after(async () => {
   await db.pool.end().catch(() => {});
@@ -121,9 +121,9 @@ test('Sitzungssperre: Freigabefehler', { concurrency: 1 }, async t => {
     assert.equal(await lockFree(), true);
   });
 
-  await t.test('receiptsSessionLock: the lock is free after a release error', async () => {
+  await t.test('claimSessionLock: the lock is free after a release error', async () => {
     const incident = unlockFailsOnce();
-    const free = await receiptsSessionLock(testAccess(), KEY);
+    const free = await claimSessionLock(testAccess(), KEY);
     assert.ok(free, 'the lock was already taken');
     await free();
     assert.ok(incident.releaseWithError instanceof Error, 'the connection was returned without an error');

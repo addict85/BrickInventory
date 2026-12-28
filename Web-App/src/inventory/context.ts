@@ -45,7 +45,7 @@ export const access = (db: Database, l: InventoryReadContract) => ({
     ...bindAllWithContract(db, l, metrics),
   },
   storage: {
-    ...bindAll(db, storage, ['otherLocationSameNamed', 'removeLocation', 'addLocationOne', 'locationOfAccount']),
+    ...bindAll(db, storage, ['otherLocationSameNamed', 'removeLocation', 'insertLocation', 'locationOfAccount']),
     ...bindAllWithContract(db, l, storage, ['locationOccupancy']),
     storageByName: bound(db)(storage.locationByName),
     ...bindAll(db, storage, ['locationName', 'accountLocations', 'writeLocationNames']),

@@ -31,18 +31,18 @@ import javax.inject.Singleton
  * store, with the account filter the account view. Here and not in the warmer, because only here is the
  * account filter known; the catalog stays out, it would crowd out the own collection.
  */
-internal suspend fun imageAddressesTheCollection(
+internal suspend fun collectionImageAddresses(
     sets: SetsRepository,
     parts: PartsRepository,
     figures: MinifigsRepository,
     accountView: AccountView,
     viewport: Scope,
-    basis: String,
+    baseUrl: String,
 ): List<String> {
     val raw = mutableListOf<String?>()
     val gallery = viewport.accountFor(ScopeFilter.View.GALLERY)?.let { AccountView.SetsQuery(it, null, null, null, null) }
     list(gallery, accountView.gallery, sets::refreshSets, sets.observeSets())
-        .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
+        .mapTo(raw) { resolveThumbUrl(baseUrl, it.imageLocal, it.imageUrl) }
 
     val partsAccount = viewport.accountFor(ScopeFilter.View.PARTS)
     val partsQuery = partsAccount?.let {
@@ -57,11 +57,11 @@ internal suspend fun imageAddressesTheCollection(
         )
     }
     list(partsQuery, accountView.partList, parts::refreshParts, parts.observeParts())
-        .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
+        .mapTo(raw) { resolveThumbUrl(baseUrl, it.imageLocal, it.imageUrl) }
 
     val minifigsQuery = viewport.accountFor(ScopeFilter.View.MINIFIGS)?.let { AccountView.MinifigsQuery(it, null) }
     list(minifigsQuery, accountView.figureList, figures::refreshMinifigs, figures.observeMinifigs())
-        .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
+        .mapTo(raw) { resolveThumbUrl(baseUrl, it.imageLocal, it.imageUrl) }
     // refreshParts resp. refreshMinifigs has already fetched the manual lists along.
     list(
         partsAccount?.let { AccountView.ManualQuery(it, null, null) },
@@ -69,9 +69,9 @@ internal suspend fun imageAddressesTheCollection(
         { Outcome.Success(Unit) },
         parts.observeManualParts()
     )
-        .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
+        .mapTo(raw) { resolveThumbUrl(baseUrl, it.imageLocal, it.imageUrl) }
     list(minifigsQuery, accountView.manualMinifigs, { Outcome.Success(Unit) }, figures.observeManualMinifigs())
-        .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
+        .mapTo(raw) { resolveThumbUrl(baseUrl, it.imageLocal, it.imageUrl) }
     return raw.filterNotNull()
 }
 
@@ -105,19 +105,19 @@ public class CollectionWarmUp @Inject constructor(
     private val accountView: AccountView,
     private val viewport: Scope,
     private val prefs: Credentials,
-    @param:ApplicationScope private val area: CoroutineScope,
+    @param:ApplicationScope private val scope: CoroutineScope,
 ) : WarmUp {
     private val started = AtomicBoolean(false)
 
     override fun kick() {
         if (!started.compareAndSet(false, true)) return
-        area.launch {
+        scope.launch {
             delay(PreviewWarming.RAMP_UP_MS)
             // Check network state and space first, otherwise every start costs four list fetches for nothing.
             if (!prewarmer.mayStart()) return@launch
-            val basis = catchUnlessCancelled { prefs.serverUrlNow() }.getOrNull().orEmpty()
-            if (basis.isBlank()) return@launch
-            prewarmer.prewarm(imageAddressesTheCollection(sets, parts, figures, accountView, viewport, basis))
+            val baseUrl = catchUnlessCancelled { prefs.serverUrlNow() }.getOrNull().orEmpty()
+            if (baseUrl.isBlank()) return@launch
+            prewarmer.prewarm(collectionImageAddresses(sets, parts, figures, accountView, viewport, baseUrl))
         }
     }
 }

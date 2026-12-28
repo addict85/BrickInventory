@@ -1,0 +1,15 @@
+Counter-check A of Web-App/test/collection/set-delete-parallel-db.test.js
+Breaks: deleteSet() takes no inventory lock
+Red: a purchase booked meanwhile goes into the trash
+
+diff --git a/Web-App/src/sets/delete.ts b/Web-App/src/sets/delete.ts
+--- a/Web-App/src/sets/delete.ts
++++ b/Web-App/src/sets/delete.ts
+@@ -37,6 +37,6 @@
+       await deleteSetRows(t, uids, setNumber);
+       return trash;
+     },
+-    { locks: uids.map(account => ({ account, key: setNumber })) },
++
+   );
+ }

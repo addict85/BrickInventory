@@ -10,7 +10,7 @@ publishes the images with this section as the release text
 
 What changes for operators is in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md)
 (“Breaking steps per version”). Why the code changed is in the
-commit message of the change (written in German): `git log -p -- <file>` and `git blame` find it.
+commit message of the change (in German before 23 December 2026): `git log -p -- <file>` and `git blame` find it.
 
 The former change history (folder `CHANGELOG/`, 13 parts, addenda up to 154,
 around 14,600 lines, in German) is completely in git:

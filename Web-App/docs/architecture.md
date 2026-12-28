@@ -56,11 +56,14 @@ jobs.ts         the job kinds of the area (optional)
 ```
 
 `startup/wiring.ts` builds all areas in `buildServices`; server and tests call the same
-function. A large area forms sub-areas with their own `index.ts` that share context and
+function. It hands an area every service built before it; which of them, and which groups of the
+configuration (`src/infra/config.ts`), the area may use is said by its `Dependencies` type in
+`context.ts`, and only there. A large area forms sub-areas with their own `index.ts` that share context and
 repositories; the model is `src/account/` (`ACCOUNT_LAYERS` in `layers.js`: `credentials`,
 `session`, `deviceAuth`, `accesses`, `accounts`, `login`, `registration`, `admin` above the core in the
 root folder). A facade stays narrow: `scripts/checks/check-facade-width.js` allows, without exception,
-at most 30 services per `area.ts`. A wider area splits off a task into `<area>/<part>/`
+at most 45 services per `area.ts`; the limit leaves room so that a sub-area follows from a task, not
+from a number. A wider area splits off a task into `<area>/<part>/`
 (`SUB_AREAS` in `layers.js`): its own `area.ts` with the `access` and the dependencies of the root,
 its own key in `Services`. Rules: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
 `area-root-below-sub-areas`, `sub-area-not-to-assembly`. Today: `jobQueue` (`jobTracking`, `jobState`,
@@ -69,10 +72,8 @@ its own key in `Services`. Rules: `sub-area-only-via-index`, `sub-area-to-siblin
 (`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). A sub-folder without its own
 facade (`sets/instructions`) delivers its module via the `index.ts`, and the root binds it.
 
-A facade with only one or two callers is merged with its root as long as the
-root stays below 30 services. The remaining small facades (`instanceSetup`, `setCsvImport`,
-`setPrices`, `imageMisses`, `jobAdmin`) stay separate because their root would otherwise exceed the limit;
-`idempotency` is an area of its own with its own tables.
+A facade with only one or two callers belongs to its root, unless it is a task of its own
+(`instanceSetup`, `setCsvImport`, `setPrices`, `imageMisses`, `jobAdmin`); `idempotency` is an area of its own with its own tables.
 
 Services are bound with `bindAll(k, module, [names])` (`src/infra/area.ts`), without names all
 exports of a pure service module; `bound(k)(f)` only for generic functions whose type parameters
@@ -116,10 +117,15 @@ a mapped type would lose.
   every change (`parts_version_user`, `valuation_version_user`) and, for prices and rates, the noted changes
   of the scope's own sets (`list_changes_global`, `heldSetsChanges()`) say whether the state is still valid; an
   outdated one is recalculated, never delivered. A price of a set the scope does not hold changes nothing for it.
-  The former price counter (`valuation_price_state`, 16 rows, migration 0250) is only written any more, for a web
-  process of the previous version during an update; table and triggers go with the next version. Storing the valuation is secondary: in a reading transaction
+  Storing the valuation is secondary: in a reading transaction
   a savepoint, otherwise a separate short transaction; if it fails, the request answers from its
   own calculation.
+- **Price history:** one row per item, condition, currency and UTC day (the unique index `idx_*_price_history_day`
+  serves every read). The daily cleanup (`src/finances/priceHistory.ts`) thins everything older than 90 days to one
+  price a week. The last price of a month and the first one of an item always stay: the value curve reads the former,
+  an item without a purchase price is measured against the latter. What a curve needs of each history (first price,
+  last price per month, the last 35 days) stands ready in `price_curves`, one row per item; triggers on the
+  histories keep it (migration 0314), so no code writes it.
 - **Settings:** `src/settings/registry.ts` holds per key the area, default and rule; readers
   use `settings.globalSetting(key)` instead of their own defaults.
 
@@ -128,7 +134,7 @@ a mapped type would lose.
 - A refusal is a `DomainError` with an `ErrorKind` (`failDomain()`, `notFound()`). Only
   `src/http/errorKind.ts` chooses the status, only `errorResponse` writes the response (with `request_id`).
   Services do not return a refusal as a result.
-- Read paths with parts that may fail use `attempts()` or `Degradations` and name
+- Read paths with parts that may fail use `attempt()` or `Degradations` and name
   them in `degraded`.
 - `logAndContinue('label')` only for side effects without consequences for the result; silent catches
   are forbidden by `biome/silent-catch.grit`. Signals are error classes, not strings.
@@ -182,4 +188,4 @@ with hyphens, fields `snake_case`; exceptions for published clients:
 | [0013](adr/0013-conditional-sync-and-outbox.md) | Conditional lists and batched outbox |
 
 A new decision gets the next number, states status, decision and reasons and is entered
-here. The history of a place in the code belongs in the commit message (CLAUDE.md).
+here. The history of a place in the code belongs in the commit message (docs/CONTRIBUTING-RULES.md).

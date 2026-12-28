@@ -17,7 +17,7 @@ import ch.brickinventoryapp.contract.testing.testPriceAlert
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.contract.testing.testValuationAcquisition
 import ch.brickinventoryapp.contract.testing.testVoucher
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.CatalogMetaView
 import ch.brickinventoryapp.model.domain.CatalogThemeView
 import ch.brickinventoryapp.model.domain.Condition
@@ -44,7 +44,7 @@ import org.junit.Test
  * Counter-checks (measured red as patches):
  *   store-figure-field-renamed     in MinifigRow `fig_number` without SerialName → red „eine alte Zeile …“
  *   store-purchase-field-swapped     in the purchase store row avgPrice and purchasePrice swapped → red "every field …"
- *   store-version-ignored        dekodiere() reads every version with today's reader → red „eine unbekannte Fassung …“
+ *   C                            decode() reads a newer version with today's reader → red „eine unbekannte Fassung …“
  *   pitest: StoreShape.decode taking its short way for another row version or under a strict Json, or the row's
  *   version column written as 0 → red "the version column picks the reader" (KILLED, SURVIVED before)
  */
@@ -99,8 +99,8 @@ class StoreVersionTest {
         updatedAt = "2026-01-01T09:00:00Z",
         balanceCheckedAt = "2026-02-03"
     )
-    private val alarm = PriceAlert(
-        setNumber = "75192-1", condition = Condition.USED, direction = AlarmDirection.OVER, threshold = 800.0,
+    private val alert = PriceAlert(
+        setNumber = "75192-1", condition = Condition.USED, direction = AlertDirection.OVER, threshold = 800.0,
         currencyCode = CurrencyCode.CHF, triggered = true, lastTriggeredAt = "2026-03-04T05:06:07Z", lastPrice = 810.0, name = "Falke", imageLocal = "l",
         imageUrl = "u", setImgUrl = "s", owns = false
     )
@@ -117,13 +117,13 @@ class StoreVersionTest {
     @Test
     fun `every field of every compartment survives the store`() {
         // The filler values are readable timestamps: a null would outlive every store.
-        listOf(figure.asView().setAddedAt, purchase.asView().createdAt, voucher.asView().balanceCheckedAt, alarm.asView().lastAt)
+        listOf(figure.asView().setAddedAt, purchase.asView().createdAt, voucher.asView().balanceCheckedAt, alert.asView().lastAt)
             .forEach { assertNotNull(it) }
         assertEquals(figure.asView(), round(Slots.FIGURES, figure.asView()))
         assertEquals(part.asView(), round(Slots.MANUAL_PARTS, part.asView()))
         assertEquals(manualMinifig.asView(), round(Slots.MANUAL_FIGURES, manualMinifig.asView()))
         assertEquals(voucher.asView(), round(Slots.VOUCHERS, voucher.asView()))
-        assertEquals(alarm.asView(), round(Slots.PRICE_ALARMS, alarm.asView()))
+        assertEquals(alert.asView(), round(Slots.PRICE_ALERTS, alert.asView()))
         assertEquals(metrics.stats!!.asView(), round(Slots.METRICS, metrics.stats!!.asView()))
         assertEquals(metaView, round(Slots.CATALOG_META, metaView))
     }
@@ -170,13 +170,13 @@ class StoreVersionTest {
             testPriceAlert(
                 setNumber = "75192-1",
                 condition = Condition.USED,
-                direction = AlarmDirection.OVER,
+                direction = AlertDirection.OVER,
                 threshold = 800.0,
                 currencyCode = CurrencyCode.CHF,
                 lastPrice = 810.0,
                 owns = true
             ).asView(),
-            Slots.PRICE_ALARMS.form.decode(
+            Slots.PRICE_ALERTS.form.decode(
                 BrickJson,
                 """{"set_number":"75192-1","condition":"U","richtung":"ueber","schwelle":800.0,"currency_code":"CHF","zuletzt_preis":810.0}"""
             )

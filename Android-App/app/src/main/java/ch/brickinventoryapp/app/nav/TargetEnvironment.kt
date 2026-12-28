@@ -31,6 +31,7 @@ import ch.brickinventoryapp.share.ui.hasReceivedShares
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.Tab
+import ch.brickinventoryapp.uishell.auth.AppLocks
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import coil3.ImageLoader
@@ -66,6 +67,7 @@ class TargetEnvironment(
     override val appearance: AppearanceViewModel get() = activity.appearance
     override val trust: TrustViewModel get() = activity.trust
     override val stepGuard: StepGuard get() = activity.stepGuard
+    override val locks: AppLocks get() = activity.locks
     override val addressRules: AddressRules get() = activity.addressRules
 
     @Composable
@@ -111,7 +113,7 @@ class TargetEnvironment(
 
     override fun openSharedPdf(pdf: SharedPdf, address: String, title: String) = showSharedPdf(pdf, address, title)
 
-    override fun openPriceAlerts() = navController.navigate(AccountTarget.PriceAlarms)
+    override fun openPriceAlerts() = navController.navigate(AccountTarget.PriceAlerts)
 
     @Composable
     override fun sharesEntry(): (() -> Unit)? =

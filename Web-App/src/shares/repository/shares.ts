@@ -74,7 +74,7 @@ export async function activeShares(db: DbInterface, uid: number): Promise<number
   return Number(r?.n ?? 0);
 }
 
-export interface NewShare {
+interface NewShare {
   uid: number;
   email: string;
   inviteeName: string;

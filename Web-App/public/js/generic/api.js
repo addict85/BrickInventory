@@ -1,3 +1,4 @@
+import { WORKER_LISTS } from './offline-lists.js';
 import { tabStored } from '../core/storage.js';
 import { tText } from '../../i18n.js';
 import { emit } from '../core/events.js';
@@ -153,10 +154,9 @@ const ZS = 'bim_api:';
 
 const ZS_PATHS = /^\/v2\/(wanted|sets|stats|parts|minifigs|finance\/|catalog\/sets\?)/;
 
-/** The lists the service worker keeps whole once it controls the page (OFFLINE_LISTS in src/profile/serviceWorker.ts). */
-const WORKER_KEEPS = /^\/v2\/(wanted|sets|stats|parts|minifigs|finance\/[a-z-]+)(\?|$)/;
+/** What the service worker keeps once it controls the page, the tab need not store again. */
 const workerKeeps = (/** @type {string} */ path) =>
-  !!globalThis.navigator?.serviceWorker?.controller && WORKER_KEEPS.test(path);
+  !!globalThis.navigator?.serviceWorker?.controller && WORKER_LISTS.has(path.split('?')[0] ?? '');
 
 /** @param {string} path @param {unknown} data */
 function inCache(path, data) {

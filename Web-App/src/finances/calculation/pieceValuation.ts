@@ -5,7 +5,7 @@ import type { CachedPriceRow } from '../repository/priceCache';
 import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
-import { parallelLimit, priceFromStock, partKey, type RowSeen, type Scope, type PriceData } from './prices';
+import { priceFromCachedRows, partKey, type RowSeen, type Scope, type PriceData } from './prices';
 import { blColorResolver, loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
@@ -119,7 +119,7 @@ type FigSources = {
  * estimate from its parts (the job computes it); what is missing is reported for the job. */
 function figPrice(fig: repo.ManualMinifig, cond: ConditionState, q: FigSources): MinifigPrice {
   if (fig.bl_fig_number) {
-    const p = priceFromStock(c => q.stock.get(`${fig.bl_fig_number}|${c}`), cond, q.ttl, q.now, q.seen);
+    const p = priceFromCachedRows(c => q.stock.get(`${fig.bl_fig_number}|${c}`), cond, q.ttl, q.now, q.seen);
     if (p.pending) q.isMissing.push({ kind: 'minifig', number: fig.bl_fig_number, condition: cond });
     return p;
   }
@@ -248,14 +248,14 @@ function noParts(currency: string) {
 }
 
 /** What the list shows of a part besides its value. */
-function partColumns(part: repo.ManualPart, acqs: { unit_price?: unknown }[]) {
+function partColumns(part: repo.ManualPart, acqs: repo.ManualEntry[]) {
   return {
     id: part.id,
     user_id: part.user_id,
     part_number: part.part_number,
     bl_part_number: part.bl_part_number,
     part_name: part.part_name,
-    color_id: part.color_id,
+    color_id: part.color_id ?? NO_COLOR,
     color_name: part.color_name,
     color_hex: part.color_hex,
     quantity: part.quantity || 1,
@@ -287,13 +287,13 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
   );
   const isMissing: Item[] = [];
 
-  const tasks = manualParts.map(part => async () => {
+  const done = manualParts.map(part => {
     const key = `${part.part_number}|${part.color_id ?? NO_COLOR}`;
     const acqs = acqByPart.get(`${part.user_id}|${key}`) || [];
     const stockKey = partKey(numberOf(blNumber(part)), part.color_id ?? NO_COLOR, colorOf);
     const tracker = rowTracker();
     const { priceMap, priceData } = pricesPerState(key, conditionsOf(acqs), cond => {
-      const p = priceFromStock(c => partStock.get(`${stockKey}|${c}`), cond, ttl, k.clock.now(), tracker.seen);
+      const p = priceFromCachedRows(c => partStock.get(`${stockKey}|${c}`), cond, ttl, k.clock.now(), tracker.seen);
       if (p.pending)
         isMissing.push({ kind: 'part', number: blNumber(part), color: part.color_id ?? NO_COLOR, condition: cond });
       return p;
@@ -318,7 +318,6 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     return { row: { ...partColumns(part, acqs), ...priceData, ...value }, trace };
   });
 
-  const done: { row: Record<string, unknown>; trace: ItemTrace }[] = await parallelLimit(tasks, 5);
   const results = await k.household.attachOwners(
     uids,
     done.map(d => d.row),

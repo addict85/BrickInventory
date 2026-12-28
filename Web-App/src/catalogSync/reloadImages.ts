@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import type { PoolClient } from 'pg';
 import path from 'node:path';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, SET_IMAGES_DIR, dirReady } from '../infra/appPaths';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
@@ -49,23 +49,23 @@ async function redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
   try {
     lockClient = await k.partsEnrichment.lockConnection();
   } catch (e) {
-    return { error: errorMessage(e) || 'keine Verbindung' };
+    return { error: errorMessage(e) || 'no connection' };
   }
   try {
-    if (!(await repo.attemptsFollowUpLock(lockClient))) {
+    if (!(await repo.tryFollowUpLock(lockClient))) {
       lockClient.release();
       return { alreadyRunning: true };
     }
   } catch (e) {
     lockClient.release();
-    return { error: errorMessage(e) || 'Sperre fehlgeschlagen' };
+    return { error: errorMessage(e) || 'lock failed' };
   }
   run_.running = true;
   try {
     return await _redownloadMissingImages(k, run);
   } finally {
     run_.running = false;
-    await repo.giveFollowUpLockFree(lockClient).catch(logAndContinue('parts-enrich:pg_advisory_unlock'));
+    await repo.releaseFollowUpLock(lockClient).catch(logAndContinue('parts-enrich:pg_advisory_unlock'));
     lockClient.release();
   }
 }
@@ -117,7 +117,7 @@ async function _redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
   }
 }
 
-const givesFile = (fp: string) =>
+const hasFile = (fp: string) =>
   fs.promises
     .access(fp)
     .then(() => true)
@@ -132,11 +132,11 @@ async function searchMissingFiles(k: CatalogSyncContext) {
   for (const r of rows) {
     const fp = _fsPathFromLocal(r.image_local);
     if (!fp) continue; // skip bundled /images/ or similar
-    if (!(await givesFile(fp))) {
+    if (!(await hasFile(fp))) {
       missing.push({ image_local: r.image_local, image_url: r.image_url, fp });
       continue;
     }
-    if (!(await givesFile(fp.replace(/(\.[^.]+)$/, '_thumb.jpg')))) withoutPreview.push(r.image_local);
+    if (!(await hasFile(fp.replace(/(\.[^.]+)$/, '_thumb.jpg')))) withoutPreview.push(r.image_local);
   }
   return { missing, withoutPreview };
 }
@@ -154,7 +154,7 @@ async function catchUpPreviews(k: CatalogSyncContext, withoutPreview: string[]):
     cleared: 0,
   });
   for (const web of withoutPreview) {
-    const r = await attempts('parts-enrich:preview', () => k.images.createPreview(web));
+    const r = await attempt('parts-enrich:preview', () => k.images.createPreview(web));
     if (r.ok && r.value) thumbsCreated++;
   }
   log.info(`[img-redl] ${thumbsCreated} missing previews created (of ${withoutPreview.length})`);
@@ -204,7 +204,7 @@ async function reloadImage(k: CatalogSyncContext, m: MissingImage): Promise<bool
     await k.cdnThrottle.acquire();
     try {
       // An error counts like a fruitless fetch; the counter names both.
-      const r = await attempts('parts-enrich:download-file', k.externalSources.sources.downloadFile(m.image_url, m.fp));
+      const r = await attempt('parts-enrich:download-file', k.externalSources.sources.downloadFile(m.image_url, m.fp));
       ok = r.ok && r.value === true;
     } finally {
       k.cdnThrottle.release();

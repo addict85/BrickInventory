@@ -62,10 +62,10 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
                 // Missing from a known occupancy means empty; an unknown one shows nothing.
                 occupancy = storage.occupancy?.let { it[location.name] ?: LocationView(location.name) },
                 onDefault = { actions.switchLocationDefault(location.id, it) },
-                renameOn = { rename = location.id },
+                onRename = { rename = location.id },
                 // No question first: the snackbar's "Rückgängig" is the safeguard, asking as well
                 // made every delete two steps (the user's decision).
-                deleteOn = { actions.locationDeleteReserve(location) },
+                onDelete = { actions.markLocationForDeletion(location) },
             )
         }
     }
@@ -117,8 +117,8 @@ private fun LocationRow(
     isDefault: Boolean,
     occupancy: LocationView?,
     onDefault: (Boolean) -> Unit,
-    renameOn: () -> Unit,
-    deleteOn: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     var menu by rememberSaveable { mutableStateOf(false) }
     ListItem(
@@ -145,7 +145,7 @@ private fun LocationRow(
                             leadingIcon = { Icon(Icons.Default.Edit, null) },
                             onClick = {
                                 menu = false
-                                renameOn()
+                                onRename()
                             },
                         )
                         DropdownMenuItem(
@@ -153,7 +153,7 @@ private fun LocationRow(
                             leadingIcon = { Icon(Icons.Default.Delete, null) },
                             onClick = {
                                 menu = false
-                                deleteOn()
+                                onDelete()
                             },
                         )
                     }

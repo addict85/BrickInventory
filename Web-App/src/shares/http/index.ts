@@ -5,6 +5,7 @@ export {
   guestCookieValue,
   guestCredential,
   guestGuard,
+  type GuestRequest,
   loginOrGuest,
 } from './guestGuard';
 export { sendSharePage } from './sharePage';

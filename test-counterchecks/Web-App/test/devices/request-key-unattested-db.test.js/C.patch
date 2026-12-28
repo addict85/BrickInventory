@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/devices/request-key-unattested-db.test.js
+Breaks: a key without attestation counts without the operator's setting
+Red: without the setting nothing is bound
+
+diff --git a/Web-App/src/devices/requestProof.ts b/Web-App/src/devices/requestProof.ts
+index 7dd71906..771ad380 100644
+--- a/Web-App/src/devices/requestProof.ts
++++ b/Web-App/src/devices/requestProof.ts
+@@ -166,7 +166,7 @@ async function requestKeyOf(k: DevicesContext, f: Family, chain: readonly string
+     return { attested: true, ...(await attestedKey(k, f, chain, false)) };
+   } catch (e) {
+     const key =
+-      k.config.requestKeyWithoutAttestation && refusalFrom(e)?.permanent === true ? unattestedKey(chain) : null;
++      refusalFrom(e)?.permanent === true ? unattestedKey(chain) : null;
+     if (!key) throw e;
+     return { key, attested: false };
+   }

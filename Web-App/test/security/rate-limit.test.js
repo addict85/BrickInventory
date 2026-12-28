@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 
 // Build into dist/ instead of in place — see helpers/sources.js.
 const _req = require('../helpers/sources').buildAndRequire();
-const { REBRICKABLE_DEFAULT_DAILY } = _req('src/externalSources/rateLimiter.js');
+const { REBRICKABLE_DEFAULT_DAILY } = _req('src/externalSources/apiQuota.js');
 
 test('the input field shows the same default', async () => {
   // Before the server's limits arrive, the field and its hint show the default the server applies.

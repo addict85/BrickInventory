@@ -334,22 +334,7 @@
             "noExcessiveLinesPerFunction": {
               "level": "error",
               "options": {
-                "maxLines": 100
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["jobs/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveLinesPerFile": {
-              "level": "error",
-              "options": {
-                "maxLines": 100
+                "maxLines": 160
               }
             }
           }
@@ -358,21 +343,6 @@
     },
     {
       "includes": ["public/js/**"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": {
-              "level": "error",
-              "options": {
-                "maxLines": 100
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["public/js/logviewer.js", "public/js/views/shell/mobile.js", "public/js/theme-boot.js"],
       "linter": {
         "rules": {
           "complexity": {

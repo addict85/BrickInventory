@@ -35,8 +35,8 @@
     <string name="login_username_or_email_missing">Benutzername oder E-Mail eingeben</string>
     <string name="login_password_missing">Passwort eingeben</string>
     <string name="login_code_missing">Den Code aus der Authenticator-App eingeben</string>
-    <string name="login_code">Code aus der Authenticator-App</string>
-    <string name="login_code_hint">Oder einer deiner Wiederherstellungscodes</string>
+    <string name="login_code">Einmalcode</string>
+    <string name="login_code_hint">Aus der Authenticator-App oder ein Code zur Wiederherstellung</string>
     <string name="login_refused">Benutzername, Passwort oder Code falsch.</string>
     <string name="login_have_code">Ich habe einen Code</string>
     <string name="login_passkey">Mit Passkey anmelden</string>
@@ -782,6 +782,10 @@
     <string name="tokens_binding_pending">Dieses Gerät wird an deine Anmeldung gebunden …</string>
     <string name="tokens_binding_failed">Dieses Gerät liess sich nicht rechtzeitig an deine Anmeldung binden. Ein kopierter Zugang würde dann auch ohne dieses Gerät funktionieren, und der Server kann ihn bald ablehnen. Melde dich neu an, um es zu binden.</string>
     <string name="tokens_binding_relogin">Neu anmelden</string>
+    <string name="binding_refused_device">Dieses Gerät kann seinen Schlüssel nicht nachweisen, darum bindet der Server es nicht an deine Anmeldung. Sobald er signierte Anfragen verlangt, meldet er dich hier zehn Minuten nach jeder Anmeldung ab. Bitte den Betreiber des Servers, solche Geräte zuzulassen (Einstellung REQUEST_KEY_WITHOUT_ATTESTATION).</string>
+    <string name="binding_refused_app">Der Server kennt diese Fassung der App nicht, darum bindet er dieses Gerät nicht an deine Anmeldung. Sobald er signierte Anfragen verlangt, meldet er dich hier zehn Minuten nach jeder Anmeldung ab. Bitte den Betreiber des Servers, das Zertifikat der App einzutragen (Einstellung PASSKEY_ANDROID_CERTIFICATES).</string>
+    <string name="binding_refused_patch">Der Server verlangt ein neueres Sicherheitsupdate von Android, als dieses Gerät hat, darum bindet er es nicht an deine Anmeldung. Installiere das neuste Systemupdate und melde dich danach neu an. Gibt es keines, bitte den Betreiber des Servers, die Vorgabe zu senken (Einstellung ATTESTATION_PATCH_MINIMUM).</string>
+    <string name="tokens_unproven">Ohne Gerätenachweis</string>
     <string name="tokens_reload">Aktualisieren</string>
     <string name="tokens_current">Dieses Gerät</string>
     <string name="login_full_access">Mit Administratorrechten anmelden</string>
@@ -970,6 +974,8 @@
     <string name="alerts_intro">Hier legst du Alarme an, änderst Grenzpreis und Richtung oder entfernst sie.</string>
     <string name="alerts_empty">Noch kein Preisalarm gesetzt. Lege unten einen an oder in der Detailansicht eines Sets.</string>
     <string name="alerts_armed">Aktiv</string>
+    <string name="alerts_waiting">Wartet auf Marktpreise</string>
+    <string name="alerts_no_access">Ohne BrickLink-Zugang kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen. Den Zugang trägt der Administrator in der Web-App ein.</string>
     <string name="alerts_fired">Ausgelöst</string>
     <string name="alerts_last">zuletzt %1$s</string>
     <string name="alerts_bad_value">Der Grenzpreis muss grösser als 0 sein.</string>
@@ -979,6 +985,7 @@
     <string name="secret_copy_warning">Auf dieser Android-Version sehen Tastatur und Kopier-Vorschau, was du kopierst, auch Nummer und PIN. Die App leert die Zwischenablage nach einer Minute wieder.</string>
     <string name="vouchers_empty">Noch keine Gutscheine</string>
     <string name="vouchers_empty_hint">Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.</string>
+    <string name="vouchers_empty_hint_no_query">Lege LEGO-Geschenkkarten mit Nummer, PIN und Betrag ab. Das Total steht dann hier.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Gutschein hinzufügen</string>
     <string name="vouchers_edit">Gutschein ändern</string>
@@ -1436,10 +1443,12 @@
         <item quantity="other">In der Sammlung, %1$s Exemplare</item>
     </plurals>
     <string name="source_code">Quellcode (AGPL-3.0)</string>
+    <string name="about_updates_yourself">Diese Fassung (%1$s) kommt ohne Store und meldet keine Aktualisierungen, auch keine Sicherheitsupdates. Schau ab und zu beim Quellcode unter «Releases» nach einer neueren, oder überlass das einem Werkzeug wie Obtainium.</string>
     <string name="about_data_sources">Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.</string>
     <string name="about_trademark">LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert oder empfiehlt.</string>
     <string name="privacy_title">Datenschutz</string>
     <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
+    <string name="privacy_text_no_store">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nDiese Fassung enthält keine Google-Dienste: Barcodes liest die App selbst auf dem Gerät, aufgedruckte Nummern erkennt sie nicht, und Passkeys gehen erst ab Android 14.\nKein Tracking, keine Werbung, keine Auswertung.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d von %2$d Set</item>
         <item quantity="other">%1$d von %2$d Sets</item>

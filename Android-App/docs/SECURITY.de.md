@@ -14,6 +14,8 @@ Mit wem die App spricht, wie sie das Netz absichert, was sie auf dem Gerät able
   zu `firebaselogging.googleapis.com`), nimmt das App-Manifest heraus; die Prüfung
   des fertigen APK (`tools/manifest-check.py`) ist rot, sobald er wieder drin ist.
   Was die Play-Dienste in ihrem eigenen Prozess senden, regelt Google.
+  Für die freie Fassung ohne Store gilt das nicht: Sie enthält keine Google-Dienste, liest Barcodes mit
+  ZXing und keine aufgedruckten Nummern, und Passkeys gibt es erst ab Android 14; die Datenschutzkarte der App sagt es.
 - **Server einer geteilten Sammlung** — nur wenn du eine Freigabe öffnest
   (`feature-share`, ohne Konto und ohne eigenen Server): Code-Mail anfordern, Code
   bestätigen, dann die freigegebenen Listen und Bilder mit `Authorization: Share …`.
@@ -43,7 +45,7 @@ https-Adresse eintragen).
 | Adresse von Hand | Beim ersten Kontakt bricht der Handshake ab, bevor etwas gesendet wird. Ein Dialog zeigt den Fingerabdruck in derselben Schreibweise wie die Webapp unter Einstellungen → Server-Zertifikat (`AB:CD:…`): bei einer Kette, die das System kennt (öffentliche CA), den der Wurzel aus dem System-Speicher, sonst den des obersten Zertifikats der Kette. Gespeichert wird er erst, wenn der Fingerabdruck abgeschrieben ist (Zertifikatdetails des Browsers am Rechner, oberstes Zertifikat) oder ein QR-Code der Webapp passt: der Zertifikat-Code über den ganzen Fingerabdruck, der Anmelde-Code unter Mehr → Android-App über sein `leaf` (alle 32 Bytes gegen das gezeigte Blatt, auch unter öffentlicher CA). Der Scan ist im Dialog der Hauptweg, Abtippen steht hinter „Ohne QR-Code“ — auf allen Android-Versionen: Dass das System Certificate Transparency auch auf dem eigenen TrustManager-Pfad der App durchsetzt, ist nicht belegt, ein Tipp genügt darum nie. |
 | Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 32 Hex-Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
 | Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus — auch wenn dasselbe Zwischenzertifikat ihn unterschrieben hat: Wer kurz den DNS-Eintrag oder DynDNS-Namen kontrolliert, bekommt ein Zertifikat genau dieses Zwischenzertifikats. Der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide; übernommen wird erst mit dem Zertifikat-Code oder Anmelde-Code der Webapp (Scan, Hauptweg) oder mit abgeschriebenem neuem Fingerabdruck, still nur über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
-| Bereits angemeldet | Bevor der Dialog zu einem Erstkontakt, einem neuen Serverschlüssel oder einer gewechselten Wurzel aufgeht, verlangt die App vom Server einen Nachweis mit der Anmeldung, die sie schon hat (`ServerProofClient`, `ServerProof`). Die Anfrage geht über eine eigene Verbindung, die nichts anderes trägt, folgt keiner Umleitung und endet nach sechs Sekunden; sie enthält einen Zufallswert und einen Hash, der das Token benennt, nie das Token oder den Hash, den der Server speichert. Ist der Nachweis gültig und nennt er genau den Schlüssel dieses Handshakes, werden Wurzel und Blatt gemerkt wie nach einem gescannten Code, und die Anfrage läuft weiter. Nennt er einen anderen Schlüssel, geht nichts hinaus, und der Dialog „Hier antwortet ein anderer Server“ lässt sich nicht bestätigen. In allen anderen Fällen (älterer Server, keine Antwort, ungültiger Nachweis, abgemeldet, laufende Kopplung) geht der Dialog auf wie oben beschrieben; dieselbe Frage wartet dann eine Minute, bis der Server wieder gefragt wird. Solange das Token nicht lesbar ist (gesperrt), scheitert die Verbindung ohne Frage. Nur unter einer öffentlich gültigen Kette, nie bei unbekannter oder Nutzer-CA und nie über einen eben gescannten Code hinweg. Ein Passkey bestätigt nicht: Er weist den Nutzer gegenüber dem Server aus, nicht den Server gegenüber dem Nutzer, und lässt sich weiterreichen. Wie der Server seinen Schlüssel ermittelt: `docs/SICHERHEIT.md`, „Der Server weist sich selbst aus“. |
+| Bereits angemeldet | Bevor der Dialog zu einem Erstkontakt, einem neuen Serverschlüssel oder einer gewechselten Wurzel aufgeht, verlangt die App vom Server einen Nachweis mit der Anmeldung, die sie schon hat (`ServerProofClient`, `ServerProof`). Die Anfrage geht über eine eigene Verbindung, die nichts anderes trägt, folgt keiner Umleitung und endet nach sechs Sekunden; sie enthält einen Zufallswert und einen Hash, der das Token benennt, nie das Token oder den Hash, den der Server speichert. Ist der Nachweis gültig und nennt er genau den Schlüssel dieses Handshakes, werden Wurzel und Blatt gemerkt wie nach einem gescannten Code, und die Anfrage läuft weiter. Nennt er einen anderen Schlüssel, geht nichts hinaus, und der Dialog „Hier antwortet ein anderer Server“ lässt sich nicht bestätigen. In allen anderen Fällen (älterer Server, keine Antwort, ungültiger Nachweis, abgemeldet, laufende Kopplung) geht der Dialog auf wie oben beschrieben; dieselbe Frage wartet dann eine Minute, bis der Server wieder gefragt wird. Solange das Token nicht lesbar ist (gesperrt), scheitert die Verbindung ohne Frage. Nur unter einer öffentlich gültigen Kette, nie bei unbekannter oder Nutzer-CA und nie über einen eben gescannten Code hinweg. Ein Passkey bestätigt nicht: Er weist den Nutzer gegenüber dem Server aus, nicht den Server gegenüber dem Nutzer, und lässt sich weiterreichen. Wie der Server seinen Schlüssel ermittelt: `docs/SECURITY-DESIGN.md`, „The server proves itself“. |
 
 Entschieden wird an einer Stelle: `decideTrust` (`security/TrustDecision.kt`) ist eine reine Funktion über die
 Fakten eines Handshakes (Pin, Herkunft aus einem Code, Blatt-Pin, Art der Kette) und gibt `Trusted`,
@@ -91,7 +93,7 @@ unbekannter Host erscheint vorher als „Fremder Server“ und braucht ein ausdr
 untergeschobener Link braucht. Einzelheiten: `docs/APP-LINKS.md`.
 
 **Kein Widerruf unter eigenem Pin.** Unter einer gepinnten eigenen CA prüft die App
-keinen Widerruf (`fitsToPin`, `isRevocationEnabled = false`): Caddys interne CA
+keinen Widerruf (`chainMatchesPin`, `isRevocationEnabled = false`): Caddys interne CA
 veröffentlicht weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
 Server. Ein entwendeter Schlüssel der eigenen CA bleibt gültig, bis der Betreiber
 eine neue Wurzel erzeugt und die Geräte neu koppeln (QR-Code scannen oder Fingerabdruck
@@ -105,11 +107,16 @@ Methode, Pfad mit Abfrage, Zeit, Nonce, SHA-256 des gesendeten Rumpfs (auch Mult
 (`network/util/RequestProof.kt`). Ein Token aus einer Sicherung oder einem Proxy-Protokoll nützt ohne den Schlüssel
 nichts, auch nicht zum Tauschen. TEE statt StrongBox, weil jede Anfrage signiert wird; ohne Entsperr-Bedingung,
 weil Ausgang, Widget und Preisalarm auch bei gesperrtem Gerät senden. Abmelden löscht den Schlüssel. Zugänge aus
-älteren App-Fassungen bleiben ungebunden, bis zur nächsten Anmeldung (`docs/SICHERHEIT.md`, „Gerätegebundene
+älteren App-Fassungen bleiben ungebunden, bis zur nächsten Anmeldung (`docs/SECURITY-DESIGN.md`, „Gerätegebundene
 App-Tokens“). Ohne Signatur geht nur eine Anfrage hinaus, wenn es keinen Schlüssel gibt: Wirft der vorhandene
 Schlüssel (`SigningFailed`), bleibt die Anfrage auf dem Gerät. Ein unlesbarer oder ungültiger Schlüssel beendet
 den Zugang mit derselben Antwort, die der Server gäbe (401 `request_proof_required`, `keyLost`), und die App bittet
 um eine neue Anmeldung; ein beschäftigter Keystore zählt wie ein Netzfehler, der Ausgang versucht es später.
+Ein Gerät ohne Key Attestation schickt seinen Schlüssel nur mit dessen eigenem Zertifikat; ob das genügt, entscheidet der
+Betreiber (`REQUEST_KEY_WITHOUT_ATTESTATION`). Lehnt der Server endgültig ab (`attestation.permanent`), versucht es die App
+nicht weiter, behält den Grund (`BindingState.REFUSED_*`) und nennt bei der Anmeldung, auf der Geräteseite und wenn der
+Server den Zugang beendet die Einstellung, die hilft, statt zu einer neuen Anmeldung zu raten. Geprüft:
+`RequestKeyBindingTest`, `SessionServiceStepsTest`.
 
 **Schlüssel ohne Nutzerauthentisierung (bewusst).** Weder der Token-Schlüssel (`KeystoreTokenVault`) noch der
 Anfrageschlüssel (`KeystoreRequestKey`) verlangt Fingerabdruck oder PIN je Benutzung: Ausgang, Widget, Preisalarm
@@ -236,7 +243,7 @@ der eigenen Pakete (`ch.brickinventoryapp.`); Gerätekennung, Speicherangaben un
 
 **Kein Selbst-Update:** Die App kommt über Google Play, das sie aktualisiert, oder als freie Fassung ohne
 Google-Dienste aus dem GitHub-Release (`BrickInventory-foss-<Fassung>.apk`, mit eigenem Schlüssel signiert). Die
-freie Fassung meldet keine neue Version: Wer sie von Hand installiert, muss dort selbst nach Updates schauen, auch
+freie Fassung meldet keine neue Version und sagt das in ihren Einstellungen: Wer sie von Hand installiert, muss dort selbst nach Updates schauen, auch
 nach Sicherheitskorrekturen, oder das einem Werkzeug wie Obtainium überlassen (F-Droid, sobald sie dort steht).
 Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`
 nicht (`LibraryComponentsTest`, `tools/manifest-permissions.txt`).
@@ -251,14 +258,14 @@ schützen soll, liegt an anderer Stelle: Der Server prüft jeden Zugriff,
 lokale Ablagen sind verschlüsselt, Updates kommen signiert über Google Play. MASVS-R wird nicht angestrebt; die Geräteintegrität, die
 für heikle Schritte zählt (gesperrter Bootloader, verifizierter Start, echte
 App), prüft der Server über die Key Attestation des Geräteschlüssels
-(`docs/SICHERHEIT.md`, „Android: Resilienz“).
+(`docs/SECURITY-DESIGN.md`, „Android: resilience“).
 
 **Kein Play Integrity, auch unter Play:** Die App kommt über Google Play, aber ein
 Integritätsurteil prüft nur, wer den Schlüssel des Google-Cloud-Projekts hinter dem Play-Konto
 hat; der selbst betriebene Server jedes Betreibers hat ihn nicht. Geräte ohne Google-Dienste
 (GrapheneOS, /e/) wären ausgesperrt, und jeder Aufruf gäbe Google Gerätesignale. Schützen
 würde es nichts, was der Server nicht ohnehin prüft (Rechte je Anfrage, Key Attestation).
-Begründung und Stand: `docs/SICHERHEIT.md`, „Android: Resilienz“.
+Begründung und Stand: `docs/SECURITY-DESIGN.md`, „Android: resilience“.
 
 **App-Sperre:** ein Sichtschutz der Oberfläche, keine Verschlüsselung. Sie
 verdeckt die App nach der gewählten Zeit im Hintergrund; Hintergrundarbeit läuft

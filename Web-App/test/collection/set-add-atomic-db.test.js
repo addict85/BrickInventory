@@ -1,14 +1,14 @@
 /**
  * Adding a set: check and create in one step, without network in the
- * request; catalog, image and market price are fetched by the job „nacharbeit/ergaenzen“.
+ * request; catalog, image and market price are fetched by the job „rework/neu“.
  *
  * Counter-checks (measured 09.11.2026, each on its own):
- *   A  the call repo.addLockSet() removed in acquireSet() → red:
+ *   A  the call repo.lockSetForAdd() removed in acquireSet() → red:
  *      “added concurrently, created exactly once” (8 instead of 1 'added')
  *   B  in acquireSet() `await setAngaben(sn)` inserted before creating → red:
  *      “the request asks no network …” (network calls 1 instead of 0)
  *   C  enqueue() left out in acquireSet() → red: “… and enqueues the job”
- *   D  in setSupplement() the loop over the acquisitions without a price removed →
+ *   D  in enrichSet() the loop over the acquisitions without a price removed →
  *      red: “the job completes catalog and purchase price” (price null)
  *   E  (10.11.) in rememberCatalogPlaceholder() (src/catalog/repository/setMaster.ts) the
  *      INSERT INTO rb_sets removed → red:
@@ -27,7 +27,7 @@
  *      image_url → red: “the new set has its image address before the job runs”
  *   I  (29.11.) the CDN address used even where rb_sets has set_img_url → red: same
  *      test (CDN address instead of the CSV one)
- *   J  (02.12.) in setSupplement() the price fill moved back behind the catalog step
+ *   J  (02.12.) in enrichSet() the price fill moved back behind the catalog step
  *      (after `if (catalogFailure) throw`) → red: “the purchase price does not wait
  *      for the catalog” (price null)
  *
@@ -112,7 +112,9 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     const forWhom = [main, kind, main, kind, main, kind, main, kind];
     const r = await Promise.all(
       forWhom.map(b =>
-        asAccount(main, () => sets.acquireSet({ requester: main, ownerWish: b, setNumber: SN, purchasePrice: null })),
+        asAccount(main, () =>
+          sets.acquireSet({ requester: main, requestedOwner: b, setNumber: SN, purchasePrice: null }),
+        ),
       ),
     );
     assert.equal(r.filter(x => x.action === 'added').length, 1, JSON.stringify(r.map(x => x.action)));
@@ -161,7 +163,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
       [SN2],
     );
     assert.ok(a, 'no job queued');
-    assert.equal(a.payload.kind, 'ergaenzen');
+    assert.equal(a.payload.kind, 'neu');
     assert.equal(a.dedupe_key, `rework:${main}:${SN2}`);
   });
 
@@ -196,7 +198,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
 
   await t.test('the job completes catalog and purchase price', async () => {
     net.length = 0;
-    await asAccount(main, () => sets.setSupplement(SN2, main));
+    await asAccount(main, () => sets.enrichSet(SN2, main));
     const kat = await db.get(
       `SELECT r.name, r.year, t.name AS theme, r.source FROM rb_sets r
                                 LEFT JOIN rb_themes t ON t.id = r.theme_id WHERE r.set_num = $1`,
@@ -221,13 +223,13 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     assert.ok(net.includes(`rebrickable ${SN2}`) && net.includes(`preis ${SN2}`), JSON.stringify(net));
     // A second run does not ask the catalog again: stream and job do not interfere.
     net.length = 0;
-    await asAccount(main, () => sets.setSupplement(SN2, main));
+    await asAccount(main, () => sets.enrichSet(SN2, main));
     assert.equal(net.filter(x => x.startsWith('preis')).length, 0, 'the price was fetched twice');
   });
 
   await t.test('the purchase price does not wait for the catalog', async () => {
     await asAccount(main, () => sets.acquireSet({ requester: main, setNumber: OFFLINE, purchasePrice: null }));
-    await assert.rejects(asAccount(main, () => sets.setSupplement(OFFLINE, main)));
+    await assert.rejects(asAccount(main, () => sets.enrichSet(OFFLINE, main)));
     const erf = await db.get(
       'SELECT purchase_price, price_estimated FROM set_acquisitions WHERE user_id = $1 AND set_number = $2',
       [main, OFFLINE],

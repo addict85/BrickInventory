@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  *   A  ComponentLoads asking part() for a figure (colorId null as 0) → red „a minifigure asks …“
  *   B  SetItemDetail's UsedInSets with onOpenSet = {} → red „a part's detail …“ (nothing opened)
  *   C  GuestWantedScreen without WantedLinks → red „the wishlist detail …“ (no BrickLink button)
- *   D  GuestSetItem passing Load.Loads for a failed answer → red „a part the share no longer …“ (a spinner)
+ *   D  GuestSetItem passing Load.Loading for a failed answer → red „a part the share no longer …“ (a spinner)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

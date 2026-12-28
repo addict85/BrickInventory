@@ -75,7 +75,7 @@ class TokenRotationTest {
     /** Set after a server switch in the test; otherwise the test server. */
     @Volatile private var moved: String? = null
     private fun address() = moved ?: server.url("/").toString().trimEnd('/')
-    private val situation = object : AccessState {
+    private val state = object : AccessState {
         override fun serverUrl() = address()
         override fun token() = saved
         override fun tokenOrigin(): String? = NetworkPolicy.origin(serverUrl())
@@ -126,12 +126,12 @@ class TokenRotationTest {
         saved = it
     }
     private val client = OkHttpClient.Builder()
-        .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, rotation = swapping))
+        .addInterceptor(ServerGuard(state, true, development = true, sessionExpired = { expired++ }, rotation = swapping))
         .readTimeout(2, TimeUnit.SECONDS).build()
 
     /** As in NetworkModule: the swap on its own client, whose guard has no rotation reason. */
     private val rotationClient = OkHttpClient.Builder()
-        .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }))
+        .addInterceptor(ServerGuard(state, true, development = true, sessionExpired = { expired++ }))
         .readTimeout(2, TimeUnit.SECONDS).build()
 
     init {
@@ -174,7 +174,7 @@ class TokenRotationTest {
         lateinit var k: TokenRotator
         val t = swapFor({ k }) { saved = it }
         val c = OkHttpClient.Builder().dispatcher(places)
-            .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, rotation = t))
+            .addInterceptor(ServerGuard(state, true, development = true, sessionExpired = { expired++ }, rotation = t))
             .readTimeout(2, TimeUnit.SECONDS).build()
         // The worst case: the swap on the very client whose slots the rejected requests hold.
         k = rotatorOn(c, server.url("/").toString())

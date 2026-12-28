@@ -30,16 +30,17 @@ internal class SetRecording(
     private val scope: CoroutineScope,
 ) {
     /** The scan dialog's "add": the set number is known from the catalog, so the ordinary call. */
-    fun scanned(wish: EntryRequest) {
-        val setNum = wish.setNumber
+    fun scanned(request: EntryRequest) {
+        val setNum = request.setNumber
         state.update { withoutResult(it).copy(add = Operation.Running) }
         scope.launch {
-            val storage = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
-            when (val r = sets.addSet(wish.copy(quantity = wish.quantity.coerceAtLeast(1), storageLocation = storage))) {
+            val storage = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+            when (val r = sets.addSet(request.copy(quantity = request.quantity.coerceAtLeast(1), storageLocation = storage))) {
                 is Outcome.Success -> if (!r.buffered) {
                     // Saved offline: the outbox reporter gives the notice, with a count.
-                    val name = if (r.data.catalogOpen) setNum else r.data.name ?: setNum
-                    messages.show(messages.text(if (r.data.catalogOpen) R.string.vm_set_added_no_catalog else R.string.vm_set_added, name))
+                    val name = if (r.data.catalogPending) setNum else r.data.name ?: setNum
+                    val text = if (r.data.catalogPending) R.string.vm_set_added_no_catalog else R.string.vm_set_added
+                    messages.show(messages.text(text, name))
                     supplementStore(r.data)
                 }
                 is Outcome.Failure -> reportFailed(setNum, messages.message(r))
@@ -52,10 +53,10 @@ internal class SetRecording(
      * Add a set by number. The server answers „already there“ in the same call (`action = "exists"`), so the
      * check display follows the event stream and closes with the answer, not after a reload.
      */
-    fun byNumber(wish: EntryRequest) {
+    fun byNumber(request: EntryRequest) {
         scope.launch {
-            val input = wish.setNumber.trim()
-            val sent = wish.copy(setNumber = input, storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
+            val input = request.setNumber.trim()
+            val sent = request.copy(setNumber = input, storageLocation = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
             // Only for display, reduced to the base variant; it is created with the entered value.
             val sn = if (input.contains("-")) input else "$input-1"
             val streamed = try {
@@ -72,11 +73,11 @@ internal class SetRecording(
                     r.data.present -> state.update { it.copy(foundSet = r.data.number ?: sn) }
                     else -> {
                         val text = when {
-                            r.data.catalogOpen -> R.string.vm_set_added_no_catalog
+                            r.data.catalogPending -> R.string.vm_set_added_no_catalog
                             r.data.created -> R.string.vm_added
                             else -> R.string.vm_updated
                         }
-                        messages.show(messages.text(text, if (r.data.catalogOpen) r.data.number else r.data.name ?: r.data.number))
+                        messages.show(messages.text(text, if (r.data.catalogPending) r.data.number else r.data.name ?: r.data.number))
                         supplementStore(r.data)
                     }
                 }
@@ -126,7 +127,7 @@ internal class SetRecording(
 /** The scan dialog closed: its values go, the source stays for the next scan. */
 internal fun withoutResult(b: BarcodeUiState): BarcodeUiState = b.copy(
     result = null, setName = null, imageUrl = null, imageLocal = null, year = null,
-    pieces = null, theme = null, minifigs = null, add = Operation.Done, unsafe = false, ownershipQuantity = 0
+    pieces = null, theme = null, minifigs = null, add = Operation.Done, uncertain = false, ownershipQuantity = 0
 )
 
 /** The job starts right away, in the event stream after one minute. */

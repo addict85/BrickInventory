@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/ops/loadtest-roles-db.test.js
+Breaks: a role with rights elsewhere fails the clean-up
+Red: rights in another database
+
+diff --git a/Web-App/scripts/ops/loadtest-db.js b/Web-App/scripts/ops/loadtest-db.js
+--- a/Web-App/scripts/ops/loadtest-db.js
++++ b/Web-App/scripts/ops/loadtest-db.js
+@@ -124,7 +124,7 @@
+     await c.query(`DROP ROLE IF EXISTS "${name}"`);
+   } catch (e) {
+     // 2BP01: other objects depend on it.
+-    if (/** @type {{ code?: string }} */ (e).code !== '2BP01') throw e;
++    throw e;
+     await c.query(`ALTER ROLE "${name}" NOLOGIN PASSWORD NULL; COMMENT ON ROLE "${name}" IS '${LEFT_BEHIND}'`);
+   }
+ }

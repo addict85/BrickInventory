@@ -17,6 +17,10 @@
  * Counter-check: `--exclude-table-data=parts` added to DUMP_OPTIONS of backup.sh → red “every
  * table keeps its row count” (parts: 0 instead of 1).
  *
+ * Counter-checks of “restore.sh loads as the migration role” (its other letters stand there), each alone:
+ *   D  restore.sh loads the dump without revoke-restored-access.sql → red: “what was revoked since …” (tokens back)
+ *   E  the change back to FORCE ROW LEVEL SECURITY removed from that file → red: the same test (last check)
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL AND the PostgreSQL clients
  * (pg_dump/psql). Without DB: skip, unless REQUIRE_DB=1.
  *
@@ -27,6 +31,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { testName, cleanRemainder } = require('../helpers/test-names');
 const { execFileSync, spawnSync } = require('node:child_process');
 
@@ -605,9 +610,9 @@ esac
   );
   fs.mkdirSync(path.join(tmp, 'keys'));
   fs.writeFileSync(path.join(tmp, 'keys', 'data-key'), 'k');
-  /** @param {string} dump */
-  const back = dump =>
-    spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'restore.sh'), dump], {
+  /** @param {string} dump @param {string[]} [options] */
+  const back = (dump, options = []) =>
+    spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'restore.sh'), ...options, dump], {
       cwd: tmp,
       // The confirmation asks for "yes"; the owner's old answer "ja" stays accepted.
       input: 'ja\n',
@@ -660,13 +665,79 @@ esac
     }
   });
 
+  await t.test('what was revoked since the backup does not come back, except with --keep-access', async st => {
+    const c = new Client({ connectionString: dbUrl(target) });
+    await c.connect();
+    st.after(() => c.end());
+    // Counted by the superuser, past the row rules.
+    const access = async () => {
+      const out = /** @type {Record<string, unknown>} */ ({});
+      for (const name of ['api_tokens', 'request_keys', 'qr_login_tokens', 'admin_takeovers', 'account_link_invites'])
+        out[name] = (await c.query(`SELECT count(*)::int AS n FROM public.${name}`)).rows[0].n;
+      out.guests = (await c.query('SELECT count(*)::int AS n FROM public.share_sessions')).rows[0].n;
+      const u = await c.query(
+        `SELECT session_version AS version, reset_token, new_email, email_revert_token FROM public.users WHERE username = 'rueckspiel'`,
+      );
+      return { ...out, ...u.rows[0] };
+    };
+    const uid = (
+      await c.query(`UPDATE users SET session_version = 4, reset_token = 'r', new_email = 'neu@example.ch', new_email_token = 'n',
+                       email_revert_token = 'back' WHERE username = 'rueckspiel' RETURNING id`)
+    ).rows[0].id;
+    const other = (await c.query(`INSERT INTO users (username, password_hash) VALUES ('chef', 'x') RETURNING id`))
+      .rows[0].id;
+    await c.query(`INSERT INTO api_tokens (token, user_id) VALUES ('t', $1)`, [uid]);
+    await c.query(`INSERT INTO request_keys (user_id, token_family, public_key) VALUES ($1, now(), 'k')`, [uid]);
+    await c.query(
+      `INSERT INTO qr_login_tokens (token, user_id, expires_at) VALUES ('q', $1, now() + interval '1 day')`,
+      [uid],
+    );
+    await c.query(
+      `INSERT INTO admin_takeovers (target_id, type, initiated_by, password_hash, effective_at)
+       VALUES ($1, 'password', $2, 'x', now())`,
+      [uid, other],
+    );
+    await c.query(
+      `INSERT INTO account_link_invites (token_hash, main_user_id, expires_at) VALUES ('h', $1, now() + interval '1 day')`,
+      [uid],
+    );
+    const share = await c.query(
+      `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
+       VALUES ($1, 'gast@example.ch', 'Gast', 'Besitz', '{sets}', repeat('a', 64)) RETURNING id`,
+      [uid],
+    );
+    await c.query(`INSERT INTO share_sessions (session_hash, share_id, client) VALUES (repeat('b', 64), $1, 'web')`, [
+      share.rows[0].id,
+    ]);
+    const full = await access();
+    const dump = backUp(target, path.join(tmp, 'zugaenge.sql'));
+
+    const move = back(dump, ['--keep-access']);
+    assert.equal(move.status, 0, move.stdout + move.stderr);
+    assert.deepEqual(await access(), full, 'a plain move changed the accesses');
+
+    const r = back(dump);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /passwords, second factors and passkeys from then/);
+    assert.deepEqual(await access(), {
+      ...Object.fromEntries(Object.keys(full).map(k => [k, 0])),
+      version: 5,
+      reset_token: null,
+      new_email: null,
+      email_revert_token: 'back',
+    });
+    // The row rules are back in force for the owner too.
+    const forced = await c.query(`SELECT relforcerowsecurity AS f FROM pg_class WHERE oid = 'public.users'::regclass`);
+    assert.equal(forced.rows[0].f, true);
+  });
+
   await t.test('a dump from before the app role (everything belongs to the superuser)', async () => {
     await admin.query(`CREATE DATABASE ${id(alt)}`);
     const a = schema(dbUrl(alt));
     assert.equal(a.status, 0, a.stderr);
     const dump = backUp(alt, path.join(tmp, 'alt.sql'));
     assert.match(
-      execFileSync('gunzip', ['-c', dump], { encoding: 'utf8' }),
+      zlib.gunzipSync(fs.readFileSync(dump)).toString('utf8'),
       new RegExp(`OWNER TO ${suUser};`),
       'Vorbedingung',
     );

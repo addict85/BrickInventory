@@ -47,7 +47,9 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   `src/idempotency/http/batch.ts`). Der
   nächste Posten desselben Eintrags folgt in der nächsten Anfrage, nachdem der
   vorige seine neue Fassung weitergegeben hat. Ein älterer Server ohne die Route
-  (404) bekommt die Posten einzeln. Geprüft: `OutboxBatchTest`, `BatchItemsTest`,
+  (404) bekommt die Posten einzeln, als dieselbe Anfrage (`batchItem`, eine Zuordnung für beides). Dass sie der
+  Anfrage gleicht, die das Repository online stellt, prüft `OutboxRequestTest` für jede Art von Änderung; sonst
+  erkennte der Server eine Wiederholung nicht. Geprüft auch: `OutboxBatchTest`, `BatchItemsTest`,
   `Web-App/test/parts/outbox-batch-db.test.js`.
 - Ein Lauf hält eine Sperre: Worker und App senden nie denselben Posten doppelt.
   „Verwerfen“, „Erneut versuchen“ und das Aufgeben eines gehaltenen Postens nehmen
@@ -70,7 +72,9 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   ersetzt er, einem laufenden folgt er. „Jetzt senden“ in der Leiste sendet sofort (`OutboxState.sendNow`); das und der
   erste Lauf eines Auftrags zählen nicht als Versuch. Geprüft: `OutboxPlanTest`.
 - Vor jedem Senden prüft der Lauf, ob der Bereich noch derselbe ist: Nach einem
-  Kontowechsel ginge der Posten sonst unter dem fremden Token hinaus.
+  Kontowechsel ginge der Posten sonst unter dem fremden Token hinaus. Die Anfragen tragen dazu die Sitzung,
+  zu der sie gehören (`SessionBound`): Wechselt das Konto zwischen dieser Prüfung und dem Senden, lässt die Netzsperre
+  sie nicht hinaus. Geprüft: `ReconcileSendTest`, `SessionBoundTest`.
 - Geprüft: `ReconcileOnRoomTest` („random edits reach a fake server in order, each
   once“) spielt je Startwert zufällige Änderungen gegen einen Server, der zufällig
   „später“, „angenommen“ oder „angenommen, Antwort verloren“ sagt.

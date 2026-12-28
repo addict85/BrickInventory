@@ -1,0 +1,16 @@
+Counter-check J of Android-App/feature-share/src/test/java/ch/brickinventoryapp/share/GuestAreasTest.kt
+Breaks: the single parts are asked for on every key
+Red: typing asks for the single parts
+
+diff --git a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt
+--- a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt
++++ b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/GuestAreas.kt
+@@ -146,7 +146,7 @@ internal class GuestParts(c: AreaContext) : GuestArea() {
+     fun search(text: String) {
+         _query.update { it.copy(search = text) }
+         parts.reload(SEARCH_PAUSE_MS)
+-        manual.reload(SEARCH_PAUSE_MS)
++        manual.reload()
+     }
+ 
+     fun change(transform: (SharedPartsQuery) -> SharedPartsQuery) {

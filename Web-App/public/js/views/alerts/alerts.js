@@ -10,7 +10,8 @@ import { fieldError } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
 import { uploadCsv } from '../../components/csv-upload.js';
 import { deleteRestorable } from '../../components/deletion.js';
-import { gallerySets } from '../../core/state.js';
+import { attachSetSuggest } from '../../components/set-suggest.js';
+import { alertAccessText } from '../../components/alert-access.js';
 import { html } from '../../core/escaping.js';
 import { registerView } from '../../core/view-hooks.js';
 import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
@@ -44,8 +45,18 @@ async function createAlert() {
   await loadAlertOverview();
 }
 
-/** @param {NonNullable<import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/alerts'>['alerts']>[number]} a */
-function alertRow(a) {
+/** Without BrickLink access no market price arrives and no alert can fire: the way out stands where the
+ * fields for a new one were. @param {boolean} access */
+function showAccess(access) {
+  byId('alert-new-fields').hidden = !access;
+  const note = byId('alert-no-access');
+  note.hidden = access;
+  if (!access) setHtml(note, alertAccessText());
+}
+
+/** @param {NonNullable<import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/alerts'>['alerts']>[number]} a
+ * @param {boolean} access whether market prices can arrive at all */
+function alertRow(a, access) {
   const condition = a.condition === 'U' ? tText('common.condition_used') : tText('common.condition_new');
   const direction = a.direction === 'below' ? tText('alerts.below') : tText('alerts.above');
   // The key is (set, condition) — both are needed, otherwise changing one hits the wrong one of a
@@ -55,7 +66,9 @@ function alertRow(a) {
   // Never by color alone (red-green blindness): word, shape and symbol each carry the state.
   const badge = a.triggered
     ? html`<span class="alert-badge alert-badge-off">${tText('alerts.fired')}</span>`
-    : html`<span class="alert-badge alert-badge-on">${tText('alerts.armed')}</span>`;
+    : access
+      ? html`<span class="alert-badge alert-badge-on">${tText('alerts.armed')}</span>`
+      : html`<span class="alert-badge alert-badge-off">${tText('alerts.waiting')}</span>`;
   // The catalog image is all a set one does not own has, which is why it is in the response.
   const imageSource = a.image_local || a.image_url || a.set_img_url || '';
   const image = imageSource
@@ -89,22 +102,21 @@ function alertRow(a) {
 async function loadAlertOverview() {
   const el = byId('alerts-list');
   if (!el) return;
-  const suggestions = byId('alert-new-sets');
-  if (suggestions)
-    setHtml(
-      suggestions,
-      gallerySets.map(x => html`<option value="${x.set_number}">${x.name || ''}</option>`),
-    );
   if (!el.childElementCount) frameLoading(el, { kind: 'rows', count: 3 });
   const d = await api('GET', '/v2/alerts');
   if (frameFailed(el, d, { again: 'loadAlertOverview', keep: !el.querySelector('.load-skeleton, .skeleton-list') }))
     return;
   const alerts = d.alerts || [];
+  const access = d.bricklink_access !== false;
+  showAccess(access);
   if (!alerts.length) {
     frameEmpty(el, { ico: 'alert', titleKey: 'alerts.empty', compact: true });
     return;
   }
-  setHtml(el, alerts.map(alertRow));
+  setHtml(
+    el,
+    alerts.map(a => alertRow(a, access)),
+  );
 }
 
 /**
@@ -195,4 +207,5 @@ registerActions({
   deleteAlert,
 });
 
+attachSetSuggest(byId('alert-new-set'), byId('alert-new-list'));
 registerView('alerts', { open: loadAlertOverview });

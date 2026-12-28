@@ -16,7 +16,7 @@ export async function recolorPartRow(
   target: Row | null,
   newColor: number,
 ) {
-  const merged = await purchases.stallSameEntriesOn(k.db, uid, part, source.color, newColor);
+  const merged = await purchases.addToSameDayEntries(k.db, uid, part, source.color, newColor);
   await purchases.deleteToppedUpEntries(k.db, uid, part, source.color, newColor);
   const moved = await purchases.recolorEntries(k.db, uid, part, source.color, newColor);
   if (!target) await sharedRepo.updatePartRowColor(k.db, newColor, source.id);

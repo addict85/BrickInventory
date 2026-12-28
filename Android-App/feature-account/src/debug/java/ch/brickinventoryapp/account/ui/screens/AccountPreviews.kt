@@ -53,12 +53,12 @@ private fun SettingsDarkPreview() = PreviewFrame(dark = true) { Settings() }
 
 @Preview(name = "start-password", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun StartPasswordPreview() = PreviewFrame { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
+private fun StartPasswordPreview() = PreviewFrame { StartPasswordForm(AccountUiState(), { _, _, _ -> }, {}) }
 
 @Preview(name = "start-password-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun StartPasswordErrorPreview() = PreviewFrame {
-    StartPasswordMask(
+    StartPasswordForm(
         AccountUiState(save = Operation.Failed(Message.Text("Das aktuelle Passwort stimmt nicht"))),
         { _, _, _ -> },
         {}
@@ -68,7 +68,7 @@ private fun StartPasswordErrorPreview() = PreviewFrame {
 @Preview(name = "second-factor", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun SecondFactorPreview() = PreviewFrame {
-    SecondFactorRequiredMask(SecondFactorUiState(active = false), {}, {}, {}, {})
+    SecondFactorRequiredForm(SecondFactorUiState(active = false), {}, {}, {}, {})
 }
 
 private val TRASH = listOf(

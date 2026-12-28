@@ -21,7 +21,7 @@ import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 
 /**
  * „Shared with me“: one row per confirmed share, owner and server. Removing takes the row away at once; the share
@@ -56,7 +56,7 @@ public fun ReceivedScreen(
                     Text(
                         listOfNotNull(
                             share.host,
-                            fmtTag(share.expiresAt)?.let { stringResource(R.string.share_until, it) }
+                            fmtDay(share.expiresAt)?.let { stringResource(R.string.share_until, it) }
                         ).joinToString(" · ")
                     )
                 },

@@ -4,7 +4,8 @@ import { guestReading, inSystemContext, rowsContext } from '../infra/accountCont
 import * as repo from './repository/summary';
 import type { PartsContext } from './context';
 
-/** @param o.wait waits for a rebuild that holds the account's lock instead of giving way to it */
+/** @param o.wait waits for a rebuild that holds the account's lock instead of giving way to it
+ * @internal only tests read it */
 export async function rebuildSummary(
   k: PartsContext,
   userId: number,
@@ -123,7 +124,8 @@ async function runCatalogFollowUpInScope(k: PartsContext): Promise<{ accounts: n
 
 /** For call sites that need guaranteed current numbers right after (end of a CSV import). A running
  * rebuild may have read the stock before the caller's last write: the lock waits it out, then this one
- * builds from the state as it is now. */
+ * builds from the state as it is now.
+ * @internal only tests read it */
 export async function rebuildNow(k: PartsContext, userId: number): Promise<void> {
   await rebuildSummary(k, userId, undefined, { wait: true });
 }

@@ -12,7 +12,7 @@ export function createJobAdmin(a: JobsDependencies, inspect?: Inspect<JobsContex
       ...bindAll(k, background),
       // Per kind the running job, otherwise the most recently finished one: the admin's tiles.
       lastPerKind: k.jobs.lastPerKind,
-      cleanCompletedOn: k.jobs.cleanCompletedOn,
+      cleanUpCompleted: k.jobs.cleanUpCompleted,
     }),
     inspect,
   );

@@ -7,6 +7,7 @@ import androidx.fragment.app.FragmentActivity
 import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.auth.Uptime
@@ -16,6 +17,7 @@ import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.uishell.auth.AppLocks
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -58,6 +60,10 @@ internal object ActivityModule {
 
     @Provides
     fun strictMode(switch: StrictModeSwitch): StrictMode = switch
+
+    @Provides
+    @ActivityScoped
+    fun appLocks(lock: AppLock, strict: StrictMode, pin: AppPinMode): AppLocks = AppLocks(lock, strict, pin)
 
     /** Toasts in the app language: below Android 13 the activity carries the system's. */
     @Provides

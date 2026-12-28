@@ -54,7 +54,7 @@ internal class CsvUploadViewModel @Inject constructor(
                     _csvUploadState.value = CsvUploadUiState(upload = Operation.Failed(Message.Resource(R.string.csv_upload_unreadable)))
                     return@launch
                 }
-                Read.ToLarge -> {
+                Read.TooLarge -> {
                     _csvUploadState.value = CsvUploadUiState(
                         upload = Operation.Failed(
                             Message.Resource(R.string.csv_upload_too_big, listOf(CSV_MAX_BYTES / 1024 / 1024))
@@ -70,7 +70,7 @@ internal class CsvUploadViewModel @Inject constructor(
                     _csvUploadState.value = CsvUploadUiState(outcome = r.data)
                     when (kind) {
                         CsvImportKind.WANTED_LIST -> sync.wantedList()
-                        CsvImportKind.PRICE_ALARMS -> Unit
+                        CsvImportKind.PRICE_ALERTS -> Unit
                         CsvImportKind.PARTS -> sync.parts()
                         CsvImportKind.MINIFIGS -> sync.figures()
                         CsvImportKind.SETS -> sync.sets()

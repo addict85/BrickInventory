@@ -86,7 +86,7 @@ public class DeviceTrust @Inject constructor(
                 remove = moved.keys,
             )
         }
-        designMirror.edit { PlaintextRemainder.MIRROR.forEach { remove(it) } }
+        designMirror.edit { PlaintextLeftovers.MIRROR.forEach { remove(it) } }
     }
 
     /** After switching the user CAs and before a pin from the code: new TLS context, open connections gone (client/ServerClient). */
@@ -141,7 +141,7 @@ public class DeviceTrust @Inject constructor(
     /** Where the pin for [key] lies; null if the pins' key is not working right now. */
     internal fun pinEntry(key: String): String? = trustCipher.pinEntry(key)
 
-    // Pins per host and port (util/ServerTrust.kt); the held one (holdBefore) goes first.
+    // Pins per host and port (util/ServerTrust.kt); the held one (pinAhead) goes first.
     // An unreadable ciphertext is no pin: the connection counts as first contact, the
     // user confirms anew. A pin that cannot be encrypted or sealed applies from memory
     // ([unsecured]), never in plaintext or unsealed on disk.
@@ -231,14 +231,14 @@ public class DeviceTrust @Inject constructor(
 
     // New TLS context, empty connection pool: a reused or
     // resumed connection never checked the pin from the code.
-    public fun holdBefore(key: String, fingerprint: String) {
+    public fun pinAhead(key: String, fingerprint: String) {
         retained[key] = fingerprint
         userCaListener.forEach { it() }
     }
     override fun fromCode(key: String): Boolean = retained.containsKey(key)
 
-    // Like holdBefore: a resumed connection would never show the leaf to the comparison.
-    public fun holdLeafBefore(key: String, leaf: String) {
+    // Like pinAhead: a resumed connection would never show the leaf to the comparison.
+    public fun pinLeafAhead(key: String, leaf: String) {
         retainedLeaf[key] = leaf
         userCaListener.forEach { it() }
     }

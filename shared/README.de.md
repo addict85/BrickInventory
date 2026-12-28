@@ -100,7 +100,7 @@ daraus rechnen müssen. Beide Suiten lesen dieselbe Datei (`test/devices/pairing
 Fälle aus einem App-Token, der Anfrage nach einem Nachweis (`id`, `nonce`) und der Antwort, die der Server für seine
 Adresse und seinen Schlüssel geben (`Web-App/db/migrations/0282-server-proof.sql`) und die App annehmen muss
 (`core-security/.../ServerProof.kt`). Beide Suiten lesen dieselbe Datei (`test/devices/server-proof-db.test.js`,
-`ServerProofTest`); das Protokoll steht in `docs/SICHERHEIT.md`, „Der Server weist sich selbst aus“.
+`ServerProofTest`); das Protokoll steht in `docs/SECURITY-DESIGN.md`, „The server proves itself“.
 
 ## `password-rule.json` — die Mindestlänge eines Passworts
 

@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,15 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.ShareProblem
-import ch.brickinventoryapp.ui.components.EmptySymbol
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.HintText
+import ch.brickinventoryapp.ui.components.NoHitsForSearch
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uistate.ErrorAction
@@ -75,8 +72,7 @@ internal fun ShareProblem.asLoad(): Load.Failure = when (this) {
 @Composable
 internal fun NoHits(search: String) {
     StateHint {
-        EmptySymbol(Icons.Default.SearchOff)
-        Text(stringResource(R.string.gallery_no_results, search), fontWeight = FontWeight.SemiBold)
+        NoHitsForSearch(search)
     }
 }
 

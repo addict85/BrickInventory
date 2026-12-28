@@ -1,17 +1,17 @@
 /** A job whose result the request waits for (e.g. an import): if the web process
  * aborts, it keeps running, and third-party fetches do not burden the process that serves the pages. */
-import { atJobStatus, enqueue } from '../service';
+import { onJobStatus, enqueue } from '../service';
 import type { JobKind, Progress, PayloadInput } from '../jobs';
 import { DomainError, failDomain, type ErrorKind, type ErrorCode } from '../../infra/errorTexts';
 import type { JobsContext } from '../context';
 
 /** The request waits this long; afterwards the job keeps running in the background. */
 const IMPORT_WAIT_MS = 10 * 60_000;
-/** The end of a job announces itself (atJobStatus); in between the row is read ever more rarely, for the progress
+/** The end of a job announces itself (onJobStatus); in between the row is read ever more rarely, for the progress
  * and in case a signal got lost: short imports answer at once, a long one is read once a second at most. */
 const FIRST_LOOK_MS = 150;
 const PROGRESS_LOOK_MS = 1000;
-const SPARE_LOOK_MS = 5000;
+const FALLBACK_LOOK_MS = 5000;
 
 /** What the job stores: the result, or the domain error the route reports. */
 type Stored = {
@@ -58,7 +58,7 @@ function outcome(s: Awaited<ReturnType<JobsContext['jobs']['jobStatus']>>, timed
 function statusSignal(k: JobsContext, id: string) {
   let seen = false;
   let wake: (() => void) | null = null;
-  const stop = atJobStatus(k, key => {
+  const stop = onJobStatus(k, key => {
     if (key && key !== id) return;
     seen = true;
     wake?.();
@@ -79,7 +79,7 @@ function statusSignal(k: JobsContext, id: string) {
 }
 
 /** @typeParam T the response the job stores; the contract checks it in the test run. */
-export async function waitOnJob<T, A extends JobKind>(
+export async function waitForJob<T, A extends JobKind>(
   k: JobsContext,
   kind: A,
   payload: PayloadInput<A>,
@@ -92,7 +92,7 @@ export async function waitOnJob<T, A extends JobKind>(
   const start = k.clock.now();
   const deadline = start + (o.waitMs ?? IMPORT_WAIT_MS);
   const report = onChange(o.progress);
-  const atMost = o.progress ? PROGRESS_LOOK_MS : SPARE_LOOK_MS;
+  const atMost = o.progress ? PROGRESS_LOOK_MS : FALLBACK_LOOK_MS;
   const signal = statusSignal(k, id);
   try {
     for (;;) {

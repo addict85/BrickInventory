@@ -5,5 +5,5 @@
 cat "$1"
 { echo "## $2 (Trivy)"; echo '```'; cat "$1"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 if grep -qE 'Total: [1-9]' "$1"; then
-  echo "::warning title=Lücken in ${2%%@*}::Trivy reports fixable vulnerabilities from high on, see the summary."
+  echo "::warning title=Vulnerabilities in ${2%%@*}::Trivy reports fixable vulnerabilities from high on, see the summary."
 fi

@@ -60,7 +60,7 @@ public class SessionService @Inject constructor(
     private val followUp: LoginFollowUp,
     private val logoutProcess: LogoutProcess,
     private val addresses: AddressRules,
-    @param:ApplicationScope private val area: CoroutineScope,
+    @param:ApplicationScope private val scope: CoroutineScope,
     private val clock: Clock,
 ) : SessionRepository {
 
@@ -71,14 +71,15 @@ public class SessionService @Inject constructor(
         signals.reportFailedRedemption()
         // The session reads currency and theme from the store (AccountValues); here
         // only the server is asked whether the theme has changed.
-        area.launch {
+        scope.launch {
             launch { accountSync.design() }
             accountSync.trackServerStart()
         }
-        area.launch { sequenceLogin() }
-        area.launch { accountSync.followLanguage() }
-        area.launch { signals.signOutOnExpiry { logout() } }
-        area.launch { signals.followRights() }
+        scope.launch { followLogin() }
+        scope.launch { accountSync.followLanguage() }
+        scope.launch { signals.signOutOnExpiry { logout() } }
+        scope.launch { signals.followRights() }
+        scope.launch { signals.reportRefusedBinding() }
     }
 
     /**
@@ -86,7 +87,7 @@ public class SessionService @Inject constructor(
      * per sign-in, which the next change cancels: a late response from the
      * old account would otherwise write into the new session.
      */
-    private suspend fun sequenceLogin() {
+    private suspend fun followLogin() {
         combine(prefs.serverUrl, prefs.authToken) { url, token -> url to token }
             .distinctUntilChanged()
             .collectLatest { (url, token) -> coroutineScope { login(this, url, token) } }
@@ -119,20 +120,20 @@ public class SessionService @Inject constructor(
 
     override fun secondFactorConfigured() {
         accountSync.secondFactorDone()
-        followUp.start(area)
+        followUp.start(scope)
         loadSettings()
     }
 
     /** [Session.logouts] starts a new SessionScope in the app; it replaces every screen ViewModel. */
-    override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = area.launch {
+    override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = scope.launch {
         signals.loggedOut(logoutProcess.execute(guestShares, unsent))
         // Signed out, the server answers with its default theme.
-        area.launch { accountSync.design() }
+        scope.launch { accountSync.design() }
     }
 
-    override fun loadMembers(): Unit = followUp.members(area)
+    override fun loadMembers(): Unit = followUp.members(scope)
 
-    override fun fetchStorageLocations(): Unit = followUp.storageLocations(area)
+    override fun fetchStorageLocations(): Unit = followUp.storageLocations(scope)
 
-    override fun loadSettings(): Unit = accountSync.settings(area)
+    override fun loadSettings(): Unit = accountSync.settings(scope)
 }

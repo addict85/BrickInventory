@@ -12,6 +12,7 @@ import {
   query,
   queryField,
   CALLERS,
+  WHOLE_LIST,
 } from './base';
 import {
   BrickLinkRef,
@@ -34,6 +35,7 @@ import {
 } from './setsInstructions';
 import { PendingAlertsResponse, PriceAlertResponse, PriceAlertsResponse } from './setsAlerts';
 import { MISSING_COUNT, missingRoutes } from './setsMissing';
+import { importRoutes } from './setsImport';
 export { MissingPartsInput, MissingPartsResponse } from './setsMissing';
 export { PendingAlertsResponse, PriceAlert, PriceAlertResponse, PriceAlertsResponse } from './setsAlerts';
 export {
@@ -46,6 +48,7 @@ export {
   PdfState,
 } from './setsInstructions';
 
+export * from './setsImport';
 export { GenericResponse, SetMinifigsResponse, SetPartsResponse };
 
 export const AddSetResponse = z.looseObject({
@@ -181,57 +184,6 @@ export const SetsChangesResponse = z.looseObject({
   removed: z.array(z.string()),
 });
 
-/** The set import runs in the background; right away it is known how many rows and which sets already exist. */
-export const SetCsvImportStarted = z.looseObject({
-  success: z.boolean(),
-  total: whole,
-  /** false for `check`: only counted, nothing started. */
-  started: z.boolean(),
-  existing: whole,
-  existing_numbers: z.array(z.string()),
-  skipped: whole.optional(),
-  skipped_hint: z.string().optional(),
-  /** Only for `check`: what the import would write, before anything is written. */
-  preview: z
-    .looseObject({
-      new_rows: whole,
-      increased_rows: whole,
-      errors: z
-        .array(z.looseObject({ row: whole.nullable(), set_number: z.string(), code: z.string(), error: z.string() }))
-        .max(500),
-    })
-    .optional(),
-  /** Only for `check`: lines the reader could not use at all. */
-  skipped_rows: z.array(whole).max(500).optional(),
-});
-
-/** What «Import rückgängig» took back: sets the run created (now in the trash) and sets it topped up. */
-export const SetCsvImportUndone = GenericResponse.extend({ sets_removed: whole, sets_reduced: whole });
-
-/** `count` part kinds, `pieces` their total quantity. */
-export const PartsLoaded = z.looseObject({ success: z.literal(true), count: whole, pieces: whole });
-
-/** What a reduction removed; the UI names the purchase and offers undo via `papierkorb`. */
-export const QuantityChanged = GenericResponse.extend({
-  /** null: written but not read back (see degraded). */
-  quantity: whole.nullable(),
-  trash: z.number().int().optional(),
-  degraded: DEGRADED,
-  dropped: z
-    .array(
-      z.looseObject({
-        id: whole,
-        quantity: whole,
-        purchase_price: z.number().nullable(),
-        currency: z.string().nullable(),
-        price_estimated: z.boolean(),
-        condition: z.string(),
-        date: z.string().nullable(),
-      }),
-    )
-    .optional(),
-});
-
 /** A new set; the same fields for the stream (add-stream). */
 const NewSet = z.strictObject({
   // Older apps send the number as a number; a missing one keeps the code acquireSet() raised.
@@ -253,13 +205,40 @@ const NewSet = z.strictObject({
     .optional(),
 });
 
+/** `count` part kinds, `pieces` their total quantity. */
+export const PartsLoaded = z.looseObject({ success: z.literal(true), count: whole, pieces: whole });
+
+/** What a reduction removed; the UI names the purchase and offers undo via `papierkorb`. */
+export const QuantityChanged = GenericResponse.extend({
+  /** null: written but not read back (see degraded). */
+  quantity: whole.nullable(),
+  trash: z.number().int().optional(),
+  degraded: DEGRADED,
+  ignored: z.array(z.enum(['purchase_price', 'condition'])).optional(), // sent with a quantity, not written
+  dropped: z
+    .array(
+      z.looseObject({
+        id: whole,
+        quantity: whole,
+        purchase_price: z.number().nullable(),
+        currency: z.string().nullable(),
+        price_estimated: z.boolean(),
+        condition: z.string(),
+        date: z.string().nullable(),
+      }),
+    )
+    .optional(),
+});
+
 export const routes = {
   ...missingRoutes,
+  ...importRoutes,
   'GET /api/v2/sets/info/:setNumber': { access: 'login', response: SetInfoResponse },
   'GET /api/v2/sets': {
     access: 'login',
     conditional: true,
     response: SetsResponse,
+    ...WHOLE_LIST,
     query: query({
       accounts: queryField.accounts,
       search: queryField.text(),
@@ -365,18 +344,6 @@ export const routes = {
       acquisition_ids: z.array(IDENTIFIER).max(10_000).nullable().optional(),
     }),
     response: MoveSetResponse,
-  },
-  'POST /api/v2/sets/import/csv': {
-    access: 'login',
-    form: true,
-    response: SetCsvImportStarted,
-    query: query({ check: queryField.toggle }),
-  },
-  'POST /api/v2/sets/import/csv/undo': {
-    access: 'login',
-    clients: CALLERS.webFeature,
-    input: WITHOUT_BODY,
-    response: SetCsvImportUndone,
   },
   'POST /api/v2/alerts/import/csv': { access: 'login', form: true, response: CsvImportResult },
   'POST /api/v2/sets/:setNumber/instructions': {

@@ -6,11 +6,11 @@ import { EN } from '../i18n/errorMessagesEn';
 import { FR } from '../i18n/errorMessagesFr';
 import { IT } from '../i18n/errorMessagesIt';
 
-/** The UI languages of both clients; anything else a request or setting names reads German. */
+/** The UI languages of both clients; anything else a request or setting names reads English. */
 export const LANGUAGES = ['de', 'en', 'fr', 'it'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const asLanguage = (value: unknown): Language =>
-  (LANGUAGES as readonly unknown[]).includes(value) ? (value as Language) : 'de';
+  (LANGUAGES as readonly unknown[]).includes(value) ? (value as Language) : 'en';
 
 // The catalogs are per language (errorMessagesDe.ts, errorMessagesEn.ts); the English one is typed
 // against the German keys, so both always name the same codes.
@@ -19,11 +19,23 @@ const CATALOG: Record<Language, Record<ErrorCode, string>> = { de: DE, en: EN, f
 
 export type ErrorCode = keyof typeof ERRORS;
 
-// From Accept-Language: the first listed language we have; without a match German.
+/** From Accept-Language: of the languages we have the one with the highest weight (q, 1 without one), among equal
+ * ones the first listed. q=0 means "not this one"; without a match English. */
 export function responseLanguage(req: { headers?: Record<string, unknown> } | undefined): Language {
-  const raw = String(req?.headers?.['accept-language'] || '').toLowerCase();
-  const listed = raw.split(',').map(part => part.trim().slice(0, 2));
-  return asLanguage(listed.find(code => (LANGUAGES as readonly string[]).includes(code)));
+  let best: { code: string; weight: number } | null = null;
+  for (const part of String(req?.headers?.['accept-language'] || '').split(',')) {
+    // Split and trimmed apart: one expression for both takes quadratic time on a header full of blanks.
+    const [tag = '', ...parameters] = part
+      .toLowerCase()
+      .split(';')
+      .map(p => p.trim());
+    const code = tag.split('-')[0] ?? '';
+    if (!(LANGUAGES as readonly string[]).includes(code)) continue;
+    const q = parameters.find(p => p.startsWith('q='));
+    const weight = q === undefined ? 1 : Number(q.slice(2));
+    if (weight > (best?.weight ?? 0)) best = { code, weight };
+  }
+  return asLanguage(best?.code);
 }
 
 /** What went wrong, in domain terms. Which HTTP status belongs to it is only known by

@@ -6,13 +6,21 @@
 #   sh scripts/ops/check-image.sh     (in the folder with compose.yaml; tag from BRICK_TAG, default latest)
 #
 # First installation and every update: this script, then `docker compose up -d`.
+# An image older than the installed one is refused: a signature stays valid for ever, so a tag moved back to
+# an old release would pass, and the database does not go back with it. On purpose: --allow-downgrade.
 set -eu
+
+ALLOW_DOWNGRADE=no
+[ "${1:-}" != "--allow-downgrade" ] || ALLOW_DOWNGRADE=yes
 
 REPO=addict85/brickinventory
 CADDY_REPO=addict85/brickinventory-caddy
 POSTGRES_REPO=addict85/brickinventory-postgres
 IDENTITY='https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main'
 ISSUER='https://token.actions.githubusercontent.com'
+# cosign v3.1.4 from its own registry, for machines without the program (many NAS systems do not package it).
+# Pinned by digest: the program that checks signatures must not follow a tag that can be moved.
+COSIGN_IMAGE="${COSIGN_IMAGE:-ghcr.io/sigstore/cosign/cosign@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d}"
 
 . "$(dirname "$0")/secrets-location.sh"
 . "$(dirname "$0")/data-key-location.sh"
@@ -23,9 +31,17 @@ keep_legacy_key_dir
 
 tag=$(from_env BRICK_TAG)
 tag="${tag:-latest}"
-if ! command -v cosign >/dev/null 2>&1; then
-  echo "[image] cosign is missing. Install it (package manager or https://github.com/sigstore/cosign/releases)," >&2
-  echo "        then call again. Without the check: UPGRADE.md#image-digest." >&2
+if command -v cosign >/dev/null 2>&1; then
+  run_cosign() { cosign "$@"; }
+elif command -v docker >/dev/null 2>&1; then
+  echo "[image] cosign is not installed; using its container image, pinned by digest." >&2
+  run_cosign() {
+    docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+      -e HTTPS_PROXY -e HTTP_PROXY -e NO_PROXY "$COSIGN_IMAGE" "$@"
+  }
+else
+  echo "[image] docker and cosign are missing on this machine. Install Docker (https://docs.docker.com/engine/install/)" >&2
+  echo "        and call again; cosign then runs as a container. More: UPGRADE.md#image-digest." >&2
   exit 1
 fi
 
@@ -33,7 +49,7 @@ fi
 # no second resolution that could differ by now.
 verify() {
   echo "[image] checking the signature of $1:$tag …" >&2
-  if ! output=$(cosign verify "$1:$tag" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER"); then
+  if ! output=$(run_cosign verify "$1:$tag" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER"); then
     echo "[image] signature check for $1:$tag failed; nothing changed." >&2
     return 1
   fi
@@ -51,6 +67,33 @@ app=$(verify "$REPO") || exit 1
 caddy=$(verify "$CADDY_REPO") || exit 1
 postgres=$(verify "$POSTGRES_REPO") || exit 1
 
+# "<release> <build time>" of an image, empty if it cannot be read (not pulled, built before the file existed).
+version_of() {
+  docker run --rm --network none --entrypoint cat "$1" dist/version.json 2>/dev/null | tr -d '\n' \
+    | sed -n 's/.*"release": *"\([0-9][0-9.]*\)".*"built": *"\([0-9TZ:.-]*\)".*/\1 \2/p'
+}
+# older A B: is version A before version B? The release decides, for equal ones the build time.
+older() {
+  [ "$1" != "$2" ] || return 1
+  if [ "${1% *}" = "${2% *}" ]; then first=$(printf '%s\n%s\n' "${1#* }" "${2#* }" | sort | head -n 1); [ "$first" = "${1#* }" ]
+  else [ "$(printf '%s\n%s\n' "${1% *}" "${2% *}" | sort -V | head -n 1)" = "${1% *}" ]; fi
+}
+installed=$(from_env BRICK_IMAGE)
+old=''
+if [ -n "$installed" ] && [ "$installed" != "$app" ] && docker image inspect "$installed" >/dev/null 2>&1; then
+  old=$(version_of "$installed")
+fi
+docker pull -q "$app" >/dev/null
+new=$(version_of "$app")
+if [ -n "$old" ] && [ -n "$new" ] && older "$new" "$old"; then
+  echo "[image] $REPO:$tag is OLDER than the installed image: ${new% *} (${new#* }) instead of ${old% *} (${old#* })." >&2
+  if [ "$ALLOW_DOWNGRADE" = no ]; then
+    echo "[image] Nothing changed. If you did not ask for an old version, the tag may have been moved: do not install it." >&2
+    echo "        On purpose: --allow-downgrade, and restore a backup from that version (restore.sh)." >&2
+    exit 1
+  fi
+fi
+
 # Through cat instead of mv: .env keeps owner and permissions.
 { [ -f "$ENV_FILE" ] && grep -v -e '^BRICK_IMAGE=' -e '^CADDY_IMAGE=' -e '^POSTGRES_IMAGE=' "$ENV_FILE" || true
   echo "BRICK_IMAGE=$app"; echo "CADDY_IMAGE=$caddy"; echo "POSTGRES_IMAGE=$postgres"; } > "$ENV_FILE.new"
@@ -66,4 +109,11 @@ if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SEC
   sh "$(dirname "$0")/setup-secrets.sh"
 fi
 docker compose pull postgres db-roles db-grants keys data-permissions migration app jobs caddy-permissions caddy
+# compose.yaml, the Caddyfile and the scripts come from the repository and must fit the images.
+files=$(sed -n 's/^  "version": *"\([0-9.]*\)".*/\1/p' package.json 2>/dev/null | head -n 1)
+if [ -n "$files" ] && [ -n "$new" ] && [ "$files" != "${new% *}" ]; then
+  echo "[image] ATTENTION: the files in this folder are version $files, the images ${new% *}. Before the start:" >&2
+  echo "        git fetch --depth 1 origin tag v${new% *} && git checkout v${new% *}" >&2
+  echo "        and run this script again (UPGRADE.md, “Update”)." >&2
+fi
 echo "[image] done. Start or update: docker compose up -d"

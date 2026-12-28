@@ -13,18 +13,18 @@ import {
   pairingCompareCode,
   pairingState,
 } from '../deviceAuth';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import { hintWithoutBaseUrl, viaTls } from '../../infra/baseUrl';
 import { tlsState } from '../../infra/tlsRoot';
 import { leafFingerprint } from '../../infra/tlsLeaf';
 import { failDomain } from '../../infra/errorTexts';
 import { passwordLack } from '../credentials';
-import { attempts, valueOr } from '../../infra/result';
+import { attempt, valueOr } from '../../infra/result';
 import type { AccountContext } from '../context';
 
 export type SignedIn = { id: number | string; username: string; is_admin: boolean; must_change_password?: boolean };
 /** What the token should be called and how long it applies; the contract checks both login paths. */
-export type TokenWish = {
+export type TokenRequest = {
   label?: string | null | undefined;
   never_expires?: boolean | undefined;
   scope?: string | undefined;
@@ -35,7 +35,7 @@ export type TokenWish = {
 export async function loginResponse(
   k: AccountContext,
   user: SignedIn,
-  wish: TokenWish,
+  wish: TokenRequest,
   withToken: boolean,
   ip: string | undefined,
 ) {
@@ -44,7 +44,7 @@ export async function loginResponse(
   if (withToken) {
     const permanent = wish.never_expires === true;
     // A token the database never saw would run into a 401 in the SSE channel.
-    const fresh = await attempts(
+    const fresh = await attempt(
       'login:token',
       createToken(k, uid, tokenLabel(wish.label, 'webapp-session'), permanent, null, {
         scope: tokenScope(wish.scope),
@@ -74,7 +74,7 @@ export async function loginResponse(
 
 /** A device access minted in the browser; the mail reports it to the owner. It never binds a request key
  * (no app deposits one), so its hard end is WEB_TOKEN_MAX_DAYS instead of the app's TOKEN_MAX_DAYS. */
-export async function devicesTokenIssue(
+export async function issueDeviceToken(
   k: AccountContext,
   uid: number,
   label: string | null | undefined,
@@ -83,7 +83,7 @@ export async function devicesTokenIssue(
 ) {
   const name = tokenLabel(label, 'Android App');
   const token = await createToken(k, uid, name, true, k.config.webTokenMaxDays, { scope: tokenScope(scope), ip });
-  hintInBackground(k, uid, 'token_added', name);
+  notifyInBackground(k, uid, 'token_added', name);
   return { token, label: name, token_info: await tokenDetails(k, token) };
 }
 
@@ -98,7 +98,7 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
   // The QR code says how long the access will run: the bound applies here already.
   const days = tokenDays(k, runtimeDays(validity));
   const { token, pairing } = await createQrPairing(k, uid, days);
-  hintInBackground(k, uid, 'qr_access_added');
+  notifyInBackground(k, uid, 'qr_access_added');
   // `fp` only with TLS: the app pins the root of the internal CA with it. `leaf` names the
   // server's own certificate, which the app compares on first contact; also under a public CA.
   const ca = viaTls(basis) ? await tlsState(k.config.caCertificate) : null;
@@ -129,6 +129,6 @@ export async function changeOwnPasswordChecked(k: AccountContext, uid: number, f
   const lack = passwordLack(fresh, account?.username);
   if (lack) failDomain('invalid', lack);
   await K.changeOwnPassword(k, uid, fresh, { revokePasskeys });
-  hintInBackground(k, uid, 'password_changed');
+  notifyInBackground(k, uid, 'password_changed');
   return account;
 }

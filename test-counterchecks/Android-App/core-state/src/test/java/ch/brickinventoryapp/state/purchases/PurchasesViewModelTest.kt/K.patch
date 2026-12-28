@@ -11,6 +11,6 @@ diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/pur
      ) {
 -        writes.launch {
 +        viewModelScope.launch {
-             when (val r = household.updateAcquisition(setNumber, acqId, purchasePrice, condition, quantity, date)) {
+             when (val r = household.updateAcquisition(setNumber, acquisitionId, purchasePrice, condition, quantity, date)) {
                  is Outcome.Success -> setChanged(r.data.summary)
                  is Outcome.Failure -> {

@@ -6,7 +6,7 @@ import { forSet } from './priceComparison';
 import { newestInventory } from './rbInventory';
 import { withVersion } from '../contract/setNumber';
 import { Cache } from '../infra/cache';
-import { attempts } from '../infra/result';
+import { attempt } from '../infra/result';
 import { failDomain, notFound } from '../infra/errorTexts';
 import { reportError } from '../infra/error';
 import { keysetRequest, nextCursor } from '../infra/keyset';
@@ -19,11 +19,11 @@ import type { CatalogContext } from './context';
 type ThemeNode = repo.Theme;
 type ThemeTree = { byId: Map<number, ThemeNode>; children: Map<number, number[]>; pathName: Map<number, string> };
 const THEME_CACHE_TTL = 60 * 60 * 1000;
-const themesStorage = (k: CatalogContext) =>
+const themesCache = (k: CatalogContext) =>
   k.compartments.slot('themeTree', () => new Cache<0, ThemeTree>(1, { ms: THEME_CACHE_TTL, now: () => k.clock.now() }));
 
 async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
-  const remembered = themesStorage(k).get(0);
+  const remembered = themesCache(k).get(0);
   if (remembered) return remembered;
   const rows = await k.catalogSearch.themes();
   const byId = new Map<number, ThemeNode>();
@@ -53,7 +53,7 @@ async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
   };
   for (const id of byId.keys()) resolvePath(id, new Set([id]));
   const tree = { byId, children, pathName };
-  themesStorage(k).set(0, tree);
+  themesCache(k).set(0, tree);
   return tree;
 }
 
@@ -102,7 +102,7 @@ export interface CatalogFilter {
 async function choose(k: CatalogContext, f: CatalogFilter): Promise<repo.CatalogChoice> {
   return {
     q: f.q,
-    themesIds: f.themeId ? descendantIds(await getThemeTree(k), f.themeId) : null,
+    themeIds: f.themeId ? descendantIds(await getThemeTree(k), f.themeId) : null,
     ofYear: f.yearFrom ?? null,
     untilYear: f.yearTo ?? null,
   };
@@ -197,14 +197,14 @@ export async function catalogSet(k: CatalogContext, userId: number, raw: string)
   let bricklink = await resolveSingle(k, set.set_number);
   // If the check fails, the link stays marked as unverified (resolved: false).
   if (!bricklink.resolved) {
-    const r = await attempts('catalog:bricklink', resolveViaInterface(k, set.set_number));
+    const r = await attempt('catalog:bricklink', resolveViaInterface(k, set.set_number));
     if (r.ok) bricklink = r.value;
   }
   let image_local = await imageIfPresent(set.image_local ?? `/images/sets/${fileMaster(set.set_number)}.jpg`);
   // Now store permanently; the preview and the entry in set_catalog are done by the image job.
   if (!image_local && set.image_url) {
     // Without a file the page shows image_url; the image job fetches it later.
-    const r = await attempts('catalog:download-set-image', k.images.loadSetImage(set.image_url, set.set_number));
+    const r = await attempt('catalog:download-set-image', k.images.loadSetImage(set.image_url, set.set_number));
     image_local = r.ok ? r.value : null;
     if (image_local) k.images.rememberUsed(String(set.image_url || ''), set.set_number);
   }

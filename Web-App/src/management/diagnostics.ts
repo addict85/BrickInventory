@@ -1,6 +1,6 @@
 /** Probes for admins: image and price fetch and the questions about an empty tile. */
 import { proxyCacheKey, proxyCachePathFor, imgProxyFailures } from '../images';
-import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
+import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/externalAddresses';
 import { urlOrNull } from '../infra/validate';
 import type { AccountImageRow } from './repository/management';
 import fs from 'node:fs';
@@ -12,17 +12,15 @@ import { Degradations } from '../infra/result';
 import { failDomain } from '../infra/errorTexts';
 import { type TextPart, textPart } from '../jobQueue';
 import { withoutBricklinkPrice } from '../catalog';
+import { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../externalSources';
 import type { ManagementContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+/** The proxy's own headers: a probe with others would report on a request the proxy never sends.
+ * openImage() puts the operator's IMG_USER_AGENT into every variant, as it does for the proxy. */
 const VARIANTS = [
-  {
-    name: 'with_referer',
-    headers: { 'User-Agent': UA, Referer: 'https://rebrickable.com/', Accept: 'image/*,*/*;q=0.8' },
-  },
-  { name: 'without_referer', headers: { 'User-Agent': UA, Accept: 'image/*,*/*;q=0.8' } },
+  { name: 'with_referer', headers: IMAGE_HEADERS },
+  { name: 'without_referer', headers: IMAGE_HEADERS_WITHOUT_REFERER },
   { name: 'bare', headers: {} },
 ];
 
@@ -71,25 +69,25 @@ function readStream(a: FetchStream, enough = Infinity) {
   });
 }
 
-async function probeVariant(kx: ManagementContext, url: string, v: { name: string; headers: Record<string, string> }) {
+async function probeVariant(k: ManagementContext, url: string, v: { name: string; headers: Record<string, string> }) {
   const t0 = performance.now();
   try {
-    const a = await fetchWithoutRedirect(kx, url, v.headers);
+    const a = await fetchWithoutRedirect(k, url, v.headers);
     const { bytes, truncated } = await readStream(a);
-    const k = a.head;
+    const head = a.head;
     return {
       variant: v.name,
       ms: Math.round(performance.now() - t0),
       status: a.status,
-      content_type: k['content-type'] || null,
-      content_length: k['content-length'] || null,
+      content_type: head['content-type'] || null,
+      content_length: head['content-length'] || null,
       // When delivered compressed the proxy must pass the header on, otherwise
       // the browser takes the bytes for a JPEG.
-      content_encoding: k['content-encoding'] || null,
-      transfer_encoding: k['transfer-encoding'] || null,
+      content_encoding: head['content-encoding'] || null,
+      transfer_encoding: head['transfer-encoding'] || null,
       bytes,
-      server: k.server || null,
-      cf_ray: k['cf-ray'] || null,
+      server: head.server || null,
+      cf_ray: head['cf-ray'] || null,
       ...(truncated ? { truncated } : {}),
     };
   } catch (e) {
@@ -111,8 +109,7 @@ const fileSize = (file: string) =>
 /** Through the same chain as the proxy, but the first bytes come here as hex. */
 function firstBytes(k: ManagementContext, url: string) {
   return fetchWithoutRedirect(k, url, {
-    'User-Agent': UA,
-    Accept: 'image/*,*/*;q=0.8',
+    ...IMAGE_HEADERS_WITHOUT_REFERER,
     'Accept-Encoding': 'identity',
   }).then(
     async a => {
@@ -137,13 +134,13 @@ function imageKind(b: Buffer): string {
 
 /** With `live` also BrickLink's response. */
 export async function priceProbe(k: ManagementContext, uid: number, setNumber: string, live: boolean) {
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const [setRow, acqs, cacheRows, histRows, currRow, ttlHours] = await Promise.all([
     k.management.sampleSet(uid, setNumber),
     k.management.sampleAcquisitions(uid, setNumber),
     k.management.samplePriceCache(setNumber),
     k.management.samplePriceHistory(setNumber),
-    ab.orElse(
+    degradations.orElse(
       'currency',
       k.settings.foreignUserValue(uid, 'currency').then(value => (value === null ? undefined : { value })),
       null,
@@ -156,7 +153,7 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
   const chosen = anyUsed ? 'U' : 'N';
 
   const out: Record<string, unknown> & { currency: string; ttl_hours: number } = {
-    ...ab.detail(),
+    ...degradations.detail(),
     set: setRow || null,
     acquisitions: acqs,
     condition_logic: {
@@ -237,14 +234,14 @@ function imageFindings(h: {
   return found;
 }
 
-export async function imageDiagnostics(kx: ManagementContext, sn: string) {
-  const ab = new Degradations();
-  const accounts: AccountImageRow = await ab.orElse('accounts', kx.management.accountImageRows(sn), {
+export async function imageDiagnostics(k: ManagementContext, sn: string) {
+  const degradations = new Degradations();
+  const accounts: AccountImageRow = await degradations.orElse('accounts', k.management.accountImageRows(sn), {
     account_count: 0,
     image_local: null,
     image_url: null,
   });
-  const catalog = await ab.orElse('catalog', kx.management.catalogImage(sn), null);
+  const catalog = await degradations.orElse('catalog', k.management.catalogImage(sn), null);
 
   const safe = sn.replace(/[^a-z0-9-]/gi, '_');
   const file = async (p: string) => {
@@ -264,10 +261,18 @@ export async function imageDiagnostics(kx: ManagementContext, sn: string) {
     }
   }
 
-  const marker = await ab.orElse('image-miss', kx.management.setImageMiss(sn), null);
-  const previewMarker = await ab.orElse('image-miss', kx.management.thumbnailImageMiss(safe), null);
+  const marker = await degradations.orElse('image-miss', k.management.setImageMiss(sn), null);
+  const previewMarker = await degradations.orElse('image-miss', k.management.thumbnailImageMiss(safe), null);
 
-  const findings = imageFindings({ unreadable: ab.parts, accounts, cdnUrl, original, preview, marker, previewMarker });
+  const findings = imageFindings({
+    unreadable: degradations.parts,
+    accounts,
+    cdnUrl,
+    original,
+    preview,
+    marker,
+    previewMarker,
+  });
 
   return {
     set_number: sn,

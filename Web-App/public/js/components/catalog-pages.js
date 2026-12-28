@@ -111,7 +111,7 @@ function _measureBlocks() {
  */
 function _loadVisiblePages(immediately) {
   clearTimeout(pagesState.loadTimer ?? undefined);
-  const tun = () => {
+  const loadNow = () => {
     pagesState.queue = [];
     if (!_catalogShown()) return;
     const top = window.scrollY - 600;
@@ -126,8 +126,8 @@ function _loadVisiblePages(immediately) {
       .map(b => b.page);
     _startQueued();
   };
-  if (immediately) tun();
-  else pagesState.loadTimer = setTimeout(tun, 150);
+  if (immediately) loadNow();
+  else pagesState.loadTimer = setTimeout(loadNow, 150);
 }
 
 /** The loaded pages farthest from the screen go back to placeholders of their measured height. A page

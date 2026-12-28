@@ -2,12 +2,13 @@ import { registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { withStepUp, withAdminStepUp } from '../../generic/confirm-prompt.js';
-import { ico, byId, queryAll, queryOne, setHtml, insertHtml } from '../../generic/dom.js';
+import { ico, byId, buttonBusy, queryAll, queryOne, setHtml, insertHtml } from '../../generic/dom.js';
 import { passwordRuleText, formError } from '../../generic/form.js';
 import { hideRbHint, showRbHint } from '../../components/account.js';
 import { toast, discardToasts, showError } from '../../generic/messages.js';
 import { openCapture, clearerReason } from '../../components/components.js';
 import { html } from '../../core/escaping.js';
+import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { accountCurrency } from '../../core/state.js';
 import { setAccountCurrency } from '../../core/state-store.js';
 import { viewState } from '../../core/view-state.js';
@@ -22,7 +23,11 @@ const setupState = viewState(() => ({
   /** Which sources already have a saved credential; then an empty field re-checks that one. */
   /** @type {Record<string, boolean>} */
   saved: {},
-  currencySaved: false,
+  /** What was filled in when a source was last checked: "next" does not ask about the same values twice. */
+  /** @type {Record<string, string>} */
+  checked: {},
+  /** The currency both the own account and new accounts already have: "next" saves only a change. */
+  savedCurrency: '',
 }));
 
 /** @type {Record<string, Record<string, string>>} */
@@ -80,6 +85,13 @@ function sourceError(source, text, details = '', fields = []) {
     );
 }
 
+/** The own currency if new accounts get the same one, else ''. */
+async function sharedCurrency() {
+  const raw = await api('GET', '/v2/settings/raw');
+  if (!raw.success) return '';
+  return (raw.settings?.default_currency || DEFAULT_CURRENCY) === accountCurrency ? accountCurrency : '';
+}
+
 /** Opens by itself only while the start password applies or the collection is empty; otherwise the hint
  * banner is enough. */
 async function checkSetup() {
@@ -99,7 +111,9 @@ async function checkSetup() {
     'first-set',
   ];
   byId('wiz-currency').value = accountCurrency;
+  setupState.savedCurrency = await sharedCurrency();
   setupState.now = 0;
+  setupState.checked = {};
   setupState.saved = Object.fromEntries(Object.entries(d.sources || {}).map(([q, ok]) => [q, !!ok]));
   for (const [q, ok] of Object.entries(setupState.saved)) setStatus(q, ok ? true : null);
   render();
@@ -130,8 +144,46 @@ function setupBack() {
   }
 }
 
+/** What is typed into a source's fields, as one comparable text. @param {string} source */
+const filledIn = source =>
+  Object.values(SOURCE_FIELDS[source] ?? {})
+    .map(id => byId(id).value.trim())
+    .join('\n');
+
+/** The main button leaves nothing typed behind: a filled-in source is saved and checked first. A refused
+ * check stops once; the same values again go on, or a server without internet would hold the wizard.
+ * @param {string} source @returns {Promise<boolean>} whether the step is done */
+async function sourceStepDone(source) {
+  const typed = filledIn(source);
+  if (!typed.trim() || setupState.checked[source] === typed) return true;
+  if (await setupSource(source)) return true;
+  if (setupState.checked[source] === typed)
+    byId(`wiz-error-${source}`)?.append(
+      Object.assign(document.createElement('p'), { textContent: tText('setup.next_unchecked') }),
+    );
+  return false;
+}
+
+/** @returns {Promise<boolean>} whether the wizard may leave the current step */
+async function stepDone() {
+  const step = setupState.steps[setupState.now] ?? '';
+  if (step === 'currency') return saveCurrencyStep();
+  if (SOURCE_FIELDS[step]) return sourceStepDone(step);
+  return true;
+}
+
 async function setupNext() {
-  if (setupState.steps[setupState.now] === 'currency' && !(await saveCurrencyStep())) return;
+  // A typed password is set, not skipped; setupPassword() comes back here with empty fields.
+  if (setupState.steps[setupState.now] === 'password' && (byId('wiz-pw-new').value || byId('wiz-pw-repeat').value)) {
+    await setupPassword();
+    return;
+  }
+  const release = buttonBusy(byId('wiz-next'));
+  try {
+    if (!(await stepDone())) return;
+  } finally {
+    release();
+  }
   if (setupState.now < setupState.steps.length - 1) {
     setupState.now++;
     render();
@@ -174,16 +226,17 @@ async function setupPassword() {
  * fresh installation holds no prices yet, so the switch needs no confirmation. */
 async function saveCurrencyStep() {
   const value = byId('wiz-currency').value;
-  if (value === accountCurrency && setupState.currencySaved) return true;
-  const d = await withAdminStepUp(proof =>
-    api('POST', '/v2/settings', { currency: value, default_currency: value, ...proof }),
+  if (value === setupState.savedCurrency) return true;
+  const d = await withAdminStepUp(
+    proof => api('POST', '/v2/settings', { currency: value, default_currency: value, ...proof }),
+    { title: tText('setup.currency_confirm') },
   );
   if (!d) return false;
   if (!d.success) {
     formError(byId('wiz-currency-error'), d?.error || tText('settings.error'), ['wiz-currency']);
     return false;
   }
-  setupState.currencySaved = true;
+  setupState.savedCurrency = value;
   setAccountCurrency(value);
   return true;
 }
@@ -191,10 +244,11 @@ async function saveCurrencyStep() {
 /**
  * Save whatever is filled in (empty fields stay as they are), then test.
  * @param {string} source
+ * @returns {Promise<boolean>} whether the source answered with these credentials
  */
 async function setupSource(source) {
   const fields = SOURCE_FIELDS[source];
-  if (!fields) return;
+  if (!fields) return false;
   /** @type {Record<string, string>} */
   const values = {};
   /** @type {string[]} */
@@ -209,16 +263,19 @@ async function setupSource(source) {
   if (empty.length && !setupState.saved[source]) {
     sourceError(source, tText(empty.length > 1 ? 'setup.fields_missing' : 'setup.key_missing'), '', empty);
     setStatus(source, null);
-    return;
+    return false;
   }
-  if (Object.keys(values).length && !(await saveSourceValues(source, fields, values, empty))) return;
+  if (Object.keys(values).length && !(await saveSourceValues(source, fields, values, empty))) return false;
+  const typed = filledIn(source);
   const d = await api('POST', '/v2/settings/test-source', { source: source });
+  setupState.checked[source] = typed;
   setStatus(source, !!d?.success);
   if (d?.success) {
     toast(tText('setup.test_ok'), 'success');
-    return;
+    return true;
   }
   sourceTestFailed(source, fields, d);
+  return false;
 }
 
 /** @returns whether saving worked; a failure is already shown at the fields.

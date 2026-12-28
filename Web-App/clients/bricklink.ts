@@ -153,7 +153,6 @@ async function bricklinkRequest(
   return data?.data ?? data;
 }
 
-/** A small signed request — for the test button of the setup. */
 /** One client per access: key and quota come from there. */
 export function createBricklink(client: Pick<ClientsAccess, 'key' | 'count'>) {
   return {

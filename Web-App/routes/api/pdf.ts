@@ -6,7 +6,7 @@ import { accessGuards, accountGate, openStream, type Stream } from '../../src/ac
 import { pdfKey, pdfTexts } from '../../src/instructions';
 import { failDomain, notFound, responseLanguage } from '../../src/infra/errorTexts';
 import type { Request, Response } from 'express';
-import { inShell, contractRouter } from '../../src/http/contractRouter';
+import { inEnvelope, contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
 function streamStatus(job: {
@@ -15,7 +15,7 @@ function streamStatus(job: {
   etaSeconds?: number | null;
   missingImages?: unknown;
 }) {
-  return inShell({
+  return inEnvelope({
     status: job.status,
     error: job.error || null,
     etaSeconds: job.etaSeconds ?? null,
@@ -36,7 +36,7 @@ const finished = (s: string | undefined) => s === 'done' || s === 'error';
 
 /** NOTIFY reports the state, no matter in which process the job runs; without a payload (on reconnect) and in the
  * fallback tick it also checks, in case a signal got lost during a connection outage. */
-function sequenceJob(
+function followUpJob(
   d: Pick<Services, 'jobQueue' | 'instructions' | 'account' | 'login' | 'accesses'>,
   stream: Stream,
   jobId: string,
@@ -48,14 +48,14 @@ function sequenceJob(
     if (job) stream.send(streamStatus(job));
     if (!job || finished(job.status)) stream.end();
   };
-  stream.atEnd(d.jobQueue.atJobStatus(payload => (!payload || payload === pdfKey(jobId) ? check() : undefined)));
+  stream.atEnd(d.jobQueue.onJobStatus(payload => (!payload || payload === pdfKey(jobId) ? check() : undefined)));
   const fallback = setInterval(check, 15000);
   stream.atEnd(() => clearInterval(fallback));
 }
 
 /** streamFileToResponse instead of pipe(): the cleanup can remove the file between check and open, and a read stream
  * error without a listener ends the process. Cleanup only happens after complete delivery. */
-function deliverAndCleanOn(
+function deliverAndCleanUp(
   d: Pick<Services, 'jobQueue' | 'instructions' | 'account' | 'login' | 'accesses'>,
   req: Request,
   res: Response,
@@ -106,13 +106,13 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | '
     const stream = openStream(d, req, res, { onlyChanges: true });
     stream.send(streamStatus(initial));
     if (finished(initial.status)) stream.end();
-    else sequenceJob(d, stream, jobId, req.apiUser.user_id);
+    else followUpJob(d, stream, jobId, req.apiUser.user_id);
   });
 
   router.endpoint('GET /api/v2/sets/partslist-pdf/download/:jobId', async (req, res) => {
     const jobId = req.pathArgs.jobId;
     const pdfPath = await d.instructions.pdf.finishedFile(jobId, req.apiUser.user_id);
-    deliverAndCleanOn(d, req, res, jobId, req.apiUser.user_id, pdfPath);
+    deliverAndCleanUp(d, req, res, jobId, req.apiUser.user_id, pdfPath);
   });
   return router;
 }

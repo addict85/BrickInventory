@@ -1,7 +1,10 @@
 // The value forms of the settings: each refuses a wrong value with a sentence the operator can act on.
 import net from 'node:net';
 import { z } from 'zod';
+import { PUBLISHED_APP_CERTIFICATES } from './appCertificates';
 import { type Environment, readVariable } from './configEnvironment';
+
+const PUBLISHED_APP_PACKAGE = 'ch.brickinventoryapp';
 
 export const percent = z
   .string()
@@ -21,19 +24,32 @@ export const secondFactorScope = z
   .transform(v => v.toLowerCase())
   .pipe(z.enum(['admins', 'all'], 'is neither admins nor all'));
 
+const packageName = z.string().regex(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, 'is not a package name');
+
 const fingerprint = (f: string) => f.replace(/:/g, '').toUpperCase();
 
-/** Every signing key (own, Play App Signing, debug) yields a different hash; which version a
- * server's users have is only known by its operator. Empty: no passkey response from an app. */
-export const androidCertificates = z
+/** The published app counts without a setting; the variable adds the keys of other builds (free version, own build),
+ * which only the operator knows. `only:` in front replaces the built-in ones, `only:` alone accepts no app: for a
+ * server that must trust nobody else's signing key. */
+const androidCertificates = z
   .string()
-  .transform(raw => raw.split(/[\s,;]+/).filter(Boolean))
-  .superRefine((list, c) => {
+  .transform(raw => (/^only:/i.test(raw) ? { only: true, raw: raw.slice(5) } : { only: false, raw }))
+  .transform(v => ({ only: v.only, list: v.raw.split(/[\s,;]+/).filter(Boolean) }))
+  .superRefine(({ list }, c) => {
     const wrong = list.filter(f => !/^[0-9A-F]{64}$/.test(fingerprint(f)));
     if (wrong.length)
       c.addIssue({ code: 'custom', message: `${wrong.join(', ')} is not a SHA-256 fingerprint (64 hex characters)` });
   })
-  .transform(list => [...new Set(list.map(fingerprint))]);
+  .transform(v => ({ only: v.only, list: v.list.map(fingerprint) }));
+
+/** The app this server accepts. The built-in certificates belong to the published package alone: under another
+ * name they would vouch for an app that carries neither of these keys. */
+export function acceptedApp(env: Environment, error: string[]) {
+  const pkg = readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, PUBLISHED_APP_PACKAGE, error);
+  const own = readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, { only: false, list: [] }, error);
+  const builtIn = own.only || pkg !== PUBLISHED_APP_PACKAGE ? [] : PUBLISHED_APP_CERTIFICATES;
+  return { androidPackage: pkg, androidCertificates: [...new Set([...builtIn, ...own.list])] };
+}
 
 /** At most four keys: the next one and a reserve; the app ignores a longer header as a whole. */
 export const spkiList = z
@@ -66,8 +82,6 @@ function caddyAddress(env: Environment): { host: string; port: number } | null {
   const direct = ['none', 'keiner'].includes(env.UPSTREAM_PROXY?.trim() ?? '');
   return direct && net.isIP(proxy) ? { host: proxy, port: 443 } : null;
 }
-
-export const packageName = z.string().regex(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, 'is not a package name');
 
 export const patchMonth = z
   .string()

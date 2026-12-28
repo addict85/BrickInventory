@@ -1,12 +1,12 @@
 /** Logging in by QR code; the app picks up its token once the web session confirms (src/account/deviceAuth/qrPairing.ts). */
 import { accessGuards, signedInUserId, ipThrottle, perSession, requireStepUp } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
-import { assertLoginAllowed, devicesNameContentValid, reportLogin, QR_TTL_MS } from '../../src/account';
+import { assertLoginAllowed, deviceNameContentValid, reportLogin, QR_TTL_MS } from '../../src/account';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
 /** The account must still be allowed to log in at the report and at the pickup. */
-async function signInMay(d: Pick<Services, 'account' | 'login' | 'accesses'>, uid: number): Promise<boolean> {
+async function maySignIn(d: Pick<Services, 'account' | 'login' | 'accesses'>, uid: number): Promise<boolean> {
   const user = await d.account.accountDetail(uid);
   return !!user && !assertLoginAllowed(user);
 }
@@ -48,9 +48,9 @@ export function buildQrRouter(d: Pick<Services, 'account' | 'login' | 'accesses'
   router.endpoint('POST /api/v2/auth/qr-login', ipThrottle(d, 'qr-login', 30, 60 * 60 * 1000), async req => {
     const { token, label } = req.input;
     if (!token?.startsWith('bim:')) failDomain('invalid', 'token_invalid');
-    if (!devicesNameContentValid(label)) failDomain('invalid', 'device_name_invalid');
+    if (!deviceNameContentValid(label)) failDomain('invalid', 'device_name_invalid');
     const m = await d.login.reportDevice(token, label, req.ip);
-    if (!m || !(await signInMay(d, m.uid))) failDomain('not_signed_in', 'token_invalid');
+    if (!m || !(await maySignIn(d, m.uid))) failDomain('not_signed_in', 'token_invalid');
     return { waiting: true, pickup: m.pickup, code: m.code, expires_in: QR_TTL_MS / 1000 } as const;
   });
 
@@ -64,7 +64,7 @@ export function buildQrRouter(d: Pick<Services, 'account' | 'login' | 'accesses'
       const a = await d.login.fetchQrToken(
         req.input.pickup,
         req.ip,
-        uid => signInMay(d, uid),
+        uid => maySignIn(d, uid),
         req.input.preview === true,
       );
       if (a.state === 'waiting') return { waiting: true } as const;

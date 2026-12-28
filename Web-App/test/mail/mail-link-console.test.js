@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 
 const _req = require('../helpers/sources').buildAndRequire();
 const environment = require('../helpers/sources').environment;
-const { linkForConsole } = _req('src/mail/mailer.js');
+const { linkForConsole } = _req('src/mail/transport.js');
 
 // The sender passes the link itself; it is no longer searched for in the text.
 const TEXT = 'https://lego.example.org/reset?token=abcdef0123456789';

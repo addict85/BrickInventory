@@ -5,7 +5,7 @@
  *
  * Counter-checks (19.12.2026, each alone, then reverted):
  *   A  partState() ignores `any_used` → red “the condition of a part …” (N instead of U)
- *   B  questionPriceGuide() without the stock fallback → red “a part price …” (no price)
+ *   B  queryPriceGuide() without the stock fallback → red “a part price …” (no price)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

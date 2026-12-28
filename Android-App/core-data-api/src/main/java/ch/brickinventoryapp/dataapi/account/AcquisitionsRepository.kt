@@ -16,7 +16,7 @@ public interface AcquisitionsRepository {
 
     public suspend fun updateAcquisition(
         setNumber: String,
-        acqId: Int,
+        acquisitionId: Int,
         purchasePrice: Money? = null,
         condition: Condition? = null,
         quantity: Int? = null,
@@ -24,7 +24,7 @@ public interface AcquisitionsRepository {
         ownerUserId: Int? = null
     ): Outcome<PurchaseChange>
 
-    public suspend fun deleteAcquisition(setNumber: String, acqId: Int): Outcome<PurchaseChange>
+    public suspend fun deleteAcquisition(setNumber: String, acquisitionId: Int): Outcome<PurchaseChange>
 
     public suspend fun getPartAcquisitions(partNumber: String, colorId: Int): Outcome<PurchasesView>
 

@@ -28,11 +28,12 @@ export function createLogin(a: AccountDependencies, inspect?: Inspect<AccountCon
     (k: AccountContext) => ({
       ...bindAll(k, loginCheck, ['verifyEmailToken', 'checkCredentials']),
       changeOwnPassword: bound(k)(loginFlow.changeOwnPasswordChecked),
-      ...bindAll(k, loginFlow, ['loginResponse', 'devicesTokenIssue', 'createQrAccess', 'pairingComparison']),
+      ...bindAll(k, loginFlow, ['loginResponse', 'issueDeviceToken', 'createQrAccess', 'pairingComparison']),
       confirmDevice: bound(k)(confirmDevice),
       // The step guard (http/stepGuard.ts) asks whether the request may proceed; the rule lives in devices.
       checkApproval: (...x: Parameters<DevicesServices['checkApproval']>) => k.devices.checkApproval(...x),
-      openProvenRelease: (...x: Parameters<DevicesServices['openProvenRelease']>) => k.devices.openProvenRelease(...x),
+      openProvenApproval: (...x: Parameters<DevicesServices['openProvenApproval']>) =>
+        k.devices.openProvenApproval(...x),
       // Every bearer request of a bound family (http/requestProof.ts); the rule lives in devices.
       checkRequestProof: (...x: Parameters<DevicesServices['checkRequestProof']>) => k.devices.checkRequestProof(...x),
       proofOrigin: () => k.devices.proofOrigin(),

@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import type { AppConfig } from '../infra/config';
+import type { AcceptedAppConfig, AddressConfig, DeviceKeyConfig } from '../infra/config';
 import type { Clock } from '../infra/clock';
 import type { Database } from '../../db/database';
 import { asSystem, bound, type Context } from '../infra/area';
@@ -8,10 +8,10 @@ import * as deviceKey from './repository/deviceKeys';
 import * as requestKey from './repository/requestKeys';
 
 export interface DevicesDependencies {
-  config: Readonly<AppConfig>;
+  config: Readonly<DeviceKeyConfig & AcceptedAppConfig & AddressConfig>;
   db: Database;
   clock: Clock;
-  /** The run state holds the attestation's revocation list (catalog/revocationList.ts loads it). */
+  /** The run state holds the attestation's revocation list (src/catalogSync/revocationList.ts loads it). */
   jobQueue: JobsServices;
   jobState: JobStateServices;
 }
@@ -30,8 +30,8 @@ export const access = (db: Database) => ({
     takeNonce: asSystem(db, WITHOUT_ACCOUNT, deviceKey.takeNonce),
     createChallenge: asSystem(db, WITHOUT_ACCOUNT, deviceKey.createChallenge),
     takeChallenge: asSystem(db, WITHOUT_ACCOUNT, deviceKey.takeChallenge),
-    openRelease: asSystem(db, WITHOUT_ACCOUNT, deviceKey.openRelease),
-    useRelease: asSystem(db, WITHOUT_ACCOUNT, deviceKey.useRelease),
+    openApproval: asSystem(db, WITHOUT_ACCOUNT, deviceKey.openApproval),
+    useApproval: asSystem(db, WITHOUT_ACCOUNT, deviceKey.useApproval),
   },
   requestKeys: {
     familyRequestKey: asSystem(db, WITHOUT_ACCOUNT, requestKey.familyRequestKey),
@@ -40,6 +40,11 @@ export const access = (db: Database) => ({
       db,
       'Admin: counts the unbound app accesses of every account',
       requestKey.unboundFamilies,
+    ),
+    unattestedFamilies: asSystem(
+      db,
+      'Admin: counts the app accesses of every account bound without attestation',
+      requestKey.unattestedFamilies,
     ),
     createRequestKey: asSystem(db, WITHOUT_ACCOUNT, requestKey.createRequestKey),
     takeProofNonce: asSystem(db, WITHOUT_ACCOUNT, requestKey.takeProofNonce),

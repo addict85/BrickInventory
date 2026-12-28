@@ -19,10 +19,10 @@ export async function removeAccount(k: AccountContext, target: number, through: 
     k.transact(async t => {
       // Before deleting: afterwards the name for the log can no longer be determined.
       if (through !== null && byOther) await t.log.logEntry(through, target, 'account_deleted');
-      const route =
+      const removed =
         through === null ? await t.accounts.deleteOwnAccount(target) : await t.accounts.deleteAccount(target, through);
-      if (route === repo.LAST_ADMIN || (!route && through === null)) failDomain('conflict', 'last_admin');
-      if (!route) notFound('user_not_found_or_own');
+      if (removed === repo.LAST_ADMIN || (!removed && through === null)) failDomain('conflict', 'last_admin');
+      if (!removed) notFound('user_not_found_or_own');
       // user_sessions has no foreign key to users.
       await increaseSessionVersion(t, target);
       await t.accesses.deleteSessionsOfAccount(target);

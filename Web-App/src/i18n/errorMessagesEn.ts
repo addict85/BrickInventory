@@ -158,6 +158,14 @@ export const EN: Record<keyof typeof DE, string> = {
   csv_skipped: '{count} row(s) skipped (row {rows})',
   csv_quantity_invalid: 'Quantity "{value}" is invalid',
   csv_no_set_number: 'no set number',
+  csv_price_invalid: 'Price "{value}" cannot be read',
+  csv_price_ambiguous: 'Price "{value}" is ambiguous: thousands or decimals? Write it with two decimals, e.g. 1299.00',
+  csv_price_negative: 'Price "{value}" is negative',
+  csv_price_too_high: 'Price "{value}" is implausibly high',
+  csv_price_currency: 'Price "{value}" is not in your currency {currency}',
+  csv_condition_unknown: 'Condition "{value}" is unknown; allowed are N (new) and U (used)',
+  csv_date_invalid: 'Date "{value}" cannot be read',
+  csv_too_many_fields: 'more fields than the header row; an amount with a comma needs quotation marks',
   import_timeout: 'Timed out',
   import_quota: 'Rate limit reached',
   field_required: '{field} is required',
@@ -246,6 +254,8 @@ export const EN: Record<keyof typeof DE, string> = {
   theme_invalid: 'Invalid theme',
   daily_limit_area: 'The daily limit must be between 1 and 100000',
   unknown_task: 'Unknown task: {aufgabe}',
+  smtp_sender_invalid:
+    'No mail goes out with this sender. Enter an address, with or without a name in front: BrickInventory <noreply@example.org>',
   smtp_not_configured: 'SMTP is not configured (host or username missing)',
   smtp_certificate:
     'Mail server certificate not confirmed ({reason}). Enter the certificate (PEM) or its SHA-256 fingerprint under Settings → Email.',

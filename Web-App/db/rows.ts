@@ -454,6 +454,20 @@ export interface Tables {
     total_quantity: number | null;
     fetched_at: Date | null;
   };
+  price_curves: {
+    kind: string;
+    number: string;
+    color_id: number;
+    estimated: boolean;
+    condition: string;
+    currency_code: string;
+    first_at: Date;
+    first_price: number;
+    month_at: Date[];
+    month_price: number[];
+    recent_at: Date[];
+    recent_price: number[];
+  };
   price_history: {
     id: number;
     set_number: string;
@@ -545,6 +559,7 @@ export interface Tables {
     token_family: Date;
     public_key: string;
     created_at: Date;
+    attested: boolean;
   };
   request_proof_nonces: {
     user_id: number;
@@ -793,10 +808,6 @@ export interface Tables {
     email_search: string | null;
     new_email_search: string | null;
     email_revert_to_search: string | null;
-  };
-  valuation_price_state: {
-    shard: number;
-    v: string;
   };
   valuation_version_user: {
     user_id: number;

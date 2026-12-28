@@ -1,6 +1,6 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
 import type { Database } from '../../db/database';
-import type { AppConfig } from '../infra/config';
+import type { AddressConfig, DeviceKeyConfig, TlsConfig } from '../infra/config';
 import type { Clock } from '../infra/clock';
 import { bindAll, asSystem, type Context } from '../infra/area';
 import * as repository from './repository/shares';
@@ -19,7 +19,7 @@ import type { CatalogServices } from '../catalog';
 
 export interface SharesDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<AddressConfig & TlsConfig & DeviceKeyConfig>;
   db: Database;
   throttle: ThrottleServices;
   settings: SettingsServices;

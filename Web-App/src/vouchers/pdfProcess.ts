@@ -3,6 +3,7 @@
  * no secrets, and is killed over its memory or time limit. */
 import { fork, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import { APP_ROOT } from '../infra/appPaths';
 import { bareEnvironment } from '../infra/config';
 import { failDomain } from '../infra/errorTexts';
@@ -18,6 +19,7 @@ export interface PdfAnswers {
 }
 export type PdfAnswer = { ok: true; result: PdfAnswers[PdfTask['kind']] } | { ok: false; error: string };
 
+/** @internal only tests read it */
 export const LIMITS = {
   /** Resident memory; an idle child has about 100 MB. */
   memoryKb: 512 * 1024,
@@ -54,12 +56,31 @@ export function inPdfProcess<K extends PdfTask['kind']>(task: PdfTask & { kind: 
 }
 
 const ENTRY = __filename.replace(/pdfProcess(\.[jt]s)$/, 'pdfWorker$1');
+const CODE = path.resolve(__dirname, '..', '..');
+
+/** The child shares the server's user, so the file rights alone would let a document that takes over a parser read
+ * the data key or call out. Node's permission model leaves it the program itself and its own memory score: no other
+ * file, no network, no further process. */
+const SANDBOX = [
+  '--permission',
+  `--allow-fs-read=${CODE}`,
+  `--allow-fs-read=${path.join(CODE, '..', 'node_modules')}`,
+  `--allow-fs-read=${path.join(CODE, '..', 'assets')}`,
+  '--allow-fs-write=/proc/self/oom_score_adj',
+];
 
 function runChild(task: PdfTask): Promise<PdfAnswers[PdfTask['kind']] | null> {
   return new Promise(done => {
+    const env: NodeJS.ProcessEnv = { ...bareEnvironment(), APP_ROOT };
     const child = fork(ENTRY, [], {
-      env: { ...bareEnvironment(), APP_ROOT },
-      execArgv: [...process.execArgv, '--max-old-space-size=256'],
+      env,
+      execArgv: [
+        ...process.execArgv,
+        '--max-old-space-size=256',
+        ...SANDBOX,
+        // The coverage run's own output, written at the child's exit.
+        ...(env.NODE_V8_COVERAGE ? [`--allow-fs-write=${env.NODE_V8_COVERAGE}`] : []),
+      ],
       serialization: 'advanced',
     });
     let answer: PdfAnswer = { ok: false, error: 'ended without an answer' };

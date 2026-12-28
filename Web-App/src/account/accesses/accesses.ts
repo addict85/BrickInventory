@@ -1,17 +1,21 @@
 /** The app accesses of an account in the settings: read and end one or
  * all others. The token cache would otherwise still apply briefly. */
 import { createHash } from 'node:crypto';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import { emptyTokenCache } from '../deviceAuth';
 import { sessionDigest, sessionDeadlines, sessionIdleMs, increaseSessionVersion } from '../session';
 import { withAccessEnd } from './accessEnd';
 import type { AccountContext } from '../context';
 
 /** `request_bound`: the family signs every request with its device key; an unbound one works with the token
- * alone, which the owner should see before REQUEST_PROOF_REQUIRED_FROM ends it. */
-export async function accessesList(k: AccountContext, uid: number) {
+ * alone, which the owner should see before REQUEST_PROOF_REQUIRED_FROM ends it. `request_attested`: Android vouches
+ * that the key cannot leave the device; null without a key. */
+export async function listAccesses(k: AccountContext, uid: number) {
   const [accesses, bound] = await Promise.all([k.accounts.accessesOfAccount(uid), k.devices.boundFamilies(uid)]);
-  return accesses.map(a => ({ ...a, request_bound: bound.has(new Date(a.created_at).toISOString()) }));
+  return accesses.map(a => {
+    const attested = bound.get(new Date(a.created_at).toISOString());
+    return { ...a, request_bound: attested !== undefined, request_attested: attested ?? null };
+  });
 }
 
 /** The list names a session by a digest of its stored hash: not even the stored value leaves the server. */
@@ -50,7 +54,7 @@ export async function endBrowserSession(k: AccountContext, uid: number, id: stri
     const version = await increaseSessionVersion(t, uid);
     return { deleted: await t.accesses.endSessionRow(uid, row.sid, version), device: row.device, version };
   });
-  if (r.deleted) hintInBackground(k, uid, 'session_ended', r.device ?? undefined);
+  if (r.deleted) notifyInBackground(k, uid, 'session_ended', r.device ?? undefined);
   return r;
 }
 
@@ -59,7 +63,7 @@ export async function endAccess(k: AccountContext, uid: number, key: string, own
   const { count, label } = await k.accounts.deleteAccess(uid, key);
   if (count) {
     emptyTokenCache(k);
-    if (!ownDevice) hintInBackground(k, uid, 'access_ended', label ?? undefined);
+    if (!ownDevice) notifyInBackground(k, uid, 'access_ended', label ?? undefined);
   }
   return count;
 }

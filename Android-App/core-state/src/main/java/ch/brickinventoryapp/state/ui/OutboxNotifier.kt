@@ -54,7 +54,7 @@ public interface OutboxNotifier {
 
 @Singleton
 public class DefaultOutboxNotifier @Inject constructor(
-    private val situation: OutboxState,
+    private val outbox: OutboxState,
     private val sync: StockReconciliation,
     private val messages: MessageChannel,
 ) : OutboxNotifier {
@@ -62,33 +62,33 @@ public class DefaultOutboxNotifier @Inject constructor(
     override val pending: StateFlow<Int> = _open.asStateFlow()
     private val started = AtomicBoolean(false)
 
-    override val waiting: Flow<List<WaitingChange>> get() = situation.waiting()
+    override val waiting: Flow<List<WaitingChange>> get() = outbox.waiting()
 
-    override suspend fun sendNow(): Boolean = situation.sendNow()
+    override suspend fun sendNow(): Boolean = outbox.sendNow()
 
-    override suspend fun discard(id: Long): Boolean = situation.discard(id)
+    override suspend fun discard(id: Long): Boolean = outbox.discard(id)
 
-    override val held: Flow<List<HeldChange>> get() = situation.held()
+    override val held: Flow<List<HeldChange>> get() = outbox.held()
 
-    override suspend fun resend(id: Long): Boolean = situation.resend(id)
+    override suspend fun resend(id: Long): Boolean = outbox.resend(id)
 
-    override suspend fun dropHeld(id: Long): Boolean = situation.dropHeld(id)
+    override suspend fun dropHeld(id: Long): Boolean = outbox.dropHeld(id)
 
     override fun launch(scope: CoroutineScope) {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
             var before = 0
-            situation.pending().collect { n ->
+            outbox.pending().collect { n ->
                 _open.value = n
                 if (n > before) messages.show(Message.Quantity(R.plurals.offline_outbox, n))
                 before = n
             }
         }
-        scope.launch { situation.events.collect { report(it) } }
-        scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
+        scope.launch { outbox.events.collect { report(it) } }
+        scope.launch { outbox.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
         scope.launch { reportConflicts() }
         // Whatever is still waiting from last time goes out at startup, and what a sign-out kept at the next sign-in.
-        scope.launch { situation.signedIn().collect { situation.scheduleLeftover() } }
+        scope.launch { outbox.signedIn().collect { outbox.scheduleLeftover() } }
     }
 
     private suspend fun report(e: ReconcileEvent) {
@@ -112,7 +112,7 @@ public class DefaultOutboxNotifier @Inject constructor(
         }
         messages.message.first { it == hint }
         messages.message.first { it != hint }
-        situation.acknowledge(v)
+        outbox.acknowledge(v)
     }
 
     /**
@@ -121,7 +121,7 @@ public class DefaultOutboxNotifier @Inject constructor(
      */
     private suspend fun reportConflicts() {
         var seen: Long? = null
-        situation.held().collect { l ->
+        outbox.held().collect { l ->
             val before = seen ?: l.maxOfOrNull { it.id } ?: 0L
             l.filter { it.conflict && it.id > before }.forEach {
                 messages.show(Message.Resource(R.string.offline_conflict, listOf(it.target)))

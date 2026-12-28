@@ -6,8 +6,8 @@ import type { AppConfig } from '../infra/config';
 
 const QUERY_COUNT_HEADER = 'X-Query-Count';
 
-export function queryTally(k: Pick<AppConfig, 'queryBudget'>) {
-  if (!k.queryBudget) return null;
+export function queryTally(config: Pick<AppConfig, 'queryBudget'>) {
+  if (!config.queryBudget) return null;
   return (_req: Request, res: Response, next: NextFunction): void => {
     const tally = { n: 0 };
     const writeHead = res.writeHead.bind(res) as (...a: unknown[]) => Response;

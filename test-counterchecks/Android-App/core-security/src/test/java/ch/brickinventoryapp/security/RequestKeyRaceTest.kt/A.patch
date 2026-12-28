@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/RequestKeyRaceTest.kt
+Breaks: a signature reads and caches the key without the lock
+Red: a signature during sign-out does not bring the key back
+Red: a signature during a new sign-in
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt
+@@ -45,7 +45,6 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
+ 
+     private fun keystore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+ 
+-    @Synchronized
+     private fun current(): PrivateKey? = cached ?: (keystore().getKey(alias, null) as? PrivateKey)?.also { cached = it }
+ 
+     /** Whether [key] was still the current one when it failed; one that a sign-out removed says nothing about the access. */

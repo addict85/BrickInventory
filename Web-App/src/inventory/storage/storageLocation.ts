@@ -54,7 +54,7 @@ export async function createStorage(
   name: string | undefined,
 ): Promise<{ location: Storage; was_new: boolean }> {
   const n = nameOrError(name);
-  const isNew = await places.addLocationOne(k.db, userId, n);
+  const isNew = await places.insertLocation(k.db, userId, n);
   if (isNew)
     return { location: { id: parseInt(String(isNew.id), 10), user_id: userId, name: isNew.name }, was_new: true };
   const previous = await places.locationByName(k.db, userId, n);

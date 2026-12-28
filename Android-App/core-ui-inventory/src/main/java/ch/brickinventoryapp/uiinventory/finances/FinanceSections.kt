@@ -326,7 +326,7 @@ public fun LazyListScope.financeSetRows(
  */
 public fun LazyListScope.financeCategoryFilter(
     active: Set<String>,
-    toggleOn: (String) -> Unit,
+    onToggle: (String) -> Unit,
     onAll: () -> Unit,
 ) {
     item(key = "positions-title") {
@@ -350,9 +350,9 @@ public fun LazyListScope.financeCategoryFilter(
                     label = { Text(stringResource(R.string.finance_filter_all), style = MaterialTheme.typography.labelMedium) },
                 )
             }
-            item { CategoryChip("sets",  R.string.finance_filter_sets,     active, toggleOn) }
-            item { CategoryChip("parts", R.string.finance_filter_parts,    active, toggleOn) }
-            item { CategoryChip("figs",  R.string.finance_filter_minifigs, active, toggleOn) }
+            item { CategoryChip("sets",  R.string.finance_filter_sets,     active, onToggle) }
+            item { CategoryChip("parts", R.string.finance_filter_parts,    active, onToggle) }
+            item { CategoryChip("figs",  R.string.finance_filter_minifigs, active, onToggle) }
         }
     }
 }
@@ -363,11 +363,11 @@ private fun CategoryChip(
     key: String,
     @androidx.annotation.StringRes text: Int,
     active: Set<String>,
-    toggleOn: (String) -> Unit,
+    onToggle: (String) -> Unit,
 ) {
     SelectionChip(
         selected = key in active,
-        onClick = { toggleOn(key) },
+        onClick = { onToggle(key) },
         label = { Text(stringResource(text), style = MaterialTheme.typography.labelMedium) },
     )
 }

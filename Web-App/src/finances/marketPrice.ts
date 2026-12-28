@@ -76,13 +76,13 @@ function firstCached(
 
 /** Only from the cache, without fetching: the list should not wait for BrickLink. */
 export async function marketPricesFromCacheForMinifigs(
-  kx: FinancesContext,
+  k: FinancesContext,
   minifigs: Array<{ fig_number?: string | null; bl_fig_number?: string | null; condition?: string | null }>,
   viewerId: number,
 ): Promise<Map<string, number>> {
   const hits = new Map<string, number>();
   if (!minifigs.length) return hits;
-  const { currency, ttl } = await cacheSettings(kx, viewerId);
+  const { currency, ttl } = await cacheSettings(k, viewerId);
 
   // Both spellings: fetchMinifigPrice() stores under the BL number, the
   // estimate under the RB number.
@@ -91,7 +91,7 @@ export async function marketPricesFromCacheForMinifigs(
   if (!key.length) return hits;
 
   // No catch: the list treats the error as `degraded` and shows them without a price.
-  const rows = await kx.marketPrices.minifigsPricesFromCache(key, currency, ttl);
+  const rows = await k.marketPrices.minifigsPricesFromCache(key, currency, ttl);
 
   const cache = new Map<string, number>();
   for (const row of rows) {

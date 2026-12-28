@@ -8,8 +8,9 @@ import { log } from './log';
 
 /** A dump of the database or of data/ alone does not reveal the secrets:
  * the key is in DATA_KEY or in a file of its own
- * outside the data folder (DATA_KEY_FILE, default keys/). */
-/** v2: AES-256-GCM with context (AAD); v1 without, only readable for re-encryption. */
+ * outside the data folder (DATA_KEY_FILE, default keys/).
+ *
+ * v2: AES-256-GCM with context (AAD); v1 without, only readable for re-encryption. */
 const V1 = 'v1:',
   V2 = 'v2:';
 /** The keys, read and derived once. */
@@ -189,11 +190,11 @@ export function existingDataKey(): Buffer | null {
  * rewrites it (scripts/ops/rotate-data-key.sh). Missing file: no rotation. */
 export function oldKey(): Buffer | null {
   if (S.previous !== undefined) return S.previous;
-  const k = config();
-  const raw = k.dataKeyOld
-    ? Buffer.from(k.dataKeyOld, 'base64')
-    : k.dataKeyOldFile
-      ? readKeyOrRenamed(k.dataKeyOldFile)
+  const appConfig = config();
+  const raw = appConfig.dataKeyOld
+    ? Buffer.from(appConfig.dataKeyOld, 'base64')
+    : appConfig.dataKeyOldFile
+      ? readKeyOrRenamed(appConfig.dataKeyOldFile)
       : null;
   if (raw?.equals(dataKey())) {
     log.warn('⚠️ [secret] DATA_KEY_ALT is the same key as the current one — no rotation.');
@@ -385,6 +386,7 @@ export function readOldBuffer(data: Buffer, k: Context): Buffer | null {
   return plain;
 }
 
+/** @internal only tests read it */
 export function _forgetKey() {
   S.loaded = null;
   S.v2 = null;

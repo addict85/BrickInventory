@@ -82,7 +82,13 @@ test('metrics row on the phone', {
       const h = document.getElementById('bstat-hint');
       return {
         text: k.map(e => e.querySelector('.bstat-v').textContent.trim() + ' ' + e.querySelector('.bstat-l').textContent.trim()),
-        points: k.map(e => getComputedStyle(e, '::after').content).filter(c => c.includes('·')).length,
+        // The strip cuts off what lies outside it, and with it the dot of the figure that begins a line.
+        points: (() => {
+          const strip = document.querySelector('#tab-gallery .brick-stats');
+          const cut = getComputedStyle(strip).overflowX === 'clip' ? strip.getBoundingClientRect().left : 0;
+          return k.filter(e => { const dot = getComputedStyle(e, '::after');
+            return dot.content.includes('·') && e.getBoundingClientRect().left + parseFloat(dot.left) + 2 >= cut; }).length;
+        })(),
         upper: [...new Set(k.map(e => Math.round(e.getBoundingClientRect().top)))],
         lower: Math.max(...k.map(e => e.getBoundingClientRect().bottom)),
         hint: h.checkVisibility() ? h.textContent.trim() : '',

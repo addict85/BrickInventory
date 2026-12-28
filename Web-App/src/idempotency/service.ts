@@ -6,12 +6,14 @@ import { encrypt, decrypt, isEncrypted, context, rekey, searchValue } from '../i
 import { withEffectNote as markEffect } from './repository/idempotency';
 import type { IdempotencyContext } from './context';
 
-/** Longer than the app's outbox keeps retrying (about 58 h): shared/idempotency.json ties both sides. */
+/** Longer than the app's outbox keeps retrying (about 58 h): shared/idempotency.json ties both sides.
+ * @internal only tests read it */
 export const EXPIRY_HOURS = 72;
 /** After this, the first request counts as abandoned (crash, restart): longer than the longest allowed request. */
 const ORPHANED_AFTER_S = HTTP_DEADLINES.requestTimeout / 1000 + 60;
 
-/** User and key in the context: a stored response is only valid for its own entry. */
+/** User and key in the context: a stored response is only valid for its own entry.
+ * @internal only tests read it */
 export const responseContext = (uid: number, key: string) => context('idempotency.response', uid, key);
 
 export const KEY_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
@@ -32,10 +34,10 @@ export function fingerprint(method: string, path: string, body: unknown, isAdmin
 }
 
 export function deleteOldFingerprints(k: IdempotencyContext): Promise<number> {
-  return k.repository.deleteOtherPrints(FINGERPRINT_PREFIX);
+  return k.repository.deleteOtherFingerprints(FINGERPRINT_PREFIX);
 }
 
-export type Outcome =
+type Outcome =
   | { kind: 'new' }
   | { kind: 'replay'; status: number; response: string }
   | { kind: 'not_replayable' }
@@ -44,10 +46,10 @@ export type Outcome =
 
 /** Without a readable body, a clear refusal beats risking a second effect. */
 export async function begin(k: IdempotencyContext, uid: number, key: string, fp: string): Promise<Outcome> {
-  if (await k.repository.receipts(uid, key, fp, ORPHANED_AFTER_S)) return { kind: 'new' };
+  if (await k.repository.claimKey(uid, key, fp, ORPHANED_AFTER_S)) return { kind: 'new' };
   const e = await k.repository.entry(uid, key, ORPHANED_AFTER_S);
   // Released between claiming and reading (the first one failed): try again.
-  if (!e) return (await k.repository.receipts(uid, key, fp, ORPHANED_AFTER_S)) ? { kind: 'new' } : { kind: 'running' };
+  if (!e) return (await k.repository.claimKey(uid, key, fp, ORPHANED_AFTER_S)) ? { kind: 'new' } : { kind: 'running' };
   if (e.request !== fp) return { kind: 'different' };
   // Orphaned with an effect: the first run had an effect, its response got lost.
   if (e.status === null) return e.has_effect && e.orphaned ? { kind: 'not_replayable' } : { kind: 'running' };

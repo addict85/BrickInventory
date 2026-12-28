@@ -1,0 +1,16 @@
+Counter-check K of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/AppPinTest.kt
+Breaks: the count of wrong tries is written in place
+Red: the count of wrong tries is replaced whole
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+@@ -226,7 +226,7 @@ internal class PinAttempts(
+     }
+ 
+     // In one step: a kill in the middle of a write in place would leave an empty file, and with it a count of zero.
+-    fun record(count: Int) = file.replaceText("$count;${uptime()};${start()}")
++    fun record(count: Int) = file.writeText("$count;${uptime()};${start()}")
+ 
+     private fun start(): Int = devicesStart() ?: UNKNOWN_START
+ 

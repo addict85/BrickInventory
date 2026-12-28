@@ -13,10 +13,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
-import ch.brickinventoryapp.collection.ui.ALARM_STATE_DEFAULT
+import ch.brickinventoryapp.collection.ui.ALERT_CONDITION_DEFAULT
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailActions
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
@@ -36,7 +39,7 @@ import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
-import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
+import ch.brickinventoryapp.uiinventory.ui.AlertDirectionChoice
 import ch.brickinventoryapp.uiinventory.ui.DetailRow2
 import ch.brickinventoryapp.uiinventory.ui.LocationField
 import ch.brickinventoryapp.uiinventory.ui.SectionCard
@@ -57,7 +60,6 @@ internal fun LazyListScope.setDetailDetailsSection(
     actions: SetDetailActions,
     purchases: PurchaseSummary,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit,
-    onOpenBuildList: () -> Unit,
 ) {
     val fmtDate = purchases.fmtDate
     // ── Set details section ────────────────────────────────────────────
@@ -66,7 +68,6 @@ internal fun LazyListScope.setDetailDetailsSection(
             DetailRow2(stringResource(R.string.detail_set_number), setNumber)
             // Without a date, no row: "Added —" says nothing.
             if (set.addedAt != null) DetailRow2(stringResource(R.string.detail_added), fmtDate(set.addedAt))
-            SetContentsRow(set.missingParts, onOpenBuildList)
             SetStorageRow(set, setNumber, storageUiState, actions)
             HorizontalDivider(
                 Modifier.padding(vertical = Spacing.tiny),
@@ -88,17 +89,33 @@ internal fun LazyListScope.setDetailDetailsSection(
     }
 }
 
-/** The way to the set's parts, with how many of them are marked missing there. */
+/**
+ * The way to the set's parts, right below its figures: building from it is what most open a set for, and further down,
+ * under tiles and price chart, a phone showed it only after scrolling.
+ */
+internal fun LazyListScope.setDetailContentsLink(set: SetView, onOpen: () -> Unit) {
+    item(key = "contents") {
+        Column(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.small)) {
+            SetContentsRow(set.missingParts, onOpen)
+        }
+    }
+}
+
+/**
+ * The link with how many of the parts are marked missing there. TalkBack orders by position, and the link's
+ * touch area starts above the label; without an index it would name the button before what it belongs to.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SetContentsRow(missing: Int, onOpen: () -> Unit) {
     FlowRow(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().semantics { isTraversalGroup = true },
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.detail_contents),
+            Modifier.semantics { traversalIndex = -1f },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
@@ -193,14 +210,15 @@ private fun SetQuantityRow(set: SetView, actions: SetDetailActions) {
 
 /**
  * Price alert — "let me know when this set falls below X". Its own card, because the alert belongs to the account, not
- * the set, and doesn't move with it on a move. Saved on typing after a quiet period (AlarmInput.QUIET_MS, in the
+ * the set, and doesn't move with it on a move. Saved on typing after a quiet period (AlertInput.QUIET_MS, in the
  * ViewModel so it survives leaving): on the phone the focus change often never happens.
  */
-internal fun LazyListScope.setDetailAlarmSection(
+internal fun LazyListScope.setDetailAlertSection(
     setNumber: String,
     alerts: List<PriceAlertView>,
+    /** The account's currency: the server saves a threshold in it; a saved alert keeps the one it was set in. */
     currency: CurrencyCode,
-    onSet: (setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) -> Unit,
+    onSet: (setNumber: String, direction: AlertDirection, raw: String, condition: Condition) -> Unit,
     /** Off, where the list itself already has a margin (watchlist-item detail). */
     outerGap: Boolean = true,
     /** The overview of all alerts; null hides the link. */
@@ -211,14 +229,14 @@ internal fun LazyListScope.setDetailAlarmSection(
         // far apart; whoever is looking for a used copy had no way
         // to wait for it until now.
         var condition by rememberSaveable {
-            mutableStateOf(ALARM_STATE_DEFAULT)
+            mutableStateOf(ALERT_CONDITION_DEFAULT)
         }
-        val alarm = alerts.firstOrNull { it.condition == condition }
+        val alert = alerts.firstOrNull { it.condition == condition }
         SectionCard(title = stringResource(R.string.detail_alert), outerGap = outerGap) {
-            // The condition switch only LOADS — it doesn't save. A switch
+            // The condition switch only LOADING — it doesn't save. A switch
             // is the question "what's set for used?", not an input. If
             // it saved here, switching alone would already create an alert in the
-            // new condition. That `alarm` hangs on the condition above
+            // new condition. That `alert` hangs on the condition above
             // takes care of this on its own via loading: the list carries both.
             SegmentChoice(
                 options = listOf(
@@ -231,18 +249,20 @@ internal fun LazyListScope.setDetailAlarmSection(
             Spacer(Modifier.height(Spacing.small))
             // Key is the alert itself: if one comes from the server (loaded
             // or just saved), the field should show it instead of keeping
-            // the old text.
-            var direction by rememberSaveable(alarm?.direction) {
-                mutableStateOf(alarm?.direction ?: AlarmDirection.BELOW)
+            // the old text. An amount in another currency (set before the account's changed) only stands in the
+            // row below: in the field it would be read, and with a new direction saved, as the account's currency.
+            var direction by rememberSaveable(alert?.direction) {
+                mutableStateOf(alert?.direction ?: AlertDirection.BELOW)
             }
-            var threshold by rememberSaveable(alarm?.threshold) {
-                mutableStateOf(alarm?.let { if (it.threshold.positive) fmtInput(it.threshold) else "" } ?: "")
+            var threshold by rememberSaveable(alert?.threshold, alert?.currencyCode, currency) {
+                val editable = alert?.takeIf { it.threshold.positive && it.currencyCode == currency }
+                mutableStateOf(editable?.let { fmtInput(it.threshold) }.orEmpty())
             }
 
             // Segments instead of a picker field: exactly two options, both readable
             // without expanding. The direction only goes along if a threshold is given — otherwise
             // the call would amount to a delete.
-            AlarmDirectionChoice(
+            AlertDirectionChoice(
                 chosen = direction,
                 onChoice = { newValue ->
                     direction = newValue
@@ -263,17 +283,17 @@ internal fun LazyListScope.setDetailAlarmSection(
                 label = { Text(stringResource(R.string.detail_alert_threshold, currency)) },
                 supportingText = {
                     Text(
-                        if (alarm == null) {
+                        if (alert == null) {
                             stringResource(R.string.detail_alert_hint)
                         } // The marker says whether it's already been reported — otherwise you'd wonder why no more mail arrives.
                         else {
                             stringResource(
                                 R.string.detail_alert_saved,
                                 stringResource(
-                                    if (alarm.direction == AlarmDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below
+                                    if (alert.direction == AlertDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below
                                 ),
-                                fmtMoney(alarm.threshold, currency),
-                                stringResource(if (alarm.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
+                                fmtMoney(alert.threshold, alert.currencyCode),
+                                stringResource(if (alert.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
                             )
                         }
                     )

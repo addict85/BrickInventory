@@ -624,7 +624,7 @@
     {
       "method": "POST",
       "path": "/api/v2/device/key",
-      "type": "Done",
+      "type": "KeyDeposit",
       "query": [],
       "body": "DeviceKeyRequest",
       "body_fields": [

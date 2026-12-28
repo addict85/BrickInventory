@@ -148,7 +148,6 @@ export async function setsWithComponent(
   );
 }
 
-/** With the set go its parts and figures. */
 /** The set with contents and purchases; manual parts and figures carry no set number and stay. */
 export async function removeSetContent(tx: DbInterface, uids: number[], setNumber: string): Promise<void> {
   await tx.run('DELETE FROM parts WHERE user_id = ANY($1) AND set_number = $2', [uids, setNumber]);

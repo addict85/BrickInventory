@@ -22,7 +22,7 @@
             <label for="csv-file" class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv" class="file-hidden" data-change="startSetCsvImport" /></label>
             <a class="import-entry" id="btn-set-csv-template" href="#" data-i18n="import.template_download" data-ico="import">CSV-Vorlage herunterladen</a>
             <button type="button" class="import-entry" id="last-import" data-click="showLastImport" hidden><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span id="last-import-text" data-i18n="csv.last_import_short">Letzter Import – ansehen</span></button>
-            <label class="import-entry cursor-pointer"><span data-wanted-icon="1"></span><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-set" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" data-kind="set" /></label>
+            <label class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-set" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" data-kind="set" /></label>
             <a class="import-entry" href="#/daten" data-click="openView" data-arg="data" data-i18n="import.all_data" data-ico="data">Alles zu Import und Export</a>
           </div>
         </details>
@@ -31,11 +31,11 @@
       <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
       <div class="filter-bar filter-row">
           <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="gallery-filter-number" hidden></span></button>
-          <input type="text" class="si search-field" id="gs" placeholder="Sets suchen…" data-i18n="gallery.search" data-i18n-attr="placeholder" data-i18n-aria="gallery.search_aria" aria-label="Sets suchen">
-          <select class="w-auto" id="gtheme" aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label" data-change="renderGallery">
+          <input type="text" class="si search-field" id="gs" data-server-search placeholder="Sets suchen…" data-i18n="gallery.search" data-i18n-attr="placeholder" data-i18n-aria="gallery.search_aria" aria-label="Sets suchen">
+          <select class="w-auto" id="gtheme" data-server-search aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label" data-change="renderGallery">
             <option value="" data-i18n="gallery.filter.all">Alle Themen</option>
           </select>
-          <select class="w-auto" id="gsort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
+          <select class="w-auto" id="gsort" data-server-search aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
             <option value="added_desc" data-i18n="gallery.sort.added">Zuletzt hinzugefügt</option>
             <option value="added_asc" data-i18n="gallery.sort.oldest">Zuerst hinzugefügt</option>
             <option value="name_asc" data-i18n="gallery.sort.name">Name A–Z</option>

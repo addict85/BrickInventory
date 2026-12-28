@@ -2,13 +2,13 @@ import type { Writer } from '../../household';
 import type { DbInterface } from '../../../db/database';
 import * as repo from '../repository/trash';
 import * as purchase from '../repository/purchaseAcquisitions';
-import type { PaperKind } from '../repository/trash';
+import type { TrashKind } from '../repository/trash';
 import type { InventoryContext } from '../context';
 import type { InventoryReadContract } from '../readContract';
 import { failDomain, notFound } from '../../infra/errorTexts';
 import { ENGLISH_TRASH_KINDS_FROM } from '../../contract/version';
 
-export type Kind = PaperKind;
+export type Kind = TrashKind;
 
 /** The stored kinds stay; only the wire value changes for a client that reads the English one. */
 // compat: trash-kinds-old-app
@@ -95,14 +95,14 @@ async function restorePurchases(
   if (!(await repo.hasSetRow(tx, l, e.user_id, e.number))) return false;
   for (const k of purchases) {
     const quantity = Number(k.quantity) || 0;
-    if (await purchase.stallEntryOn(tx, 'set', Number(k.id), e.user_id, quantity)) continue;
-    const same = await purchase.sameEntryAtTag(tx, 'set', e.user_id, [e.number], String(k.day), -1, {
+    if (await purchase.addQuantityToEntry(tx, 'set', Number(k.id), e.user_id, quantity)) continue;
+    const same = await purchase.entryOnSameDay(tx, 'set', e.user_id, [e.number], String(k.day), -1, {
       condition: String(k.condition ?? 'N'),
       price: k.purchase_price == null ? null : Number(k.purchase_price),
       estimated: !!k.price_estimated,
       currency: k.currency == null ? null : String(k.currency),
     });
-    if (same && (await purchase.stallEntryOn(tx, 'set', same, e.user_id, quantity))) continue;
+    if (same && (await purchase.addQuantityToEntry(tx, 'set', same, e.user_id, quantity))) continue;
     await repo.writeBack(tx, 'set', { set_acquisitions: [k] });
   }
   return true;
@@ -123,7 +123,7 @@ export interface TrashEntry {
 }
 
 export async function listTrash(k: InventoryContext, uidsChoice: Writer | number[]): Promise<TrashEntry[]> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   const rows = await k.trash.entries(uids, RETENTION_DAYS);
   return rows.map(r => {
     const acquisitions = r.rows?.[ACQUISITIONS[r.type]] ?? [];
@@ -137,7 +137,7 @@ export type Restoration = { type: Kind; number: string; user_id: number };
 /** If the element exists again in the meantime, a unique index applies — then
  * nothing is changed and the entry stays. */
 export async function restore(k: InventoryContext, uidsChoice: Writer | number[], id: number): Promise<Restoration> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   try {
     return await k.transact(async (t): Promise<Restoration> => {
       const e = await repo.lockTrashEntry(t.db, id, uids);
@@ -161,15 +161,15 @@ export async function restore(k: InventoryContext, uidsChoice: Writer | number[]
 }
 
 export async function deleteFinal(k: InventoryContext, uidsChoice: Writer | number[], id: number): Promise<void> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   if (!(await k.trash.removeEntryOfAccount(id, uids))) notFound();
 }
 
 export async function emptyTrash(k: InventoryContext, uidsChoice: Writer | number[]): Promise<number> {
-  const uids = await k.household.writeAreaFrom(uidsChoice);
+  const uids = await k.household.writeScopeFrom(uidsChoice);
   return k.trash.removeAll(uids);
 }
 
-export async function cleanTrashOn(k: InventoryContext): Promise<number> {
+export async function cleanUpTrash(k: InventoryContext): Promise<number> {
   return k.trash.removeOlder(RETENTION_DAYS);
 }

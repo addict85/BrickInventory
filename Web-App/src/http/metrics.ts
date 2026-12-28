@@ -10,7 +10,7 @@ const requests = counter('http_requests_total', 'HTTP responses by method, route
 const duration = histogram('http_request_duration_seconds', 'Time to the last byte, by method and route pattern.');
 
 /** The pattern, never the raw path: set numbers and ids in it would grow the series without bound. */
-export function routePattern(req: Pick<Request, 'method' | 'originalUrl' | 'url' | 'baseUrl' | 'route'>): string {
+function routePattern(req: Pick<Request, 'method' | 'originalUrl' | 'url' | 'baseUrl' | 'route'>): string {
   const p = (req.originalUrl || req.url).split('?')[0] ?? '';
   if (p === '/api' || p.startsWith('/api/')) {
     const k = keyForRequest(req.method === 'HEAD' ? 'GET' : req.method, p);

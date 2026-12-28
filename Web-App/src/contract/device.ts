@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Route, time, Success, WITHOUT_BODY, CALLERS } from './base';
+import { type Route, time, WITHOUT_BODY, CALLERS } from './base';
 
 /** The steps the app puts behind its step guard (src/devices/deviceChallenge.ts). */
 export const ACTIONS = ['voucher', 'admin', 'second_factor'] as const;
@@ -60,6 +60,21 @@ const ServerProofRequest = z.strictObject({
  * the token's SHA-256 over the lines "brickinventory-server-proof:v1", nonce, host, port and spki. */
 export const ServerProof = z.looseObject({ success: z.literal(true), spki: z.string(), proof: z.string() });
 
+/** Why the server did not accept the attestation of a request or step-up key. `reason`: no_attestation, software_key,
+ * bootloader_unlocked, boot_unverified, foreign_app, unknown_root, revoked, patch_level, expired, challenge,
+ * server_not_ready or invalid; more may follow, so a client decides by `permanent`: true means that trying again on
+ * this device cannot help. */
+export const AttestationRefusal = z.looseObject({ reason: z.string(), permanent: z.boolean() });
+
+/** The app reads the refusal into this shape too: with `device_key_attestation`, `attestation` says whether trying
+ * again can help. `attested`: false when the key was bound without attestation (REQUEST_KEY_WITHOUT_ATTESTATION);
+ * nullable because older servers do not send it. */
+export const KeyDeposit = z.looseObject({
+  success: z.boolean(),
+  attested: z.boolean().nullable().optional(),
+  attestation: AttestationRefusal.optional(),
+});
+
 export const routes = {
   /** Before the sign-in: the attestation challenge of a request key sent along with it (no token yet). */
   'POST /api/v2/auth/bind-nonce': {
@@ -87,8 +102,9 @@ export const routes = {
   'POST /api/v2/device/key': {
     access: 'login',
     clients: CALLERS.appDevice,
-    response: Success,
-    /** `chain`: the keystore key's certificates (Base64 DER, leaf first); older apps without it are refused
+    response: KeyDeposit,
+    /** `chain`: the keystore key's certificates (Base64 DER, leaf first); a device that cannot attest sends the key's
+     * own certificate alone, which the server binds only where the operator allows it. Older apps without it are refused
      * with `device_key_attestation`. `purpose` `request` registers the key that signs `X-Request-Proof`. */
     input: z.strictObject({
       public_key: z.string().min(1).max(512).optional(),

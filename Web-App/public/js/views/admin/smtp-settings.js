@@ -31,6 +31,7 @@ export async function loadSmtpSettings(settings) {
   for (const [id, value] of values) setIfPresent(id, f => (f.value = value || ''));
   setIfPresent('smtp-secure', f => (f.checked = s.smtp_secure === '1'));
   setIfPresent('smtp-tls-legacy', f => (f.hidden = s.smtp_insecure_tls !== '1'));
+  setIfPresent('smtp-from-unusable', f => (f.hidden = s.smtp_from_unusable !== '1'));
   setIfPresent('reg-enabled', f => (f.checked = s.registration_enabled === '1'));
   serverAdminState.loadedSmtp = JSON.stringify(smtpFormValues());
   registrationMailHint();
@@ -78,6 +79,7 @@ export async function saveSmtp() {
   if (d?.success) {
     serverAdminState.loadedSmtp = JSON.stringify(values);
     if (legacy) legacy.hidden = true;
+    setIfPresent('smtp-from-unusable', f => (f.hidden = true)); // the server refuses an unusable one
     registrationMailHint();
   }
   return d;

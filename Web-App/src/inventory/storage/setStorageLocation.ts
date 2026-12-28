@@ -16,13 +16,13 @@ export async function setLocation(
   location: string | null,
 ): Promise<number> {
   const key = keyRaw.map(String);
-  const ownerIds = await k.household.writeAreaFrom(ownerIdsChoice);
-  if (location === null) return storages.sortLocationTo(k.db, kind, ownerIds, null, key);
+  const ownerIds = await k.household.writeScopeFrom(ownerIdsChoice);
+  if (location === null) return storages.assignLocation(k.db, kind, ownerIds, null, key);
   // A new name goes into the stock — before the assignment, which finds it via the ID.
   return k.transact(async t => {
     const ids = await storages.ownerWithRow(t.db, kind, ownerIds, key);
     if (!ids.length) return 0;
-    await storages.takeLocationOn(t.db, ids, location);
-    return storages.sortLocationTo(t.db, kind, ids, location, key);
+    await storages.createLocationFor(t.db, ids, location);
+    return storages.assignLocation(t.db, kind, ids, location, key);
   });
 }

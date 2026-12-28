@@ -53,12 +53,12 @@ import org.robolectric.annotation.Config
 class CsvImportWorkerTest {
 
     private val server = MockWebServer().apply { start() }
-    private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val harness = WorkerHarness()
 
     @After
     fun tearDown() {
-        area.cancel()
+        scope.cancel()
         server.shutdown()
     }
 
@@ -108,7 +108,7 @@ class CsvImportWorkerTest {
 
     @Test
     fun `the runner enqueues one watch and stop cancels it`() = runBlocking {
-        val runner = WorkManagerCsvImportRunner(harness.ctx, Scopes(area, Dispatchers.IO, Dispatchers.Unconfined))
+        val runner = WorkManagerCsvImportRunner(harness.ctx, Scopes(scope, Dispatchers.IO, Dispatchers.Unconfined))
         val wm = WorkManager.getInstance(harness.ctx)
         runner.start()
         runner.start()

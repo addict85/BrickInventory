@@ -2,7 +2,16 @@
  * key on every bearer request, so a token copied off the device (backup, proxy log) opens nothing without the
  * keystore. The key lives in the TEE without a lock requirement: background work signs while the device is locked. */
 import { randomBytes, timingSafeEqual, verify } from 'node:crypto';
-import { attestationRejected, attestedKey, KEY_DEADLINE_S, readKey, type Registration } from './deviceChallenge';
+import {
+  attestationRejected,
+  attestedKey,
+  KEY_DEADLINE_S,
+  readKey,
+  refusalFrom,
+  type Registration,
+  unattestedKey,
+} from './deviceChallenge';
+import type { AttestationRefusal } from './attestation/refusal';
 import type { Family } from './repository/deviceKeys';
 import type { DevicesContext } from './context';
 import { failDomain } from '../infra/errorTexts';
@@ -147,22 +156,40 @@ export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedR
   return 'valid';
 }
 
-/** Like the step key: attested, with a still-open nonce of this family, only right after the sign-in. */
+type RequestKey = { key: string; attested: true; challenge: string } | { key: string; attested: false };
+
+/** The key of [chain]. One whose attestation can never hold on this device counts too where the operator allows it
+ * (REQUEST_KEY_WITHOUT_ATTESTATION): it still ties the token to a key, but nobody vouches that the key cannot be
+ * copied, so it is marked and never becomes a step-up key. */
+async function requestKeyOf(k: DevicesContext, f: Family, chain: readonly string[]): Promise<RequestKey> {
+  try {
+    return { attested: true, ...(await attestedKey(k, f, chain, false)) };
+  } catch (e) {
+    const key =
+      k.config.requestKeyWithoutAttestation && refusalFrom(e)?.permanent === true ? unattestedKey(chain) : null;
+    if (!key) throw e;
+    return { key, attested: false };
+  }
+}
+
+/** Like the step key: with a still-open nonce of this family, only right after the sign-in. */
 export async function depositRequestKey(
-  kx: DevicesContext,
+  k: DevicesContext,
   f: Family,
   chain: readonly string[],
-): Promise<Registration> {
-  const { key, challenge } = await attestedKey(kx, f, chain, false);
-  const found = await kx.requestKeys.familyRequestKey(f);
+): Promise<{ registration: Registration; attested: boolean }> {
+  const r = await requestKeyOf(k, f, chain);
+  const found = await k.requestKeys.familyRequestKey(f);
   if (found) {
-    if (found !== key) failDomain('conflict', 'device_key_exists');
-    return 'same';
+    if (found !== r.key) failDomain('conflict', 'device_key_exists');
+    return { registration: 'same', attested: r.attested };
   }
-  if (!(await kx.deviceKeys.takeNonce(f, challenge))) attestationRejected(f, 'challenge');
-  if (await kx.requestKeys.createRequestKey(f, key, KEY_DEADLINE_S)) return 'new';
-  if ((await kx.requestKeys.familyRequestKey(f)) !== key) failDomain('forbidden', 'device_key_deadline');
-  return 'same';
+  // Without an attestation there is no challenge to compare; the family's age alone limits the deposit.
+  if (r.attested && !(await k.deviceKeys.takeNonce(f, r.challenge))) attestationRejected(f, 'challenge');
+  if (await k.requestKeys.createRequestKey(f, r.key, r.attested, KEY_DEADLINE_S))
+    return { registration: 'new', attested: r.attested };
+  if ((await k.requestKeys.familyRequestKey(f)) !== r.key) failDomain('forbidden', 'device_key_deadline');
+  return { registration: 'same', attested: r.attested };
 }
 
 /** The attestation challenge of a key bound at sign-in: no family exists yet, so the server signs time and chance
@@ -186,30 +213,39 @@ function bindNonceHolds(k: DevicesContext, nonce: string): boolean {
 /** The request key sent along with the sign-in (POST /auth/login, /auth/passkey/login): bound in the same request
  * that created the family, so there is no window in which a copied token could deposit a key of its own. A chain
  * that does not hold leaves the family unbound; the app then deposits separately as older versions do. */
-export async function bindAtSignIn(k: DevicesContext, tokenHash: string, chain: readonly string[]): Promise<boolean> {
+export async function bindAtSignIn(
+  k: DevicesContext,
+  tokenHash: string,
+  chain: readonly string[],
+): Promise<{ bound: boolean; attested?: boolean; refusal?: AttestationRefusal }> {
   const f = await k.deviceKeys.familyOfTokens(tokenHash);
-  if (!f) return false;
+  if (!f) return { bound: false };
   try {
-    const { key, challenge } = await attestedKey(k, f, chain, false);
-    if (!bindNonceHolds(k, challenge)) attestationRejected(f, 'bind_nonce');
-    return await k.requestKeys.createRequestKey(f, key, KEY_DEADLINE_S);
+    const r = await requestKeyOf(k, f, chain);
+    if (r.attested && !bindNonceHolds(k, r.challenge)) attestationRejected(f, 'bind_nonce');
+    if (!(await k.requestKeys.createRequestKey(f, r.key, r.attested, KEY_DEADLINE_S))) return { bound: false };
+    return { bound: true, attested: r.attested };
   } catch (e) {
     log.info(`[device] request key at sign-in of account ${f.uid} not bound: ${(e as Error).message}`);
-    return false;
+    const refusal = refusalFrom(e);
+    return refusal ? { bound: false, refusal } : { bound: false };
   }
 }
 
-/** The families of the account that carry a request key, as `Family.since`; for the device list. */
-export async function boundFamilies(k: DevicesContext, uid: number): Promise<Set<string>> {
-  return new Set(await k.requestKeys.boundFamilies(uid));
+/** The families of the account that carry a request key, as `Family.since`, and whether it was attested; for the
+ * device list. */
+export async function boundFamilies(k: DevicesContext, uid: number): Promise<Map<string, boolean>> {
+  return new Map(await k.requestKeys.boundFamilies(uid));
 }
 
-/** For the administration: how many living accesses the operator's day (or the production default) would end. */
+/** For the administration: how many living accesses the operator's day (or the production default) would end, and how
+ * many are bound to a key nobody vouches for. */
 export async function bindingOverview(
   k: DevicesContext,
-): Promise<{ unbound_families: number; required_from: string | null }> {
+): Promise<{ unbound_families: number; unattested_families: number; required_from: string | null }> {
   return {
     unbound_families: await k.requestKeys.unboundFamilies(),
+    unattested_families: await k.requestKeys.unattestedFamilies(),
     required_from: k.config.requestProofRequiredFrom?.toISOString().slice(0, 10) ?? null,
   };
 }

@@ -6,7 +6,7 @@ import { reportError } from '../src/infra/error';
 
 const text = z.string().nullable().optional();
 const number = z.number().nullable().optional();
-const foreignNumbers = z.record(z.string(), z.unknown()).nullable().optional();
+const externalNumbers = z.record(z.string(), z.unknown()).nullable().optional();
 
 export const RbSet = z.looseObject({
   set_num: z.string(),
@@ -15,7 +15,7 @@ export const RbSet = z.looseObject({
   theme_id: number,
   num_parts: number,
   set_img_url: text,
-  external_ids: foreignNumbers,
+  external_ids: externalNumbers,
 });
 
 export const RbTheme = z.looseObject({ id: z.number(), name: text, parent_id: number });
@@ -25,7 +25,7 @@ export const RbPart = z.looseObject({
   name: text,
   part_img_url: text,
   part_cat_id: number,
-  external_ids: foreignNumbers,
+  external_ids: externalNumbers,
 });
 
 export const RbSetPart = z.looseObject({
@@ -43,7 +43,7 @@ export const RbSetMinifig = z.looseObject({
 });
 
 export const RbMinifig = z.looseObject({ set_num: text, name: text, set_img_url: text });
-export const RbColor = z.looseObject({ id: z.number(), name: text, rgb: text, external_ids: foreignNumbers });
+export const RbColor = z.looseObject({ id: z.number(), name: text, rgb: text, external_ids: externalNumbers });
 export const RbPartColor = z.looseObject({ part_img_url: text });
 
 /** One page of a list; `next` is the address of the following one. */

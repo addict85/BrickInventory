@@ -86,7 +86,7 @@ class RequestSigningTest {
     private var expired = 0
     private var basePath = ""
 
-    private val situation = object : AccessState {
+    private val state = object : AccessState {
         override fun serverUrl() = server.url(basePath.ifEmpty { "/" }).toString().trimEnd('/')
         override fun token() = "geheimes-token"
         override fun tokenOrigin(): String? = NetworkPolicy.origin(serverUrl())
@@ -96,7 +96,7 @@ class RequestSigningTest {
     private fun client(clock: ServerClock = ServerClock(), api: Boolean = true, origin: ProofOrigin = ProofOrigin()) = OkHttpClient.Builder()
         .addInterceptor(
             ServerGuard(
-                situation,
+                state,
                 api,
                 development = true,
                 sessionExpired = { expired++ },

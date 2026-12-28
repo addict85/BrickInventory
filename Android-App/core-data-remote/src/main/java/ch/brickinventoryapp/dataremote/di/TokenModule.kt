@@ -19,8 +19,9 @@ import ch.brickinventoryapp.dataremote.account.RequestBindingImpl
 import ch.brickinventoryapp.dataremote.account.SignInBinding
 import ch.brickinventoryapp.dataremote.account.StepBindingImpl
 import ch.brickinventoryapp.dataremote.account.WorkManagerBinding
-import ch.brickinventoryapp.dataremote.device.AlarmPrefs
-import ch.brickinventoryapp.dataremote.device.AlarmStore
+import ch.brickinventoryapp.dataremote.client.CurrentSession
+import ch.brickinventoryapp.dataremote.device.AlertPrefs
+import ch.brickinventoryapp.dataremote.device.AlertStore
 import ch.brickinventoryapp.dataremote.device.AppearancePrefs
 import ch.brickinventoryapp.dataremote.device.DeviceTrust
 import ch.brickinventoryapp.dataremote.device.FailedRedemptionLog
@@ -49,6 +50,7 @@ import ch.brickinventoryapp.dataremote.token.TokenStore
 import ch.brickinventoryapp.dataremote.token.TokenSwap
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.step.StepBinding
+import ch.brickinventoryapp.model.trust.SessionBound
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.network.di.RotationReason
 import ch.brickinventoryapp.security.TrustStore
@@ -76,6 +78,12 @@ internal object TokenModule {
     @Provides
     fun provideSessionEnd(p: TokenParts): SessionEnd = p.writer
 
+    @Provides
+    fun provideCurrentSession(p: TokenMirror): CurrentSession = CurrentSession {
+        p.waitOnStart()
+        SessionBound(p.tokenGeneration())
+    }
+
     /**
      * The token swap. The clients need it, and it needs only [TokenRotator], which runs on its own client
      * without a rotation reason (RemoteNetworkModule): no cycle, so no Provider.
@@ -85,13 +93,13 @@ internal object TokenModule {
     fun provideTokenSwap(
         p: TokenStore,
         rotator: TokenRotator,
-        @ApplicationScope area: CoroutineScope,
+        @ApplicationScope scope: CoroutineScope,
         lock: DeviceLock,
     ): TokenSwap = TokenSwap(
         state = { p.tokenStatus() },
         replace = { before, newValue, origin -> p.replaceSwappedToken(before, newValue, origin) },
         rotate = rotator::rotate,
-        background = area,
+        background = scope,
         ready = { !lock.locked() },
     )
 }
@@ -121,7 +129,7 @@ internal abstract class RemoteBindings {
 
     @Binds abstract fun networkTrust(p: DeviceTrust): NetworkTrust
 
-    @Binds abstract fun alarmStore(p: AlarmPrefs): AlarmStore
+    @Binds abstract fun alertStore(p: AlertPrefs): AlertStore
 
     @Binds abstract fun redemptionLog(p: FailedRedemptionLog): RedemptionLog
 

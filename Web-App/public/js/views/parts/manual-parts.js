@@ -5,16 +5,15 @@ import { escHex, html } from '../../core/escaping.js';
 import { genuine } from '../../core/registry.js';
 import { api } from '../../generic/api.js';
 import { imageTag, imgUrl, placeholderContent, thumbUrl } from '../../generic/images.js';
-import { byId, TRASH_ICON_SVG, setHtml } from '../../generic/dom.js';
+import { byId, TRASH_ICON_SVG } from '../../generic/dom.js';
 import { fmtN } from '../../generic/format.js';
 import { condBadges, ownerBadges, tileName, tileOpen } from '../../components/components.js';
 import { scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
-import { manualParts, manualTable, setManualParts, tablesView } from '../../components/manual-items.js';
-import { fetchManualParts } from '../../components/manual-lists.js';
+import { fetchManualParts, manualParts, setManualParts, tablesView } from '../../components/manual-items.js';
 import { drawPartsFilter, partFitsToFilter, reconcilePartsEmpty } from '../../components/parts-filter.js';
 import { isGuest } from '../../core/share-mode.js';
-import { windowRows } from '../../components/windowed-rows.js';
+import { drawManualList } from '../../components/manual-list-window.js';
 
 export async function loadManualParts() {
   const [parts, v] = await Promise.all([
@@ -39,25 +38,7 @@ export function renderManualParts() {
   reconcilePartsEmpty(!parts.length);
   if (byId('manual-parts-n'))
     byId('manual-parts-n').textContent = parts.length ? tText('parts.group_types', { n: parts.length }) : '';
-  if (!parts.length) {
-    el.replaceChildren();
-    return;
-  }
-  if (tablesView('parts-view')) {
-    setHtml(el, manualTable(parts, 'part'));
-    if (typeof window.__bimLabelTables === 'function') window.__bimLabelTables(el.querySelector('table'));
-    return;
-  }
-  // Windowed like the lists below it: a few hundred tiles drawn at once held up the page's first frames.
-  const grid = document.createElement('div');
-  grid.className = 'man-grid';
-  el.replaceChildren(grid);
-  windowRows({
-    container: grid,
-    count: parts.length,
-    render: (a, b) => parts.slice(a, b).map(manualPartTile),
-    estimate: 260,
-  });
+  drawManualList(el, parts, { kind: 'part', table: tablesView('parts-view'), tile: manualPartTile });
 }
 
 /** Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.

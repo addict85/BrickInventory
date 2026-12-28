@@ -92,7 +92,7 @@ private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
             partsVm.delete::undo,
             partsVm.delete::execute
         )
-        TakeOverDeletion(entry) { partsVm.partDeleteReserve(it.id, it.colorId, it.owner, it.title) }
+        TakeOverDeletion(entry) { partsVm.markPartForDeletion(it.id, it.colorId, it.owner, it.title) }
         navigation.Tab(stringResource(R.string.nav_parts)) { outbox ->
             ScrollPositionKeeper(
                 PartsTarget.Parts.rollKey,
@@ -150,7 +150,7 @@ private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
             minifigsVm.delete::undo,
             minifigsVm.delete::execute
         )
-        TakeOverDeletion(entry) { minifigsVm.minifigDeleteReserve(it.id, it.owner, it.title) }
+        TakeOverDeletion(entry) { minifigsVm.markMinifigForDeletion(it.id, it.owner, it.title) }
         navigation.Tab(stringResource(R.string.nav_minifigs)) { outbox ->
             ScrollPositionKeeper(
                 PartsTarget.Minifigs.rollKey,
@@ -207,24 +207,24 @@ private fun PartsNavigation.deleteInTab(deletion: ManualDeletion, from: NavBackS
     } else {
         navController.getBackStackEntry<PartsTarget.Parts>()
     }
-    entry.savedStateHandle[DELETE_RESERVE] = arrayListOf(
+    entry.savedStateHandle[DELETE_MARK] = arrayListOf(
         deletion.kind.identifier, deletion.id, deletion.colorId.toString(), deletion.owner?.toString().orEmpty(), deletion.title,
     )
 }
 
 /** The tab's side of [deleteInTab]: marks the handed-over entry with „Rückgängig“ once. */
 @Composable
-private fun TakeOverDeletion(entry: NavBackStackEntry, reserve: (ManualDeletion) -> Unit) {
-    val handed by entry.savedStateHandle.getStateFlow<ArrayList<String>?>(DELETE_RESERVE, null)
+private fun TakeOverDeletion(entry: NavBackStackEntry, mark: (ManualDeletion) -> Unit) {
+    val handed by entry.savedStateHandle.getStateFlow<ArrayList<String>?>(DELETE_MARK, null)
         .collectAsStateWithLifecycle()
     LaunchedEffect(handed) {
         val h = handed ?: return@LaunchedEffect
-        reserve(ManualDeletion(ItemKind.from(h[0]), h[1], h[2].toInt(), h[3].toIntOrNull(), h[4]))
-        entry.savedStateHandle[DELETE_RESERVE] = null
+        mark(ManualDeletion(ItemKind.from(h[0]), h[1], h[2].toInt(), h[3].toIntOrNull(), h[4]))
+        entry.savedStateHandle[DELETE_MARK] = null
     }
 }
 
-private const val DELETE_RESERVE = "markForDeletion"
+private const val DELETE_MARK = "markForDeletion"
 
 /** Detail page for manual parts and minifigures; built like the set detail. */
 private fun NavGraphBuilder.singlePieceTarget(navigation: PartsNavigation) {

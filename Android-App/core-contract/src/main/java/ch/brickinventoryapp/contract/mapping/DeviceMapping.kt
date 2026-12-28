@@ -15,4 +15,5 @@ public fun AppToken.asDevice(): DeviceView = DeviceView(
     expiresAt = listOfNotNull(expiresAt.takeUnless { neverExpires }, hardExpiresAt).mapNotNull(::parseInstant).minOrNull(),
     fullAccess = scope == TOKEN_SCOPE_FULL,
     ipArea = ipRange?.takeIf { it.isNotBlank() },
+    unproven = requestBound && requestAttested == false,
 )

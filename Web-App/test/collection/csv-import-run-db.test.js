@@ -10,7 +10,7 @@
  * job — both red again):
  *   A  a retry after the timeout in bookRow() (src/sets/csvImport/csvImportRun.ts) → red: “no second attempt after a timeout” (2 calls)
  *   B  jobUpdate in the loop without `run` (all three calls in
- *      runCsvImportFrom) → red: “a superseded run stops” (the old
+ *      runSetCsvImport) → red: “a superseded run stops” (the old
  *      run kept booking all five sets)
  *
  * Adding runs for real; Rebrickable (testSources) and the image fetch are provided.
@@ -41,7 +41,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
       throw new Error('Network during capture');
     },
   });
-  const { lockUntilToEnd } = _req('db/txLock.js');
+  const { lockForTransaction } = _req('db/txLock.js');
   const { LOCKS } = _req('src/infra/lockNamespaces.js');
   /** @type {() => void} */
   let letGo = () => {};
@@ -52,7 +52,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
     await /** @type {Promise<void>} */ (
       new Promise(held => {
         end = db.transaction(async (/** @type {any} */ tx) => {
-          await lockUntilToEnd(tx, LOCKS.SET_ADD, sn);
+          await lockForTransaction(tx, LOCKS.SET_ADD, sn);
           await new Promise(r => {
             letGo = () => r(undefined);
             held(undefined);

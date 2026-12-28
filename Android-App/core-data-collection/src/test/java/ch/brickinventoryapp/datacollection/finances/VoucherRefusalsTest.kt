@@ -47,7 +47,7 @@ class VoucherRefusalsTest {
             val info = (r as Outcome.Success).data
             assertFalse(info.success)
             assertEquals(reason, info.reason)
-            assertEquals(wait, info.waitSec)
+            assertEquals(wait, info.waitSeconds)
         }
     }
 

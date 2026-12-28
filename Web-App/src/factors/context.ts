@@ -1,5 +1,5 @@
 /** What the services get; kept apart from area.ts so no import cycle forms. */
-import type { AppConfig } from '../infra/config';
+import type { AcceptedAppConfig, AddressConfig } from '../infra/config';
 import type { Database } from '../../db/database';
 import type { Clock } from '../infra/clock';
 import { bindAll, asSystem, bound, type Context } from '../infra/area';
@@ -10,7 +10,7 @@ import * as secondFactor from './repository/secondFactor';
 
 export interface FactorsDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<AddressConfig & AcceptedAppConfig>;
   db: Database;
   settings: SettingsServices;
 }

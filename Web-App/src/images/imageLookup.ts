@@ -5,7 +5,7 @@ import type { ImagesContext } from './context';
  * image_local entries. Looked up via the indexed
  * file name stem (image_master()). */
 const CACHE_MS = 10 * 60 * 1000;
-const cdnStorage = (k: ImagesContext) =>
+const cdnCache = (k: ImagesContext) =>
   k.compartments.slot(
     'cdnToPath',
     () => new Cache<string, { url: string | null }>(5000, { ms: CACHE_MS, now: () => k.clock.now() }),
@@ -17,15 +17,15 @@ function imageMasterFromPath(webPath: string): string {
 }
 
 export async function cdnForMissingImage(k: ImagesContext, webPath: string): Promise<string | null> {
-  const remembered = cdnStorage(k).get(webPath);
+  const remembered = cdnCache(k).get(webPath);
   if (remembered) return remembered.url;
   const master = imageMasterFromPath(webPath);
   let url: string | null = null;
   if (master) {
-    const row = await k.imageMasterCdn.cdnToImageMaster(master);
+    const row = await k.imageMasterCdn.cdnUrlOfImage(master);
     url = row?.url ?? null;
   }
-  cdnStorage(k).set(webPath, { url });
+  cdnCache(k).set(webPath, { url });
   return url;
 }
 

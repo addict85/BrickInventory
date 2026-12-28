@@ -47,6 +47,25 @@ function checkCurrency() {
   hint.textContent = tText('vouchers.currency_hint', { w: should });
 }
 
+/** What stands below the cards: sum, balance query and export. @param {boolean} asksLego */
+function showAroundList(asksLego) {
+  // Sum, "query all" and export have nothing to do without vouchers.
+  for (const e of queryAll('[data-only-with-vouchers]')) e.hidden = !vouchers().length;
+  // The switch below the button goes too: empty cards are only ever removed after a query.
+  const query = el('vouchers-balance-query');
+  if (query && !asksLego) query.hidden = true;
+
+  // The sum per currency: adding up mixed ones would look right and be wrong; with no value at all only
+  // the label "sum" stood there.
+  const sumEl = el('vouchers-total');
+  if (sumEl) {
+    /** @type {Map<string, number>} */
+    const per = new Map();
+    for (const g of vouchers()) per.set(g.currency, (per.get(g.currency) || 0) + g.amount);
+    sumEl.textContent = [...per].map(([w, voucherAmount]) => fmtMoney(voucherAmount, w)).join(' · ');
+  }
+}
+
 /** Load and draw the list. */
 async function loadVouchers() {
   const list = el('vouchers-list');
@@ -54,7 +73,8 @@ async function loadVouchers() {
   if (!list.childElementCount) frameLoading(list, { kind: 'rows', count: 3 });
   const d = await api('GET', '/v2/vouchers');
   if (frameFailed(list, d, { again: 'loadVouchers', title: tText('vouchers.load_error') })) return;
-  setVouchers(d.vouchers || []);
+  const asksLego = !d.balance_lookup_off;
+  setVouchers(d.vouchers || [], asksLego);
   showIssuingCountry(settingsSnapshot);
   const removeEmpty = elementById('vouchers-remove-empty', HTMLInputElement);
   if (removeEmpty) removeEmpty.checked = settingsSnapshot?.remove_empty_vouchers === '1';
@@ -66,7 +86,7 @@ async function loadVouchers() {
     frameEmpty(list, {
       ico: 'voucher',
       title: tText('vouchers.empty'),
-      text: tText('vouchers.empty_hint'),
+      text: tText(asksLego ? 'vouchers.empty_hint' : 'vouchers.empty_hint_no_query'),
       button: {
         text: tText('vouchers.first'),
         click: 'focusField',
@@ -74,18 +94,7 @@ async function loadVouchers() {
         kind: 'btn-secondary voucher-first',
       },
     });
-  // Sum, "query all" and export have nothing to do without vouchers.
-  for (const e of queryAll('[data-only-with-vouchers]')) e.hidden = !vouchers().length;
-
-  // The sum per currency: adding up mixed ones would look right and be wrong; with no value at all only
-  // the label "sum" stood there.
-  const sumEl = el('vouchers-total');
-  if (sumEl) {
-    /** @type {Map<string, number>} */
-    const per = new Map();
-    for (const g of vouchers()) per.set(g.currency, (per.get(g.currency) || 0) + g.amount);
-    sumEl.textContent = [...per].map(([w, voucherAmount]) => fmtMoney(voucherAmount, w)).join(' · ');
-  }
+  showAroundList(asksLego);
 }
 
 function clearForm() {

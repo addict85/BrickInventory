@@ -12,13 +12,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.dataapi.share.SharePage
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.viewmodel.MAX_GUEST_PAGES
 import ch.brickinventoryapp.share.ui.viewmodel.ShareViewModel
+import ch.brickinventoryapp.share.ui.viewmodel.allPages
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 
 /**
  * The guest's parts, minifigures, wishlist and finances through the real ViewModel against an in-memory server:
@@ -40,10 +45,12 @@ import org.robolectric.annotation.Config
  *   D  GuestWanted's chips calling sort instead of condition → red „the wishlist …“ (no „wanted U“ call)
  *   E  GuestFinances' PortfolioChart with onPeriodChange = {} → red „the finances …“ (no second overview)
  *   F  GuestFinances' set rows with onSetClick = {} → red: the same test (nothing opened)
- *   G  GuestMinifigs' SearchWithFilter with the owner's `scanOn = {}` → red „the minifigures …“ (scanner found)
+ *   G  GuestMinifigs' SearchWithFilter with the owner's `onScanNumber = {}` → red „the minifigures …“ (scanner found)
  *   H  GuestFinances listing no failed part → red „a finance part that failed …“
  *   I  Kept starting from [initial] instead of the saved state → red „after the process ended …“ (colour "",
  *      search ""); ShareViewModel without the saved view → red there too (SETS instead of PARTS)
+ *   J  (27.12.2026) manual.reload() without the pause → red „typing asks …“ (one request per key)
+ *   K  (27.12.2026) allPages without MAX_GUEST_PAGES → red „a server that names a wrong total …“ (error at page 101)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -164,5 +171,32 @@ class GuestAreasTest {
         assertEquals("Red", restored.parts.query.value.color)
         assertEquals("Droid", restored.minifigs.search.value)
         assertEquals("year", restored.finances.period.value)
+    }
+
+    @Test
+    fun `typing asks for the single parts and figures once, after the last key`() {
+        server.share = server.share.copy(views = SharedView.entries.toSet())
+        val vm = ShareViewModel(server, server, SavedStateHandle(mapOf("id" to "s1")))
+        shadowOf(Looper.getMainLooper()).idle()
+        server.calls.clear()
+        for (text in listOf("s", "st", "ste")) {
+            vm.parts.search(text)
+            vm.minifigs.search(text)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        }
+        assertEquals("nothing before the pause is over", emptyList<String>(), server.calls)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(listOf("manual minifigs", "manual parts", "minifigs 1", "parts 1"), server.calls.sorted())
+    }
+
+    @Test
+    fun `a server that names a wrong total is not asked forever`() = runBlocking {
+        val r = allPages { page ->
+            check(page <= MAX_GUEST_PAGES) { "asked for page $page" }
+            ShareResult.Ok(SharePage(listOf(page), Int.MAX_VALUE))
+        }
+        assertEquals((1..MAX_GUEST_PAGES).toList(), (r as ShareResult.Ok).value.rows)
+        val two = allPages { ShareResult.Ok(SharePage(listOf(it), 2)) }
+        assertEquals("a true total ends earlier", listOf(1, 2), (two as ShareResult.Ok).value.rows)
     }
 }

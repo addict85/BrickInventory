@@ -3,7 +3,7 @@ package ch.brickinventoryapp.finances
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.dataapi.instructions.pdfStore
-import ch.brickinventoryapp.finances.ui.viewmodel.pdfMaySavedBecome
+import ch.brickinventoryapp.finances.ui.viewmodel.pdfMayBeSaved
 import ch.brickinventoryapp.finances.ui.viewmodel.showsVouchers
 import ch.brickinventoryapp.finances.ui.viewmodel.voucherExportAddress
 import ch.brickinventoryapp.finances.ui.viewmodel.voucherPdfAddress
@@ -25,7 +25,7 @@ import java.io.File
  * Counter-checks:
  *   A  in pdfStore() `confidential` ignored (always cacheDir) → red “a voucher PDF gets no file …”;
  *      patch voucher-pdf-on-disk
- *   D  pdfMaySavedBecome() always true → red “a voucher PDF cannot be downloaded …”
+ *   D  pdfMayBeSaved() always true → red “a voucher PDF cannot be downloaded …”
  *   F  in pdfStore() back to `pdfUrl.hashCode()` as the name → red “the file name depends …”
  *   G  showsVouchers() back to `"/api/v2/vouchers/" in pdfUrl` → red “the path recognizes vouchers …”
  */
@@ -83,8 +83,8 @@ class VoucherPdfStoreTest {
 
     @Test
     fun `a voucher PDF cannot be downloaded, an instruction can`() {
-        assertFalse(pdfMaySavedBecome(voucher))
-        assertFalse(pdfMaySavedBecome(voucherExportAddress("https://brick.example/")))
-        assertTrue(pdfMaySavedBecome(instruction))
+        assertFalse(pdfMayBeSaved(voucher))
+        assertFalse(pdfMayBeSaved(voucherExportAddress("https://brick.example/")))
+        assertTrue(pdfMayBeSaved(instruction))
     }
 }

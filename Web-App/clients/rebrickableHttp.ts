@@ -6,12 +6,14 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { errorMessage, reportAndDeliver, withoutMissingFile } from '../src/infra/error';
+import { apiUserAgent } from '../src/infra/appVersion';
 import type { ClientsAccess } from './access';
+import { CDN_USER_AGENT } from './imageCdn';
 import { RebrickableLocked, RebrickableThrottled } from './rebrickableErrors';
 import { API_MAX_BYTES, BASE, dailyQuotaFree } from './rebrickableJobs';
 import type { z } from 'zod';
 import { checkResponse, parseThrottleWait } from './responses';
-import { ALLOWED_DOWNLOAD_HOSTS, ALLOWED_API_HOSTS, ALLOWED_REBRICKABLE_HOSTS } from '../src/infra/foreignAddresses';
+import { ALLOWED_DOWNLOAD_HOSTS, ALLOWED_API_HOSTS, ALLOWED_REBRICKABLE_HOSTS } from '../src/infra/externalAddresses';
 import { log } from '../src/infra/log';
 
 /** The Rebrickable key from the central settings. */
@@ -41,9 +43,6 @@ export async function rebrickableJson<T extends z.ZodType>(
     return reportAndDeliver(`rebrickable:${path}`, null)(e);
   }
 }
-
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 /** Three attempts on 429 and network errors; at Rebrickable 403 means "unknown". */
 export async function httpsGetRobust(
@@ -78,7 +77,7 @@ async function fetchOnce(
       hosts: o.hosts,
       maxBytes: API_MAX_BYTES,
       timeoutMs: o.timeoutMs,
-      headers: { 'User-Agent': BROWSER_UA, ...o.headers },
+      headers: { 'User-Agent': apiUserAgent(), ...o.headers },
     });
   } catch (e) {
     if (!(e instanceof FetchError && e.isTransient && again)) throw e;
@@ -138,7 +137,13 @@ async function usableFile(file: string): Promise<boolean> {
 
 /** `start`: what the file must start with (instructions: `%PDF-`), otherwise it does not land in the shared cache.
  * Written under a temporary name and renamed: readers never see a half-written file. */
-export async function downloadFile(url: string, destPath: string, maxBytes = DOWNLOAD_MAX_BYTES, start?: Buffer) {
+export async function downloadFile(
+  url: string,
+  destPath: string,
+  maxBytes = DOWNLOAD_MAX_BYTES,
+  start?: Buffer,
+  userAgent = CDN_USER_AGENT,
+) {
   if (await usableFile(destPath)) return true;
   fs.mkdirSync(path.dirname(destPath), { recursive: true });
   // What lands here, the server delivers to every account: hence the
@@ -150,7 +155,7 @@ export async function downloadFile(url: string, destPath: string, maxBytes = DOW
       maxBytes,
       timeoutMs: 10 * 60_000,
       headers: {
-        'User-Agent': BROWSER_UA,
+        'User-Agent': userAgent,
         Referer: 'https://rebrickable.com/',
         Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
       },

@@ -14,18 +14,18 @@ public class CertificateUnresolved(
     /** For [Kind.CHANGED] and [Kind.KEY_NEW]: the remembered pin. */
     public val expected: String? = null,
     /** The leaf's key; with a yes to the root pin it becomes the second pin. */
-    public val sheet: String? = null,
+    public val leaf: String? = null,
     /** The system CAs accept the chain; a user CA or an unknown one does not count. */
     public val publicChain: Boolean = false,
 ) : CertificateException("Certificate of $key not confirmed ($kind)") {
     /**
      * The server certificate's own key in this question: a sign-in code's `leaf` must name it.
-     * For [Kind.KEY_NEW] that is the asked [fingerprint] itself, otherwise the [sheet] beside the root.
+     * For [Kind.KEY_NEW] that is the asked [fingerprint] itself, otherwise the [leaf] beside the root.
      */
-    public val shownLeaf: String? get() = if (kind == Kind.KEY_NEW) fingerprint else sheet
+    public val shownLeaf: String? get() = if (kind == Kind.KEY_NEW) fingerprint else leaf
 
     /** Where a yes stores the [fingerprint]. */
-    public val storeKey: String get() = if (kind == Kind.KEY_NEW) sheetPinKey(key) else key
+    public val storeKey: String get() = if (kind == Kind.KEY_NEW) leafPinKey(key) else key
 
     /**
      * May the server answer this itself with the app's sign-in (ServerProof in core-security)? Only under a publicly
@@ -39,7 +39,7 @@ public class CertificateUnresolved(
 
     /** The same question about the same chain, asked by another connection. */
     public fun sameAs(other: CertificateUnresolved): Boolean =
-        key == other.key && kind == other.kind && fingerprint == other.fingerprint && sheet == other.sheet
+        key == other.key && kind == other.kind && fingerprint == other.fingerprint && leaf == other.leaf
 
     /**
      * A yes counts only with a transcript from a second source, on every API level: that the
@@ -73,7 +73,7 @@ public class CertificateUnresolved(
 }
 
 /** The second pin of a server: the key of its leaf, alongside the pin of the root. */
-public fun sheetPinKey(key: String): String = "$key#blatt"
+public fun leafPinKey(key: String): String = "$key#blatt"
 
 /** The leaf keys the server announced for its next certificate, comma-separated. */
 public fun announcedLeafKey(key: String): String = "$key#next"
@@ -84,7 +84,7 @@ public enum class CodeCheck {
     MATCHES,
 
     /** A certificate code, but of a different key. */
-    FITS_NOT,
+    DOES_NOT_MATCH,
 
     /** Our prefix, but a version or hash this app does not know (newer web app). */
     UNKNOWN_VERSION,

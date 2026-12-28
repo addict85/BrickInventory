@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.offline
 
 import ch.brickinventoryapp.model.domain.AccountView
-import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.BrickLinkView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -11,7 +11,7 @@ import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.model.domain.SetView
-import ch.brickinventoryapp.model.domain.WantedItemAlarmView
+import ch.brickinventoryapp.model.domain.WantedItemAlertView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.domain.asMoneyRequired
@@ -85,13 +85,13 @@ internal data class WantedRow(
     @SerialName("marktpreis") val marketPrice: Double? = null,
     @SerialName("waehrung") val currency: CurrencyCode = CurrencyCode.EUR,
     val owned: Boolean = false,
-    val alarm: WantedAlarmRow? = null,
+    @SerialName("alarm") val alert: WantedAlertRow? = null,
     @SerialName("preisvergleich_url") val priceComparisonUrl: String? = null,
 )
 
 @Serializable
-internal data class WantedAlarmRow(
-    @SerialName("richtung") val direction: AlarmDirection = AlarmDirection.BELOW,
+internal data class WantedAlertRow(
+    @SerialName("richtung") val direction: AlertDirection = AlertDirection.BELOW,
     @SerialName("schwelle") val threshold: Double = 0.0,
     @SerialName("ausgeloest") val triggered: Boolean = false,
 )
@@ -158,8 +158,8 @@ internal data class ValuationPurchaseRow(
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
     @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("kaufpreis_original") val purchasePriceOriginal: Double = 0.0,
-    @SerialName("kaufpreis_waehrung") val purchasePriceCurrency: String = "",
+    @SerialName("kaufpreis_original") val originalPurchasePrice: Double = 0.0,
+    @SerialName("kaufpreis_waehrung") val purchaseCurrency: String = "",
     @SerialName("price_estimated") val priceEstimated: Boolean = false,
     @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )
@@ -251,10 +251,10 @@ internal data class VoucherRow(
 )
 
 @Serializable
-internal data class AlarmRow(
+internal data class AlertRow(
     @SerialName("set_number") val setNumber: String = "",
     val condition: Condition = Condition.NEW,
-    @SerialName("richtung") val direction: AlarmDirection = AlarmDirection.BELOW,
+    @SerialName("richtung") val direction: AlertDirection = AlertDirection.BELOW,
     @SerialName("schwelle") val threshold: Double = 0.0,
     @SerialName("currency_code") val currencyCode: CurrencyCode = CurrencyCode.NONE,
     @SerialName("ausgeloest") val triggered: Boolean = false,
@@ -314,12 +314,14 @@ internal object StoreRows {
         s.bricklink?.let { BrickLinkRow(it.type, it.number, it.url, it.exact, it.resolved) }, s.priceComparisonUrl
     )
 
-    fun set(z: SetRow) = SetView(
-        setNumber = z.setNumber, name = z.name, year = z.year, theme = z.theme, pieces = z.pieces,
-        minifigs = z.minifigs, quantity = z.quantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, addedAt = parseInstant(z.addedAt),
-        condition = z.condition, storage = z.storage, conditions = z.conditions, owners = z.owners.map(::account),
-        maxPurchasePrice = z.maxPurchasePrice.asMoney(), avgPurchasePrice = z.avgPurchasePrice.asMoney(), usedCount = z.usedCount ?: 0,
-        instructions = z.instructions.map {
+    fun set(row: SetRow) = SetView(
+        setNumber = row.setNumber, name = row.name, year = row.year, theme = row.theme, pieces = row.pieces,
+        minifigs = row.minifigs, quantity = row.quantity, imageUrl = row.imageUrl, imageLocal = row.imageLocal,
+        addedAt = parseInstant(row.addedAt),
+        condition = row.condition, storage = row.storage, conditions = row.conditions, owners = row.owners.map(::account),
+        maxPurchasePrice = row.maxPurchasePrice.asMoney(), avgPurchasePrice = row.avgPurchasePrice.asMoney(),
+        usedCount = row.usedCount ?: 0,
+        instructions = row.instructions.map {
             InstructionView(
                 id = it.id ?: 0,
                 url = it.url,
@@ -328,7 +330,7 @@ internal object StoreRows {
                 isManual = it.isManual
             )
         },
-        bricklink = z.bricklink?.let {
+        bricklink = row.bricklink?.let {
             BrickLinkView(
                 type = it.type,
                 number = it.number,
@@ -337,27 +339,28 @@ internal object StoreRows {
                 resolved = it.resolved
             )
         },
-        priceComparisonUrl = z.priceComparisonUrl
+        priceComparisonUrl = row.priceComparisonUrl
     )
 
     fun wanted(m: WantedItemView) = WantedRow(
         m.setNumber, m.condition, time(m.createdAt), m.userId, m.name, m.year, m.numParts,
         m.imageUrl, m.imageLocal, m.marketPrice?.asDouble(), m.currency, m.owned,
-        m.alarm?.let { WantedAlarmRow(it.direction, it.threshold.asDouble(), it.triggered) }, m.priceComparisonUrl
+        m.alert?.let { WantedAlertRow(it.direction, it.threshold.asDouble(), it.triggered) }, m.priceComparisonUrl
     )
 
-    fun wanted(z: WantedRow) = WantedItemView(
-        setNumber = z.setNumber, condition = z.condition, createdAt = parseInstant(z.createdAt),
-        userId = z.userId, name = z.name, year = z.year, numParts = z.numParts, imageUrl = z.imageUrl, imageLocal = z.imageLocal,
-        marketPrice = z.marketPrice.asMoney(), currency = z.currency, owned = z.owned,
-        alarm = z.alarm?.let {
-            WantedItemAlarmView(
+    fun wanted(row: WantedRow) = WantedItemView(
+        setNumber = row.setNumber, condition = row.condition, createdAt = parseInstant(row.createdAt),
+        userId = row.userId, name = row.name, year = row.year, numParts = row.numParts, imageUrl = row.imageUrl,
+        imageLocal = row.imageLocal,
+        marketPrice = row.marketPrice.asMoney(), currency = row.currency, owned = row.owned,
+        alert = row.alert?.let {
+            WantedItemAlertView(
                 direction = it.direction,
                 threshold = it.threshold.asMoneyRequired(),
                 triggered = it.triggered
             )
         },
-        priceComparisonUrl = z.priceComparisonUrl
+        priceComparisonUrl = row.priceComparisonUrl
     )
 
     fun part(p: PartView) = PartRow(
@@ -365,10 +368,11 @@ internal object StoreRows {
         p.colorHex, p.categoryName, p.imageUrl, p.imageLocal, p.totalQuantity, p.inSets, p.isSpare
     )
 
-    fun part(z: PartRow) = PartView(
-        partNumber = z.partNumber, blPartNumber = z.blPartNumber, partName = z.partName, colorId = z.colorId,
-        blColorId = z.blColorId, colorName = z.colorName, colorHex = z.colorHex, categoryName = z.categoryName, imageUrl = z.imageUrl,
-        imageLocal = z.imageLocal, totalQuantity = z.totalQuantity, inSets = z.inSets, isSpare = z.isSpare
+    fun part(row: PartRow) = PartView(
+        partNumber = row.partNumber, blPartNumber = row.blPartNumber, partName = row.partName, colorId = row.colorId,
+        blColorId = row.blColorId, colorName = row.colorName, colorHex = row.colorHex, categoryName = row.categoryName,
+        imageUrl = row.imageUrl,
+        imageLocal = row.imageLocal, totalQuantity = row.totalQuantity, inSets = row.inSets, isSpare = row.isSpare
     )
 
     fun figure(m: FigureView) = MinifigRow(
@@ -380,15 +384,16 @@ internal object StoreRows {
         )
     )
 
-    fun figure(z: MinifigRow) = FigureView(
-        figNumber = z.figNumber, condition = z.condition, conditions = z.conditions,
-        owners = z.owner.map(::account), avgPurchasePrice = z.averagePurchasePrice.asMoney(), figName = z.figName, quantity = z.quantity,
-        totalQuantity = z.totalQuantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, source = Origin.from(z.source),
-        setAddedAt = parseInstant(z.setAddedAt)
+    fun figure(row: MinifigRow) = FigureView(
+        figNumber = row.figNumber, condition = row.condition, conditions = row.conditions,
+        owners = row.owner.map(::account), avgPurchasePrice = row.averagePurchasePrice.asMoney(), figName = row.figName,
+        quantity = row.quantity,
+        totalQuantity = row.totalQuantity, imageUrl = row.imageUrl, imageLocal = row.imageLocal, source = Origin.from(row.source),
+        setAddedAt = parseInstant(row.setAddedAt)
     )
 }
 
 internal fun time(t: Instant?) = t?.toString()
 
 internal fun account(k: AccountView) = AccountRow(k.id, k.username)
-internal fun account(z: AccountRow) = AccountView(id = z.id, username = z.username)
+internal fun account(row: AccountRow) = AccountView(id = row.id, username = row.username)

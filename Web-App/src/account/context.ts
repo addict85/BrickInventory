@@ -1,5 +1,5 @@
 /** What the services get; separate from area.ts so no import cycle arises. */
-import type { AppConfig } from '../infra/config';
+import type { AccountConfig, AddressConfig, SessionConfig, TlsConfig } from '../infra/config';
 import type { Database, DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import { asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
@@ -23,7 +23,7 @@ import type { Clock } from '../infra/clock';
 
 export interface AccountDependencies {
   clock: Clock;
-  config: Readonly<AppConfig>;
+  config: Readonly<AccountConfig & SessionConfig & AddressConfig & TlsConfig>;
   db: Database;
   /** State per access (token cache, session versions); createAccount creates them. */
   compartments: Compartments;
@@ -61,7 +61,7 @@ const setupAccess = (db: Database) => ({
 const accountAccess = (db: Database) => ({
   accounts: {
     accountShort: asSystem(db, ALL_NAMES, accounts.accountShort),
-    accountToNames: asSystem(db, WITHOUT_ACCOUNT, accounts.accountToNames),
+    accountByLoginName: asSystem(db, WITHOUT_ACCOUNT, accounts.accountByLoginName),
     accountFull: asSystem(db, ADDRESS, accounts.accountFull),
     profileRow: asSystem(db, ADDRESS, accounts.profileRow),
     nameTaken: asSystem(db, ADDRESS, accounts.nameTaken),
@@ -69,18 +69,18 @@ const accountAccess = (db: Database) => ({
     changeUsernames: asSystem(db, ACCESS, accounts.changeUsernames),
     discardPendingAddress: asSystem(db, ACCESS, accounts.discardPendingAddress),
     rememberEmailNew: asSystem(db, ACCESS, accounts.rememberEmailNew),
-    accountToEmailToken: asSystem(db, ADDRESS, accounts.accountToEmailToken),
+    accountByEmailToken: asSystem(db, ADDRESS, accounts.accountByEmailToken),
     adoptEmailNew: asSystem(db, ACCESS, accounts.adoptEmailNew),
     discardEmailNew: asSystem(db, ACCESS, accounts.discardEmailNew),
     takeBackEmail: asSystem(db, FOREIGN_ACCOUNT, accounts.takeBackEmailRow),
     nameForEmailToken: asSystem(db, ADDRESS, accounts.nameForEmailToken),
     openRegistrations: asSystem(db, ADDRESS, accounts.openRegistrations),
-    switchRegistrationFree: asSystem(db, ACCESS, accounts.switchRegistrationFree),
+    activateRegistration: asSystem(db, ACCESS, accounts.activateRegistration),
     pendingWithoutLink: asSystem(db, ADDRESS, accounts.pendingWithoutLink),
     allAccounts: asSystem(db, 'Administration: reads all accounts', accounts.allAccounts),
     invalidAddresses: asSystem(db, ADDRESS, accounts.invalidAddresses),
     activeAdmin: asSystem(db, ADDRESS, accounts.activeAdmin),
-    addAccountOne: asSystem(db, ACCESS, accounts.addAccountOne),
+    insertAccount: asSystem(db, ACCESS, accounts.insertAccount),
     setAdmin: asSystem(db, ACCESS, accounts.setAdmin),
     writeActive: asSystem(db, ACCESS, accounts.writeActive),
     setPasswordHash: asSystem(db, ACCESS, accounts.setPasswordHash),
@@ -91,11 +91,11 @@ const accountAccess = (db: Database) => ({
     deleteOpenRegistrations: asSystem(db, ACCESS, accounts.deleteOpenRegistrations),
     accountWithEmail: asSystem(db, ADDRESS, accounts.accountWithEmail),
     registerAccount: asSystem(db, ACCESS, accounts.registerAccount),
-    activeAccountAfterEmail: asSystem(db, ADDRESS, accounts.activeAccountAfterEmail),
-    setResetTokenIfFree: asSystem(db, ACCESS, accounts.setResetTokenIfFree),
-    renewEmailTokenIfFree: asSystem(db, ACCESS, accounts.renewEmailTokenIfFree),
-    accountAfterResetToken: asSystem(db, ADDRESS, accounts.accountAfterResetToken),
-    resetSetPasswordAfter: asSystem(db, ACCESS, accounts.resetSetPasswordAfter),
+    activeAccountByEmail: asSystem(db, ADDRESS, accounts.activeAccountByEmail),
+    setResetTokenIfAllowed: asSystem(db, ACCESS, accounts.setResetTokenIfAllowed),
+    renewEmailTokenIfAllowed: asSystem(db, ACCESS, accounts.renewEmailTokenIfAllowed),
+    accountByResetToken: asSystem(db, ADDRESS, accounts.accountByResetToken),
+    setPasswordByResetToken: asSystem(db, ACCESS, accounts.setPasswordByResetToken),
     accessesOfAccount: bound(db)(accounts.accessesOfAccount),
     tokenState: asSystem(db, 'Token check: looks up by hash, without an account', accounts.tokenState),
     deleteAccess: bound(db)(accounts.deleteAccess),
@@ -106,21 +106,21 @@ const accountAccess = (db: Database) => ({
   log: {
     logEntry: asSystem(db, ALL_NAMES, log.logEntry),
     lastEntries: asSystem(db, ALL_NAMES, log.lastEntries),
-    cleanLogOn: asSystem(db, ALL_ACCOUNTS, log.cleanLogOn),
+    cleanUpLog: asSystem(db, ALL_ACCOUNTS, log.cleanUpLog),
   },
 });
 
 /** Pairing, start administrator and tokens. */
 const sessionAccess = (db: Database) => ({
   qrPairing: {
-    cleanQrPairingsOn: asSystem(db, ALL_ACCOUNTS, qrPairing.cleanQrPairingsOn),
+    cleanUpQrPairings: asSystem(db, ALL_ACCOUNTS, qrPairing.cleanUpQrPairings),
     createQrPairing: asSystem(db, 'The device without an account creates the pairing', qrPairing.createQrPairing),
     report: asSystem(db, WITHOUT_ACCOUNT, qrPairing.report),
-    afterPickup: asSystem(db, WITHOUT_ACCOUNT, qrPairing.afterPickup),
+    byPickup: asSystem(db, WITHOUT_ACCOUNT, qrPairing.byPickup),
     qrPairingOfAccount: bound(db)(qrPairing.qrPairingOfAccount),
     markPickedUp: asSystem(db, WITHOUT_ACCOUNT, qrPairing.markPickedUp),
     markConfirmed: asSystem(db, 'The row carries the account only once confirmed', qrPairing.markConfirmed),
-    countQrFailedAttempt: asSystem(db, 'as markConfirmed', qrPairing.countQrFailedAttempt),
+    countQrAttempt: asSystem(db, 'as markConfirmed', qrPairing.countQrAttempt),
     markRejected: asSystem(db, 'The device without an account may reject too', qrPairing.markRejected),
   },
   takeovers: {
@@ -157,12 +157,12 @@ const sessionAccess = (db: Database) => ({
     sessionsOfAccount: asSystem(db, SYSTEM_ROLE_ONLY, accesses.sessionsOfAccount),
     endSessionRow: asSystem(db, SYSTEM_ROLE_ONLY, accesses.endSessionRow),
     sessionVersion: asSystem(db, WITHOUT_ACCOUNT, accesses.sessionVersion),
-    countSessionVersionHigh: asSystem(db, ACCESS, accesses.countSessionVersionHigh),
+    raiseSessionVersion: asSystem(db, ACCESS, accesses.raiseSessionVersion),
     boundUnlimited: asSystem(db, ALL_ACCOUNTS, accesses.boundUnlimited),
-    pullOldRowsAfter: asSystem(db, ALL_ACCOUNTS, accesses.pullOldRowsAfter),
+    migrateOldRows: asSystem(db, ALL_ACCOUNTS, accesses.migrateOldRows),
     deleteExpired: asSystem(db, ALL_ACCOUNTS, accesses.deleteExpiredAccesses),
     deleteUnused: asSystem(db, ALL_ACCOUNTS, accesses.deleteUnused),
-    accountToLogin: asSystem(db, SYSTEM_ROLE_ONLY, accesses.accountToLogin),
+    accountForLogin: asSystem(db, SYSTEM_ROLE_ONLY, accesses.accountForLogin),
     passwordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.passwordHash),
     legacyHashCost: asSystem(db, SYSTEM_ROLE_ONLY, accesses.legacyHashCost),
     replacePasswordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.replacePasswordHash),
@@ -192,7 +192,7 @@ const foreignAccess = (db: Database, endShares: AccountDependencies['endShares']
   foreignAccesses: { endShares: asSystem(db, FOREIGN_ACCESS, endShares) },
 });
 
-export const access = (db: Database, endShares: AccountDependencies['endShares']) => ({
+const access = (db: Database, endShares: AccountDependencies['endShares']) => ({
   ...setupAccess(db),
   ...accountAccess(db),
   ...sessionAccess(db),

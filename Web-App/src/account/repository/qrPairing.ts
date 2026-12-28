@@ -17,7 +17,7 @@ const STATE = `CASE WHEN rejected_at IS NOT NULL THEN 'rejected' WHEN picked_up_
   WHEN used_at IS NOT NULL THEN 'waiting' ELSE 'open' END`;
 const COLUMNS = `id::int AS id, user_id, token_days, device AS device, ip_range, code_hash, ${STATE} AS state`;
 
-export async function cleanQrPairingsOn(db: DbInterface): Promise<void> {
+export async function cleanUpQrPairings(db: DbInterface): Promise<void> {
   await db.get('SELECT sys_qr_cleanup()');
 }
 
@@ -56,7 +56,7 @@ export function report(
   ]);
 }
 
-export function afterPickup(db: DbInterface, pickup: string): Promise<QrRow | undefined> {
+export function byPickup(db: DbInterface, pickup: string): Promise<QrRow | undefined> {
   return db.get<QrRow>('SELECT * FROM sys_qr_by_pickup($1)', [pickup]);
 }
 
@@ -75,8 +75,8 @@ export async function markConfirmed(db: DbInterface, id: number): Promise<boolea
   return (await db.get<{ ok: boolean }>('SELECT sys_qr_confirmed($1) AS ok', [id]))?.ok === true;
 }
 
-/** @returns the number of failed attempts afterwards */
-export async function countQrFailedAttempt(db: DbInterface, id: number): Promise<number> {
+/** Counts one confirmation, right or wrong. @returns its number, so concurrent tries each get their own */
+export async function countQrAttempt(db: DbInterface, id: number): Promise<number> {
   return (await db.get<{ n: number | null }>('SELECT sys_qr_failed_attempt($1) AS n', [id]))?.n ?? 0;
 }
 

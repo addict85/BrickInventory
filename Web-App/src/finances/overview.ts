@@ -1,7 +1,7 @@
 import type { Viewer } from '../household';
 import type { Scope } from './calculation/prices';
 import { profitLossSnapshot, valuationVersion, type Position } from './calculation/profitLoss';
-import { valueCurve, PERIODS, type Period } from './portfolio/curve';
+import { valueCurve, type Period } from './portfolio/curve';
 import { niceTicks, timeFraction, timeTicks } from './portfolio/axes';
 import { inTenThousandths, toCents } from '../contract/money';
 import type { FinancesContext } from './context';
@@ -13,8 +13,6 @@ import { z } from 'zod';
 const money = (v: number) => toCents(inTenThousandths(v) ?? 0);
 const sum = (ps: Position[], unit: (p: Position) => number) =>
   toCents(ps.reduce((total, p) => total + (inTenThousandths(unit(p)) ?? 0) * (p.quantity || 1), 0));
-
-export const periodFrom = (v: unknown): Period => ((PERIODS as readonly unknown[]).includes(v) ? (v as Period) : 'max');
 
 /** The positions the cards, the price range and the chart all cover: those with a purchase AND
  * a market price; without a single one, every position with a market price (then no P/L). */
@@ -167,11 +165,7 @@ async function lastBasis(k: FinancesContext, viewerId: number, idsChoice: Viewer
 }
 
 /** Everything of the overview but its chart; `daily` is the curve the day change comes from. */
-function snapshotView(
-  snap: Snapshot,
-  basis: ReturnType<typeof basisOf>,
-  daily: { points: { date: string; value: number }[] },
-) {
+function snapshotView(snap: Snapshot, basis: ReturnType<typeof basisOf>, daily: { date: string; value: number }[]) {
   const t = snap.totals;
   const oldest = basis.rows
     .map(p => p.trace.pricedAt)
@@ -199,7 +193,7 @@ function snapshotView(
       figs: { purchase: Number(snap.sections.figs.purchase), value: Number(snap.sections.figs.value) },
     },
     price_range: basis.rows.length ? priceRange(basis.rows) : null,
-    day_change: dayChange(daily.points),
+    day_change: dayChange(daily),
   };
 }
 
@@ -229,10 +223,7 @@ export async function financeOverview(
   const basis = basisOf(snap.positions);
   const marketValue = cardsOf(basis, snap.totals).market_value;
   const curve = await valueCurve(k, snap.currency, basis.rows, period, marketValue);
-  // A chart by month has no yesterday; the day change always comes from the daily curve.
-  const daily =
-    curve.resolution === 'day' ? curve : await valueCurve(k, snap.currency, basis.rows, 'week', marketValue);
-  const view = snapshotView(snap, basis, daily);
+  const view = snapshotView(snap, basis, curve.daily);
   curveBases(k).set(basisKey(viewerId, snap.uids, snap.currency, snap.version), { rows: basis.rows, view });
   return {
     as_of: new Date(k.clock.now()).toISOString(),

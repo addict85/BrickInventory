@@ -24,3 +24,11 @@ export const buildList = {
 
 /** Names a row in the table and in what is stored. @param {PlPart} p */
 export const partKey = p => `${p.part_number}__${p.color_id || 0}`;
+
+/** What a row still lacks. A negative amount counts as nothing there: taken as it stands it would raise
+ * the shortfall above what the set needs, and too much would be stored and ordered.
+ * @param {HTMLInputElement} el the row's "available" field */
+export function shortfallOf(el) {
+  const have = Math.max(0, parseInt(el.value, 10) || 0);
+  return Math.max(0, (parseInt(el.dataset.need ?? '', 10) || 0) - have);
+}

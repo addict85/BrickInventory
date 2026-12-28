@@ -17,7 +17,7 @@ import javax.inject.Singleton
 @Singleton
 public class NetworkState internal constructor(private val measure: () -> Kind) {
     /** The measurement via the ConnectivityManager; the internal path gives tests a fixed situation. */
-    @Inject public constructor(@ApplicationContext context: Context) : this({ miss(context) })
+    @Inject public constructor(@ApplicationContext context: Context) : this({ measure(context) })
 
     /**
      * The four situations. They exclude each other — that is the reason for an
@@ -74,23 +74,23 @@ public class NetworkState internal constructor(private val measure: () -> Kind) 
     }
 
     private companion object {
-        fun miss(context: Context): Kind {
+        fun measure(context: Context): Kind {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                 ?: return Kind.NO_NETWORK
             val network = cm.activeNetwork ?: return Kind.NO_NETWORK
-            val capable = cm.getNetworkCapabilities(network) ?: return Kind.NO_NETWORK
-            if (!capable.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return Kind.NO_NETWORK
+            val capabilities = cm.getNetworkCapabilities(network) ?: return Kind.NO_NETWORK
+            if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return Kind.NO_NETWORK
 
-            val measured = !capable.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            val metered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
 
             return when {
-                capable.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
-                    if (isRoaming(capable)) Kind.ROAMING else Kind.MOBILE
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
+                    if (isRoaming(capabilities)) Kind.ROAMING else Kind.MOBILE
                 // Ethernet counts like Wi-Fi: fixed, unmetered, and on a
                 // tablet in the docking station exactly what „at home" means.
-                capable.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                    capable.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ->
-                    if (measured) Kind.MOBILE else Kind.WIFI
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ->
+                    if (metered) Kind.MOBILE else Kind.WIFI
                 // Something else (Bluetooth tethering, VPN without a recognizable
                 // underlying network): treat cautiously as mobile. For a
                 // setting that costs data volume, the default „rather
@@ -99,7 +99,7 @@ public class NetworkState internal constructor(private val measure: () -> Kind) 
             }
         }
 
-        fun isRoaming(capable: NetworkCapabilities): Boolean =
-            !capable.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+        fun isRoaming(capabilities: NetworkCapabilities): Boolean =
+            !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
     }
 }

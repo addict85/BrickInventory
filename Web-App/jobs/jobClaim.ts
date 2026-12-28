@@ -1,14 +1,13 @@
 /** Which row a worker claims next, and the start of its run. */
-import { receiptId } from '../src/jobQueue';
+import { newLockHolderId } from '../src/jobQueue';
 import type { JobsServices, JobKind } from '../src/jobQueue';
 import { logAndContinue } from '../src/infra/error';
-import { backToTable } from './jobLease';
-import { runJobFrom, type HandlerTable, type Run } from './jobDispatch';
+import { backToTable, runJob, type HandlerTable, type Run } from './jobDispatch';
 
 /** What a worker hands in to claim: its kinds, the running runs and whether it is ending. */
 export interface Claimer {
   d: JobsServices;
-  editor: HandlerTable;
+  handlers: HandlerTable;
   kinds: string[];
   exclusive: string[];
   /** Kinds someone waits for; the last free place takes only these. */
@@ -34,7 +33,7 @@ export async function claimAndStart(c: Claimer): Promise<Run | null> {
   const a = await c.d.claimJob(
     claimableKinds(c),
     c.deadlineSec,
-    receiptId(),
+    newLockHolderId(),
     c.exclusive,
     [...c.running.keys()],
     c.interactive,
@@ -48,7 +47,7 @@ export async function claimAndStart(c: Claimer): Promise<Run | null> {
   const current: Run = { a, ac, done: Promise.resolve() };
   c.running.set(a.id, current);
   // No frame around the run: the execution sets it per account (runAsJobAccount).
-  current.done = runJobFrom(c.d, a, ac, c.editor[a.type], c.deadlineSec, c.isEnded)
+  current.done = runJob(c.d, a, ac, c.handlers[a.type], c.deadlineSec, c.isEnded)
     .catch(logAndContinue(`jobs:${a.type}`))
     .finally(() => c.running.delete(a.id));
   return current;
@@ -56,12 +55,12 @@ export async function claimAndStart(c: Claimer): Promise<Run | null> {
 
 export function createClaimer(
   d: JobsServices,
-  editor: HandlerTable,
+  handlers: HandlerTable,
   o: Pick<Claimer, 'parallel' | 'deadlineSec' | 'running' | 'isEnded'>,
 ): Claimer {
-  const kinds = Object.keys(editor);
-  const exclusive = kinds.filter(a => editor[a as JobKind]?.exclusive);
-  const interactive = kinds.filter(a => editor[a as JobKind]?.interactive);
+  const kinds = Object.keys(handlers);
+  const exclusive = kinds.filter(a => handlers[a as JobKind]?.exclusive);
+  const interactive = kinds.filter(a => handlers[a as JobKind]?.interactive);
   const ready = d.rememberExclusive(exclusive).catch(logAndContinue('jobs:exclusive'));
-  return { d, editor, kinds, exclusive, interactive, ready, ...o };
+  return { d, handlers, kinds, exclusive, interactive, ready, ...o };
 }

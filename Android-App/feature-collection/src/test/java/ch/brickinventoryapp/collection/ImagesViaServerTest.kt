@@ -76,7 +76,7 @@ class ImagesViaServerTest {
             StorageUiState()
         )
         val actions = object : EntryActions {
-            override fun confirmAddBarcode(wish: EntryRequest) = Unit
+            override fun confirmAddBarcode(request: EntryRequest) = Unit
             override fun cancelBarcode() = Unit
             override fun cancelCheck() = Unit
         }

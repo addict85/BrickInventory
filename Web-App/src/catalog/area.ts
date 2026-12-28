@@ -42,7 +42,7 @@ function catalogServices(k: CatalogContext) {
     rebrickableListed: bound(k.db, setMaster.rebrickableListed),
     csvLoaded: bound(k.db, setMaster.csvLoaded),
     imageWhereMissing: bound(k.db, setMaster.imageWhereMissing),
-    dropCaptureRow: bound(k.db, setMaster.dropCaptureRow),
+    dropApiSetRow: bound(k.db, setMaster.dropApiSetRow),
     rememberSetImageLocal: bound(k.db, catalogImages.rememberSetImageLocal),
     fillSetGaps: bound(k.db, catalogImages.fillSetGaps),
     replacePartColorsImage: bound(k.db, catalogImages.replacePartColorsImage),

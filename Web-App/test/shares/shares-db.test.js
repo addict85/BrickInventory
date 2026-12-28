@@ -37,7 +37,7 @@
  *   O  guestSet() returning the purchase price regardless of the toggle → red: the same test
  *   P  in routes/api/shareGuest.ts the part detail behind guest() without its view → red: the same test
  *      (a sets-only share reads the part, 200 instead of 403)
- *   Q  in src/account/http/inbox.ts isPublicRoute() opening only `public`, not `guest` → red: the same test (the
+ *   Q  in src/account/http/entry.ts isPublicRoute() opening only `public`, not `guest` → red: the same test (the
  *      detail reads end at the entrance with 401 not_signed_in)
  *   R  guestSetPriceHistory() passing by_condition's purchase price regardless of the toggle → red:
  *      the same test
@@ -53,7 +53,7 @@
  *      (guestHistory() keeping the purchase points is not red there: migration 0157 already masks the
  *      price, see S)
  * Counter-checks (measured 15.12.2026, each alone, then reverted):
- *   X  in src/shares/owner.ts mailNames() without the devicesNameValid() checks → red: “names in the
+ *   X  in src/shares/owner.ts mailNames() without the deviceNameValid() checks → red: “names in the
  *      invitation mail carry no address …” (200 instead of 400)
  *   Y  inviteBudget() not called in createShare() → red: “invitation mails are limited …” (eleventh 200)
  *   Z  the per-share limit left out of resendShare() → red: the same test (fourth resend 200)

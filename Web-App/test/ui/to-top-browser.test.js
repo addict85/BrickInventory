@@ -7,6 +7,7 @@
  *   A  in to-top.js `button.hidden = …` deleted → red: “shown after scrolling” (it never shows)
  *   B  in to-top.js the class to-top-high no longer set → red: “phone sets: above the add button”
  *   C  in to-top.js the focus line deleted → red: “… focus on the content”
+ *   D  in router.js reportView() without `window.scrollTo` → red: “another tab opens at its top”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -69,4 +70,11 @@ test('back to top', { timeout: 240_000 }, async t => {
       assert.equal(up.visible, false, `${name}: hidden again`);
     });
   }
+  await t.test('another tab opens at its top', async () => {
+    await app.b.evaluate(`scrollTo(0, 900); true`);
+    await app.until(`scrollY > 800`, 'scrolled down in the catalog');
+    await app.b.evaluate(`document.querySelector('.ntab[data-tab="partslist"]').click(); true`);
+    await app.settle(300);
+    assert.equal(await app.b.evaluate(`scrollY`), 0);
+  });
 });

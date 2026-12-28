@@ -9,6 +9,11 @@ export function userId(req: Request): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** A page in a browser: the session's cookie, no app token and no app's version header. */
+export function signedInByCookie(req: Request): boolean {
+  return req.session?.userId != null && req.tokenUserId == null && req.headers['x-app-api'] === undefined;
+}
+
 /** If the login is missing behind a guard, the wiring is wrong, not
  * the request — better than `userId(req)!` everywhere. */
 export function signedInUserId(req: Request): number {

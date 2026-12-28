@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
+import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
@@ -58,11 +58,11 @@ import java.util.Locale
  *   price-alarm-does-not-load         the overview without its refresh on observing → red “the overview fetches …”
  *   price-alarm-deletes-immediately      the trash can deletes without confirmation → red “the overview fetches …”
  * Counter-checks (measured 22.12.2026, each alone):
- *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
+ *   D  AlertCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
  *
  * Counter-checks (not measured):
- *   A  alarmDeleteReserve calls deleteAlarm directly → red “the overview fetches …” (DELETE before the message ends)
- *   B  withoutAlarm returns the overview unchanged → red “undo brings …” (row still there while marked)
+ *   A  markAlertForDeletion calls deleteAlert directly → red “the overview fetches …” (DELETE before the message ends)
+ *   B  withoutAlert returns the overview unchanged → red “undo brings …” (row still there while marked)
  *   C  UndoMessage's onUndo wired to execute → red “undo brings …” (DELETE after „Rückgängig“)
  *   E  the threshold field without checked() → red “… the focus goes to the threshold”
  *   price-alarm-row-always-open   every row clickable → red “a row opens …”
@@ -91,7 +91,7 @@ class PriceAlertsDisplayTest {
         world.close()
     }
 
-    private val alerts = """{"success":true,"alerts":[
+    private var alerts = """{"success":true,"alerts":[
         {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF",
          "name":"Millennium Falcon","image_local":"/beispiel/set1_thumb.png","owns":true,"triggered":false},
         {"set_number":"10179-1","condition":"N","direction":"below","threshold":900.0,"currency_code":"CHF",
@@ -120,7 +120,7 @@ class PriceAlertsDisplayTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    PriceAlarmsRoute(
+                    PriceAlertsRoute(
                         vm = vm,
                         imageLoader = images,
                         serverUrl = server,
@@ -132,7 +132,7 @@ class PriceAlertsDisplayTest {
                 }
             }
         }
-        wait("alerts") { vm.alarmOverview.value.loaded }
+        wait("alerts") { vm.alertOverview.value.loaded }
         return vm
     }
 
@@ -142,6 +142,23 @@ class PriceAlertsDisplayTest {
     }
 
     private fun requests(method: String) = world.paths.requests.toList().filter { it.startsWith("$method ") }
+
+    /** Counter-check: bricklink_access read as false when missing → red “older server”; ignored → red “no access”. */
+    @Test
+    fun `without BrickLink access the page says why no alert fires and offers no new one`() {
+        alerts = alerts.replace(""""alerts":""", """"bricklink_access":false,"alerts":""")
+        val vm = show()
+        compose.onNodeWithText(ctx.getString(R.string.alerts_no_access)).assertExists("no access")
+        compose.onNodeWithText(ctx.getString(R.string.alerts_create)).assertDoesNotExist()
+        compose.onNodeWithText(ctx.getString(R.string.alerts_waiting)).assertExists("the untriggered one waits")
+        compose.onNodeWithText(ctx.getString(R.string.alerts_armed)).assertDoesNotExist()
+
+        world.paths.responses["/api/v2/alerts"] = alerts.replace(""""bricklink_access":false,""", "")
+        vm.loadAlertOverview()
+        wait("older server") { vm.alertOverview.value.marketPricesArrive }
+        compose.onNodeWithText(ctx.getString(R.string.alerts_create)).assertExists("older server")
+        compose.onNodeWithText(ctx.getString(R.string.alerts_no_access)).assertDoesNotExist()
+    }
 
     @Test
     fun `the overview fetches its alerts, changes and deletes via the set, deletes only when the undo message ends`() {

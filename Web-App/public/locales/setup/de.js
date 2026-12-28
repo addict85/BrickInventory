@@ -17,6 +17,7 @@ export default {
   'es.step.https': 'Über HTTPS erreichbar',
   'es.step.ca': 'Wurzelzertifikat vorhanden',
   'es.step.account': 'Konto angelegt, Startpasswort ersetzt',
+  'es.step.account_exists': 'Konto angelegt',
   'es.step.source': 'Rebrickable-Schlüssel hinterlegt',
   'es.hint.database': 'PostgreSQL läuft nicht oder die Zugangsdaten stimmen nicht.',
   'es.hint.basis_url': 'Ohne APP_BASE_URL enthalten Mails keine Links; Passkeys und QR-Code der App sind aus.',
@@ -51,6 +52,7 @@ export default {
     'In Firefox oder Chrome: Einstellungen des Browsers → Datenschutz und Sicherheit → Zertifikate → Zertifizierungsstellen; die Datei importieren und «Websites identifizieren» erlauben.',
   'setup.title': 'Willkommen — BrickInventory einrichten',
   'setup.currency_title': 'Währung',
+  'setup.currency_confirm': 'Währung speichern',
   'setup.currency_hint':
     'In dieser Währung stehen Kaufpreise und Marktwerte. Sie gilt für dein Konto und als Vorgabe für neue Konten; ändern lässt sie sich später unter Konto.',
   'setup.step': 'Schritt {n} von {of}',
@@ -69,6 +71,7 @@ export default {
   'setup.first_catalog': 'Im Katalog stöbern',
   'setup.back': 'Zurück',
   'setup.next': 'Weiter',
+  'setup.next_unchecked': 'Gespeichert ist die Eingabe. Nochmals «Weiter» geht trotzdem zum nächsten Schritt.',
   'setup.finish': 'Fertig',
   'setup.required': 'notwendig',
   'setup.optional': 'freiwillig',

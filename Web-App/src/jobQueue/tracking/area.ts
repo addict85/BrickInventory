@@ -12,14 +12,14 @@ export function createJobTracking(a: JobsDependencies, inspect?: Inspect<JobsCon
     (db: Database) => access(db, a.readContract),
     (k: JobsContext) => ({
       ...bindAll(k, importAsJob, ['setResult', 'setSlotError']),
-      waitOnJob: bound(k)(importAsJob.waitOnJob),
+      waitForJob: bound(k)(importAsJob.waitForJob),
       reportJobStatus: bound(k)(importJob.emitJobStatus),
       ...bindAll(k, importJob, [
         'jobGet',
         'jobSet',
         'jobUpdate',
         'setImportProgress',
-        'atImportStatus',
+        'onImportStatus',
         'startJob',
         'reportJob',
         'finishJob',

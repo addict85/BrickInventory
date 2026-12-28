@@ -119,6 +119,11 @@ function paramLine(x, ctx) {
     case 'part':
       uses.add('retrofit2.http.Part');
       return `${note}        @Part${x.wire ? `("${x.wire}")` : ''} ${x.name}: ${x.type}${withDefault(x)}`;
+    // Not on the wire: what the app's network guard needs to know about the request.
+    case 'tag':
+      uses.add('retrofit2.http.Tag');
+      uses.add(x.import);
+      return `${note}        @Tag ${x.name}: ${x.type}${withDefault(x)}`;
     default:
       throw new Error(`app-api.json: ${fn.name}: unknown parameter kind ${x.in}`);
   }

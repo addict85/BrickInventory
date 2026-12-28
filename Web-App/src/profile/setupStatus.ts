@@ -48,28 +48,28 @@ export function setupStatus(k: ProfileContext, { isAdmin = false } = {}): Promis
   return response;
 }
 
-async function compute(kx: ProfileContext, isAdmin: boolean): Promise<SetupStatusResponse> {
-  const k = kx.config;
-  const ca = await tlsState(k.caCertificate);
+async function compute(k: ProfileContext, isAdmin: boolean): Promise<SetupStatusResponse> {
+  const config = k.config;
+  const ca = await tlsState(config.caCertificate);
   const base = {
     ca: {
       existing: !!ca,
       ...(ca ? { fp_hex: ca.fp_hex, cert_sha256: ca.cert_sha256, valid_until: ca.valid_until } : {}),
       download: '/ca.crt',
     },
-    base_url: isAdmin ? k.appBaseUrl : null,
-    https: k.behindTls,
+    base_url: isAdmin ? config.appBaseUrl : null,
+    https: config.behindTls,
   };
 
   // What couldn't be read reads "missing" and goes into `degraded`; only the
   // database row is itself the probe.
-  const ab = new Degradations();
-  const done = !!(await ab.orElse('setup-done', kx.settings.globalValue('einrichtung_erledigt'), null));
+  const degradations = new Degradations();
+  const done = !!(await degradations.orElse('setup-done', k.settings.globalValue('einrichtung_erledigt'), null));
   // Once setup is done, decrypting the keys is no longer needed.
   if (done) return { ...base, done: true, configured: true, steps: [] };
 
   // BrickLink only counts with all four values, as the settings page requires them.
-  const has = async (key: string) => !!(await ab.orElse('source', kx.settings.globalValue(key), null));
+  const has = async (key: string) => !!(await degradations.orElse('source', k.settings.globalValue(key), null));
   const rebrickable = await has('rebrickable_api_key');
   const bricklink = (
     await Promise.all(
@@ -78,14 +78,14 @@ async function compute(kx: ProfileContext, isAdmin: boolean): Promise<SetupStatu
   ).every(Boolean);
 
   const steps: StepState[] = [];
-  const database = await kx.db.databaseResponds();
+  const database = await k.db.databaseResponds();
   steps.push({ id: 'database', ok: database, required: true });
-  steps.push({ id: 'base_url', ok: !!k.appBaseUrl, required: true });
-  steps.push({ id: 'https', ok: k.behindTls, required: false });
-  steps.push({ id: 'ca', ok: !!ca, required: !!k.behindTls });
-  const account = await ab.orElse('accounts', kx.account.accountConfigured(isAdmin), false);
+  steps.push({ id: 'base_url', ok: !!config.appBaseUrl, required: true });
+  steps.push({ id: 'https', ok: config.behindTls, required: false });
+  steps.push({ id: 'ca', ok: !!ca, required: !!config.behindTls });
+  const account = await degradations.orElse('accounts', k.account.accountConfigured(isAdmin), false);
   steps.push({ id: 'account', ok: account, required: true });
   steps.push({ id: 'source', ok: rebrickable, required: true });
 
-  return { ...base, done: false, configured: rebrickable || bricklink, steps: steps, ...ab.detail() };
+  return { ...base, done: false, configured: rebrickable || bricklink, steps: steps, ...degradations.detail() };
 }

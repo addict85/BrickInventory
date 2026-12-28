@@ -3,7 +3,7 @@
  * names, in real Chrome, in the household (patternHousehold, sub-account with a long name).
  *
  * Counter-checks (measured 13.11.2026, each alone, bundle rebuilt):
- *   A  mobile.css again `.bstat:not(:first-child)::after` → red: “200 % Schrift am Telefon” (line starts
+ *   A  `.brick-stats` in mobile.css without overflow-x: clip → red: “200 % Schrift am Telefon” (line starts
  *      with “·”)
  *   B  (08.12.) in @container bar the rule hiding the names removed → red: “200 % Schrift am Telefon”
  */
@@ -42,10 +42,14 @@ async function schrift200Phone(_t, a) {
     const entry = await b.evaluate(`(() => {
       const k = [...document.querySelectorAll('#tab-gallery .brick-stats .bstat')].filter(e => e.checkVisibility());
       const tops = k.map(e => Math.round(e.getBoundingClientRect().top));
-      // When a figure starts a line, its number stands at the far left; a leading dot would push it right.
-      const orphaned = k.filter((e, i) => i > 0 && tops[i] > tops[i - 1] + 2)
-        .map(e => Math.round(e.querySelector('.bstat-v').getBoundingClientRect().left - e.getBoundingClientRect().left))
-        .filter(d => d > 2);
+      // Every figure carries its dot in front; at the start of a line it must lie outside the strip, which
+      // cuts it off, at the end of a line none can stand.
+      const strip = document.querySelector('#tab-gallery .brick-stats');
+      const cut = getComputedStyle(strip).overflowX === 'clip' ? strip.getBoundingClientRect().left : 0;
+      const orphaned = k.filter((e, i) => i === 0 || tops[i] > tops[i - 1] + 2)
+        .map(e => { const dot = getComputedStyle(e, '::after');
+          return Math.round(e.getBoundingClientRect().left + parseFloat(dot.left) + parseFloat(dot.width) - cut); })
+        .filter(d => !(d <= 0));
       const nav = document.querySelector('nav:not(.settings-nav)');
       const names = [...nav.querySelectorAll('.ntab')].filter(t => t.checkVisibility())
         .filter(t => { const l = t.querySelector('.tab-label');

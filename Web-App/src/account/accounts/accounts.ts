@@ -8,7 +8,7 @@ import { emailValid } from '../../infra/validate';
 import { rememberAdminAction } from './adminLog';
 import { asDuplicate, failDomain, notFound } from '../../infra/errorTexts';
 import type { ResetSideEffects } from '../../mail';
-import { hintInBackground } from '../accountNotice';
+import { notifyInBackground } from '../accountNotice';
 import type { AccountContext } from '../context';
 import type { TakeoverKind } from '../repository/takeovers';
 
@@ -137,20 +137,21 @@ export async function changeOwnPassword(
 }
 
 /** The link carries the token in plaintext; only its hash is stored. */
-export function setPasswordPerLink(k: AccountContext, token: string, password: string): Promise<number | null> {
-  return setPasswordBack(k, tokenDigest(token), password);
+export function resetPasswordByLink(k: AccountContext, token: string, password: string): Promise<number | null> {
+  return resetPassword(k, tokenDigest(token), password);
 }
 
 /** Here one wants to get rid of an intruder: passkeys, main accounts above this account, open
  * invitations and an address change fall too (not on a normal change: that is triggered by the
- * signed-in owner). @returns the account, or null if the link is already used or expired */
-export async function setPasswordBack(k: AccountContext, tokenHash: string, password: string): Promise<number | null> {
+ * signed-in owner). @returns the account, or null if the link is already used or expired
+ * @internal only tests read it */
+export async function resetPassword(k: AccountContext, tokenHash: string, password: string): Promise<number | null> {
   const hash = await hashOf(password);
   const r = await withAccessEnd(
     k,
     (e: { uid: number; resolved: ResetSideEffects } | null) => e?.uid ?? null,
     async t => {
-      const uid = (await t.accounts.resetSetPasswordAfter(tokenHash, hash))?.id;
+      const uid = (await t.accounts.setPasswordByResetToken(tokenHash, hash))?.id;
       if (!uid) return null;
       const shares = await endAccesses(t, uid);
       await t.factors.revokePasskeys(uid);
@@ -166,18 +167,18 @@ export async function setPasswordBack(k: AccountContext, tokenHash: string, pass
   if (!r) return null;
   k.household.reportHouseholdChange();
   await startPasswordDone(k, r.uid);
-  hintInBackground(k, r.uid, 'password_reset', undefined, { resolved: r.resolved });
+  notifyInBackground(k, r.uid, 'password_reset', undefined, { resolved: r.resolved });
   return r.uid;
 }
 
 /** The same computing time as register(): otherwise the response time would reveal a taken address. */
-export async function computeHowRegistration(password: string): Promise<void> {
+export async function hashLikeRegistration(password: string): Promise<void> {
   await hashOf(password);
 }
 
 /** Longer than any confirmation link is valid; after that name and address are free again. */
 const REGISTRATION_DEADLINE_DAYS = 7;
-export function cleanOpenRegistrationsOn(k: AccountContext): Promise<number> {
+export function cleanUpOpenRegistrations(k: AccountContext): Promise<number> {
   return accessTransaction(k, t => t.accounts.deleteOpenRegistrations(REGISTRATION_DEADLINE_DAYS));
 }
 
@@ -194,7 +195,7 @@ export async function addAccount(
   return accessTransaction(k, async t => {
     // Also against the addresses: the login searches both columns.
     if (await t.accounts.nameTaken(username, 0)) return null;
-    const fresh = await t.accounts.addAccountOne(username, hash, asAdmin);
+    const fresh = await t.accounts.insertAccount(username, hash, asAdmin);
     if (fresh === null) return null;
     await rememberAdminAction(t, admin, fresh, 'account_created');
     if (asAdmin) await rememberAdminAction(t, admin, fresh, 'admin_appointed');

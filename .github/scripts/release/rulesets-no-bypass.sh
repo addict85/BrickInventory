@@ -20,7 +20,7 @@ for ID in $MAIN $TAGS; do
   fi
   NAME=$(printf '%s' "$R" | jq -r '.name')
   if ! printf '%s' "$R" | jq -e 'has("bypass_actors")' >/dev/null; then
-    echo "::error title=Umgehung nicht lesbar::The token does not see the bypass list of “$NAME”. Create the secret REGELN_LESETOKEN in the environment release (docs/ANDROID-RELEASE.md, step 5). Nothing is signed."
+    echo "::error title=Bypass list not readable::The token does not see the bypass list of “$NAME”. Create the secret REGELN_LESETOKEN in the environment release (docs/ANDROID-RELEASE.md, step 5). Nothing is signed."
     exit 1
   fi
   # Only the role Repository admin may create a tag (step 2); nobody for main.
@@ -30,7 +30,7 @@ for ID in $MAIN $TAGS; do
     FOREIGN=$(printf '%s' "$R" | jq '.bypass_actors | length')
   fi
   if [ "$FOREIGN" != 0 ]; then
-    echo "::error title=Umgehung erlaubt::The ruleset “$NAME” ($ID) has bypass actors: $(printf '%s' "$R" | jq -c '[.bypass_actors[] | {actor_type, actor_id, bypass_mode}]'). Remove them (docs/ANDROID-RELEASE.md). Nothing is signed."
+    echo "::error title=Bypass allowed::The ruleset “$NAME” ($ID) has bypass actors: $(printf '%s' "$R" | jq -c '[.bypass_actors[] | {actor_type, actor_id, bypass_mode}]'). Remove them (docs/ANDROID-RELEASE.md). Nothing is signed."
     exit 1
   fi
   echo "Ruleset “$NAME” ($ID): no unauthorized bypass."

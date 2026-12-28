@@ -15,6 +15,7 @@ interface SettableClock extends Clock {
   back(): void;
 }
 
+/** @internal only tests read it */
 export function settableClock(): SettableClock {
   let offset = 0;
   const now = () => Date.now() + offset;

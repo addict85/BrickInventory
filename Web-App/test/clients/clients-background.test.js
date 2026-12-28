@@ -154,13 +154,13 @@ test('the ECB readers keep valid rates only; the history skips EUR, gaps and for
   const xml = `<Cube time="2026-12-18"><Cube currency="USD" rate="1.05"/><Cube currency="JPY" rate="0"/>
     <Cube currency="CHF" rate="0.94"/></Cube>`;
   assert.deepEqual(readDailyRates(xml), [
-    { tag: '2026-12-18', currency: 'USD', per_eur: 1.05 },
-    { tag: '2026-12-18', currency: 'CHF', per_eur: 0.94 },
+    { day: '2026-12-18', currency: 'USD', per_eur: 1.05 },
+    { day: '2026-12-18', currency: 'CHF', per_eur: 0.94 },
   ]);
   const csv = 'Date,USD,EUR,CHF,x\r\n2026-12-18,1.05,1,N/A,3\nnot a date,1,1,1,1\n2026-12-17,,1,0.95,\n\n';
   assert.deepEqual(readHistory(csv), [
-    { tag: '2026-12-18', currency: 'USD', per_eur: 1.05 },
-    { tag: '2026-12-17', currency: 'CHF', per_eur: 0.95 },
+    { day: '2026-12-18', currency: 'USD', per_eur: 1.05 },
+    { day: '2026-12-17', currency: 'CHF', per_eur: 0.95 },
   ]);
   assert.deepEqual(readHistory(''), []);
 });
