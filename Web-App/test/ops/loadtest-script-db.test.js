@@ -22,6 +22,8 @@
  *   H  (26.12.2026) readSet() without readTogether() → red: “within budget” (Set-Detail 52 statements, 13 connections)
  *   I  the seed's prices in EUR while the accounts count in CHF (seedPrices() with 'EUR') → red: “the seeded
  *      household has no market prices in CHF”; every finance number would be that of an empty calculation
+ *   J  the call of roomForAllUsers() removed from scripts/ops/loadtest.js → red (exit code 1, “Bewertung
+ *      Sets → HTTP 429”): the users share one account, whose waiting room for finances has eight places
  *
  * @superuser: the script empties the database and creates the roles it measures with.
  */
@@ -38,7 +40,8 @@ const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'ops', 'loadtest.js')
 
 test('the load script runs through without errors and within the database budget', async t => {
   if (!(await accessOrSkip(t, _req, { runMigrate: false }))) return;
-  const r = spawnSync(process.execPath, [SCRIPT, '--users', '2', '--dauer', '1', '--sets', '20', '--budget'], {
+  // 60 users: enough that some twenty finance requests of the one account wait at the same time.
+  const r = spawnSync(process.execPath, [SCRIPT, '--users', '60', '--dauer', '1', '--sets', '20', '--budget'], {
     encoding: 'utf8',
     env: { ...process.env },
     timeout: 120_000,

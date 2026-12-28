@@ -20,6 +20,8 @@ The output has three parts:
    and is the reliable comparison between two states. With `--budget` the
    script compares it with `scripts/ops/loadtest-budget.json` and ends with code 1 above the budget.
 3. **p50/p95/max** under `--users` concurrent users (`--duration` is the duration in seconds).
+   All of them share one account, so its waiting room for finance answers grows with `--users`; two at a time run as
+   in operation.
 
 After filling, the script builds the parts summary the way the job
 `parts_summary` does; parts statistics and parts list then read as in a real household.
@@ -167,7 +169,7 @@ assembling the 2 MB response. It would also depend on the clock (cache duration,
 
 ## Performance budget (since 18 Dec 2026)
 
-`test/ops/loadtest-script-db.test.js` starts the script with `--budget` (20 sets, one user,
+`test/ops/loadtest-script-db.test.js` starts the script with `--budget` (20 sets, 60 users,
 one second). The test turns red if an endpoint needs more statements or connections per
 request than `loadtest-budget.json` allows, or if an endpoint is missing there. The numbers
 do not depend on the size of the collection (the queries are batched), so 20 sets are enough.

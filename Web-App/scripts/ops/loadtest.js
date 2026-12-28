@@ -109,6 +109,13 @@ function withoutThrottle(services) {
   };
 }
 
+/** An account has ten places for finance answers (two run, eight wait), the eleventh request gets 429. Here all
+ * users share one account, so the waiting room grows by them; two at a time stay, as they protect the pool.
+ * @param {{ waiting: number }} queue */
+function roomForAllUsers(queue) {
+  queue.waiting = Math.max(queue.waiting, USERS);
+}
+
 /** The access a process with this environment has; the measured one must not hold a superuser's connection.
  * @param {Record<string, string>} access */
 function accessWith(access) {
@@ -262,6 +269,7 @@ async function main() {
 async function measure(db) {
   const services = wiring.buildServices(db);
   if (CONCURRENT) withoutThrottle(services);
+  roomForAllUsers(require(path.join(ROOT, 'dist/src/http/accountLimit.js')).PAGE_QUEUE);
   const app = buildApp(db, services);
   const srv = app.listen(0);
   const base = `http://localhost:${srv.address().port}`;

@@ -19,7 +19,8 @@ Die Ausgabe hat drei Teile:
    Verbindungen je Anfrage (Mittel aus fünf). Diese Zahl hängt nicht von der Maschine ab
    und ist der verlässliche Vergleich zwischen zwei Ständen. Mit `--budget` vergleicht das
    Skript sie mit `scripts/ops/loadtest-budget.json` und endet über dem Budget mit Code 1.
-3. **p50/p95/max** unter `--users` gleichzeitigen Nutzern.
+3. **p50/p95/max** unter `--users` gleichzeitigen Nutzern. Alle teilen sich ein Konto; darum wächst
+   dessen Warteraum für Finanzantworten mit `--users`, gerechnet werden wie im Betrieb zwei zugleich.
 
 Nach dem Befüllen baut das Skript die Teilezusammenfassung so, wie es der Job
 `parts_summary` tut; Teile-Statistik und Teile-Liste lesen dann wie in einem echten Haushalt.
@@ -168,7 +169,7 @@ Zusammenstellen der 2-MB-Antwort. Sie hinge zudem an der Uhr (Cache-Dauer, fehle
 
 ## Leistungsbudget (seit 18.12.2026)
 
-`test/ops/loadtest-script-db.test.js` startet das Skript mit `--budget` (20 Sets, ein Nutzer,
+`test/ops/loadtest-script-db.test.js` startet das Skript mit `--budget` (20 Sets, 60 Nutzer,
 eine Sekunde). Rot wird der Test, wenn ein Endpunkt mehr Anweisungen oder Verbindungen je
 Anfrage braucht, als `loadtest-budget.json` erlaubt, oder ein Endpunkt dort fehlt. Die Zahlen
 hängen nicht von der Grösse der Sammlung ab (die Abfragen sind gebündelt), darum genügen 20 Sets.
