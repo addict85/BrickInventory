@@ -23,6 +23,104 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
+Migrationen 0312–0322. Betreiber: Ab diesem Update muss jeder App-Zugang seine Anfragen signieren; nutzt noch jemand
+eine ältere App, zuerst [`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md#anfragesignatur-vorgabe) lesen.
+
+### Sicherheit
+
+- Jeder App-Zugang muss seine Anfragen mit dem Geräteschlüssel signieren, sobald der Server aktualisiert ist; angekündigt
+  war bisher der 1. Februar 2027. Ein Zugang ohne Geräteschlüssel (ältere App oder ein Server, der die Zertifikate der App
+  nicht nannte) endet, und du meldest dich einmal mit einer aktuellen App neu an; noch nicht gesendete Änderungen bleiben
+  auf dem Gerät. Im Browser angelegte Tokens für eigene Skripte gelten nur noch zehn Minuten.
+  `REQUEST_PROOF_REQUIRED_FROM` kann älteren Apps Zeit geben.
+- Das Wiederherstellen einer Sicherung meldet alle ab: App-Tokens, Gastsitzungen, Einladungen und angekündigte Übernahmen
+  aus der Sicherung enden, damit nichts seither Widerrufenes zurückkommt. `restore.sh --keep-access` behält sie für einen
+  reinen Umzug.
+- Gutschein-PDFs liest ein Prozess, der weder Dateien öffnen noch ins Netz kann.
+- Die Sprach-Kopfzeile wird in linearer Zeit gelesen; eine Zeile voller Leerzeichen kostete ohne Anmeldung bis 75 ms
+  Rechenzeit.
+
+### Hinzugefügt
+
+- Kann ein Telefon seinen Schlüssel dem Server nie nachweisen (entsperrter Bootloader, anderes Android-System), erfährt
+  das die App, statt zum erneuten Anmelden zu raten. Betreiber können solche Geräte mit
+  `REQUEST_KEY_WITHOUT_ATTESTATION=1` zulassen (Vorgabe aus, `PROTECTION_OFF_CONFIRMED` muss sie nennen); die Geräteliste
+  kennzeichnet sie mit «Ohne Gerätenachweis».
+- Set-Vorschläge nach Namen auch in der Bauliste und bei Preisalarmen; «kein Treffer» wird gesagt, die Zahl vorgelesen.
+- Eine Seite zum vollständigen Entfernen des Servers, samt Wurzelzertifikat auf den Geräten
+  ([`docs/ops/UNINSTALL.de.md`](docs/ops/UNINSTALL.de.md)).
+
+### Geändert
+
+- Die veröffentlichte Android-App gilt ohne Einstellung: Ihre Zertifikate sind im Server eingebaut, und
+  `PASSKEY_ANDROID_CERTIFICATES` ergänzt weitere (`only:` ersetzt sie).
+- Ohne gewählte Sprache richten sich Anmeldeseite und Servermeldungen nach deinem Browser, sonst erscheinen sie auf
+  Englisch statt Deutsch. Mails an bestehende Konten behalten ihre Sprache; Einladungen zu Freigaben schreiben den letzten
+  Tag in der Sprache der eingeladenen Person.
+- Neue Installationen fragen Guthaben bei LEGO und eingescannte Anleitungen von brickinstructions.com erst ab, wenn ein
+  Administrator es einschaltet (Einstellungen → Zeitpläne und Preise). Bestehende Installationen behalten beides.
+- Preise, die älter als 90 Tage sind, bleiben einmal pro Woche statt täglich erhalten; der erste Preis und der letzte
+  jedes Monats bleiben. Datenbank und Backups bleiben so klein, Gewinnzahlen ändern sich nicht.
+- Finanzübersicht, Wertkurve und die Finanztabellen grosser Sammlungen öffnen deutlich schneller, ebenso die Teileliste
+  eines Haushalts. Viele Finanzaufrufe eines Kontos bremsen die App nicht mehr für alle anderen; ist der Server
+  ausgelastet, sagt er das und wann es wieder geht.
+- «Teil hinzufügen» und «Minifigur hinzufügen» sind aufgebaut wie «Set hinzufügen», mit Abbrechen und Hinzufügen unter
+  den Feldern.
+- Preisalarme ohne BrickLink-Zugang sagen, dass kein Alarm auslösen kann, mit dem Weg zum Eintragen.
+- Mehr: Haushalt, Freigaben, Android-App und Konto markieren «Mehr»; die Bauliste steht zuerst, der Papierkorb zuletzt.
+- Hintergrundarbeiten: Die letzte Sicherung ist ein eigener Hinweis, eine Warnung, wenn sie fehlt oder alt ist.
+- Die BrickLink-Schlüssel tragen die Namen von BrickLink; Pflichtfelder sind bei Freigaben und Preisalarmen markiert; die
+  Warnung vor der unverschlüsselten Verbindung erscheint auf localhost nicht mehr.
+- Die Schnittstelle und die Seiten von Rebrickable sehen «BrickInventory» statt eines Browsernamens; `IMG_USER_AGENT`
+  gilt für jede Bildanfrage.
+- `check-image.sh` geht ohne installiertes cosign (es startet dessen Container-Image, per Digest festgelegt), lehnt ein
+  älteres Image als das installierte ab, ausser mit `--allow-downgrade`, und sagt, wenn die Dateien im Ordner zu einem
+  anderen Release gehören.
+- Für Skripte: Set- und Finanzlisten ohne `page_size` oder `cursor` enden am 31.12.2027 (Header `Sunset`);
+  Browser-Sitzungen bekommen schon jetzt höchstens 500 Zeilen. `period` (Finanzen) und `source` (Minifiguren) nehmen nur
+  ihre dokumentierten Werte an; alles andere ist 400 statt stillschweigend ein anderes Ergebnis.
+- Installieren, Aktualisieren und «Selbst bauen» sind im README vollständig beschrieben: Die API-Schlüssel stehen dabei,
+  ein Update holt auch die Dateien der passenden Fassung, und zum Selbstbauen sind alle drei Images genannt. Das README
+  sagt auch, was es noch nicht gibt und dass ein KI-Agent den grössten Teil des Codes schreibt.
+
+### Behoben
+
+- CSV-Import: Preise werden in jeder üblichen Schreibweise gelesen (1'299.00, 1.299,00, 1,299.00, CHF 99.90). Ein Betrag,
+  Zustand oder Datum, das nicht eindeutig ist, steht mit seiner Zeile da, statt falsch gespeichert oder weggelassen zu
+  werden. Das gilt für Sets, Teile, Minifiguren, Merkliste und Preisalarme.
+- Wird ein Set zweimal gleichzeitig gelöscht, liegt es nicht mehr doppelt im Papierkorb; ein im selben Moment erfasster
+  Kauf aus dem Haushalt liegt mit darin.
+- Preis und Zustand eines Kaufs werden zusammen oder gar nicht gespeichert; eine Bauliste speichert nie mehr fehlende
+  Teile, als das Set hat, und eine negative Zahl bei «Vorhanden» zählt als nichts vorhanden.
+- Die Wertkurve springt am Ende nicht mehr, wenn heute etwas mit seinem ersten Marktpreis dazugekommen ist. Lässt sich ein
+  Teil der Finanztabellen nicht laden, sagt die Seite das, statt eine gekürzte Tabelle zu zeigen.
+- Ein im falschen Moment abgebrochener Upload oder Export blockiert keine weiteren mehr bis zum Neustart des Servers. Ein
+  kaputtes Upload-Formular ergibt eine klare Meldung (400) statt eines Serverfehlers, und ein vom Gerät abgebrochener
+  Upload steht im Protokoll als Abbruch.
+- Teile und Minifiguren: Ab etwa 150 von Hand erfassten Einträgen wächst die Seite beim Scrollen nicht mehr ins Leere;
+  auch lange Listen erfasster Figuren bleiben schnell.
+- Sammlung, Minifiguren, Merkliste und Teile: Scheitert das Nachladen, bleibt das Geladene stehen, und «Erneut versuchen»
+  macht an der Stelle weiter.
+- Offline: Suche, Filter und Sortierung, die den Server brauchen, sind gesperrt und sagen es, in den Finanzen geht die
+  Suche weiter, und das Set-Detail zeigt den Marktpreis der Kachel. Die Offline-Kopie behält keine Listen mehr, die sie
+  nicht braucht.
+- Set-Detail: Esc in einem Feld schliesst den Dialog und klappt nicht mehr den Abschnitt für alle später geöffneten Sets
+  zu.
+- Einrichtung: «Weiter» speichert und prüft einen eingetippten Schlüssel, statt ihn zu verwerfen. Der bestätigte neue
+  zweite Faktor gilt als Beweis für den nächsten Schritt; eine unveränderte Währung verlangt keinen. Die Prüfung vor der
+  Anmeldung behauptet nicht mehr, das Startpasswort sei ersetzt.
+- Anmeldung: Fehlt nur der Code, ist der Text neutral, und der Cursor steht im Code-Feld; wo schon einmal ein Code benutzt
+  wurde, ist das Feld gleich offen.
+- Ein Absender, mit dem keine Mail hinausginge, wird beim Speichern abgelehnt; ein früher gespeicherter wird in den
+  Einstellungen und beim Start im Protokoll genannt.
+- Solange die Guthabenabfrage bei LEGO ausgeschaltet ist, zeigt die Gutschein-Seite keine Abfrageknöpfe mehr und erwähnt
+  keine nächtliche Abfrage.
+- Telefon: Der Seitenname in der Kopfzeile ist auch in den Designs Stein, Noppe und Hochglanz lesbar. Bauliste: «Nach
+  oben» verdeckt die letzten Knöpfe nicht, und «0 exportiert» ist weg. Kontrastmodus: Die aktuelle Seite und die gewählte
+  Ansicht sind markiert. Importdialoge nennen die Zahl der Zeilen richtig.
+
 ## [2.2.0] - 2026-12-27
 
 Migrationen 0290–0311, alle schnell.
@@ -299,7 +397,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/addict85/BrickInventory/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0

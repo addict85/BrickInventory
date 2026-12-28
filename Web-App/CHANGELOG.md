@@ -23,6 +23,96 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
+Migrations 0312–0322. Operators: every app access must sign its requests from this update on; read
+[`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#anfragesignatur-vorgabe) first if someone still uses an older app.
+
+### Security
+
+- Every app access must sign its requests with the device key as soon as the server is updated; 1 February 2027 was
+  announced before. An access without a device key (older app, or a server that did not name the app's certificates)
+  ends, and you sign in once more with a current app; changes not yet sent stay on the device. Tokens created in the
+  browser for own scripts work for ten minutes only. `REQUEST_PROOF_REQUIRED_FROM` can grant older apps time.
+- Restoring a backup signs everyone out: app tokens, guest sessions, invitations and announced takeovers of the backup
+  end, so nothing revoked since comes back. `restore.sh --keep-access` keeps them for a plain move.
+- Voucher PDFs are read in a process that can neither open files nor use the network.
+- Reading the language header takes linear time; a header full of blanks cost up to 75 ms of server time without a login.
+
+### Added
+
+- When a phone can never prove its key to the server (unlocked bootloader, another Android system), the app learns so
+  instead of advising to sign in again. Operators can allow such devices with `REQUEST_KEY_WITHOUT_ATTESTATION=1` (off by
+  default, `PROTECTION_OFF_CONFIRMED` must name it); the device list marks them “Without device proof”.
+- Set suggestions by name also in the build list and for price alerts; “no match” is said, the number of hits announced.
+- A page on removing the server completely, including the root certificate on your devices
+  ([`docs/ops/UNINSTALL.md`](docs/ops/UNINSTALL.md)).
+
+### Changed
+
+- The published Android app is accepted without a setting: its certificates are built into the server, and
+  `PASSKEY_ANDROID_CERTIFICATES` adds further ones (`only:` replaces them).
+- Without a chosen language, the sign-in page and server messages follow your browser, and otherwise appear in English
+  instead of German. Mails to existing accounts keep their language; share invitations write the last day in the
+  invitee's language.
+- New installations no longer look up gift card balances at LEGO or load scans from brickinstructions.com until an
+  administrator switches it on (Settings → Schedules and prices). Existing installations keep both.
+- Prices older than 90 days are kept once a week instead of daily; the first price and the last of each month stay. This
+  keeps database and backups small; profit figures do not change.
+- The finance overview, the value curve and the finance tables of large collections open much faster, and so does the
+  parts list of a household. Many finance calls from one account no longer slow down the app for everyone else; if the
+  server is busy it says so and when to try again.
+- Add part and add minifigure have the same layout as add set, with Cancel and Add below the fields.
+- Price alerts without BrickLink access say that no alert can fire, with the way to enter the access.
+- More: household, shares, Android app and account mark “More”; the build list comes first, the trash last.
+- Background work: the last backup is a notice of its own, a warning when it is missing or old.
+- BrickLink keys carry BrickLink's own names; required fields are marked in shares and price alerts; the warning about an
+  unencrypted connection no longer shows on localhost.
+- Rebrickable's API and pages see “BrickInventory” instead of a browser name; `IMG_USER_AGENT` applies to every image
+  request.
+- `check-image.sh` works without an installed cosign (it runs cosign's container image, pinned by digest), refuses an
+  image older than the installed one unless `--allow-downgrade` is given, and says when the files in the folder belong
+  to another release.
+- For scripts: set and finance lists without `page_size` or `cursor` end on 31 December 2027 (`Sunset` header); browser
+  sessions already get at most 500 rows. `period` (finances) and `source` (minifigures) accept only their documented
+  values; anything else is 400 instead of silently another result.
+- The install, update and “build it yourself” instructions in the README are complete: they name the API keys, fetch the
+  files of the matching release on an update and set all three images when you build. The README also says what is not
+  there yet and that an AI agent writes most of the code.
+
+### Fixed
+
+- CSV import: prices are read in every common notation (1'299.00, 1.299,00, 1,299.00, CHF 99.90). An amount, condition or
+  date that is not certain is shown with its row instead of being saved wrongly or dropped. This applies to sets, parts,
+  minifigures, wanted list and price alerts.
+- Deleting a set twice at the same moment no longer puts it into the trash twice, and a purchase added at that moment by
+  someone in the household is kept in the trash with it.
+- Price and condition of a purchase are saved together or not at all; a build list never stores more missing pieces than
+  the set has, and a negative amount in “Have” counts as nothing there.
+- The value curve no longer jumps at its end when something with its first market price joined today. If a part of the
+  finance tables cannot be loaded, the page says so instead of showing a shortened table.
+- An upload or export broken off at the wrong moment no longer blocks further ones until the server restarts. A broken
+  upload form is answered with a clear 400 instead of a server error, and one the client breaks off is logged as an abort.
+- Parts and minifigures: with more than about 150 entries captured by hand the page no longer grows into endless white
+  space while scrolling; long lists of captured figures stay fast too.
+- Collection, minifigures, wanted list and parts: when a further page fails to load, what is there stays and “Try again”
+  continues from that point.
+- Offline: search, filters and sorting that need the server are locked and say so, the finances keep searching, and the
+  set details show the market price of the tile. The offline copy no longer keeps lists it cannot use.
+- Set details: Esc in a field closes the dialog; it no longer collapses the section for every set opened later.
+- Setup: “Next” saves and checks a key you have typed instead of dropping it. Confirming a new second factor counts as
+  proof for the next step; an unchanged currency asks for none. The setup check before sign-in no longer claims that the
+  initial password was replaced.
+- Sign-in: when only the code is missing the text is neutral and the cursor stands in the code field; a device where a
+  code was used shows the field right away.
+- A mail sender that no mail would leave with is refused when saving, and one saved earlier is named in the settings and
+  in the log at start.
+- While balance lookups at LEGO are switched off, the vouchers page no longer offers the buttons or mentions a nightly
+  query.
+- Phone: the page name in the header is readable in the designs Stein, Noppe and Hochglanz. Build list: the last buttons
+  stay free of “Back to top”, and “0 exported” is gone. Forced colours: the current page and the chosen view are marked.
+  Import dialogs announce the number of rows correctly.
+
 ## [2.2.0] - 2026-12-27
 
 Migrations 0290–0311, all quick.
@@ -294,7 +384,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/addict85/BrickInventory/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
