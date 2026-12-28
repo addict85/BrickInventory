@@ -1,9 +1,7 @@
 import { ERRORS, responseLanguage, errorText, type ErrorCode } from '../../src/infra/errorTexts';
 import { viewOf, accessGuards, pageQueue } from '../../src/account/http';
-import { singleValue } from '../../src/infra/validate';
 import { pageByCursor, rowIdentity } from '../../src/infra/page';
 import { contractRouter } from '../../src/http/contractRouter';
-import { periodFrom } from '../../src/finances';
 import type { Services } from '../../src/services';
 
 /** Price errors come with a code from the valuation; the text follows the request's language, not the server's. */
@@ -52,7 +50,7 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'acce
   });
 
   router.endpoint('GET /api/v2/finance/overview', queue, async req => {
-    const period = periodFrom(singleValue(req.queryArgs.period, 'max'));
+    const period = req.queryArgs.period ?? 'max';
     const pieces = req.queryArgs.pieces === true;
     const { pieces: rows, ...data } = await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period, {
       pieces,
@@ -61,7 +59,7 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'acce
   });
 
   router.endpoint('GET /api/v2/finance/curve', queue, async req => {
-    const period = periodFrom(singleValue(req.queryArgs.period, 'max'));
+    const period = req.queryArgs.period ?? 'max';
     const o = await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period, { reuseBasis: true });
     return { as_of: o.as_of, currency: o.currency, chart: o.chart };
   });

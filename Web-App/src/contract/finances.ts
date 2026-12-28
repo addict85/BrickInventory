@@ -340,14 +340,14 @@ export const routes = {
     access: 'login',
     small: true,
     response: FinanceOverviewResponse,
-    query: query({ accounts: queryField.accounts, period: queryField.text(20), pieces: queryField.toggle }),
+    query: query({ accounts: queryField.accounts, period: queryField.period, pieces: queryField.toggle }),
   },
   'GET /api/v2/finance/curve': {
     access: 'login',
     clients: CALLERS.webFeature,
     small: true,
     response: FinanceCurveResponse,
-    query: query({ accounts: queryField.accounts, period: queryField.text(20) }),
+    query: query({ accounts: queryField.accounts, period: queryField.period }),
   },
   'GET /api/v2/stats': { access: 'login', response: StatsResponse, query: query({ accounts: queryField.accounts }) },
 } satisfies Record<string, Route>;

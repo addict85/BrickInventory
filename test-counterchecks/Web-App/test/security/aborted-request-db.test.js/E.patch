@@ -3,14 +3,13 @@ Breaks: an aborted upload is answered as a server error again
 Red: an upload the client breaks off
 
 diff --git a/Web-App/src/http/httpResponse.ts b/Web-App/src/http/httpResponse.ts
-index ec1f7b47..6aaf9acd 100644
 --- a/Web-App/src/http/httpResponse.ts
 +++ b/Web-App/src/http/httpResponse.ts
-@@ -178,7 +178,6 @@ function knownError<T>(e: T): T | Error {
+@@ -191,7 +191,6 @@
      return fileError(kind, code);
    }
    if (m?.type === 'entity.too.large') return fileError('too_large', 'request_too_large');
 -  if (clientLeft(e)) return fileError('invalid', 'request_unreadable');
    if (typeof m?.type === 'string' && /^(charset|encoding)\.unsupported$|^entity\.verify\.failed$/.test(m.type))
      return fileError('invalid', 'request_unreadable');
-   if (m?.name !== 'MulterError') return e;
+   if (e instanceof Error && FORM_BROKEN.has(e.message)) return fileError('invalid', 'upload_invalid');

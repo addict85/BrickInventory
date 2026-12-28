@@ -228,6 +228,10 @@ export const queryField = {
   toggle: z.enum(['0', '1', 'true', 'false']).transform(v => v === '1' || v === 'true'),
   /** Which household accounts a list shows (src/household: scopeKind). */
   accounts: z.union([z.enum(['all', 'own', 'subs', '']), z.string().regex(/^\d{1,10}$/)]),
+  /** The time a value curve covers; without it everything (`max`). */
+  period: z.enum(['week', 'month', 'year', 'max']),
+  /** Pieces that came with a set, or those entered by hand; without it both. */
+  pieceSource: z.enum(['set', 'manual']),
   /** An account as owner or target; empty means "the own one". */
   account: z.string().regex(/^\d{0,10}$/),
 };

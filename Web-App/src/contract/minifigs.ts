@@ -101,7 +101,7 @@ export const routes = {
     query: query({
       accounts: queryField.accounts,
       search: queryField.text(),
-      source: queryField.text(20),
+      source: queryField.pieceSource,
       set_number: queryField.text(64),
       page: queryField.number(),
       page_size: queryField.number(),
@@ -116,7 +116,7 @@ export const routes = {
     // Bounded without pages: above the cap in changes.ts the answer is a reset and the app fetches the list.
     small: true,
     response: MinifigsChangesResponse,
-    query: query({ accounts: queryField.accounts, since: queryField.text(200), source: queryField.text(20) }),
+    query: query({ accounts: queryField.accounts, since: queryField.text(200), source: queryField.pieceSource }),
   },
   'GET /api/v2/minifigs/:figNumber/sets': {
     access: 'login',

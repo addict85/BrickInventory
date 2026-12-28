@@ -9,7 +9,6 @@ export interface CurvePoint {
 }
 
 export type Period = 'week' | 'month' | 'year' | 'max';
-export const PERIODS: readonly Period[] = ['week', 'month', 'year', 'max'];
 const WINDOW_DAYS = { week: 7, month: 30, year: 365, max: null } as const satisfies Record<Period, number | null>;
 
 const pad = (n: number) => String(n).padStart(2, '0');

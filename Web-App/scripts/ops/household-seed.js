@@ -38,7 +38,7 @@ const DAILY_DAYS = 90;
  * @param {Size} size */
 const daysSql = size =>
   `generate_series(0, ${Math.trunc(size.historyDays)}) AS d(d)
-     WHERE ${size.dailyHistory ? 'TRUE' : `d.d <= ${DAILY_DAYS} OR d.d % 7 = 0`}`;
+     WHERE ${size.dailyHistory ? 'TRUE' : `(d.d <= ${DAILY_DAYS} OR d.d % 7 = 0)`}`;
 /** A slow rise with a yearly wave, different per item. @param {string} base @param {string} item */
 const priceOnDay = (base, item) =>
   `round((${base} * (1 - 0.06 * d.d / 365.0 + 0.05 * sin((d.d + ${item} * 37) / 58.0)))::numeric, 2)`;
@@ -178,6 +178,8 @@ async function seedLoose(db, uid, parts, figs) {
   );
 }
 
+const SETS_PER_STATEMENT = 500;
+
 /** Market prices now and their history, in the accounts' currency; one set in fifty has none, as in life.
  * New for every set, used for the third held used: the application fetches the conditions it needs.
  * @param {any} db @param {Size} size @param {string} currency */
@@ -190,13 +192,16 @@ async function seedPrices(db, size, currency) {
        FROM ${setsPriced} WHERE ${wanted}`,
     [size.sets, currency],
   );
-  await db.run(
-    `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price, recorded_at)
-     SELECT nr, c, $2, p, p + 1, p * 0.6, p * 1.8, NOW() - make_interval(days => day)
-       FROM (SELECT (10000+g)||'-1' AS nr, c.c, d.d AS day, ${priceOnDay('(30+(g%500))*f', 'g')} AS p
-               FROM ${setsPriced}, ${daysSql(size)} AND ${wanted}) x`,
-    [size.sets, currency],
-  );
+  // In portions: a trigger rebuilds the value curves of every price in a statement, and all of them in one come
+  // too close to the pool's time limit on a busy runner.
+  for (let from = 1; from <= size.sets; from += SETS_PER_STATEMENT)
+    await db.run(
+      `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price, recorded_at)
+       SELECT nr, c, $2, p, p + 1, p * 0.6, p * 1.8, NOW() - make_interval(days => day)
+         FROM (SELECT (10000+g)||'-1' AS nr, c.c, d.d AS day, ${priceOnDay('(30+(g%500))*f', 'g')} AS p
+                 FROM ${setsPriced}, ${daysSql(size)} AND ${wanted} AND g BETWEEN $3 AND $4) x`,
+      [size.sets, currency, from, from + SETS_PER_STATEMENT - 1],
+    );
   await db.run(
     `INSERT INTO part_price_cache (part_number, color_id, condition, currency_code, avg_price, qty_avg_price)
      SELECT part_number, color_id, 'N', $1, 0.06 + (color_id % 45) / 100.0, 0.07 + (color_id % 45) / 100.0

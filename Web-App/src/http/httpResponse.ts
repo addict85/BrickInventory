@@ -140,6 +140,8 @@ export function handleRouteError(
 /** SQLSTATE of the integrity rules → response. The log still names the violated rule. */
 const DB_RULES: Record<string, [ErrorCode, ErrorKind]> = {
   '22003': ['value_invalid', 'invalid'], // numeric_value_out_of_range
+  '22021': ['value_invalid', 'invalid'], // character_not_in_repertoire, a NUL in a text
+  '22P05': ['value_invalid', 'invalid'], // untranslatable_character, a NUL inside jsonb
   '22P02': ['value_invalid', 'invalid'], // invalid_text_representation
   '23502': ['value_invalid', 'invalid'], // not_null_violation
   '23514': ['value_invalid', 'invalid'], // check_violation
@@ -164,6 +166,17 @@ function missedByContract(error: unknown): string | null {
   return `${e.code}${rule ? ` (${rule})` : ''} ${String(e.stack ?? errorMessage(error))}`;
 }
 
+/** What the form parser says about a form that breaks off or is none: plain errors without a code, so the texts are
+ * the only mark. One it words differently after an update stays a 500 in the log, never a silent success. */
+const FORM_BROKEN = new Set([
+  'Multipart: Boundary not found',
+  'Malformed part header',
+  'Unexpected end of form',
+  'Unexpected end of file',
+  'Malformed content type',
+  'Missing Content-Type',
+]);
+
 /** Without a status a file that is too large would look like a server error; here it
  * becomes 413 or 400 with a code, and an exhausted pool 503. */
 function knownError<T>(e: T): T | Error {
@@ -181,6 +194,7 @@ function knownError<T>(e: T): T | Error {
   if (clientLeft(e)) return fileError('invalid', 'request_unreadable');
   if (typeof m?.type === 'string' && /^(charset|encoding)\.unsupported$|^entity\.verify\.failed$/.test(m.type))
     return fileError('invalid', 'request_unreadable');
+  if (e instanceof Error && FORM_BROKEN.has(e.message)) return fileError('invalid', 'upload_invalid');
   if (m?.name !== 'MulterError') return e;
   const tooLarge = m.code === 'LIMIT_FILE_SIZE';
   return fileError(tooLarge ? 'too_large' : 'invalid', tooLarge ? 'file_too_large' : 'upload_invalid');

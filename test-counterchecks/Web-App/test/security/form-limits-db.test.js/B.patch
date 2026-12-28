@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/security/form-limits-db.test.js
+Breaks: a form the parser gives up on is taken for a server error
+Red: a form that breaks off or is none is 400
+
+diff --git a/Web-App/src/http/httpResponse.ts b/Web-App/src/http/httpResponse.ts
+--- a/Web-App/src/http/httpResponse.ts
++++ b/Web-App/src/http/httpResponse.ts
+@@ -194,7 +194,7 @@
+   if (clientLeft(e)) return fileError('invalid', 'request_unreadable');
+   if (typeof m?.type === 'string' && /^(charset|encoding)\.unsupported$|^entity\.verify\.failed$/.test(m.type))
+     return fileError('invalid', 'request_unreadable');
+-  if (e instanceof Error && FORM_BROKEN.has(e.message)) return fileError('invalid', 'upload_invalid');
++  if (e instanceof Error && false) return fileError('invalid', 'upload_invalid');
+   if (m?.name !== 'MulterError') return e;
+   const tooLarge = m.code === 'LIMIT_FILE_SIZE';
+   return fileError(tooLarge ? 'too_large' : 'invalid', tooLarge ? 'file_too_large' : 'upload_invalid');

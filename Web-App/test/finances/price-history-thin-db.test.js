@@ -29,7 +29,13 @@ const P = process.pid;
 const SET = `thn${P}-1`;
 const PART = `thn${P}p`;
 const FIG = `thn${P}f`;
-const DAYS = 400;
+/** How far back the prices go: at least 400 days, and from there to a Monday early in a month. The first price must
+ * have a later one in its week and its month; otherwise it stays for that reason, and A shows nothing. */
+const DAYS =
+  Array.from({ length: 60 }, (_, i) => 400 + i).find(d => {
+    const first = new Date(Date.now() - d * 86_400_000);
+    return first.getUTCDay() === 1 && first.getUTCDate() <= 20;
+  }) ?? 400;
 const STATE = `DELETE FROM run_state WHERE key LIKE 'price_history_thinned_%'`;
 
 test('older prices are thinned without moving a figure', { concurrency: 1, timeout: 90_000 }, async t => {
@@ -104,7 +110,7 @@ test('older prices are thinned without moving a figure', { concurrency: 1, timeo
         Array.from({ length: 91 }, (_, i) => i),
         `the last 90 days keep every price (${where})`,
       );
-      // 45 weeks, 11 months and the first one: nowhere near the 310 days there were.
+      // 45 to 50 weeks, 11 to 13 months and the first one: nowhere near the 310 days there were.
       const old = kept.filter(a => a > 97).length;
       assert.ok(old >= 43 && old <= 70, `${where}: ${old} older prices`);
     }

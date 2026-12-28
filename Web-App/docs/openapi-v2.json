@@ -6469,7 +6469,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "week",
+                "month",
+                "year",
+                "max"
+              ]
             }
           }
         ],
@@ -6645,7 +6650,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "week",
+                "month",
+                "year",
+                "max"
+              ]
             }
           },
           {
@@ -7302,7 +7312,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "set",
+                "manual"
+              ]
             }
           },
           {
@@ -8420,7 +8433,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "set",
+                "manual"
+              ]
             }
           }
         ],
@@ -16042,7 +16058,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "enum": [
+                "week",
+                "month",
+                "year",
+                "max"
+              ]
             }
           }
         ],

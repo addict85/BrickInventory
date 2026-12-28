@@ -1,7 +1,7 @@
 import type { Viewer } from '../household';
 import type { Scope } from './calculation/prices';
 import { profitLossSnapshot, valuationVersion, type Position } from './calculation/profitLoss';
-import { valueCurve, PERIODS, type Period } from './portfolio/curve';
+import { valueCurve, type Period } from './portfolio/curve';
 import { niceTicks, timeFraction, timeTicks } from './portfolio/axes';
 import { inTenThousandths, toCents } from '../contract/money';
 import type { FinancesContext } from './context';
@@ -13,8 +13,6 @@ import { z } from 'zod';
 const money = (v: number) => toCents(inTenThousandths(v) ?? 0);
 const sum = (ps: Position[], unit: (p: Position) => number) =>
   toCents(ps.reduce((total, p) => total + (inTenThousandths(unit(p)) ?? 0) * (p.quantity || 1), 0));
-
-export const periodFrom = (v: unknown): Period => ((PERIODS as readonly unknown[]).includes(v) ? (v as Period) : 'max');
 
 /** The positions the cards, the price range and the chart all cover: those with a purchase AND
  * a market price; without a single one, every position with a market price (then no P/L). */

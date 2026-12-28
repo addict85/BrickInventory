@@ -3,7 +3,6 @@
  * every field named, so the web page draws them with the owner's own tables and cards. */
 import { pageFrom, type PageRequest } from '../../infra/page';
 import type { Query } from '../../contract';
-import { periodFrom } from '../../finances';
 import type { SharesContext } from '../context';
 import type { Guest } from '../guest';
 import { amount, ifPrices, image, isoTime } from './viewsValues';
@@ -130,7 +129,7 @@ export async function guestValuationMinifigs(k: SharesContext, g: Guest, q: Valu
 
 /** The owner's overview for one period; what only purchase prices make is null or zero without them. */
 export async function guestOverview(k: SharesContext, g: Guest, q: Query<'GET /api/v2/share/finances/overview'>) {
-  const o = await k.finances.financeOverview(g.owner, [g.owner], periodFrom(q.period ?? 'max'));
+  const o = await k.finances.financeOverview(g.owner, [g.owner], q.period ?? 'max');
   const p = g.showPurchasePrices;
   const c = o.cards;
   const section = (s: { purchase: number; value: number }) => ({ purchase: p ? s.purchase : null, value: s.value });
@@ -171,7 +170,7 @@ export async function guestOverview(k: SharesContext, g: Guest, q: Query<'GET /a
  * purchase prices only if the owner allowed them. */
 export async function guestFinances(k: SharesContext, g: Guest, q: PageRequest) {
   const prices = g.showPurchasePrices;
-  const overview = await k.finances.financeOverview(g.owner, [g.owner], periodFrom('max'));
+  const overview = await k.finances.financeOverview(g.owner, [g.owner], 'max');
   const valuation = await k.finances.valueSets(g.owner, [g.owner]);
   const { entries, ...page } = pageFrom(valuation.sets, q);
   const c = overview.cards;

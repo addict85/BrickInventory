@@ -287,6 +287,6 @@ export const routes = {
     access: 'guest',
     small: true,
     response: GuestFinanceOverviewResponse,
-    query: query({ period: queryField.text(20) }),
+    query: query({ period: queryField.period }),
   },
 } satisfies Record<string, Route>;
