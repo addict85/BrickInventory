@@ -23,6 +23,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-29
+
 ### Behoben
 
 - Bauliste eines Sets: Die Leiste mit der Zahl fehlender Teile und «BrickLink XML» steht am Ende der Liste und liegt nicht
@@ -402,7 +404,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/addict85/BrickInventory/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/addict85/BrickInventory/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0

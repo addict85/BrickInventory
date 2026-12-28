@@ -197,13 +197,15 @@ jobs:
           ROLE_COMBINED_CONFIRMED: '1'
         run: bash ../.github/scripts/zap-server.sh
       # Passive run without sign-in; -I: warnings alone are not red, .github/zap-rules.tsv says what is.
+      # -P, in all three scans: otherwise ZAP picks a port from the ephemeral range and binds it only after loading
+      # its add-ons. On the host network another connection can have it by then, and ZAP ends without a scan.
       - name: ZAP-Baseline
         uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: http://localhost:3000
           docker_name: zaproxy/zap-stable:2.17.0@sha256:030d3df57735dacbb83464854758e674dd9ad01d79d12a129a8e58b1fd384238
           rules_file_name: .github/zap-rules.tsv
-          cmd_options: '-I'
+          cmd_options: '-I -P 18090'
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-bericht
