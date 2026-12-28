@@ -37,6 +37,10 @@ export type OpenRequest<K extends Key> = ContractRequest<K, Request>;
 
 const QUERY_AT_MOST = 4000;
 
+/** PostgreSQL stores no NUL: a text with one in the address would come back from any query as a 500. Bodies lose
+ * theirs in the contract's text types. */
+const hasNul = (value: string) => value.includes('\0');
+
 const IDS = new Set(['id']);
 type Checked = { input: unknown; queryArgs: unknown; pathArgs: Record<string, unknown>; ifMatch: string | null };
 
@@ -70,7 +74,7 @@ export function checkedPathArgs(
   for (const [name, schema] of Object.entries(PATH as Record<string, z.ZodType>)) {
     if (!Object.hasOwn(params, name)) continue;
     const r = schema.safeParse(params[name]);
-    if (!r.success) return { field: name, id: IDS.has(name) };
+    if (!r.success || hasNul(String(params[name]))) return { field: name, id: IDS.has(name) };
     args[name] = r.data;
   }
   const unknownParam = Object.keys(params).find(name => !Object.hasOwn(PATH, name));
@@ -81,7 +85,7 @@ export function checkedPathArgs(
  * mistake the type. Like the other steps it sends its own error and then answers false. */
 function queryTextsOk(req: Request, res: Response): boolean {
   for (const [name, value] of Object.entries(req.query ?? {}))
-    if (typeof value !== 'string' || value.length > QUERY_AT_MOST) {
+    if (typeof value !== 'string' || value.length > QUERY_AT_MOST || hasNul(value)) {
       sendError(req, res, 'invalid', 'input_invalid', { field: name.slice(0, 40) });
       return false;
     }

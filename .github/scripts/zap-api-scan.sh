@@ -19,20 +19,27 @@ if [ -z "$token" ]; then
 fi
 echo "::add-mask::$token"
 # Without the header every operation would only show the 401: a scan that tests nothing.
-test "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$BASE/api/v2/auth/me")" = 200
+# The list of sets, not auth/me: that one also answers an account held back, for example for want of a second factor.
+opens() { test "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$BASE/api/v2/sets")" = 200; }
+if ! opens; then
+  echo "::error title=ZAP-API::the scan account does not reach the collection"
+  exit 1
+fi
 
 work=$(mktemp -d)
 chmod 777 "$work"
 node ../.github/scripts/zap-openapi.js docs/openapi-v2.json "$work/openapi.json" "$BASE"
 cp ../.github/zap-api-rules.tsv "$work/rules.tsv"
 
-# Should the scan end its own access, the throwaway database names the statement that did it: the server logs
-# refused requests only, and the one that ended the access was answered.
-psql -q "$DATABASE_URL" <<'SQL'
-CREATE TABLE public.zap_ended (at timestamptz DEFAULT clock_timestamp(), statement text);
-CREATE FUNCTION zap_ended() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS
-  $$ BEGIN INSERT INTO public.zap_ended (statement) VALUES (current_query()); RETURN OLD; END $$;
-CREATE TRIGGER zap_ended AFTER DELETE ON api_tokens FOR EACH ROW EXECUTE FUNCTION zap_ended();
+# ZAP also calls paths the description leaves out, the logout among them. In this throwaway database an access
+# therefore cannot be deleted; otherwise everything after that call would only test the 401.
+psql -q -v ON_ERROR_STOP=1 "$DATABASE_URL" <<'SQL'
+CREATE FUNCTION public.zap_keeps_access() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;
+CREATE TRIGGER zap_keeps_access BEFORE DELETE ON api_tokens FOR EACH ROW EXECUTE FUNCTION public.zap_keeps_access();
+-- One account sends thousands of requests within minutes: the throttle would answer nearly all of them with 429.
+CREATE FUNCTION public.zap_unthrottled() RETURNS trigger LANGUAGE plpgsql AS
+  $$ BEGIN NEW.units := 0; NEW.jobs := 0; NEW.last_allowed := true; RETURN NEW; END $$;
+CREATE TRIGGER zap_unthrottled BEFORE INSERT OR UPDATE ON api_budget FOR EACH ROW EXECUTE FUNCTION public.zap_unthrottled();
 SQL
 
 export ZAP_AUTH_HEADER_VALUE="Bearer $token"
@@ -42,13 +49,9 @@ docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
   -r zap-api.html -J zap-api.json \
   -z '-config scanner.maxScanDurationInMins=25 -config scanner.maxRuleDurationInMins=3' || status=$?
 
-# An access that ended during the scan leaves nothing but 401 answers, and those look like a clean result.
-if [ "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$BASE/api/v2/auth/me")" = 401 ]; then
-  echo "::error title=ZAP-API::the scan account's access ended before the scan did"
-  psql "$DATABASE_URL" -c "SELECT at, statement FROM zap_ended ORDER BY at" || true
-  minute=$(psql -At "$DATABASE_URL" -c "SET timezone = 'UTC'; SELECT to_char(min(at), 'YYYY-MM-DD\"T\"HH24:MI:SS') FROM zap_ended" | tail -1 || true)
-  # The refused requests just before it show where in the list of operations the scan was.
-  jq -r --arg m "$minute" 'select(.time < $m) | "\(.time[11:19]) \(.message[0:160])"' "$RUNNER_TEMP/server.log" | tail -40 || true
+# An access lost during the scan leaves nothing but refusals, and those look like a clean result.
+if ! opens; then
+  echo "::error title=ZAP-API::the scan account lost its access before the scan ended"
   status=1
 fi
 

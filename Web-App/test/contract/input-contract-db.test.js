@@ -13,6 +13,7 @@
  *   C  in checkInput the validators' own error ignored (always
  *      input_invalid) → red: “the validators from validate.ts answer like the
  *      route”
+ *   D  hasNul() always false → red: “a NUL in the address is 400”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -84,6 +85,13 @@ test('inputs against the contract', { concurrency: 1 }, async t => {
     });
     assert.equal(ok.status, 200, `valid input rejected: ${ok.code}`);
     assert.equal((await openedUser(_req, db, uid))?.first_name, 'Brickfan');
+  });
+
+  await t.test('a NUL in the address is 400, not a failed database query', async () => {
+    for (const path of ['sets?theme=a%00', 'parts?search=%00', 'catalog/sets?q=%00', 'parts/%00/1/sets']) {
+      const r = await send('GET', `/api/v2/${path}`);
+      assert.deepEqual([r.status, r.code], [400, 'input_invalid'], path);
+    }
   });
 
   await t.test('a repeated query value is 400', async () => {

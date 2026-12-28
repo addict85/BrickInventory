@@ -182,8 +182,10 @@ jobs:
           COOKIE_SECURE: '0'
           # The signed-in scan has no device key; its access would end after ten minutes, in the middle of the scan.
           REQUEST_PROOF_REQUIRED_FROM: 'off'
+          # Its account has no second factor either; with the default every route would only answer 403.
+          REQUIRE_SECOND_FACTOR: admins
           # Operation refuses a switched-off protection unless it is named here.
-          PROTECTION_OFF_CONFIRMED: COOKIE_SECURE,REQUEST_PROOF_REQUIRED_FROM
+          PROTECTION_OFF_CONFIRMED: COOKIE_SECURE,REQUEST_PROOF_REQUIRED_FROM,REQUIRE_SECOND_FACTOR
           PORT: '3000'
           WEB_WORKERS: '1'
           DATABASE_URL: postgres://zap:zap-run-only@localhost:5432/zap
