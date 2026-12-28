@@ -42,12 +42,12 @@ class StoreEncryptionTest {
         folder.deleteRecursively()
     }
 
-    /** Like the keystore: changes the text reversibly; [situation] controls what open() reports. */
+    /** Like the keystore: changes the text reversibly; [finding] controls what open() reports. */
     private class Vault : TokenEncryption {
-        var situation: VaultFinding? = null
+        var finding: VaultFinding? = null
         override fun encrypt(plaintext: String) = "umhuellt:" + plaintext.reversed()
         override fun decrypt(saved: String) = saved.removePrefix("umhuellt:").reversed()
-        override fun open(saved: String): VaultFinding = situation ?: VaultFinding.Readable(decrypt(saved))
+        override fun open(saved: String): VaultFinding = finding ?: VaultFinding.Readable(decrypt(saved))
     }
 
     private val vault = Vault()
@@ -91,14 +91,14 @@ class StoreEncryptionTest {
     fun `a locked keystore does not replace the key`() {
         StoreKey(file, vault).fetch()
         val before = onDisk()
-        vault.situation = VaultFinding.LockedState
+        vault.finding = VaultFinding.LockedState
         try {
             StoreKey(file, vault).fetch()
             fail("Locked must fail, not silently create a new key")
         } catch (_: IOException) {
         }
         assertEquals(before, onDisk())
-        vault.situation = VaultFinding.Gone
+        vault.finding = VaultFinding.Gone
         val newValue = StoreKey(file, vault)
         newValue.fetch()
         assertTrue("Gone means: create anew and say so", newValue.newCreated)

@@ -63,7 +63,7 @@ public class SecondFactorViewModel @Inject constructor(
 
     override fun loadSecondFactor() {
         viewModelScope.launch {
-            secondFactorStep({ account.secondFactorStatus() }) { s, d -> s.copy(active = d.active, codesRemaining = d.codesRemaining) }
+            secondFactorStep({ account.secondFactorStatus() }) { s, d -> s.copy(active = d.active, codesLeft = d.codesLeft) }
         }
     }
 
@@ -87,13 +87,13 @@ public class SecondFactorViewModel @Inject constructor(
     override fun confirmSecondFactor(code: String) {
         viewModelScope.launch {
             secondFactorStep({ account.secondFactorConfirm(code.trim()) }, R.string.zf_enabled) { s, d ->
-                s.copy(active = true, codesRemaining = d.size, secret = null, otpauth = null, codes = d)
+                s.copy(active = true, codesLeft = d.size, secret = null, otpauth = null, codes = d)
             }
         }
     }
 
     override fun renewSecondFactorCodes(): Unit = gate.run(asked = true) { proof ->
-        secondFactorStep({ account.secondFactorNewCodes(proof) }) { s, d -> s.copy(codesRemaining = d.size, codes = d) }
+        secondFactorStep({ account.secondFactorNewCodes(proof) }) { s, d -> s.copy(codesLeft = d.size, codes = d) }
     }
 
     override fun disableSecondFactor(): Unit = gate.run(asked = true) { proof ->

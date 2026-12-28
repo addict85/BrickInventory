@@ -97,7 +97,7 @@ public data class BalanceRun(
     /** The card it is currently stuck on. */
     val number: String = "",
     /** Seconds until the next attempt, or 0 while the query runs. */
-    val waitSec: Int = 0,
+    val waitSeconds: Int = 0,
 )
 
 /** A released PDF; without [id] that of all vouchers. */

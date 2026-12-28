@@ -92,7 +92,7 @@ class TokenVaultTest {
         return testTokenParts(store, vault, TestDevice(ctx, store, cipher), scope).also { it.store().waitOnStart() }
     }
 
-    private fun plate(): Preferences = runBlocking { store.data.first() }
+    private fun stored(): Preferences = runBlocking { store.data.first() }
 
     private fun put(plaintext: String? = null, secret: String? = null) = runBlocking {
         store.edit {
@@ -113,8 +113,8 @@ class TokenVaultTest {
         assertEquals("A plaintext token does not count as a sign-in", "", runBlocking { prefs.tokenNow() })
         assertEquals("", runBlocking { prefs.authToken.first() })
         assertTrue("There was something to remove", runBlocking { prefs.adoptOldToken() })
-        assertNull("The plaintext must be gone", plate()[TokenStore.AUTH_TOKEN])
-        assertNull("Nothing is taken over from the plaintext", plate()[TokenStore.AUTH_TOKEN_ENC])
+        assertNull("The plaintext must be gone", stored()[TokenStore.AUTH_TOKEN])
+        assertNull("Nothing is taken over from the plaintext", stored()[TokenStore.AUTH_TOKEN_ENC])
         assertFalse("On the second start there is nothing left to do", runBlocking { prefs.adoptOldToken() })
     }
 
@@ -123,7 +123,7 @@ class TokenVaultTest {
         put()
         runBlocking { store.edit { it[TokenStore.USERNAME] = "brickfan" } }
         val prefs = start()
-        val p = plate()
+        val p = stored()
         assertNull("The address is still in plaintext after the start", p[TokenStore.SERVER_URL])
         assertNull("The name is still in plaintext after the start", p[TokenStore.USERNAME])
         for (secret in listOf(p[TokenStore.SERVER_URL_SECRET], p[TokenStore.USERNAME_SECRET]))
@@ -138,7 +138,7 @@ class TokenVaultTest {
             prefs.saveServerUrl("https://brick.example/neu")
             prefs.saveUsername("anna")
         }
-        val after = plate()
+        val after = stored()
         assertFalse(TokenStore.SERVER_URL in after.asMap() || TokenStore.USERNAME in after.asMap())
         val newValue = start()
         assertEquals("https://brick.example/neu", runBlocking { newValue.serverUrlNow() })
@@ -163,7 +163,7 @@ class TokenVaultTest {
         val prefs = start(cipher = twoKey)
         assertEquals("https://brick.example", runBlocking { prefs.serverUrlNow() })
         assertEquals("brickfan", runBlocking { prefs.username.first() })
-        val p = plate()
+        val p = stored()
         assertFalse("The earlier form is gone", TokenStore.SERVER_URL_ENC in p.asMap() || TokenStore.USERNAME_ENC in p.asMap())
         assertEquals(
             VaultFinding.Readable("https://brick.example"),
@@ -182,14 +182,14 @@ class TokenVaultTest {
         locked = true
         val before = start(cipher = twoKey)
         assertEquals("A plaintext of an older version stays readable", "https://brick.example", runBlocking { before.serverUrlNow() })
-        assertEquals("Locked: not taken over, but not lost either", "https://brick.example", plate()[TokenStore.SERVER_URL])
+        assertEquals("Locked: not taken over, but not lost either", "https://brick.example", stored()[TokenStore.SERVER_URL])
         locked = false
         val after = start(cipher = twoKey)
         assertEquals("https://brick.example", runBlocking { after.serverUrlNow() })
-        assertNull(plate()[TokenStore.SERVER_URL])
+        assertNull(stored()[TokenStore.SERVER_URL])
         locked = true
         assertEquals("Locked, the address is not readable", "", runBlocking { start(cipher = twoKey).serverUrlNow() })
-        assertTrue("And yet not deleted", TokenStore.SERVER_URL_SECRET in plate().asMap())
+        assertTrue("And yet not deleted", TokenStore.SERVER_URL_SECRET in stored().asMap())
         locked = false
         assertEquals("https://brick.example", runBlocking { start(cipher = twoKey).serverUrlNow() })
     }
@@ -199,7 +199,7 @@ class TokenVaultTest {
         put(plaintext = "")
         val prefs = start()
         assertFalse(runBlocking { prefs.adoptOldToken() })
-        assertFalse(TokenStore.AUTH_TOKEN in plate().asMap())
+        assertFalse(TokenStore.AUTH_TOKEN in stored().asMap())
         assertEquals("", runBlocking { prefs.tokenNow() })
     }
 
@@ -208,8 +208,8 @@ class TokenVaultTest {
         put(plaintext = "alt")
         val prefs = start()
         runBlocking { prefs.saveAuthToken("neu") }
-        assertNull("The old plaintext disappears on writing", plate()[TokenStore.AUTH_TOKEN])
-        assertEquals("ENC(uen)", plate()[TokenStore.AUTH_TOKEN_ENC])
+        assertNull("The old plaintext disappears on writing", stored()[TokenStore.AUTH_TOKEN])
+        assertEquals("ENC(uen)", stored()[TokenStore.AUTH_TOKEN_ENC])
         assertEquals("neu", runBlocking { start().tokenNow() })
     }
 
@@ -224,8 +224,8 @@ class TokenVaultTest {
         put(plaintext = "alt", secret = "ENC(uen)")
         val parts = startParts()
         runBlocking { parts.writer.clearSession() }
-        assertFalse(TokenStore.AUTH_TOKEN in plate().asMap())
-        assertFalse(TokenStore.AUTH_TOKEN_ENC in plate().asMap())
+        assertFalse(TokenStore.AUTH_TOKEN in stored().asMap())
+        assertFalse(TokenStore.AUTH_TOKEN_ENC in stored().asMap())
         assertEquals("Signed in again via the old stock", "", runBlocking { start().tokenNow() })
     }
 
@@ -251,12 +251,12 @@ class TokenVaultTest {
         var locked = true
         val vault = UnlockVault(Strict { locked }, Fake())
         runBlocking { start(vault).adoptOldToken() }
-        assertEquals("Locked, the old stock stays as it is", "ENC(tla)", plate()[TokenStore.AUTH_TOKEN_ENC])
+        assertEquals("Locked, the old stock stays as it is", "ENC(tla)", stored()[TokenStore.AUTH_TOKEN_ENC])
 
         locked = false
         val prefs = start(vault)
         runBlocking { prefs.adoptOldToken() }
-        val secret = plate()[TokenStore.AUTH_TOKEN_ENC]!!
+        val secret = stored()[TokenStore.AUTH_TOKEN_ENC]!!
         assertFalse("Re-keyed: $secret", vault.stale(secret))
         assertEquals("alt", runBlocking { start(vault).tokenNow() })
     }
@@ -270,12 +270,12 @@ class TokenVaultTest {
         val vault = UnlockVault(Strict { locked }, old)
         val prefs = start(vault)
         runBlocking { prefs.upgradeToken() }
-        assertEquals("Locked, it stays as it is", "ENC(tla)", plate()[TokenStore.AUTH_TOKEN_ENC])
+        assertEquals("Locked, it stays as it is", "ENC(tla)", stored()[TokenStore.AUTH_TOKEN_ENC])
         assertEquals("Locked, the old key stays", 0, old.forget)
 
         locked = false
         runBlocking { prefs.upgradeToken() }
-        val secret = plate()[TokenStore.AUTH_TOKEN_ENC]!!
+        val secret = stored()[TokenStore.AUTH_TOKEN_ENC]!!
         assertFalse("Upgraded without restart: $secret", vault.stale(secret))
         assertEquals("alt", runBlocking { prefs.tokenNow() })
         assertEquals("The old key is deleted afterwards", 1, old.forget)

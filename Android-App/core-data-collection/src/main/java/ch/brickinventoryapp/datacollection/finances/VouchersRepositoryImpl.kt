@@ -127,7 +127,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
     /**
      * Query the balance at LEGO. Without a refresh of its own: a run asks card after card, and its caller
      * fetches the list once at the end (refreshVouchers). A blocked query becomes success=false because the
-     * pass over all cards needs `reason` and `waitSec` from the body; other errors stay errors.
+     * pass over all cards needs `reason` and `waitSeconds` from the body; other errors stay errors.
      */
     override suspend fun balance(id: Int): Outcome<BalanceInfo> = safeCall {
         val response = api.queryBalance(id)
@@ -155,7 +155,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
             displayed = it.displayed,
             currencyChanged = it.currencyChanged,
             reason = it.reason,
-            waitSec = it.waitSeconds,
+            waitSeconds = it.waitSeconds,
             error = it.error,
             removed = it.removed
         )

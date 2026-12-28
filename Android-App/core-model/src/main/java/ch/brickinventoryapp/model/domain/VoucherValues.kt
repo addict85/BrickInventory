@@ -21,7 +21,7 @@ public sealed interface VoucherStorage {
 
 /**
  * The response to a balance query. Without [success] [reason] names the kind of refusal
- * („abstand“ with [waitSec], „botschutz“, „konto“) and [error] the server's sentence.
+ * („abstand“ with [waitSeconds], „botschutz“, „konto“) and [error] the server's sentence.
  */
 public data class BalanceInfo(
     val success: Boolean,
@@ -29,7 +29,7 @@ public data class BalanceInfo(
     val displayed: String? = null,
     val currencyChanged: Boolean = false,
     val reason: String? = null,
-    val waitSec: Int? = null,
+    val waitSeconds: Int? = null,
     val error: String? = null,
     /** The server removed the card at 0.00 (the account's switch); restorable for a few days. */
     val removed: Boolean = false,

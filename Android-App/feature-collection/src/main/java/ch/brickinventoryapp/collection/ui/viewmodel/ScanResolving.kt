@@ -89,7 +89,7 @@ internal class ScanResolving(
                     it.copy(
                         result = setNum, setName = found.name ?: setNum, imageUrl = found.imageUrl, imageLocal = found.imageLocal,
                         year = found.year, pieces = found.pieces, theme = found.theme, minifigs = found.minifigs,
-                        unsafe = found.unsafe, add = Operation.Done, ownershipQuantity = 0,
+                        uncertain = found.uncertain, add = Operation.Done, ownershipQuantity = 0,
                     )
                 }
                 // "Already in your collection (×N)": a child of this scan, so the display does not wait on it and
@@ -130,7 +130,7 @@ internal class ScanResolving(
                 state.update {
                     it.copy(
                         result = d.setNumber, setName = d.name ?: d.setNumber, imageUrl = d.imageUrl, imageLocal = d.imageLocal,
-                        year = d.year, pieces = d.numParts, theme = d.themeName, minifigs = d.minifigs, unsafe = true,
+                        year = d.year, pieces = d.numParts, theme = d.themeName, minifigs = d.minifigs, uncertain = true,
                         add = Operation.Done, ownershipQuantity = if (d.owned) d.ownedQuantity.coerceAtLeast(1) else 0,
                     )
                 }

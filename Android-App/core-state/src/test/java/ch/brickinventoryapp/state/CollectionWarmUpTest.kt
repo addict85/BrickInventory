@@ -100,8 +100,8 @@ class CollectionWarmUpTest {
         }
     }
 
-    /** The app start: [situation] decides whether warming may start; the lists come from [paths]. */
-    private fun TestScope.warmUp(paths: PathServer, situation: NetworkState.Kind): CollectionWarmUp {
+    /** The app start: [networkKind] decides whether warming may start; the lists come from [paths]. */
+    private fun TestScope.warmUp(paths: PathServer, networkKind: NetworkState.Kind): CollectionWarmUp {
         val api = paths.onTick()
         val parts = testPartsRepository(api)
         val root = File(System.getProperty("java.io.tmpdir"), "bim-start-${System.nanoTime()}")
@@ -116,7 +116,7 @@ class CollectionWarmUpTest {
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(404).message("x")
                 .body("".toResponseBody("image/jpeg".toMediaType())).build()
         }.build()
-        val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, settings, images, testPowerState())
+        val prewarmer = PreviewPrewarmer(memory, testNetworkState { networkKind }, settings, images, testPowerState())
         val credentials = object : Credentials {
             override suspend fun serverUrlNow() = "https://brick.example"
             override suspend fun tokenNow() = "token"

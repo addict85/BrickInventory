@@ -107,11 +107,11 @@ internal data class GainSumsRow(
     val positionsValued: Int? = null,
     val positionsWithoutMarketPrice: Int? = null,
     val positionsWithoutPurchasePrice: Int? = null,
-    @SerialName("basisCostBasis") val baselineCostBasis: String? = null,
+    @SerialName("basisCostBasis") val baselineCost: String? = null,
     @SerialName("basisMarketValue") val baselineMarketValue: String? = null,
     @SerialName("basisPnlAmount") val baselinePnlAmount: String? = null,
-    val withoutMarketPriceCostBasis: String? = null,
-    val withoutPurchasePriceMarketValue: String? = null,
+    @SerialName("withoutMarketPriceCostBasis") val costWithoutMarketPrice: String? = null,
+    @SerialName("withoutPurchasePriceMarketValue") val marketValueWithoutPurchasePrice: String? = null,
 )
 
 private fun Money?.row() = this?.tenThousandths
@@ -124,7 +124,7 @@ internal object FinanceRows {
         v.currency,
         v.condition,
         v.cacheTtlHours,
-        v.purchasePricesForeignCurrency,
+        v.foreignCurrencyPurchases,
         v.sets.map { s ->
             ValuationSetRow(
                 s.setNumber, s.addedAt?.toString(), s.name, s.year, s.quantity, s.imageLocal, s.imageUrl,
@@ -155,7 +155,7 @@ internal object FinanceRows {
     )
 
     fun partsValuation(v: PartsValuationView) =
-        PartsValuationRow(v.currency, v.parts.map(ManualRows::manualPart), null, v.valueTotal.row(), v.purchasePricesForeignCurrency)
+        PartsValuationRow(v.currency, v.parts.map(ManualRows::manualPart), null, v.valueTotal.row(), v.foreignCurrencyPurchases)
 
     fun partsValuation(row: PartsValuationRow) =
         PartsValuationView(
@@ -166,7 +166,7 @@ internal object FinanceRows {
         )
 
     fun figuresValuation(v: FiguresValuationView) =
-        FiguresValuationRow(v.currency, v.figs.map(ManualRows::manualMinifig), null, v.valueTotal.row(), v.purchasePricesForeignCurrency)
+        FiguresValuationRow(v.currency, v.figs.map(ManualRows::manualMinifig), null, v.valueTotal.row(), v.foreignCurrencyPurchases)
 
     fun figuresValuation(row: FiguresValuationRow) =
         FiguresValuationView(
@@ -180,9 +180,9 @@ internal object FinanceRows {
         v.currency,
         v.totals.let { t ->
             GainSumsRow(
-                t.purchase, t.current, t.pnlPercent, t.purchasePricesForeignCurrency, t.grandTotal, t.positions,
-                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.baselineCostBasis,
-                t.baselineMarketValue, t.baselinePnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
+                t.purchase, t.current, t.pnlPercent, t.foreignCurrencyPurchases, t.grandTotal, t.positions,
+                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.baselineCost,
+                t.baselineMarketValue, t.baselinePnlAmount, t.costWithoutMarketPrice, t.marketValueWithoutPurchasePrice
             )
         },
         v.sets.map { g ->
@@ -198,8 +198,8 @@ internal object FinanceRows {
         row.totals.let { t ->
             GainSumsView(
                 t.purchase, t.current, t.pnlPercent, t.foreignCurrencyPrices, t.grandTotal, t.positions,
-                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.baselineCostBasis,
-                t.baselineMarketValue, t.baselinePnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
+                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.baselineCost,
+                t.baselineMarketValue, t.baselinePnlAmount, t.costWithoutMarketPrice, t.marketValueWithoutPurchasePrice
             )
         },
         row.sets.map { g ->

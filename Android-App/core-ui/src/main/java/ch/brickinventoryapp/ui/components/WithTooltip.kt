@@ -26,10 +26,10 @@ import androidx.compose.ui.window.PopupPositionProvider
 @Composable
 public fun WithTooltip(text: String, modifier: Modifier = Modifier, button: @Composable () -> Unit) {
     val spacing = with(LocalDensity.current) { TOOLTIP_GAP.roundToPx() }
-    val situation = remember(spacing) { ViaTheButton(spacing) }
+    val position = remember(spacing) { ViaTheButton(spacing) }
     Box(modifier) {
         TooltipBox(
-            positionProvider = situation,
+            positionProvider = position,
             tooltip = { PlainTooltip { Text(text) } },
             state = rememberTooltipState(),
             content = button,

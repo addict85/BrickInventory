@@ -416,8 +416,10 @@ private fun ColumnScope.CatalogDetails(
     // Same shape as the buttons above, not a TextButton: it stood out as a plain link instead
     // of a third action of equal weight.
     OutlinedButton(
-        onClick = { onBrickLink(blUrl) }, modifier = button,
-        colors = secondaryButtonColors(), border = secondaryButtonBorder()
+        onClick = { onBrickLink(blUrl) },
+        modifier = button,
+        colors = secondaryButtonColors(),
+        border = secondaryButtonBorder(),
     ) {
         Icon(Icons.Default.ShoppingCart, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.small))

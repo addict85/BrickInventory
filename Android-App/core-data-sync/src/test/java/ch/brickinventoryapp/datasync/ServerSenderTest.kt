@@ -104,7 +104,8 @@ class ServerSenderTest {
         val bound = sender.forThisSession()
         bound.adopt(CreatedSet("k", "6000", "6000-1"), "a")
         bound.adoptAccepted(Editing.SetQuantity("10305-1", 1), SendOutcome.Accepted(), "a")
-        assertEquals(listOf<Any?>(testSession.now().generation, testSession.now().generation), calls.map { (it.second[1] as? SessionBound)?.generation })
+        val now = testSession.now().generation
+        assertEquals(listOf<Any?>(now, now), calls.map { (it.second[1] as? SessionBound)?.generation })
     }
 
     @Test

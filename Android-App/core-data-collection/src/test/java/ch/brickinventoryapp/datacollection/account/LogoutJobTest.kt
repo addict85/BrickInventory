@@ -45,14 +45,14 @@ class LogoutJobTest {
     }
 
     private fun account(): AccountRepository {
-        val situation = object : AccessState {
+        val state = object : AccessState {
             override fun serverUrl() = server.url("/").toString().trimEnd('/')
             override fun token() = "geheim"
             override fun tokenOrigin(): String? = NetworkPolicy.origin(serverUrl())
             override fun generation() = 0L
         }
         val client = OkHttpClient.Builder()
-            .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = {}))
+            .addInterceptor(ServerGuard(state, true, development = true, sessionExpired = {}))
             .readTimeout(2, TimeUnit.SECONDS).build()
         return testAccountRepository(
             Retrofit.Builder().baseUrl(server.url("/")).client(client)

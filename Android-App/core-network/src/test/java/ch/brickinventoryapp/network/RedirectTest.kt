@@ -35,14 +35,14 @@ class RedirectTest {
     private val a = MockWebServer().apply { start() }
     private val b = MockWebServer().apply { start() }
 
-    private val situation = object : AccessState {
+    private val state = object : AccessState {
         override fun serverUrl() = a.url("/").toString().trimEnd('/')
         override fun token() = "geheim"
         override fun tokenOrigin(): String? = NetworkPolicy.origin(serverUrl())
         override fun generation() = 0L
     }
     private val client = OkHttpClient.Builder()
-        .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = {}))
+        .addInterceptor(ServerGuard(state, true, development = true, sessionExpired = {}))
         .followRedirects(false).followSslRedirects(false)
         .readTimeout(2, TimeUnit.SECONDS).build()
 

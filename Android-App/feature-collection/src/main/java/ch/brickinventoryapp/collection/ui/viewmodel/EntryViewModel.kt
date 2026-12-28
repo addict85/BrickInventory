@@ -127,7 +127,7 @@ private fun SavedStateHandle.storePendingScan(b: BarcodeUiState) {
         hashMapOf(
             "result" to it, "source" to b.source.name, "name" to b.setName, "image" to b.imageUrl,
             "imageLocal" to b.imageLocal, "year" to b.year, "pieces" to b.pieces, "theme" to b.theme,
-            "minifigs" to b.minifigs, "owned" to b.ownershipQuantity, "unsafe" to b.unsafe,
+            "minifigs" to b.minifigs, "owned" to b.ownershipQuantity, "unsafe" to b.uncertain,
         )
     }
 }
@@ -141,6 +141,6 @@ private fun SavedStateHandle.pendingScan(): BarcodeUiState? {
         year = v["year"] as? Int, pieces = v["pieces"] as? Int, theme = v["theme"] as? String,
         minifigs = v["minifigs"] as? Int, ownershipQuantity = v["owned"] as? Int ?: 0,
         // Without the mark the number counts as a guess, and the dialog says so.
-        unsafe = v["unsafe"] as? Boolean ?: true,
+        uncertain = v["unsafe"] as? Boolean ?: true,
     )
 }

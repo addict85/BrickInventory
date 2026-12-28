@@ -167,7 +167,7 @@ class EntryViewModelTest {
         val b = vm(saved = partly).barcodeState.value
         assertEquals("75192-1", b.result)
         assertNull("a value of another type is left out", b.year)
-        assertTrue("an unknown origin counts as a guess", b.unsafe)
+        assertTrue("an unknown origin counts as a guess", b.uncertain)
     }
 
     @Test
@@ -263,7 +263,7 @@ class EntryViewModelTest {
     }
 
     /**
-     * Counter-check (measured 28.10.2026, kotlinc): the branch `catalogOpen`
+     * Counter-check (measured 28.10.2026, kotlinc): the branch `catalogPending`
      * removed → red, "added" is reported (vm_added).
      */
     @Test
@@ -272,7 +272,7 @@ class EntryViewModelTest {
             Creator(
                 listOf(
                     SetCreateStep.Done(
-                        SetRecorded(number = "99999-1", created = true, catalogOpen = true)
+                        SetRecorded(number = "99999-1", created = true, catalogPending = true)
                     )
                 )
             )

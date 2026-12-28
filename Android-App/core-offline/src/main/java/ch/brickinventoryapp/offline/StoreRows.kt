@@ -158,8 +158,8 @@ internal data class ValuationPurchaseRow(
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
     @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("kaufpreis_original") val purchasePriceOriginal: Double = 0.0,
-    @SerialName("kaufpreis_waehrung") val purchasePriceCurrency: String = "",
+    @SerialName("kaufpreis_original") val originalPurchasePrice: Double = 0.0,
+    @SerialName("kaufpreis_waehrung") val purchaseCurrency: String = "",
     @SerialName("price_estimated") val priceEstimated: Boolean = false,
     @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )

@@ -65,7 +65,7 @@ class FinanceRowsTest {
         currency = CurrencyCode.CHF,
         condition = Condition.USED,
         cacheTtlHours = 12,
-        purchasePricesForeignCurrency = 2,
+        foreignCurrencyPurchases = 2,
         totals = SumsView("1.00", "2.00", "3.00"),
         sets = listOf(
             ValuationSetView(
@@ -81,9 +81,9 @@ class FinanceRowsTest {
         currency = CurrencyCode.EUR,
         totals = GainSumsView(
             purchase = "700.00", current = "800.00", pnlPercent = 14.3,
-            purchasePricesForeignCurrency = 1, grandTotal = "900.00", positions = 3, positionsValued = 2,
-            positionsWithoutMarketPrice = 1, positionsWithoutPurchasePrice = 4, baselineCostBasis = "a", baselineMarketValue = "b",
-            baselinePnlAmount = "c", withoutMarketPriceCostBasis = "d", withoutPurchasePriceMarketValue = "e"
+            foreignCurrencyPurchases = 1, grandTotal = "900.00", positions = 3, positionsValued = 2,
+            positionsWithoutMarketPrice = 1, positionsWithoutPurchasePrice = 4, baselineCost = "a", baselineMarketValue = "b",
+            baselinePnlAmount = "c", costWithoutMarketPrice = "d", marketValueWithoutPurchasePrice = "e"
         ),
         sets = listOf(
             GainRowView(
@@ -97,7 +97,7 @@ class FinanceRowsTest {
     private val parts = PartsValuationView(
         currency = CurrencyCode.CHF,
         valueTotal = m(15_000),
-        purchasePricesForeignCurrency = 3,
+        foreignCurrencyPurchases = 3,
         parts = listOf(
             ManualPartView(
                 id = 5,
@@ -114,7 +114,7 @@ class FinanceRowsTest {
     private val figures = FiguresValuationView(
         currency = CurrencyCode.EUR,
         valueTotal = m(50_000),
-        purchasePricesForeignCurrency = 1,
+        foreignCurrencyPurchases = 1,
         figs = listOf(ManualMinifigView(id = 6, figNumber = "sw0002", figName = "Leia", quantity = 1, avgPrice = m(50_000)))
     )
 

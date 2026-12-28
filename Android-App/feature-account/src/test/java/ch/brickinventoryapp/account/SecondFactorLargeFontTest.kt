@@ -47,7 +47,7 @@ class SecondFactorLargeFontTest {
                     LocalDensity provides Density(density.density, fontScale = 2f),
                 ) {
                     SecondFactorCard(
-                        SecondFactorUiState(active = true, codesRemaining = 8),
+                        SecondFactorUiState(active = true, codesLeft = 8),
                         onSetUp = {},
                         onConfirm = {},
                         onNewCodes = {},

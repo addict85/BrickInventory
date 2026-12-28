@@ -79,7 +79,7 @@ class TokenBindingLockedTest {
 
     private fun end() = scopes.forEach { it.cancel() }.also { scopes.clear() }
 
-    private fun plate() = runBlocking { store.data.first() }
+    private fun stored() = runBlocking { store.data.first() }
 
     @After
     fun tearDown() = end()
@@ -93,8 +93,8 @@ class TokenBindingLockedTest {
             first.saveServerUrl(a)
             first.saveAuthToken("tA")
         }
-        assertFalse("The origin is not in plaintext", TokenStore.TOKEN_ORIGIN in plate().asMap())
-        assertTrue(TokenStore.TOKEN_ORIGIN_SECRET in plate().asMap())
+        assertFalse("The origin is not in plaintext", TokenStore.TOKEN_ORIGIN in stored().asMap())
+        assertTrue(TokenStore.TOKEN_ORIGIN_SECRET in stored().asMap())
         assertEquals(NetworkPolicy.origin(a), runBlocking { first.tokenStatus().origin })
         end()
 
@@ -105,7 +105,7 @@ class TokenBindingLockedTest {
             assertEquals("The startup reports the sign-in mask", "", locked.tokenNow())
             locked.saveServerUrl(b)
         }
-        val p = plate()
+        val p = stored()
         assertFalse("A's token is still there after the switch", TokenStore.AUTH_TOKEN_ENC in p.asMap())
         assertFalse(TokenStore.AUTH_TOKEN in p.asMap())
         assertFalse(TokenStore.TOKEN_ORIGIN in p.asMap() || TokenStore.TOKEN_ORIGIN_SECRET in p.asMap())
@@ -135,8 +135,8 @@ class TokenBindingLockedTest {
         }
         val prefs = start(Vault(0))
         val expected = NetworkPolicy.origin("https://alt.example/brick")
-        assertTrue("Bound, and encrypted", TokenStore.TOKEN_ORIGIN_SECRET in plate().asMap())
-        assertFalse(TokenStore.TOKEN_ORIGIN in plate().asMap())
+        assertTrue("Bound, and encrypted", TokenStore.TOKEN_ORIGIN_SECRET in stored().asMap())
+        assertFalse(TokenStore.TOKEN_ORIGIN in stored().asMap())
         assertEquals(expected, prefs.tokenOriginState.value)
         assertEquals("alt", runBlocking { prefs.tokenNow() })
     }

@@ -162,6 +162,6 @@ internal fun AddSetResponse.asRecorded() = SetRecorded(
     name = name,
     created = action == "added",
     present = action == "exists",
-    catalogOpen = catalogPending,
+    catalogPending = catalogPending,
     supplementPending = supplement == "pending",
 )

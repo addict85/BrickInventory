@@ -38,8 +38,9 @@ internal class SetRecording(
             when (val r = sets.addSet(request.copy(quantity = request.quantity.coerceAtLeast(1), storageLocation = storage))) {
                 is Outcome.Success -> if (!r.buffered) {
                     // Saved offline: the outbox reporter gives the notice, with a count.
-                    val name = if (r.data.catalogOpen) setNum else r.data.name ?: setNum
-                    messages.show(messages.text(if (r.data.catalogOpen) R.string.vm_set_added_no_catalog else R.string.vm_set_added, name))
+                    val name = if (r.data.catalogPending) setNum else r.data.name ?: setNum
+                    val text = if (r.data.catalogPending) R.string.vm_set_added_no_catalog else R.string.vm_set_added
+                    messages.show(messages.text(text, name))
                     supplementStore(r.data)
                 }
                 is Outcome.Failure -> reportFailed(setNum, messages.message(r))
@@ -72,11 +73,11 @@ internal class SetRecording(
                     r.data.present -> state.update { it.copy(foundSet = r.data.number ?: sn) }
                     else -> {
                         val text = when {
-                            r.data.catalogOpen -> R.string.vm_set_added_no_catalog
+                            r.data.catalogPending -> R.string.vm_set_added_no_catalog
                             r.data.created -> R.string.vm_added
                             else -> R.string.vm_updated
                         }
-                        messages.show(messages.text(text, if (r.data.catalogOpen) r.data.number else r.data.name ?: r.data.number))
+                        messages.show(messages.text(text, if (r.data.catalogPending) r.data.number else r.data.name ?: r.data.number))
                         supplementStore(r.data)
                     }
                 }
@@ -126,7 +127,7 @@ internal class SetRecording(
 /** The scan dialog closed: its values go, the source stays for the next scan. */
 internal fun withoutResult(b: BarcodeUiState): BarcodeUiState = b.copy(
     result = null, setName = null, imageUrl = null, imageLocal = null, year = null,
-    pieces = null, theme = null, minifigs = null, add = Operation.Done, unsafe = false, ownershipQuantity = 0
+    pieces = null, theme = null, minifigs = null, add = Operation.Done, uncertain = false, ownershipQuantity = 0
 )
 
 /** The job starts right away, in the event stream after one minute. */

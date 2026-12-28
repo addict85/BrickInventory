@@ -92,7 +92,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      system root …” (confirmable once typed off)
  *   W  on a deviating pin always CHANGED → red “a code with its own CA …”;
  * Counter-checks for the public pin:
- *   X  carries() back to `situation.public && (!fromCode || …)` (any public chain) →
+ *   X  carries() back to `chain.public && (!fromCode || …)` (any public chain) →
  *      red “a public pin holds onto a chain under a foreign root …”;
  *   Y  in carries() and decideWithoutHost() without sameOperator() → red “a new root
  *      of the same operator …” and “without a host, a public pin applies …”;

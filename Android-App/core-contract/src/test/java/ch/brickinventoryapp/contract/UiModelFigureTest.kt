@@ -206,7 +206,7 @@ class UiModelFigureTest {
             // Parts total and breakdown, checked in PartsTotalCountTest.
             "DashboardStats.getPartsFromSets", "DashboardStats.getPartsSingle",
             "PartsStats.getPartsFromSets", "PartsStats.getPartsSingle", "PartsStats.getPartsTotal",
-            "PriceAlert.getBelow", "Profile.getEmailConfirmed", "StartupStatus.getShare", "StartupStatus.getUndercut",
+            "PriceAlert.getBelow", "Profile.getEmailConfirmed", "StartupStatus.getShare", "StartupStatus.getStepDetail",
             // The resolution and a tick's label kind become a flag; checked in “the overview's chart …”.
             "OverviewChart.getMonthly", "OverviewXTick.getMonthly",
             "UsingSetsResponse.getHeader",

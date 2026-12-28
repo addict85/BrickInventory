@@ -223,7 +223,7 @@ class FormsAndMarginsTest {
         n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text to n.boundsInRoot } +
             n.children.flatMap { texts(it) }
 
-    private fun situation(texts: List<Pair<String, Rect>>, searched: String): Rect =
+    private fun boundsOf(texts: List<Pair<String, Rect>>, searched: String): Rect =
         texts.firstOrNull { it.first == searched }?.second ?: error("“$searched” missing in ${texts.map { it.first }}")
 
     private fun entryVm() = world.t.track(
@@ -334,9 +334,9 @@ class FormsAndMarginsTest {
         val root = openDialog { BarcodeResultDialog(uiState, entryVm(), SampleImages.loader(ctx), addresses = NetworkAddressRules) }
         val all = texts(root)
         checkHints("Barcode", all.map { it.first }, null)
-        val name = situation(all, "Millennium Falcon")
-        val number = situation(all, "75192-1")
-        val badge = situation(all, text(R.string.barcode_already_owned, 1))
+        val name = boundsOf(all, "Millennium Falcon")
+        val number = boundsOf(all, "75192-1")
+        val badge = boundsOf(all, text(R.string.barcode_already_owned, 1))
         assertTrue(
             "barcode: number right below the name ($name / $number / $badge)",
             name.bottom <= number.top && number.bottom <= badge.top

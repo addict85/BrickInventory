@@ -174,7 +174,7 @@ internal fun SecondFactorCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     Icon(Icons.Default.CheckCircle, null, tint = LocalStatusColors.current.success, modifier = Modifier.size(20.dp))
                     Text(
-                        pluralStringResource(R.plurals.zf_active, secondFactorUiState.codesRemaining, secondFactorUiState.codesRemaining),
+                        pluralStringResource(R.plurals.zf_active, secondFactorUiState.codesLeft, secondFactorUiState.codesLeft),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

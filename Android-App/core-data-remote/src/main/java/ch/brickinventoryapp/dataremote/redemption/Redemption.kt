@@ -108,7 +108,7 @@ internal class Redeemer(
         val target = ownAddress(serverUrl, ApiAddresses.LOGOUT)
         if (token.isBlank() || target == null) return RedemptionOutcome.GIVE_UP
         if (origin == null || origin != NetworkPolicy.origin(serverUrl)) return RedemptionOutcome.GIVE_UP
-        val situation = object : AccessState {
+        val state = object : AccessState {
             override fun serverUrl() = serverUrl
             override fun token() = token
             override fun tokenOrigin() = origin
@@ -117,7 +117,7 @@ internal class Redeemer(
         val declined = java.util.concurrent.atomic.AtomicBoolean(false)
         val client = baseClient.newBuilder()
             .followRedirects(false).followSslRedirects(false)
-            .addInterceptor(ServerGuard(situation, isApiClient = false, development = development, sessionExpired = {}))
+            .addInterceptor(ServerGuard(state, isApiClient = false, development = development, sessionExpired = {}))
             .apply {
                 val key = pinKey(serverUrl)
                 if (trustFor != null && key != null) {

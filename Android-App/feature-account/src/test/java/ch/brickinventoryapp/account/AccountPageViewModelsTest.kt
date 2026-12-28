@@ -138,7 +138,7 @@ class AccountPageViewModelsTest {
         until("devices") { devicesList().devices.size == 3 && !devicesList().fetch.loading }
         server.enqueue(response("""{"success":true,"active":true,"codes_left":8}"""))
         val factorPage = CoroutineScope(tick).launch { factor.secondFactorState.collect {} }
-        until("second factor") { factorState().active == true && factorState().codesRemaining == 8 }
+        until("second factor") { factorState().active == true && factorState().codesLeft == 8 }
         devicesPage.cancel()
         factorPage.cancel()
         assertEquals(2, server.requestCount)
@@ -302,7 +302,7 @@ class AccountPageViewModelsTest {
 
         val z = factorState()
         assertEquals(true, z.active)
-        assertEquals(2, z.codesRemaining)
+        assertEquals(2, z.codesLeft)
         assertNull(z.secret)
         assertFalse(z.fetch.loading)
         assertEquals("t${R.string.zf_enabled}", channel.text)

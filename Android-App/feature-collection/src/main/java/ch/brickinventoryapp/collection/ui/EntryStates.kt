@@ -29,7 +29,7 @@ public data class BarcodeUiState(
     // Set before the add starts, so a second tap cannot enter the same set twice.
     val add: Operation = Operation.Done,
     /** The number is a guess (no matched EAN, or read by text recognition); the dialog says so. */
-    val unsafe: Boolean = false,
+    val uncertain: Boolean = false,
 )
 
 /**

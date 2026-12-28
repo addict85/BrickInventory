@@ -232,8 +232,8 @@ private fun BalanceRunRow(balanceRun: BalanceRun, onCancel: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         Text(
-            if (balanceRun.waitSec > 0) {
-                stringResource(R.string.vouchers_balance_wait, balanceRun.waitSec.toString(), balanceRun.number)
+            if (balanceRun.waitSeconds > 0) {
+                stringResource(R.string.vouchers_balance_wait, balanceRun.waitSeconds.toString(), balanceRun.number)
             } else {
                 stringResource(
                     R.string.vouchers_balance_progress,

@@ -36,14 +36,14 @@ public fun PartsValuationResponse.asView(): PartsValuationView = PartsValuationV
     currency = currency,
     parts = parts.map { it.asView() },
     valueTotal = valueTotal.asMoney(),
-    purchasePricesForeignCurrency = foreignCurrencyPurchases,
+    foreignCurrencyPurchases = foreignCurrencyPurchases,
 )
 
 public fun FigsValuationResponse.asView(): FiguresValuationView = FiguresValuationView(
     currency = currency,
     figs = figs.map { it.asView() },
     valueTotal = valueTotal.asMoney(),
-    purchasePricesForeignCurrency = foreignCurrencyPurchases,
+    foreignCurrencyPurchases = foreignCurrencyPurchases,
 )
 
 public fun PnlResponse.asView(): ProfitView = ProfitView(
@@ -69,24 +69,24 @@ public fun PnlTotals.asView(): GainSumsView = GainSumsView(
     purchase = purchase,
     current = current,
     pnlPercent = pnlPercent,
-    purchasePricesForeignCurrency = foreignCurrencyPurchases,
+    foreignCurrencyPurchases = foreignCurrencyPurchases,
     grandTotal = grandTotal,
     positions = positions,
     positionsValued = positionsValued,
     positionsWithoutMarketPrice = positionsWithoutMarketPrice,
     positionsWithoutPurchasePrice = positionsWithoutPurchasePrice,
-    baselineCostBasis = baselineCost,
+    baselineCost = baselineCost,
     baselineMarketValue = baselineMarketValue,
     baselinePnlAmount = baselinePnlAmount,
-    withoutMarketPriceCostBasis = costWithoutMarketPrice,
-    withoutPurchasePriceMarketValue = marketValueWithoutPurchasePrice,
+    costWithoutMarketPrice = costWithoutMarketPrice,
+    marketValueWithoutPurchasePrice = marketValueWithoutPurchasePrice,
 )
 
 public fun ValuationResponse.asView(): ValuationView = ValuationView(
     currency = currency,
     condition = condition,
     cacheTtlHours = cacheTtlHours,
-    purchasePricesForeignCurrency = foreignCurrencyPurchases,
+    foreignCurrencyPurchases = foreignCurrencyPurchases,
     sets = sets.map { it.asView() },
     totals = totals.asView(),
 )

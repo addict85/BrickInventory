@@ -289,13 +289,13 @@ class LogoutCleansEverythingTest {
             seenAtTokenKey,
         )
 
-        val plate = store.data.first()
+        val stored = store.data.first()
         assertEquals("Token", "", prefs.tokenNow())
         assertFalse(
             "Username",
-            usernameKeys.any { it in plate.asMap() }
+            usernameKeys.any { it in stored.asMap() }
         )
-        assertFalse("Price alert brand", AlertPrefs.ALERT_MARK in plate.asMap())
+        assertFalse("Price alert mark", AlertPrefs.ALERT_MARK in stored.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
         assertNull("Stock", offline.read(Slots.SETS)?.list?.takeIf { it.isNotEmpty() })
         assertFalse("Outbox", offline.queue.waiting())

@@ -48,7 +48,7 @@ public data class RegistrationState(
     val open: Boolean,
     val passkey: Boolean,
     val forgotPassword: Boolean,
-    val mailSending: Boolean,
+    val mailDelivery: Boolean,
     /** The mail languages the server offers; empty from an older server, which knows de and en. */
     val languages: List<String> = emptyList(),
 )
@@ -91,7 +91,7 @@ public data class ProfileSaved(val newAddress: Boolean, val mailSent: Boolean)
 /** Effective design, the admin's default and own choice; without [default] the server knows no design per account. */
 public data class DesignState(val effective: Design?, val default: Design?, val own: Design?)
 
-public data class SecondFactorStatus(val active: Boolean, val codesRemaining: Int)
+public data class SecondFactorStatus(val active: Boolean, val codesLeft: Int)
 
 public data class SecondFactorSetup(val secret: String?, val otpauth: String?)
 

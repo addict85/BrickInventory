@@ -49,7 +49,7 @@ public data class SecondFactorUiState(
     val fetch: Load<Unit> = Load.Data(Unit),
     /** null = not yet loaded. */
     val active: Boolean? = null,
-    val codesRemaining: Int = 0,
+    val codesLeft: Int = 0,
     /** Set during setup, until the first code is confirmed. */
     val secret: String? = null,
     val otpauth: String? = null,
