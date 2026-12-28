@@ -60,7 +60,8 @@ jobs:
         run: bash ../.github/scripts/android/profile-server.sh
       - name: Enable KVM
         run: bash .github/scripts/android/kvm.sh
-      # The newest history from main; a pull request reads it but never writes one. The key names the seeded stock:
+      # The newest history from main; only main writes one: a branch would be measured against its own single run,
+      # with the narrow margin meant for the median of three. The key names the seeded stock:
       # runs with another one are no reference.
       - name: Fetch the reference runs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -72,12 +73,12 @@ jobs:
         working-directory: Android-App
         env:
           BENCHMARK_HISTORY: ${{ runner.temp }}/benchmark-history/history.json
-          BENCHMARK_RECORD: ${{ github.event_name != 'pull_request' && format('{0}/benchmark-history/history.json', runner.temp) || '' }}
+          BENCHMARK_RECORD: ${{ github.ref == 'refs/heads/main' && format('{0}/benchmark-history/history.json', runner.temp) || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/benchmark-history"
           bash ../.github/scripts/android/benchmark-run.sh
       - name: Store the reference run
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/benchmark-history

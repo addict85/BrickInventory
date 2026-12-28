@@ -89,6 +89,20 @@ private fun MacrobenchmarkScope.tap(target: BySelector) {
     }
 }
 
+/** Types [text] into the screen's text field; one redrawn between finding and typing is found again, like in tap(). */
+internal fun MacrobenchmarkScope.typeIntoSearch(text: String) {
+    repeat(TAP_TRIES) {
+        val field = checkNotNull(device.wait(Until.findObject(By.clazz(EDIT)), WAIT_MS)) { "no search field; on screen: ${screenDump()}" }
+        try {
+            field.text = text
+            return
+        } catch (_: StaleObjectException) {
+            device.waitForIdle()
+        }
+    }
+    error("the search field kept being redrawn; on screen: ${screenDump()}")
+}
+
 /** Opens a set from the gallery by its [name] and waits for its detail (the back arrow, common_back). */
 internal fun MacrobenchmarkScope.openSet(name: Pattern) {
     repeat(TAP_TRIES) {
