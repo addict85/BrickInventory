@@ -30,6 +30,7 @@ internal class TestAccount(val server: String, val user: String, val password: S
 internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
     device.wait(Until.hasObject(By.text(Pattern.compile("Continue|$TABS"))), WAIT_MS)
     if (device.hasObject(By.text(TABS))) return
+    reachServer(account)
     enterServer(account)
     trustCertificate(account.fingerprint)
     device.wait(Until.hasObject(By.text(SIGN_IN)), WAIT_MS)
