@@ -284,6 +284,9 @@ testers): `Android-App/PLAYSTORE.md`.
 
 ### Course of a release
 
+First write the section of the new version in `Android-App/CHANGELOG.md` and `CHANGELOG.de.md`: neither the GitHub
+release nor Google Play gets a “What's new” by itself; the text for Play goes into the Play Console by hand.
+
 In the browser: *Actions → Android: set tag → Run workflow* (branch `main`),
 enter the name, e.g. `android-v2026.12.17.1`. Then approve the jobs in `release`. Only
 set the tag, **do not create a release by hand**: the run creates the entry itself and

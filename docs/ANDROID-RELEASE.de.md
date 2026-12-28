@@ -278,6 +278,9 @@ Testende): `Android-App/PLAYSTORE.md`.
 
 ### Ablauf eines Release
 
+Schreibe zuerst den Abschnitt der neuen Fassung in `Android-App/CHANGELOG.md` und `CHANGELOG.de.md`: Weder der
+GitHub-Release noch Google Play bekommt von selbst ein «Was ist neu»; den Text für Play trägst du in der Play Console ein.
+
 Im Browser: *Actions → Android: set tag → Run workflow* (Zweig `main`),
 Name eintragen, z. B. `android-v2026.12.17.1`. Danach die Jobs in `release` freigeben. Nur das
 Etikett setzen, **keine Release von Hand anlegen**: Der Lauf legt den Eintrag selbst an und
