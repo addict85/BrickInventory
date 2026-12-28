@@ -30,9 +30,7 @@ internal class TestAccount(val server: String, val user: String, val password: S
 internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
     device.wait(Until.hasObject(By.text(Pattern.compile("Continue|$TABS"))), WAIT_MS)
     if (device.hasObject(By.text(TABS))) return
-    device.findObject(By.clazz(EDIT))?.text = account.server
-    tap(By.text("Continue"))
-    device.wait(Until.hasObject(By.text(SIGN_IN)), WAIT_MS)
+    enterServer(account)
     trustCertificate(account.fingerprint)
     device.wait(Until.hasObject(By.text(SIGN_IN)), WAIT_MS)
     device.waitForIdle()
@@ -48,6 +46,19 @@ internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
     if (!device.hasObject(By.text(TABS))) {
         error("sign-in at ${account.server} did not reach the main tabs; on screen: ${screenDump()}")
     }
+}
+
+// With the first address the setup swaps "Continue" for its filled form, and a tap at that moment is lost. Going on
+// regardless would type the user name into the address field, so the next step has to show before anything else.
+private fun MacrobenchmarkScope.enterServer(account: TestAccount) {
+    val next = By.text(Pattern.compile("$SIGN_IN|$UNKNOWN"))
+    repeat(TAP_TRIES) {
+        typeInto(account.server)
+        device.waitForIdle()
+        tap(By.text("Continue"))
+        if (device.wait(Until.hasObject(next), WAIT_MS)) return
+    }
+    error("setup did not accept ${account.server}; on screen: ${screenDump()}")
 }
 
 // The test server's own CA is unknown to the device; the dialog takes the root's fingerprint,
@@ -89,10 +100,10 @@ private fun MacrobenchmarkScope.tap(target: BySelector) {
     }
 }
 
-/** Types [text] into the screen's text field; one redrawn between finding and typing is found again, like in tap(). */
-internal fun MacrobenchmarkScope.typeIntoSearch(text: String) {
+/** Types [text] into the screen's first text field; one redrawn between finding and typing is found again, like in tap(). */
+internal fun MacrobenchmarkScope.typeInto(text: String) {
     repeat(TAP_TRIES) {
-        val field = checkNotNull(device.wait(Until.findObject(By.clazz(EDIT)), WAIT_MS)) { "no search field; on screen: ${screenDump()}" }
+        val field = checkNotNull(device.wait(Until.findObject(By.clazz(EDIT)), WAIT_MS)) { "no text field; on screen: ${screenDump()}" }
         try {
             field.text = text
             return
@@ -100,7 +111,7 @@ internal fun MacrobenchmarkScope.typeIntoSearch(text: String) {
             device.waitForIdle()
         }
     }
-    error("the search field kept being redrawn; on screen: ${screenDump()}")
+    error("the text field kept being redrawn; on screen: ${screenDump()}")
 }
 
 /** Opens a set from the gallery by its [name] and waits for its detail (the back arrow, common_back). */
