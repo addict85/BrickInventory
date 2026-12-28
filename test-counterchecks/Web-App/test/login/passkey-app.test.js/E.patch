@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/login/passkey-app.test.js
+Breaks: the published app's certificates no longer built in
+Red: the published app counts without a setting
+
+diff --git a/Web-App/src/infra/configFields.ts b/Web-App/src/infra/configFields.ts
+index d216b943..22da8db6 100644
+--- a/Web-App/src/infra/configFields.ts
++++ b/Web-App/src/infra/configFields.ts
+@@ -47,7 +47,7 @@ const androidCertificates = z
+ export function acceptedApp(env: Environment, error: string[]) {
+   const pkg = readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, PUBLISHED_APP_PACKAGE, error);
+   const own = readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, { only: false, list: [] }, error);
+-  const builtIn = own.only || pkg !== PUBLISHED_APP_PACKAGE ? [] : PUBLISHED_APP_CERTIFICATES;
++  const builtIn = own.only || pkg !== PUBLISHED_APP_PACKAGE ? [] : PUBLISHED_APP_CERTIFICATES.slice(0, 0);
+   return { androidPackage: pkg, androidCertificates: [...new Set([...builtIn, ...own.list])] };
+ }
+ 

@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/shares/guest-budget-db.test.js
+Breaks: the guests' finances queued under the signed-in account
+Red: the guests of an owner queue apart from him
+
+diff --git a/Web-App/routes/api/shareGuest.ts b/Web-App/routes/api/shareGuest.ts
+index 56b6e285..c0803ae8 100644
+--- a/Web-App/routes/api/shareGuest.ts
++++ b/Web-App/routes/api/shareGuest.ts
+@@ -22,7 +22,7 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'guestViews'
+   const guest = (view?: Parameters<typeof guestGuard>[2], heavy = false) =>
+     guestGuard(d.shares, d.config, view, { heavy });
+   // Behind the guard, which sets the guest: all guests of a share together take its owner's few places.
+-  const queue = pageQueue('guestFinances', req => (req as GuestRequest).guest.owner);
++  const queue = pageQueue('guestFinances');
+   const views = d.guestViews;
+ 
+   entryRoutes(router, d);

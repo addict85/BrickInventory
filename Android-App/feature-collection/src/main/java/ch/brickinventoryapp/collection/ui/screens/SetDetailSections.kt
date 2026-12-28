@@ -13,6 +13,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
 import ch.brickinventoryapp.collection.ui.ALERT_CONDITION_DEFAULT
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailActions
@@ -98,17 +101,21 @@ internal fun LazyListScope.setDetailContentsLink(set: SetView, onOpen: () -> Uni
     }
 }
 
-/** The link with how many of the parts are marked missing there. */
+/**
+ * The link with how many of the parts are marked missing there. TalkBack orders by position, and the link's
+ * touch area starts above the label; without an index it would name the button before what it belongs to.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SetContentsRow(missing: Int, onOpen: () -> Unit) {
     FlowRow(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().semantics { isTraversalGroup = true },
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.detail_contents),
+            Modifier.semantics { traversalIndex = -1f },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )

@@ -3,10 +3,9 @@
  * note, not a warning: every sign-in with a second factor and every voucher release starts with one.
  * A real rejection (wrong code, no right) stays a warning.
  *
- * Counter-check (measured 10.12.2026): the `PROMPTS.has(e?.code)` branch in httpResponse.ts deleted →
- * red: “a prompt is a note” (warn instead of info).
- * Counter-check B: the `missed` branch deleted → red: “a value only the database refused …”
- * (one line without a stack).
+ * Counter-checks (each alone):
+ *   A  the `PROMPTS.has(e?.code)` branch in httpResponse.ts deleted → red: “a prompt is a note …” (warn instead of info)
+ *   B  the `missed` branch deleted → red: “a value only the database refused …” (one line without a stack)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

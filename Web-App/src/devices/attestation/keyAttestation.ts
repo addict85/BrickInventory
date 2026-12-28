@@ -45,7 +45,7 @@ function list(t: Tlv): Map<number, Tlv> {
   const m = new Map<number, Tlv>();
   for (const k of children(expect(t, UNIVERSAL.SEQUENCE))) {
     if (k.tagClass !== 2 || !k.constructed) throw new DerError('AuthorizationList: entry without a context tag');
-    if (m.has(k.number)) throw new DerError(`AuthorizationList: Tag ${k.number} doppelt`);
+    if (m.has(k.number)) throw new DerError(`AuthorizationList: tag ${k.number} twice`);
     const inner = children(k);
     if (inner.length !== 1) throw new DerError('AuthorizationList: entry without exactly one value');
     m.set(k.number, inner[0] as Tlv);
@@ -83,7 +83,7 @@ function attestationExtension(certDer: Buffer): Buffer | null {
   for (const e of children(expect(children(ext)[0], UNIVERSAL.SEQUENCE))) {
     const parts = children(expect(e, UNIVERSAL.SEQUENCE));
     if (!expect(parts[0], UNIVERSAL.OID).content.equals(OID_ATTESTATION)) continue;
-    if (hits) throw new DerError('Attestation-Erweiterung doppelt');
+    if (hits) throw new DerError('attestation extension twice');
     hits = expect(parts[parts.length - 1], UNIVERSAL.OCTET_STRING).content;
   }
   return hits;

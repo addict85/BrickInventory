@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/security/route-prompt-log.test.js
+Breaks: the branch for values only the database refused deleted
+Red: a value only the database refused is logged with its stack
+
+diff --git a/Web-App/src/http/httpResponse.ts b/Web-App/src/http/httpResponse.ts
+index 15203194..158b47cd 100644
+--- a/Web-App/src/http/httpResponse.ts
++++ b/Web-App/src/http/httpResponse.ts
+@@ -87,7 +87,7 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
+   if (clientLeft(error)) log.info('[route-abort] %sthe client left before the whole request had arrived', request);
+   else if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
+   // The caller gets a 400, but the cause is a gap in the contract or a wrong statement: only the stack finds it.
+-  else if (missed) log.error('[route-contract-gap] %s%d:', request, code, missed);
++  else if (missed && !missed) log.error('[route-contract-gap] %s%d:', request, code, missed);
+   else if (PROMPTS.has(e?.code)) log.info('[route-prompt] %s%d: %s', request, code, e?.code);
+   else log.warn('[route-warning] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
+ }
