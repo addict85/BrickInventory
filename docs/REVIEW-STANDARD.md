@@ -98,7 +98,7 @@ third-party terms · stale figures.
 | --- | --- |
 | Web, daily use | `npm run loadtest -- --latency --sets 5000 --parts-per-set 20` ([LOADTEST.md](../Web-App/docs/ops/LOADTEST.md)): 5,000 sets, 100,000 set parts, 18,000 parts entered by hand, years of price history in the account's own currency |
 | Web, large household | the same script with `--sets 3000 --parts-per-set 100 --manual-parts 200 --concurrent`: 300,000 set parts, linked accounts, 50 users at once |
-| Web, browser | the seeded household in Chrome at 390 px, with the throttling of `lighthouserc*.json` |
+| Web, browser | the household from `npm run seed -- --sets 3000` ([LOADTEST.md](../Web-App/docs/ops/LOADTEST.md)) in Chrome at 390 px, with the throttling of `lighthouserc*.json` |
 | Android | the macrobenchmarks (`LargeStockBenchmark`: 20,000 parts; `StartupBenchmark`; `GalleryScrollBenchmark`) on one named device or emulator |
 | Repetitions | web: 20 calls after one warm-up, p95; browser: 5 runs, median; Android: the iterations in the benchmark, median and P90 |
 | **Check first** | the finance pages show market values. Without prices every finance number is worthless; that hid a high finding before |

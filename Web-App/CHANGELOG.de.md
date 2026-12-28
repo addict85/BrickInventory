@@ -10,7 +10,7 @@ veröffentlicht die Images mit diesem Abschnitt als Release-Text
 
 Was sich für Betreiber ändert, steht in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.de.md)
 („Brechende Schritte je Fassung“). Warum sich der Code geändert hat, steht in der
-Commit-Nachricht der Änderung: `git log -p -- <datei>` und `git blame` finden sie.
+Commit-Nachricht der Änderung (seit dem 23. Dezember 2026 auf Englisch): `git log -p -- <datei>` und `git blame` finden sie.
 
 Die frühere Änderungsgeschichte (Ordner `CHANGELOG/`, 13 Teile, Nachträge bis 154,
 rund 14 600 Zeilen) liegt vollständig in git:

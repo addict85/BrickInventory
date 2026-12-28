@@ -43,7 +43,11 @@ internal fun CacheClearButtons(onPrices: () -> Unit, onEverything: () -> Unit) {
     }
 }
 
-/** Cache duration in hours: shown, or, after „Bearbeiten“, as an input field. */
+/**
+ * Cache duration in hours: shown, or, after „Bearbeiten“, as an input field. The value wraps below
+ * its label, because at a 200 % font both together are wider than a phone.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CacheDurationRow(
     duration: String,
@@ -53,13 +57,14 @@ internal fun CacheDurationRow(
     onInput: (String) -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth(),
-        Arrangement.SpaceBetween,
-        Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             stringResource(R.string.monitoring_cache_duration),
+            Modifier.padding(end = Spacing.small),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
