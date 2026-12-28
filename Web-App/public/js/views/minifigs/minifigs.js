@@ -93,7 +93,8 @@ async function loadMinifigs() {
   // They stand above both lists and go with their arrival: in the lower list the upper one pushed them down.
   const list = byId('figs-list');
   const loading = byId('figs-loading');
-  if (list.querySelector('.error-state')) list.replaceChildren();
+  // After an error they take its place: captured figures already on screen above it stay where they are.
+  if (list.querySelector('.error-state')) frameLoading(list, { kind: 'tiles', count: 8 });
   if (!list.children.length && minifigsState.manualMinifigsEmpty !== false)
     frameLoading(loading, { kind: 'tiles', count: 8 });
   // Both lists are drawn at once: the captured figures stand above, and arriving later they pushed the

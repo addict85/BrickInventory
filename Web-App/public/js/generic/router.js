@@ -74,6 +74,9 @@ export function reportView(view) {
   const url = address();
   if (!newValue && location.hash === url) return;
   history.pushState({ brick: 1, view, dlg: [] }, '', url);
+  // A page newly opened starts at its top; after "back" the browser returns to the place itself. A list that
+  // remembers its place scrolls there afterwards.
+  if (newValue) window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /**

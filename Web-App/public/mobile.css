@@ -189,7 +189,7 @@
   .vb, .v-btn, .btn-sm, .ubadge-button, .acq-delete { min-width: 44px; }
   /* Inline in the offline band's sentence, yet still a control: inline-flex carries the height. */
   /* Inline padding enlarges the finger's area without making the offline band taller. */
-  .offline-why > summary { padding: 13px 4px; }
+  .offline-why > summary { padding: 14px 4px; }
   .location-icon { min-width: 44px; }
   .user-tbl .roles-cell { justify-content: flex-end; }
   .mon-plan, .mon-plan input { min-height: 44px; }
@@ -501,15 +501,15 @@
 
   /* Key figures (all themes) as one compact line "4 sets · 394 parts …": as tiles they filled the first screen
      on the phone. The breakdown is in the respective tab. */
-  .brick-stats { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .1rem 0; margin-bottom: var(--sp-4); }
+  .brick-stats { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .1rem 1.1em; margin-bottom: var(--sp-4); }
   /* Plain text with a dot between, no surface: as a pill the number looked like a second switch. */
   .bstat, [data-theme="brick"] .bstat { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: .35em;
     flex: 0 0 auto; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none; background: none; color: var(--mut); }
-  /* Every figure carries its dot in front, and the strip cuts off its first 1.1em: so the figure that begins a
-     line, wherever the lines break, shows none. */
-  .brick-stats { margin-left: -1.1em; clip-path: inset(0 0 0 1.1em); }
-  .bstat, [data-theme="brick"] .bstat { position: relative; padding-left: 1.1em; }
-  .bstat::after { content: "·"; position: absolute; left: .4em; color: var(--mut); }
+  /* Every figure carries its dot in the gap in front of it, and the strip cuts off what lies outside: so the
+     figure that begins a line, wherever the lines break, shows none. */
+  .brick-stats { overflow-x: clip; }
+  .bstat, [data-theme="brick"] .bstat { position: relative; }
+  .bstat::after { content: "·"; position: absolute; left: -.7em; color: var(--mut); }
   .bstat .bstat-v, [data-theme="brick"] .bstat .bstat-v { font-size: var(--fs-4); margin: 0; line-height: 1.3; }
   .bstat .bstat-l, [data-theme="brick"] .bstat .bstat-l { text-transform: none; letter-spacing: 0; font-size: var(--fs-2); }
   .bstat .bstat-s { display: none; }
@@ -674,8 +674,8 @@
   .to-top-tip { display: none; }
 
   /* Key figures wrap: with five-digit numbers the line no longer fit and widened the page. */
-  .brick-stats { flex-wrap: wrap; gap: .35rem; margin-bottom: var(--sp-3); }
-  .brick-stats .bstat { padding: 0 0 0 1.1em; max-width: 100%; min-width: 0; }
+  .brick-stats { flex-wrap: wrap; gap: .35rem 1.1em; margin-bottom: var(--sp-3); }
+  .brick-stats .bstat { padding: 0; max-width: 100%; min-width: 0; }
   .brick-stats .bstat:nth-child(4) { display: none; }
   .bstat .bstat-v, [data-theme="brick"] .bstat .bstat-v { font-size: var(--fs-3); }
   .bstat .bstat-l, [data-theme="brick"] .bstat .bstat-l { font-size: var(--fs-1); }

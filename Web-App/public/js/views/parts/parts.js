@@ -74,8 +74,10 @@ const partsGuard = loadGuard();
 /** The manual list's load the set parts' first page waits for (loadBothLists). */
 const manualState = viewState(() => ({ drawn: Promise.resolve() }));
 
-/** Adds the filters and the mode to a page's parameters. @param {URLSearchParams} p */
-function partsParams(p) {
+/** The filters and the mode, then the page: the offline copy of the list is found by its address, order included.
+ * @param {URLSearchParams} page */
+function partsParams(page) {
+  const p = new URLSearchParams();
   if (partsFilter.color) p.set('color', partsFilter.color);
   if (partsFilter.cat) p.set('category', partsFilter.cat);
   const search = byId('parts-search').value.trim();
@@ -89,6 +91,7 @@ function partsParams(p) {
   // in_sets is opt-in on the server: it joins every set holding the part and grows with the collection.
   // Only the table view has a column for it, the tile does not.
   if (tablesView('parts-view')) p.set('with_sets', '1');
+  for (const [name, value] of page) p.set(name, value);
   addScopeParam(p, 'parts');
   addLocationParam(p, 'parts');
   return p;
@@ -189,6 +192,8 @@ async function loadFirstPage(size) {
   if (d.parts?.length) {
     firstPartsPage(d.parts.length);
     showPage(d);
+    // Parts are many and small: the second page comes at once, or End and a quick scroll stop after the first.
+    requestAnimationFrame(() => partsPager.next());
     return true;
   }
   partsEmpty.sets = true;

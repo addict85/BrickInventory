@@ -16,6 +16,11 @@ test('voucher card', { timeout: 300_000 }, async t => {
     name: NAME,
     holding: async (db, uid) => {
       await patternHousehold(db, uid);
+      // The button for all balances stands there only while the installation asks LEGO.
+      await db.run(
+        `INSERT INTO global_settings (key, value) VALUES ('gift_card_balance_lookup', '1')
+         ON CONFLICT (key) DO UPDATE SET value = '1'`,
+      );
       await db.run(
         `INSERT INTO part_catalog (part_number, part_name, category_name) VALUES ('99901', 'Rätselteil', '999') ON CONFLICT DO NOTHING`,
       );
@@ -74,6 +79,7 @@ test('voucher card', { timeout: 300_000 }, async t => {
   await settle();
 
   // Clean up here, not in t.after: there the pool from startApp ends first.
+  await db.run("DELETE FROM global_settings WHERE key = 'gift_card_balance_lookup'");
   for (const row of smtpBefore)
     await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
       row.key,

@@ -156,5 +156,5 @@ export function listPager(o) {
   /** Once the page is mounted: from now on the list follows the scrolling. */
   const watch = () => watchListEnd(byId(o.end), near);
 
-  return { state: st, reset, nextPage, took, more, follow, watch };
+  return { state: st, reset, nextPage, took, more, next: near, follow, watch };
 }

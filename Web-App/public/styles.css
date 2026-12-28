@@ -464,7 +464,6 @@
     .alert-currency{font-size:var(--fs-1);color:var(--mut);margin-left:4px;font-weight:600}
     /* Room reserved for "active"/"reported": otherwise the row shifted on saving. */
     .alert-status:empty{display:none}
-    .alert-status.alert-badge{white-space:normal}
     /* "All price alerts" on its own line: next to it the state "active" read like part of the link. */
     .alert-status ~ .close-view{flex-basis:100%;text-align:end}
     .char-counter{display:block;font-size:var(--fs-1);color:var(--mut);margin-top:2px}
@@ -895,7 +894,7 @@ main:not(#login-screen){padding-bottom:calc(24px + 44px + var(--sp-6))}
        The meaning must not lie in colour alone (red-green weakness): it is carried by the word, the SURFACE
        (filled vs. outlined) and the sign (● vs. ○). The app shows the same three differences. */
     .alert-badge{display:inline-block;font-size:var(--fs-0);line-height:1.5;
-                 padding:0 6px;border-radius:999px;white-space:nowrap;
+                 padding:0 6px;border-radius:.9em;overflow-wrap:break-word;hyphens:auto;
                  border:1px solid transparent}
     .alert-badge-on{background:var(--s200);color:var(--txt);font-weight:600}
     .alert-badge-off{background:transparent;color:var(--mut);border-color:var(--bdr)}
@@ -1804,6 +1803,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .import-bar-button{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px;background:none;border:0;border-radius:6px;color:inherit;font:inherit;cursor:pointer;min-width:0}
 .registration-box{display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;background:var(--s50);border:1px solid var(--bdr);border-radius:var(--rad);margin-bottom:1rem}
 .registration-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-3)}
+.registration-toggle > span{min-width:0;overflow-wrap:break-word;hyphens:auto}
 .registration-hint{font-size:var(--fs-1);color:var(--mut);margin-left:24px}
 #smtp-test-result{font-size:var(--fs-2);margin-top:.5rem;padding:.5rem .75rem;border-radius:6px}
 .location-add-row{gap:.5rem;grid-template-columns:1fr auto}

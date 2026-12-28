@@ -82,10 +82,10 @@ test('metrics row on the phone', {
       const h = document.getElementById('bstat-hint');
       return {
         text: k.map(e => e.querySelector('.bstat-v').textContent.trim() + ' ' + e.querySelector('.bstat-l').textContent.trim()),
-        // The strip cuts off its first 1.1em, and with it the dot of the figure that begins a line.
+        // The strip cuts off what lies outside it, and with it the dot of the figure that begins a line.
         points: (() => {
           const strip = document.querySelector('#tab-gallery .brick-stats');
-          const cut = strip.getBoundingClientRect().left + parseFloat(getComputedStyle(strip).clipPath.split(' ').pop());
+          const cut = getComputedStyle(strip).overflowX === 'clip' ? strip.getBoundingClientRect().left : 0;
           return k.filter(e => { const dot = getComputedStyle(e, '::after');
             return dot.content.includes('·') && e.getBoundingClientRect().left + parseFloat(dot.left) + 2 >= cut; }).length;
         })(),
