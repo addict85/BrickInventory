@@ -24,10 +24,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const net = require('node:net');
 const https = require('node:https');
 const { spawn, spawnSync } = require('node:child_process');
-const { portOf } = require('../helpers/server');
+const { portOf, freePort } = require('../helpers/server');
 const { until } = require('../helpers/time');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -58,13 +57,6 @@ test('Caddy logs requests without query string and credentials, and fronts the a
     app.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   });
-  const freePort = () =>
-    new Promise(r => {
-      const s = net.createServer().listen(0, '127.0.0.1', () => {
-        const p = /** @type {import('node:net').AddressInfo} */ (s.address()).port;
-        s.close(() => r(p));
-      });
-    });
   let port = 0;
   /** @param {string} route */
   const request = (route, headers = {}, servername = 'nas.example.lan') =>

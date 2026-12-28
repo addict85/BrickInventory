@@ -21,7 +21,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -32,13 +31,7 @@ const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { until } = require('../helpers/time');
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = /** @type {import('node:net').AddressInfo} */ (s.address()).port;
-      s.close(() => r(p));
-    });
-  });
+const { freePort } = require('../helpers/server');
 
 /** A web process in production mode with its own environment; it ends in the test's teardown.
  * @param {import('node:test').TestContext} t

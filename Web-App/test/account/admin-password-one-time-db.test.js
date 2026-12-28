@@ -16,7 +16,6 @@
 require('../helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -30,13 +29,7 @@ const { adminWithFactor, takeoverNow } = require('../helpers/admin');
 const db = testData();
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const { until } = require('../helpers/time');
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = /** @type {import('node:net').AddressInfo} */ (s.address()).port;
-      s.close(() => r(p));
-    });
-  });
+const { freePort } = require('../helpers/server');
 
 test('passwords assigned by an admin only apply until the first change', {
   concurrency: 1,

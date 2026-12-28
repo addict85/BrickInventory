@@ -21,7 +21,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -39,15 +38,7 @@ const NAME = `stile_${process.pid}`,
   PASS = 'stile-Passwort-1';
 
 const { chrome, sleep } = require('../helpers/app-browser');
-const { portOf } = require('../helpers/server');
-
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
+const { freePort } = require('../helpers/server');
 
 /** A process that is surely gone again at the end of the test.
  * @param {import('node:test').TestContext} t

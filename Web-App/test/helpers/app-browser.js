@@ -7,11 +7,10 @@
  */
 const fs = require('node:fs');
 const os = require('node:os');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
-const { portOf } = require('./server');
+const { freePort } = require('./server');
 
 const ROOT = path.join(__dirname, '..', '..');
 /** @param {number} ms */
@@ -38,14 +37,6 @@ function chrome() {
     throw new Error(`REQUIRE_BROWSER=1, but no Chrome found (CHROME_BIN=${process.env.CHROME_BIN || 'empty-state'})`);
   return bin;
 }
-
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
 
 /**
  * With `detached` the program gets its own process group, and the end

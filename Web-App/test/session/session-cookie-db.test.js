@@ -23,7 +23,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -36,14 +35,7 @@ const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const { sleep } = require('../helpers/time');
-const { portOf } = require('../helpers/server');
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
+const { freePort } = require('../helpers/server');
 
 const NAME = `keks_${process.pid}`,
   PASS = 'Keks-Passwort-1';

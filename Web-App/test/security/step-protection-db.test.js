@@ -49,7 +49,6 @@
 require('../helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { X509Certificate } = require('node:crypto');
@@ -69,13 +68,7 @@ const { deviceKeys, signIt, releaseDevice, deposit } = require('../helpers/devic
 const attestation = require('../helpers/attestation');
 const repo = require('../helpers/sources').testArea('devices').deviceKeys;
 const { pairQr } = require('../helpers/qr');
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = /** @type {import('node:net').AddressInfo} */ (s.address()).port;
-      s.close(() => r(p));
-    });
-  });
+const { freePort } = require('../helpers/server');
 
 test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;

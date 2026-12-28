@@ -21,7 +21,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -35,14 +34,7 @@ const db = testData();
 const { CONTRACT, routeForRequest } = _req('src/contract/index.js');
 const { responseIsSecret: answerIsSecret } = _req('src/idempotency/http/middleware.js');
 const { sleep } = require('../helpers/time');
-const { portOf } = require('../helpers/server');
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
+const { freePort } = require('../helpers/server');
 
 const WRITING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const ROUTES = Object.keys(CONTRACT).map(k => {

@@ -18,7 +18,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -27,7 +26,7 @@ const q = require('../helpers/sources');
 const _req = q.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { until } = require('../helpers/time');
-const { portOf } = require('../helpers/server');
+const { portOf, freePort } = require('../helpers/server');
 
 const ROOT = path.join(__dirname, '..', '..');
 const dbModule = require(path.join(ROOT, 'dist', 'db', 'database.js'));
@@ -194,13 +193,6 @@ test('two web instances on one database', { concurrency: 1, timeout: 180_000 }, 
   });
 
   await t.test('two real servers answer at the same time', async () => {
-    const freePort = () =>
-      new Promise(r => {
-        const s = net.createServer().listen(0, () => {
-          const p = portOf(s);
-          s.close(() => r(p));
-        });
-      });
     const start = async () => {
       const port = await freePort();
       const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {

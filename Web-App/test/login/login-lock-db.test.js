@@ -34,7 +34,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const net = require('node:net');
 const { spawn } = require('node:child_process');
 
 const URL_DB = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -55,7 +54,7 @@ const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const NAME = `sperre_${process.pid}`,
   PASS = 'richtigesPasswort1';
 const { sleep } = require('../helpers/time');
-const { portOf } = require('../helpers/server');
+const { freePort } = require('../helpers/server');
 
 /** @type {number | null} */
 let UID = null;
@@ -263,12 +262,7 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
                   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       [k],
     );
-  const port = await new Promise(opened => {
-    const s = net.createServer().listen(0, '127.0.0.1', () => {
-      const p = portOf(s);
-      s.close(() => opened(p));
-    });
-  });
+  const port = await freePort();
   const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
     cwd: ROOT,
     stdio: ['ignore', 'pipe', 'pipe'],

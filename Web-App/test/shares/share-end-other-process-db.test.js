@@ -17,7 +17,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -26,7 +25,7 @@ process.env.APP_BASE_URL = 'http://localhost';
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { testServer, portOf } = require('../helpers/server');
+const { testServer, freePort } = require('../helpers/server');
 const { until } = require('../helpers/time');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const { ownerHash, freshInviteLimit, OWNER_PASSWORD } = require('../helpers/share-owner');
@@ -48,13 +47,6 @@ const codeFor = to => {
 };
 
 /** @returns {Promise<number>} */
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
 
 test('an ended share ends the guest in another web process', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;

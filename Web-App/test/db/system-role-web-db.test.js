@@ -53,7 +53,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -63,7 +62,7 @@ const sources = require('../helpers/sources');
 const _req = sources.buildAndRequire();
 const { noDb } = require('../helpers/db');
 const { sleep } = require('../helpers/time');
-const { portOf } = require('../helpers/server');
+const { freePort } = require('../helpers/server');
 const db = sources.testData();
 /** Tables with row security the web system role reached by `system_web USING (true)` until 0221–0225. */
 const BY_FUNCTION = [
@@ -97,14 +96,6 @@ const EXPECTED = {
   // A price or catalog row the web process writes notes its key for the app's offline lists (0263).
   list_changes_global: 'SELECT, INSERT, UPDATE',
 };
-
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
 
 test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
   try {

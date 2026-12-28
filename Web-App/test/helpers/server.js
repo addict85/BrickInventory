@@ -146,15 +146,23 @@ function portOf(srv) {
   return a.port;
 }
 
-/** A port that was free a moment ago; only until someone else binds it. @returns {Promise<number>} */
-function freePort() {
+/**
+ * A free port for a server in another process. It lies below the range from which the system serves
+ * listen(0) (from 32768 on Linux, 49152 on macOS): a port given back from that range can go to a parallel
+ * test file before the child binds it, and then every request reaches that file's server.
+ * @returns {Promise<number>}
+ */
+async function freePort() {
   const net = require('node:net');
-  return new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
+  const { randomInt } = require('node:crypto');
+  for (;;) {
+    const port = randomInt(15_000, 32_000);
+    const free = await new Promise(r => {
+      const s = net.createServer().once('error', () => r(false));
+      s.listen(port, () => s.close(() => r(true)));
     });
-  });
+    if (free) return port;
+  }
 }
 
 /**

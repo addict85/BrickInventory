@@ -21,7 +21,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const http = require('node:http');
-const net = require('node:net');
 const { spawn } = require('node:child_process');
 
 const URL_DB = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -35,18 +34,7 @@ const db = testData();
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 const { sleep } = require('../helpers/time');
-
-function freePort() {
-  return new Promise((opened, ab) => {
-    const s = net
-      .createServer()
-      .listen(0, '127.0.0.1', () => {
-        const { port } = /** @type {import('node:net').AddressInfo} */ (s.address());
-        s.close(() => opened(port));
-      })
-      .on('error', ab);
-  });
-}
+const { freePort } = require('../helpers/server');
 
 /** @param {number} port @param {string} route @param {{ method?: string, token?: string, head?: Record<string, string>, body?: unknown }} [o] */
 function hole(port, route, { method = 'GET', token, head = {}, body } = {}) {
