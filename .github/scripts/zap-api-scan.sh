@@ -26,12 +26,14 @@ chmod 777 "$work"
 node ../.github/scripts/zap-openapi.js docs/openapi-v2.json "$work/openapi.json" "$BASE"
 cp ../.github/zap-api-rules.tsv "$work/rules.tsv"
 
-# Which moment ended the access, should the scan end it: the check below reads the server log around it.
-( while [ "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$BASE/api/v2/auth/me")" != 401 ]; do
-    sleep 2
-  done
-  date -u +%Y-%m-%dT%H:%M > "$work/ended" ) &
-watch=$!
+# Should the scan end its own access, the throwaway database names the statement that did it: the server logs
+# refused requests only, and the one that ended the access was answered.
+psql -q "$DATABASE_URL" <<'SQL'
+CREATE TABLE public.zap_ended (at timestamptz DEFAULT clock_timestamp(), statement text);
+CREATE FUNCTION zap_ended() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS
+  $$ BEGIN INSERT INTO public.zap_ended (statement) VALUES (current_query()); RETURN OLD; END $$;
+CREATE TRIGGER zap_ended AFTER DELETE ON api_tokens FOR EACH ROW EXECUTE FUNCTION zap_ended();
+SQL
 
 export ZAP_AUTH_HEADER_VALUE="Bearer $token"
 status=0
@@ -40,15 +42,13 @@ docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
   -r zap-api.html -J zap-api.json \
   -z '-config scanner.maxScanDurationInMins=25 -config scanner.maxRuleDurationInMins=3' || status=$?
 
-kill "$watch" 2>/dev/null || true
 # An access that ended during the scan leaves nothing but 401 answers, and those look like a clean result.
 if [ "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$BASE/api/v2/auth/me")" = 401 ]; then
   echo "::error title=ZAP-API::the scan account's access ended before the scan did"
-  echo "ended at $(cat "$work/ended" 2>/dev/null); accesses and server log of that minute:"
-  psql "$DATABASE_URL" -c "SELECT user_id, label, created_at, expires_at, hard_expires_at, replaced_by IS NOT NULL AS replaced FROM api_tokens" || true
-  psql "$DATABASE_URL" -c "SELECT id, username, is_active FROM users" || true
-  grep -F "\"time\":\"$(cat "$work/ended" 2>/dev/null)" "$RUNNER_TEMP/server.log" \
-    | jq -r '.message[0:200]' | uniq -c | head -80 || true
+  psql "$DATABASE_URL" -c "SELECT at, statement FROM zap_ended ORDER BY at" || true
+  minute=$(psql -At "$DATABASE_URL" -c "SET timezone = 'UTC'; SELECT to_char(min(at), 'YYYY-MM-DD\"T\"HH24:MI:SS') FROM zap_ended" | tail -1 || true)
+  # The refused requests just before it show where in the list of operations the scan was.
+  jq -r --arg m "$minute" 'select(.time < $m) | "\(.time[11:19]) \(.message[0:160])"' "$RUNNER_TEMP/server.log" | tail -40 || true
   status=1
 fi
 
