@@ -5,8 +5,10 @@
  * Counter-checks (each alone):
  *   A  householdPage() joining the page's keys without the filter of the list → red: “a filter applies …” (the
  *      quantity counts the row of the other category as well)
- *   B  `found` taken with a cursor → red: “page by page …” (the total asked for shrinks with every page)
+ *   B  the total taken from the number of rows on the page → red: “page by page …”
  *   C  kinds() without the parts recorded one by one → red: “the statistics count each kind once”
+ *   D  the candidates of a page filtered by row instead of by group → red: “accounts that name …” (a group
+ *      sorts by the name of one account alone)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -78,6 +80,28 @@ test('the parts list of a household from the summary', { concurrency: 1 }, async
       const beyond = await list(`order=${order}&page=9&page_size=3`);
       assert.deepEqual([beyond.parts, beyond.total], [[], 10]);
     });
+
+  await t.test('accounts that name a part and its colour differently get the same pages', async () => {
+    // Three parts share the main account's smallest colour; their smallest names, in the opposite order, lie with
+    // the other account under a later colour. One name and one colour are missing.
+    await db.run(
+      `UPDATE parts_summary p
+          SET color_name = CASE WHEN n = 9 THEN NULL ELSE chr(CASE WHEN user_id = $1 THEN 97 ELSE 98 END + n / 3) END,
+              part_name = CASE WHEN user_id = $1 THEN chr(122 - n) WHEN n = 6 THEN NULL ELSE chr(97 + n) END
+         FROM (SELECT i AS n, $2 || i AS k FROM generate_series(0, 9) i) parts
+        WHERE p.part_key = parts.k AND p.user_id = ANY($3)`,
+      [main, `ph${P}n`, [main, sub]],
+    );
+    for (const order of ['color', 'name']) {
+      const whole = await list(`order=${order}&page=1&page_size=100`);
+      for (const size of [1, 2, 3, 7]) {
+        const pages = [];
+        for (let page = 1; page <= Math.ceil(10 / size); page++)
+          pages.push(...(await list(`order=${order}&page=${page}&page_size=${size}`)).parts);
+        assert.deepEqual(pages, whole.parts, `${order}, ${size} per page`);
+      }
+    }
+  });
 
   await t.test('a filter applies to the rows summed up as well', async () => {
     await db.run(`UPDATE parts_summary SET category_name = 'Mine' WHERE user_id = $1 AND part_key LIKE $2`, [

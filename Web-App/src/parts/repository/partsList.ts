@@ -118,22 +118,55 @@ async function searchPageWithTotal(
   return total === undefined ? null : { total, rows: rows.map(({ found: _found, ...row }) => row) };
 }
 
-/** The household's page: the groups are ordered by their sort columns alone and counted on the way, the other
- * columns are read for the page's rows only. Summing up every group in full sorts a whole household to disk. */
-async function householdPage(db: DbInterface, w: { where: string; params: unknown[] }, s: Page) {
+/** Orders whose first column is the group's smallest text: only for them pageBound() holds. */
+const BOUNDED: Partial<Record<Page['order'], string>> = { color: 'color_name', name: 'part_name' };
+
+/** The value of the first sort column up to which the first [n] groups lie, or null where nothing bounds them. An
+ * account holds a group once, so its first n rows are n groups, and each sorts by its smallest value: none of the
+ * household's first n groups lies past the n-th value of any one account. */
+async function pageBound(
+  db: DbInterface,
+  column: string | undefined,
+  w: { where: string; params: unknown[] },
+  n: number,
+): Promise<string | null> {
+  if (!column) return null;
+  const r = await db.get<{ bound: string | null }>(
+    `SELECT MIN(b) AS bound FROM unnest($1::int[]) AS account CROSS JOIN LATERAL
+       (SELECT ${column} AS b FROM parts_summary WHERE user_id = account AND ${w.where}
+         ORDER BY ${column} LIMIT 1 OFFSET ${n - 1}) nth`,
+    w.params,
+  );
+  return r?.bound ?? null;
+}
+
+/** The household's page: the groups are ordered by their sort columns alone, for a page near the start only those
+ * that can be on it, and the other columns are read for the page's rows only. Summing up every group in full sorts
+ * a whole household to disk. A search reads the whole stock each time, so it stays with one read that counts too. */
+async function householdPage(db: DbInterface, w: { where: string; params: unknown[]; search: boolean }, s: Page) {
   const byCategory = s.order === 'category';
   const category = `MIN(${categoryLabel('category_name', 'o')})`;
   const columns = orderColumns(s.order, summaryOrder(true, category));
   const params = [...w.params];
   const having = s.after ? ` HAVING ${afterKey(columns, s.after, params)}` : '';
+  const first = s.after || w.search ? undefined : BOUNDED[s.order];
+  const bound = await pageBound(db, first, w, Number(s.offset) + Number(s.size));
+  // By group, not by row: a row past the bound may still hold its group's smallest value of a later column.
+  const candidates =
+    bound === null
+      ? ''
+      : ` AND (part_key, color_id) IN (SELECT part_key, color_id FROM parts_summary
+                WHERE ${w.where} AND ${first} <= $${params.push(bound)})`;
   const keys = columns.map((c, i) => `${c.sql} AS o${i}`).join(', ');
   const order = columns.map((c, i) => `o${i} ${c.descending ? 'DESC' : 'ASC'}`).join(', ');
-  const rows = await db.all<PartRow & { sort_key: string; found: number }>(
+  // Only a read of all groups can count them on the way.
+  const counts = bound === null && !s.after && s.count !== false;
+  const rows = await db.all<PartRow & { sort_key: string; found: number | null }>(
     `SELECT ${summaryColumns(true, !!s.withSets)}, part_key AS sort_key,
             found${byCategory ? ', o0 AS category_label' : ''}
-       FROM (SELECT part_key, color_id, ${keys}, COUNT(*) OVER ()::int AS found FROM parts_summary
+       FROM (SELECT part_key, color_id, ${keys}, ${counts ? 'COUNT(*) OVER ()::int' : 'NULL::int'} AS found FROM parts_summary
              ${byCategory ? categoryJoin('category_name', 'part_number', 'o') : ''}
-              WHERE ${w.where} GROUP BY part_key, color_id${having}
+              WHERE ${w.where}${candidates} GROUP BY part_key, color_id${having}
               ORDER BY ${orderSql(columns)} LIMIT ${Number(s.size)} OFFSET ${s.after ? 0 : Number(s.offset)}) page
        JOIN parts_summary USING (part_key, color_id)
       WHERE ${w.where}
@@ -141,16 +174,14 @@ async function householdPage(db: DbInterface, w: { where: string; params: unknow
       ORDER BY ${order}`,
     params,
   );
-  const counted = s.count === false ? null : s.after || !rows.length ? undefined : rows[0]?.found;
-  return {
-    total: counted === undefined ? ((await summaryCount(db, w.where, w.params, true))?.c ?? null) : counted,
-    rows: rows.map(({ found: _found, ...row }) => row),
-  };
+  const total =
+    s.count === false ? null : (rows[0]?.found ?? (await summaryCount(db, w.where, w.params, true))?.c ?? null);
+  return { total, rows: rows.map(({ found: _found, ...row }) => row) };
 }
 
 export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsFilter, s: Page) {
   const { where, params } = summaryWhere(uids, f);
-  if (uids.length > 1) return householdPage(db, { where, params }, s);
+  if (uids.length > 1) return householdPage(db, { where, params, search: !!f.search }, s);
   const cols = summaryColumns(false, !!s.withSets);
   const byCategory = s.order === 'category';
   const category = categoryLabel('category_name', 'o');
