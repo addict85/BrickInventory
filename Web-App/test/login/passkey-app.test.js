@@ -74,7 +74,7 @@ test('only: replaces the built-in certificates', () => {
 test('the start names an empty list only while signatures are required', () => {
   const env = { NODE_ENV: 'production', PASSKEY_ANDROID_CERTIFICATES: 'only:' };
   assert.equal(appBindingHint(loadConfig({ NODE_ENV: 'production' })), null);
-  assert.match(appBindingHint(loadConfig(env)) ?? '', /2027-02-01/);
+  assert.match(appBindingHint(loadConfig(env)) ?? '', /PASSKEY_ANDROID_CERTIFICATES.*must be signed/);
   assert.equal(appBindingHint(loadConfig({ ...env, REQUEST_PROOF_REQUIRED_FROM: 'off' })), null);
 });
 

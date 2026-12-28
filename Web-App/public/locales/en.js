@@ -403,7 +403,7 @@ window.I18N_EN = {
   'tokens.bound_hint': 'Every request carries the signature of the device key; a copied token alone opens nothing.',
   'tokens.unbound': 'Not device-bound',
   'tokens.unbound_hint':
-    'This access works with the token alone (older app or a device without key attestation). Sign the app in again to bind it.',
+    'This access belongs to no device key (older app or a device without key attestation) and therefore ends after a short time. Update the app and sign in again.',
   'tokens.unattested': 'Without device proof',
   'tokens.unattested_hint':
     'This access is bound to a key, but Android does not confirm that the key cannot leave the device (for example an unlocked bootloader or another system). Your server allows such devices.',
@@ -1649,7 +1649,7 @@ window.I18N_EN = {
   'shares.last_opened': 'last opened {date}',
   'shares.never_opened': 'not opened yet',
   'shares.devices': 'Devices: {n}',
-  'shares.unbound_devices': '{n} of them without a device key (older app, access ends after 7 days unused)',
+  'shares.unbound_devices': '{n} of them without a device key (older app: update it and open the link again)',
   'shares.with_prices': 'with purchase prices',
   'shares.invite_confirm': 'Create the share',
   'shares.extend': 'Extend (90 days)',

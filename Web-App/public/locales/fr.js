@@ -380,7 +380,7 @@ window.I18N_FR = {
   'tokens.bound_hint': 'Chaque requête porte la signature de la clé de l’appareil ; un jeton copié seul n’ouvre rien.',
   'tokens.unbound': 'Non lié à l’appareil',
   'tokens.unbound_hint':
-    'Cet accès fonctionne avec le seul jeton (app plus ancienne ou appareil sans attestation de clé). Reconnecte l’app pour le lier.',
+    'Cet accès n’est lié à aucune clé d’appareil (app plus ancienne ou appareil sans attestation de clé) et prend donc fin peu après. Mets l’app à jour et reconnecte-toi.',
   'tokens.unattested': 'Sans preuve de l’appareil',
   'tokens.unattested_hint':
     'Cet accès est lié à une clé, mais Android ne confirme pas qu’elle ne peut pas quitter l’appareil (par exemple bootloader déverrouillé ou autre système). Ton serveur autorise ces appareils.',
@@ -1629,8 +1629,7 @@ window.I18N_FR = {
   'shares.last_opened': 'dernière ouverture le {date}',
   'shares.never_opened': 'pas encore ouvert',
   'shares.devices': 'Appareils : {n}',
-  'shares.unbound_devices':
-    'dont {n} sans clé d’appareil (ancienne app, l’accès expire après 7 jours sans utilisation)',
+  'shares.unbound_devices': 'dont {n} sans clé d’appareil (ancienne app : la mettre à jour et rouvrir le lien)',
   'shares.with_prices': 'avec prix d’achat',
   'shares.invite_confirm': 'Créer le partage',
   'shares.extend': 'Prolonger (90 jours)',

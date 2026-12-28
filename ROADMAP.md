@@ -22,7 +22,6 @@ stands under "Unreleased" in the [changelog](Web-App/CHANGELOG.md). Planned, wit
 | Date | What happens | Source |
 | --- | --- | --- |
 | January 2027 | Yearly cut-off of old migrations (`MINIMUM_VERSION`, new `db/base.sql`) | `Web-App/docs/ops/MIGRATIONS.md` |
-| 2027-02-01 | Every app access must sign its requests (`REQUEST_PROOF_REQUIRED_FROM`); unsigned older apps must pair again | `docs/REVIEW-GUIDE.md`, `.env.example` |
 | 2027-03-01 | Guest links with a plain token (`t=`) of older app versions stop opening | `docs/REVIEW-GUIDE.md` |
 | 2027-06-30 | Fallback for the old start password location `data/` ends | `compat.json` (`start-password-in-data`) |
 | 2027-12-31 | Sunset of most compatibility paths in `compat.json` (v1 secrets, bcrypt hashes, old contract fields, old script paths …) | `compat.json` |

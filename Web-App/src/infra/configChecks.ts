@@ -146,7 +146,7 @@ export function appBindingHint(k: {
   if (k.androidCertificates.length || !k.requestProofRequiredFrom) return null;
   return (
     '[start] the list of accepted app certificates is empty (PASSKEY_ANDROID_CERTIFICATES, PASSKEY_ANDROID_PACKAGE), ' +
-    `but app requests must be signed from ${k.requestProofRequiredFrom.toISOString().slice(0, 10)}: from then on every ` +
+    `but app requests must be signed (since or from ${k.requestProofRequiredFrom.toISOString().slice(0, 10)}): every ` +
     'app sign-in ends after ten minutes. Remove `only:` or name the certificate of your app (.env.example).'
   );
 }
@@ -180,7 +180,7 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
       name: 'REQUEST_PROOF_REQUIRED_FROM',
       risk:
         '[start] REQUEST_PROOF_REQUIRED_FROM=off: a copied app token without a request key keeps working until ' +
-        `its fixed maximum age (TOKEN_MAX_DAYS). Remove \`off\` for the default day (${REQUEST_PROOF_DEFAULT_DAY}) ` +
+        `its fixed maximum age (TOKEN_MAX_DAYS). Remove \`off\` to demand it at once (default ${REQUEST_PROOF_DEFAULT_DAY}) ` +
         'or set a day (YYYY-MM-DD) (docs/SECURITY-DESIGN.md, .env.example).',
     });
   if (readVariable(env, 'REQUEST_KEY_WITHOUT_ATTESTATION', flag, false, []))

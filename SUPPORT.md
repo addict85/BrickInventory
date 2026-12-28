@@ -47,8 +47,8 @@ What the project already does, written down as a rule:
 - **API for app clients:** routes and fields kept for released apps are marked `legacy` in the
   contract and answer with `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers. Apps send
   their API level in `X-App-Api`; below the minimum (`API_MIN_APP`) the server asks for an update
-  instead of misbehaving. Dated transitions for released apps (for example signed requests from
-  2027-02-01) are announced in `.env.example` and can be moved by the operator.
+  instead of misbehaving. Dated transitions for released apps (for example the end of guest links
+  with a plain token on 2027-03-01) are announced in `.env.example` and can be moved by the operator.
 - **Database:** migrations only go forward; a database older than the yearly cut-off is told which
   intermediate version to install first ([`MIGRATIONS.md`](Web-App/docs/ops/MIGRATIONS.md)).
 - Every breaking step is listed in [`UPGRADE.md` → "Brechende Schritte je Fassung"](Web-App/docs/ops/UPGRADE.md#brechende-schritte-je-fassung).

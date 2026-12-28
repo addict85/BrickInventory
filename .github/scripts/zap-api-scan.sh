@@ -33,6 +33,12 @@ docker run --rm --network host -v "$work:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
   -r zap-api.html -J zap-api.json \
   -z '-config scanner.maxScanDurationInMins=25 -config scanner.maxRuleDurationInMins=3' || status=$?
 
+# An access that ended during the scan leaves nothing but 401 answers, and those look like a clean result.
+if [ "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$BASE/api/v2/auth/me")" = 401 ]; then
+  echo "::error title=ZAP-API::the scan account's access ended before the scan did"
+  status=1
+fi
+
 mkdir -p "$RUNNER_TEMP/zap-api"
 cp "$work"/zap-api.html "$work"/zap-api.json "$RUNNER_TEMP/zap-api/" 2>/dev/null || true
 # 0: clean or warnings only (-I); 1: a FAIL rule in zap-api-rules.tsv hit; anything else: ZAP broke.

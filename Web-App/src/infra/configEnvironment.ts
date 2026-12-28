@@ -37,10 +37,10 @@ export function secretsFromFiles(env: Environment): string[] {
   return error;
 }
 
-/** Every app since android-v2026.12.13.1 binds its token at sign-in; more than 90 days later every operation
- * enforces request signing unless the operator chooses a day or `off`. Only NODE_ENV=test leaves it opt-in,
- * so tests that are not about it keep their unbound tokens. */
-export const REQUEST_PROOF_DEFAULT_DAY = '2027-02-01';
+/** A day already past: an app access without a device key works nowhere, unless the operator grants a later day or
+ * `off`. A copied token would otherwise do until that day, and every app since android-v2026.12.13.1 binds at
+ * sign-in. Only NODE_ENV=test leaves it opt-in, so tests that are not about it keep their unbound tokens. */
+export const REQUEST_PROOF_DEFAULT_DAY = '2026-12-28';
 
 /** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
  * first version on or after this day, like the yearly cut of old migrations; the start warning names it.

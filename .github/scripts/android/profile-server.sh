@@ -16,9 +16,11 @@ fingerprint=$(openssl x509 -in "$RUNNER_TEMP/ca/root.crt" -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -r | cut -d' ' -f1)
 # One process for the run; outside development the start refuses ROLE=both without this confirmation.
 # The profile account has no factor and the benchmark cannot type a code: admins only, confirmed, since
-# operation refuses a switched-off protection otherwise.
+# operation refuses a switched-off protection otherwise. The emulator cannot attest a key, so its access would end
+# after ten minutes, in the middle of the run; hence no signed requests here, confirmed the same way.
 SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_ALLOW_SUPERUSER=1 ROLE_COMBINED_CONFIRMED=1 \
-  REQUIRE_SECOND_FACTOR=admins PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR \
+  REQUIRE_SECOND_FACTOR=admins REQUEST_PROOF_REQUIRED_FROM=off \
+  PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR,REQUEST_PROOF_REQUIRED_FROM \
   nohup node dist/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
 cat > "$RUNNER_TEMP/Caddyfile" <<EOF
 {

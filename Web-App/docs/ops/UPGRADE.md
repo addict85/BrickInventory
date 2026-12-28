@@ -675,8 +675,8 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 - **The published app is accepted without a setting (December 2026):** the certificates of the Google
   Play app and of the former GitHub APK are built in; `PASSKEY_ANDROID_CERTIFICATES` now **adds** to them.
   A line with just these two values can go. Without them no app could bind its access to the device, and
-  from 1 February 2027 every sign-in in the app would have ended after ten minutes; accesses that are
-  still unbound then sign in once more. `/.well-known/assetlinks.json` therefore answers on every server.
+  every sign-in in the app would end after ten minutes now that signatures are mandatory; accesses that are
+  still unbound [sign in once more](#anfragesignatur-vorgabe). `/.well-known/assetlinks.json` therefore answers on every server.
   Whoever deliberately listed only an own build puts `only:` in front of the list; `only:` alone accepts
   no app, as an empty value did before. The start warns if the list is empty while signatures are required.
 <a id="container-names"></a>
@@ -741,9 +741,12 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
   but warns; replace it with `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` or
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser exception](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Request signing mandatory from 1 February 2027 (December 2026):** without `REQUEST_PROOF_REQUIRED_FROM`
-  `2027-02-01` applies, also without `NODE_ENV=production`: from then on every app access without a
-  device key ends ten minutes after sign-in (apps since android-v2026.12.13.1 bind it).
+- **Request signing mandatory at once (December 2026):** without `REQUEST_PROOF_REQUIRED_FROM` every app
+  access without a device key ends with this update, and later ones ten minutes after sign-in, also without
+  `NODE_ENV=production` (earlier versions announced 1 February 2027). Whoever used the app on such an access
+  signs in once more with a current app (since android-v2026.12.13.1); changes not yet sent stay on the
+  device and go out afterwards. The same ends app guest sessions of shares without a device key. To give
+  older apps time, set a later day before the update, for example `REQUEST_PROOF_REQUIRED_FROM=2027-02-01`.
   The administration shows under “Background work” how many accesses are still unbound. With
   `REQUEST_PROOF_REQUIRED_FROM=off` everything stays as before (production starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Switching protection off](#schutz-aus)); with your own
   day, that one applies. API tokens for own scripts (`token-create`) fall under this and additionally

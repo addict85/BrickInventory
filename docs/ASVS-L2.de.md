@@ -84,7 +84,7 @@ Pfade ab der Wurzel des Repositorys; `t/` steht für `Web-App/test/`, `b/` für 
 | 3.7.1 Step-up vor heiklen Schritten | erfüllt | T | `t/login/step-up-db.test.js`, `t/login/mass-deletion-step-up-db.test.js` (jedes endgültige Löschen, auch App) |
 
 Gerätebindung: Ein App-Token ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key
-Attestation, im Browser angelegter Token) gilt bis `REQUEST_PROOF_REQUIRED_FROM` (Vorgabe 2027-02-01),
+Attestation, im Browser angelegter Token) gilt bis `REQUEST_PROOF_REQUIRED_FROM` (Vorgabe: ab sofort),
 danach nur noch in den zehn Minuten nach der Anmeldung — `t/devices/request-proof-required-db.test.js`.
 `off` startet im Betrieb nur bestätigt — `t/ops/protection-off.test.js`.
 

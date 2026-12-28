@@ -596,9 +596,9 @@ sets both the same way.
     (ten minutes after sign-in): whoever was allowed to deposit it later
     could also do so with a stolen token. The new app therefore binds at every sign-in;
     an old family ends at the latest with its fixed maximum lifetime (`TOKEN_MAX_DAYS`). From the
-    day in `REQUEST_PROOF_REQUIRED_FROM` this no longer applies either. Without a value, 1 February
-    2027 applies (`REQUEST_PROOF_DEFAULT_DAY`), in every mode except `NODE_ENV=test`: apps bind since
-    android-v2026.12.13.1, which leaves older versions seven weeks for the update. A token created in the browser
+    day in `REQUEST_PROOF_REQUIRED_FROM` this no longer applies either. Without a value that is at once
+    (`REQUEST_PROOF_DEFAULT_DAY`, a day already past), in every mode except `NODE_ENV=test`: apps bind since
+    android-v2026.12.13.1, and a transition would leave copied tokens usable meanwhile. A token created in the browser
     (`token-create`) never binds and therefore ends already after `WEB_TOKEN_MAX_DAYS`
     (default 30 days). Afterwards
     an unbound access receives `401 request_proof_required` with the hint to update the app

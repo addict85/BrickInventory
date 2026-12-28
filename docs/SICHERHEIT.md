@@ -36,8 +36,8 @@ Original.
 - **Bestätigung für alles Dauerhafte:** Passwort, E-Mail, zweiter Faktor, Löschen und jeder neue Zugang
   verlangen Passwort oder Code noch einmal. Eine gestohlene offene Sitzung reicht dafür nicht.
 - **App-Zugänge gehören zum Gerät:** Die App signiert jede Anfrage mit einem Schlüssel aus dem
-  Android-Keystore. Ein kopiertes Token nützt dann nichts. Zwingend wird das am Tag
-  `REQUEST_PROOF_REQUIRED_FROM`.
+  Android-Keystore. Ein kopiertes Token nützt dann nichts. Das ist Pflicht; nur mit
+  `REQUEST_PROOF_REQUIRED_FROM` gewährt der Betreiber älteren Apps eine Frist.
 - **Fremde Konten:** Die Datenbank prüft selbst, welches Konto fragt, und gibt nur dessen Zeilen und die
   seines Haushalts heraus. Ein vergessener Filter im Code öffnet damit kein fremdes Konto. Kein Dienst
   läuft als Superuser.

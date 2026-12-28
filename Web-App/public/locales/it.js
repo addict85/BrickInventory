@@ -380,7 +380,7 @@ window.I18N_IT = {
     'Ogni richiesta porta la firma della chiave del dispositivo; un token copiato da solo non apre nulla.',
   'tokens.unbound': 'Non legato al dispositivo',
   'tokens.unbound_hint':
-    'Questo accesso funziona con il solo token (app più vecchia o dispositivo senza attestazione della chiave). Accedi di nuovo con l’app per legarlo.',
+    'Questo accesso non è legato a una chiave del dispositivo (app più vecchia o dispositivo senza attestazione della chiave) e perciò termina dopo poco. Aggiorna l’app e accedi di nuovo.',
   'tokens.unattested': 'Senza prova del dispositivo',
   'tokens.unattested_hint':
     'Questo accesso è legato a una chiave, ma Android non conferma che non possa lasciare il dispositivo (per esempio bootloader sbloccato o un altro sistema). Il tuo server ammette questi dispositivi.',
@@ -1628,7 +1628,7 @@ window.I18N_IT = {
   'shares.never_opened': 'non ancora aperta',
   'shares.devices': 'Dispositivi: {n}',
   'shares.unbound_devices':
-    'di cui {n} senza chiave del dispositivo (app meno recente, l’accesso scade dopo 7 giorni di inutilizzo)',
+    'di cui {n} senza chiave del dispositivo (app meno recente: aggiornarla e riaprire il link)',
   'shares.with_prices': 'con prezzi d’acquisto',
   'shares.invite_confirm': 'Creare la condivisione',
   'shares.extend': 'Prolunga (90 giorni)',

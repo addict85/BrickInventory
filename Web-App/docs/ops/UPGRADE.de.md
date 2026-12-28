@@ -673,8 +673,8 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 - **Die veröffentlichte App gilt ohne Einstellung (Dezember 2026):** Die Zertifikate der App aus Google
   Play und des früheren APK von GitHub sind eingebaut; `PASSKEY_ANDROID_CERTIFICATES` **ergänzt** sie nun.
   Eine Zeile mit genau diesen beiden Werten kann weg. Ohne sie konnte keine App ihren Zugang ans Gerät
-  binden, und ab dem 1. Februar 2027 hätte jede Anmeldung in der App nach zehn Minuten geendet; Zugänge,
-  die dann noch ungebunden sind, melden sich einmal neu an. `/.well-known/assetlinks.json` antwortet damit
+  binden, und jede Anmeldung in der App endete nach zehn Minuten, seit Signaturen Pflicht sind; Zugänge,
+  die noch ungebunden sind, [melden sich einmal neu an](#anfragesignatur-vorgabe). `/.well-known/assetlinks.json` antwortet damit
   auf jedem Server. Wer bewusst nur einen eigenen Bau eingetragen hatte, setzt `only:` vor die Liste;
   `only:` allein nimmt keine App an, wie bisher ein leerer Wert. Der Start warnt, wenn die Liste leer ist,
   während Signaturen Pflicht sind.
@@ -740,9 +740,13 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Anfragesignatur ab 1. Februar 2027 Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM`
-  gilt `2027-02-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
-  Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
+- **Anfragesignatur ab sofort Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM` endet jeder
+  App-Zugang ohne Geräteschlüssel mit diesem Update, spätere zehn Minuten nach der Anmeldung, auch ohne
+  `NODE_ENV=production` (frühere Fassungen kündigten den 1. Februar 2027 an). Wer die App mit einem solchen
+  Zugang nutzte, meldet sich einmal neu an, mit einer aktuellen App (seit android-v2026.12.13.1); noch nicht
+  gesendete Änderungen bleiben auf dem Gerät und gehen danach hinaus. Ebenso enden Gastsitzungen von Freigaben
+  in der App ohne Geräteschlüssel. Wer älteren Apps Zeit geben will, setzt vor dem Update einen späteren Tag,
+  zum Beispiel `REQUEST_PROOF_REQUIRED_FROM=2027-02-01`.
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
   `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Betrieb startet nur mit `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Schutz abschalten](#schutz-aus)), mit einem eigenen
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter und enden

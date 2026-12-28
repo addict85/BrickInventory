@@ -408,7 +408,7 @@ window.I18N_DE = {
     'Jede Anfrage trägt die Signatur des Geräteschlüssels; eine kopierte Anmeldung allein öffnet nichts.',
   'tokens.unbound': 'Nicht gerätegebunden',
   'tokens.unbound_hint':
-    'Dieser Zugang braucht keine Signatur des Geräts (ältere App oder Gerät ohne Schlüsselnachweis). Melde die App neu an, um ihn an das Gerät zu binden.',
+    'Dieser Zugang gehört zu keinem Geräteschlüssel (ältere App oder Gerät ohne Schlüsselnachweis) und endet deshalb nach kurzer Zeit. Aktualisiere die App und melde dich neu an.',
   'tokens.unattested': 'Ohne Gerätenachweis',
   'tokens.unattested_hint':
     'Der Zugang ist an einen Schlüssel gebunden, aber Android bestätigt nicht, dass dieser das Gerät nicht verlassen kann (etwa entsperrter Bootloader oder ein anderes System). Dein Server lässt solche Geräte zu.',
@@ -1672,7 +1672,7 @@ window.I18N_DE = {
   'shares.last_opened': 'zuletzt geöffnet {date}',
   'shares.never_opened': 'noch nicht geöffnet',
   'shares.devices': 'Geräte: {n}',
-  'shares.unbound_devices': 'davon {n} ohne Geräteschlüssel (ältere App, Zugang läuft nach 7 Tagen ohne Nutzung ab)',
+  'shares.unbound_devices': 'davon {n} ohne Geräteschlüssel (ältere App: aktualisieren und den Link neu öffnen)',
   'shares.with_prices': 'mit Kaufpreisen',
   'shares.invite_confirm': 'Freigabe erstellen',
   'shares.extend': 'Verlängern (90 Tage)',

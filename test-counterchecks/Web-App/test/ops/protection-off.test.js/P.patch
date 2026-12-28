@@ -1,0 +1,17 @@
+Counter-check P of Web-App/test/ops/protection-off.test.js
+Breaks: request signing demanded only from a day still to come
+Red: request signing is mandatory at once
+
+diff --git a/Web-App/src/infra/configEnvironment.ts b/Web-App/src/infra/configEnvironment.ts
+index 0d7964e8..655cddec 100644
+--- a/Web-App/src/infra/configEnvironment.ts
++++ b/Web-App/src/infra/configEnvironment.ts
+@@ -40,7 +40,7 @@ export function secretsFromFiles(env: Environment): string[] {
+ /** A day already past: an app access without a device key works nowhere, unless the operator grants a later day or
+  * `off`. A copied token would otherwise do until that day, and every app since android-v2026.12.13.1 binds at
+  * sign-in. Only NODE_ENV=test leaves it opt-in, so tests that are not about it keep their unbound tokens. */
+-export const REQUEST_PROOF_DEFAULT_DAY = '2026-12-28';
++export const REQUEST_PROOF_DEFAULT_DAY = '2099-01-01';
+ 
+ /** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
+  * first version on or after this day, like the yearly cut of old migrations; the start warning names it.

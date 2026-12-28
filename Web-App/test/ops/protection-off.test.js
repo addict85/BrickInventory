@@ -14,6 +14,7 @@
  *   V  (20.12.2026) WEB_TOKEN_MAX_DAYS not read (always TOKEN_MAX_DAYS) → red: “a token made in the
  *      browser has a shorter hard end …”; the preload check removed from loadConfig() → red: “HSTS_PRELOAD
  *      needs the subdomains and a year”
+ *   P  REQUEST_PROOF_DEFAULT_DAY set to a day still to come → red: “request signing is mandatory at once …”
  * Counter-checks (planned, verify in test phase):
  *   A  the loop over switchedOff() removed from startBans() → red: every “… refused unless confirmed” test
  *   B  confirmedSwitches() returning every name (one confirmation for all) → red: “one confirmation covers
@@ -227,17 +228,19 @@ test('a pool knob that is no longer read is named at the start, whatever its val
   assert.deepEqual(loadConfig(env).deprecated, []);
 });
 
-test('request signing has a default day; `off` is never', () => {
+test('request signing is mandatory at once; `off` is never', () => {
   const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
   assert.equal(loadConfig({ ...env, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
   assert.equal(
     loadConfig({ ...env, NODE_ENV: 'development' }).requestProofRequiredFrom?.toISOString(),
-    '2027-02-01T00:00:00.000Z',
+    '2026-12-28T00:00:00.000Z',
     'outside production the default day applies too',
   );
   assert.equal(loadConfig({ ...env, NODE_ENV: 'test' }).requestProofRequiredFrom, null, 'tests stay opt-in');
   const production = { ...env, NODE_ENV: 'production' };
-  assert.equal(loadConfig(production).requestProofRequiredFrom?.toISOString(), '2027-02-01T00:00:00.000Z');
+  assert.equal(loadConfig(production).requestProofRequiredFrom?.toISOString(), '2026-12-28T00:00:00.000Z');
+  const from = loadConfig(production).requestProofRequiredFrom;
+  assert.ok(from && from.getTime() <= Date.now(), 'a day still to come would leave copied tokens usable until then');
 });
 
 test('every account needs a second factor by default', () => {
