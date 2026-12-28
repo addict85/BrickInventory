@@ -7,7 +7,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -17,7 +16,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { portOf } = require('../helpers/server');
+const { freePort } = require('../helpers/server');
 const { adminWithFactor } = require('../helpers/admin');
 const { until } = require('../helpers/time');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
@@ -49,12 +48,7 @@ test('shutdown with open event streams', { concurrency: 1, timeout: 120_000 }, a
   });
 
   await t.test('open event streams do not hold up shutdown', async () => {
-    const port = await new Promise(r => {
-      const s = net.createServer().listen(0, () => {
-        const p = portOf(s);
-        s.close(() => r(p));
-      });
-    });
+    const port = await freePort();
     const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
       cwd: ROOT,
       stdio: ['ignore', 'pipe', 'pipe'],

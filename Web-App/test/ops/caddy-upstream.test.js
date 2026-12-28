@@ -34,9 +34,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const net = require('node:net');
 const https = require('node:https');
 const { spawn, spawnSync } = require('node:child_process');
+const { freePort } = require('../helpers/server');
 
 const ROOT = path.join(__dirname, '..', '..');
 const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
@@ -121,14 +121,6 @@ test('UPSTREAM_PROXY is required: none or addresses', async t => {
     assert.deepEqual([r.status, r.stdout], [0, '172.28.73.20 fd00::100/120 172.18.0.8/29 fd00::1'], r.stderr);
   });
 });
-
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, '127.0.0.1', () => {
-      const p = /** @type {import('node:net').AddressInfo} */ (s.address()).port;
-      s.close(() => r(p));
-    });
-  });
 
 /** Starts the real Caddyfile in front of `appPort`; returns a request function.
  * @param {import('node:test').TestContext} t

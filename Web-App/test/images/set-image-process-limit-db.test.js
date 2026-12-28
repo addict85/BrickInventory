@@ -25,7 +25,6 @@ const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
 const http = require('node:http');
-const net = require('node:net');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
@@ -41,6 +40,7 @@ const template = process.env.TEST_DB_TEMPLATE;
 const { catalogSet } = require('../helpers/inventory');
 const { dataOrSkip } = require('../helpers/db');
 const { sleep } = require('../helpers/time');
+const { freePort } = require('../helpers/server');
 const db = testData();
 const sharp = require(path.join(ROOT, 'node_modules', 'sharp'));
 
@@ -51,19 +51,6 @@ const LOCKED = '10294-1';
 /** In the catalog, but not in the account's scope. */
 const FOREIGN = '60000-1';
 const imageAddress = (/** @type {string} */ sn) => `https://cdn.rebrickable.com/media/sets/${sn}.jpg`;
-
-function freePort() {
-  return new Promise((opened, ab) => {
-    const s = net
-      .createServer()
-      .listen(0, '127.0.0.1', () => {
-        const addr = s.address();
-        const port = typeof addr === 'object' && addr ? addr.port : 0;
-        s.close(() => opened(port));
-      })
-      .on('error', ab);
-  });
-}
 
 /** @returns {Promise<{ status: number, kind: string, bytes: number }>} */
 function hole(/** @type {number} */ port, /** @type {string} */ route, /** @type {string} */ token) {

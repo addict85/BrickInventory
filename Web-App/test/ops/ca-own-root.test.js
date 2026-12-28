@@ -42,16 +42,9 @@ const path = require('node:path');
 const tls = require('node:tls');
 const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
-const net = require('node:net');
+const { freePort } = require('../helpers/server');
 
 /** A port nobody currently occupies; derived from the process number it hit occupied ones in the parallel CI run. */
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, '127.0.0.1', () => {
-      const p = /** @type {import('node:net').AddressInfo} */ (s.address()).port;
-      s.close(() => r(p));
-    });
-  });
 
 const ROOT = path.join(__dirname, '..', '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'ops', 'setup-ca.sh');

@@ -40,7 +40,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 
@@ -52,19 +51,12 @@ const ROOT = path.join(__dirname, '..', '..');
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { testServer, portOf } = require('../helpers/server');
+const { testServer, freePort } = require('../helpers/server');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const sent = mailFake();
 const db = testData();
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const { sleep, until } = require('../helpers/time');
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
 
 test('security across the board', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;

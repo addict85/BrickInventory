@@ -55,12 +55,15 @@ WORKDIR /app
 
 # su-exec drops the privileges. Pinned version (Alpine 3.24 of the base image): a new base
 # image with another version fails here visibly instead of switching silently.
-RUN apk add --no-cache su-exec=0.3-r0
+# apk notes the time of day in its log; without removing it in the same layer no two builds are equal
+# (docs/REPRODUCIBLE-BUILDS.md).
+RUN apk add --no-cache su-exec=0.3-r0 && rm -f /var/log/apk.log
 # OpenSSL and BusyBox with the fixes for CVE-2026-124709/-107494 and CVE-2026-140044 until
 # the base image ships them; the version bound fails the build visibly instead of silently
 # installing an older one.
 RUN apk add --no-cache 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \
-      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
+      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+ && rm -f /var/log/apk.log
 # At runtime only `node` starts; npm, corepack and yarn of the base image would bring
 # foreign packages with their own vulnerabilities into the image (Trivy).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
@@ -69,10 +72,14 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
 # Fixed IDs: `adduser -S` takes the next free system UID, and a changed base image moved it from
 # 100 to 101 — files under ./data written with umask 077 became unreadable for the server. 101/102
 # are what installations have since then. Taken IDs stop the build instead of shifting again.
+# adduser writes today's date into /etc/shadow; the account has no password, so the field is emptied
+# and a build on another day gives the same image.
 RUN if grep -q '^[^:]*:[^:]*:101:' /etc/passwd || grep -q '^[^:]*:[^:]*:102:' /etc/group; then \
       echo "UID 101 or GID 102 is taken in the base image: brickinv would get other IDs than ./data." >&2; exit 1; \
     fi \
  && addgroup -S -g 102 brickinv && adduser -S -u 101 -G brickinv brickinv \
+ && sed -i 's/^\(brickinv:!:\)[0-9]*:/\1:/' /etc/shadow \
+ && grep -q '^brickinv:!::' /etc/shadow \
  && [ "$(id -u brickinv):$(id -g brickinv)" = "101:102" ]
 
 # node_modules without devDependencies from the build stage; a second npm ci would cost

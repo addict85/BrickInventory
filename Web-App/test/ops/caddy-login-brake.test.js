@@ -26,11 +26,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const net = require('node:net');
 const https = require('node:https');
 const tls = require('node:tls');
 const { spawn, spawnSync } = require('node:child_process');
-const { portOf } = require('../helpers/server');
+const { portOf, freePort } = require('../helpers/server');
 
 const ROOT = path.join(__dirname, '..', '..');
 const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
@@ -72,13 +71,6 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
   });
   // Ports from the system instead of from the pid: those lay in the range that listen(0) of the
   // parallel test files also draws from. An occupied port stays possible; then a new attempt.
-  const freePort = () =>
-    new Promise(r => {
-      const s = net.createServer().listen(0, '127.0.0.1', () => {
-        const p = /** @type {import('node:net').AddressInfo} */ (s.address()).port;
-        s.close(() => r(p));
-      });
-    });
   let port = 0;
   let error = '';
   const agent = new https.Agent({ keepAlive: false, maxSockets: Infinity });

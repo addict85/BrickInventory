@@ -28,7 +28,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -40,14 +39,7 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 const { sleep } = require('../helpers/time');
-const { portOf } = require('../helpers/server');
-const freePort = () =>
-  new Promise(r => {
-    const s = net.createServer().listen(0, () => {
-      const p = portOf(s);
-      s.close(() => r(p));
-    });
-  });
+const { freePort } = require('../helpers/server');
 
 test('upload limits', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
