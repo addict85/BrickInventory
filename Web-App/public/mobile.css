@@ -78,8 +78,7 @@
   .hright             { min-width: auto; flex: 1 1 auto; justify-content: flex-end; gap: .5rem; }
   .umenu              { flex: 0 0 auto; }
   /* The list position rides above the bottom bar, not under it. */
-  .list-position, .pl-set-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-  :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) { --pl-bar-top: calc(4.5rem + env(safe-area-inset-bottom) + 4rem); }
+  .list-position { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
   /* The panel ends above the bottom bar. */
   .umenu-pop          { max-height: calc(100dvh - 9rem); }
   #global-import-bar  { min-width: 0 !important; max-width: none !important; flex: 1 1 60px; contain: inline-size; }
@@ -828,8 +827,8 @@
   .pl-row > :is(.pl-col-total, .pl-col-amount) { grid-column: 1 / 3; grid-row: 3; text-align: left; }
   .pl-row > .pl-col { grid-column: 3; grid-row: 3; min-width: 84px; }
   .pl-head > :is(.pl-col-image, .grow) { display: none; }
-  /* Its bar would cover a third of the screen: at the end of the list, the button on a line of its own. */
-  .pl-set-bar { position: static; flex-wrap: wrap; }
+  /* The button of its bar on a line of its own. */
+  .pl-set-bar { flex-wrap: wrap; }
   .pl-set-bar > .btn { flex: 1 1 100%; }
 }
 

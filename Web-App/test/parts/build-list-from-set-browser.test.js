@@ -15,6 +15,8 @@
  *      detail comes as a new entry instead of the one below)
  *   G  shortfallOf() without Math.max(0, …) around the amount → red: “a negative amount counts as nothing there”
  *      (more missing than the set needs)
+ *   H  (28.12.2026) .pl-set-bar with position:sticky;bottom:1rem → red: “the bar with the count stands below the last
+ *      row” (over the rows at the top of the list)
  *   F  plFillStock() left out of settleTable() → red: “a set nobody here owns starts with the own stock” (0)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
@@ -142,6 +144,16 @@ test('build list of a set', { concurrency: 1, timeout: 240_000 }, async t => {
       stock: false,
       compose: false,
     });
+  });
+
+  await t.test('the bar with the count stands below the last row', async () => {
+    // Taller than the window, as a real set's list is; seen from its top, where a floating bar would lie over it.
+    const place = await b.evaluate(`(() => { const rows = document.getElementById('pl-result');
+      rows.style.paddingBottom = '200vh'; window.scrollTo(0, 0);
+      const bar = document.getElementById('pl-set-bar').getBoundingClientRect();
+      const result = { below: bar.top >= rows.getBoundingClientRect().bottom, outside: bar.top > innerHeight };
+      rows.style.paddingBottom = ''; return result; })()`);
+    assert.deepEqual(place, { below: true, outside: true });
   });
 
   await t.test('the BrickLink file holds exactly the difference', async () => {
