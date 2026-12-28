@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/security/language-header-cost.test.js
+Breaks: the parameters are split with an expression that takes quadratic time
+Red: a header full of blanks costs no time
+
+diff --git a/Web-App/src/infra/errorTexts.ts b/Web-App/src/infra/errorTexts.ts
+--- a/Web-App/src/infra/errorTexts.ts
++++ b/Web-App/src/infra/errorTexts.ts
+@@ -27,8 +27,7 @@
+     // Split and trimmed apart: one expression for both takes quadratic time on a header full of blanks.
+     const [tag = '', ...parameters] = part
+       .toLowerCase()
+-      .split(';')
+-      .map(p => p.trim());
++      .split(/\s*;\s*/);
+     const code = tag.split('-')[0] ?? '';
+     if (!(LANGUAGES as readonly string[]).includes(code)) continue;
+     const q = parameters.find(p => p.startsWith('q='));

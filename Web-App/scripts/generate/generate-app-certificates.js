@@ -32,6 +32,16 @@ ${list.map(v => `  '${v}',`).join('\n')}
 `;
 }
 
+/** The file as it is, or null when it was never generated. @param {string} file */
+function existing(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
 if (require.main === module) {
   // The Docker build context is the web app alone; its copy was checked in CI.
   if (!fs.existsSync(SOURCE)) {
@@ -39,7 +49,7 @@ if (require.main === module) {
     process.exit(0);
   }
   const content = output(fs.readFileSync(SOURCE, 'utf8'));
-  const current = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, 'utf8') : null;
+  const current = existing(TARGET);
   if (current === content) console.log('[app-certificates] the built-in list matches the app release');
   else if (process.argv.includes('--check')) {
     console.error(

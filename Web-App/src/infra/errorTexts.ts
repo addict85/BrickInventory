@@ -24,10 +24,11 @@ export type ErrorCode = keyof typeof ERRORS;
 export function responseLanguage(req: { headers?: Record<string, unknown> } | undefined): Language {
   let best: { code: string; weight: number } | null = null;
   for (const part of String(req?.headers?.['accept-language'] || '').split(',')) {
+    // Split and trimmed apart: one expression for both takes quadratic time on a header full of blanks.
     const [tag = '', ...parameters] = part
-      .trim()
       .toLowerCase()
-      .split(/\s*;\s*/);
+      .split(';')
+      .map(p => p.trim());
     const code = tag.split('-')[0] ?? '';
     if (!(LANGUAGES as readonly string[]).includes(code)) continue;
     const q = parameters.find(p => p.startsWith('q='));
