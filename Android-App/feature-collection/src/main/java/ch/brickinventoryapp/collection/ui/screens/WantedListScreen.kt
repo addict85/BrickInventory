@@ -51,8 +51,8 @@ import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.searchFieldWidth
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
@@ -164,7 +164,7 @@ internal fun WantedListScreen(
 
     // Taking it over goes through the detail (WantedItemDetailScreen), where quantity, purchase price
     // and condition are chosen; the row shows the market price for that.
-    var openMask by rememberSaveable { mutableStateOf(false) }
+    var openForm by rememberSaveable { mutableStateOf(false) }
 
     // ── The filter ──
     //
@@ -233,7 +233,7 @@ internal fun WantedListScreen(
                     onAgain = { actions.loadWanted() },
                     // Like the empty gallery: say what the list is for, and offer both paths
                     // to the first entry — the same ones as the buttons at the bottom right.
-                    empty = { WantedEmpty(onAdd = { openMask = true }, onScan) },
+                    empty = { WantedEmpty(onAdd = { openForm = true }, onScan) },
                     noHits = { NoHitsHint(stringResource(R.string.wanted_no_results)) },
                     errorClass = condition.fetch.errorKind,
                     errorAction = condition.fetch.errorAction,
@@ -248,20 +248,20 @@ internal fun WantedListScreen(
         if (display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
             AddFab(
                 stringResource(R.string.wanted_add_title),
-                { openMask = true },
+                { openForm = true },
                 Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
             )
         }
     }
 
-    if (openMask) {
+    if (openForm) {
         WantedItemAddDialog(
             householdMembers = glance.householdMembers,
             defaultCondition = appState.userDefaultCondition ?: Condition.NEW,
-            onDismiss = { openMask = false },
-            createOn = { number, stateChoice, owner ->
+            onDismiss = { openForm = false },
+            onCreate = { number, stateChoice, owner ->
                 actions.createWantedItem(number, stateChoice, owner)
-                openMask = false
+                openForm = false
             },
             suggest = actions::suggestSets,
         )
@@ -392,7 +392,7 @@ private fun WantedEmpty(onAdd: () -> Unit, onScan: () -> Unit) {
             onClick = { onScan() },
             modifier = Modifier.fillMaxWidth(),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand()
+            border = secondaryButtonBorder()
         ) {
             Icon(BarcodeSymbol, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))

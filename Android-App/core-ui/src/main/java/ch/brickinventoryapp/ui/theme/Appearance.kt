@@ -10,7 +10,7 @@ import ch.brickinventoryapp.model.appearance.Design
 public data class Appearance(val design: Design, val dark: Boolean, val systemColors: Boolean = false)
 
 /** From Android 12 (API 31) onward, the system supplies its own color schemes. */
-public const val SYSTEM_COLORS_AB_SDK: Int = 31
+public const val SYSTEM_COLORS_MIN_SDK: Int = 31
 
 /**
  * [brightness] (Brightness.SYSTEM/LIGHT/DARK) decides whether the dark variant applies for the SAME theme as
@@ -24,7 +24,7 @@ public fun appearance(
     systemColors: Boolean = false,
     sdk: Int = 0,
 ): Appearance {
-    val dynamic = systemColors && sdk >= SYSTEM_COLORS_AB_SDK
+    val dynamic = systemColors && sdk >= SYSTEM_COLORS_MIN_SDK
     val desired = when (brightness) {
         Brightness.DARK -> true
         Brightness.LIGHT -> false
@@ -39,4 +39,4 @@ public fun appearance(
  * instead of offering a switch with no effect.
  */
 public fun brightnessSelectable(design: Design, systemColors: Boolean = false, sdk: Int = 0): Boolean =
-    (systemColors && sdk >= SYSTEM_COLORS_AB_SDK) || hasDarkVersion(design)
+    (systemColors && sdk >= SYSTEM_COLORS_MIN_SDK) || hasDarkVersion(design)

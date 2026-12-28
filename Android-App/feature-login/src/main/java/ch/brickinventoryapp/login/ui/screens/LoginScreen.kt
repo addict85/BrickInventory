@@ -212,7 +212,7 @@ private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: 
                 running = state.account.running,
                 message = accountMessage,
                 error = accountError,
-                sendOn = actions::forgotPassword,
+                onSend = actions::forgotPassword,
                 onForm = actions::showForm
             )
         }

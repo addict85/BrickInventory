@@ -166,7 +166,7 @@ private fun PartsSheet(
 ) {
     FilterSheetFrame(
         onClose = onClose,
-        resetOn = {
+        onReset = {
             if (q.spare != SparePartChoice.ALL) actions.spare(SparePartChoice.ALL)
             if (q.color.isNotBlank()) actions.color("")
             if (q.category.isNotBlank()) actions.category("")

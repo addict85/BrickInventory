@@ -24,7 +24,7 @@ internal object LocalApplication {
             }
         }
         is Editing.RecordSet -> recorded(list, b)
-        is FollowUp.WantedItemAdopted -> sets(list, Editing.RecordSet(b.wish))
+        is FollowUp.WantedItemAdopted -> sets(list, Editing.RecordSet(b.request))
         is FollowUp.SetQuantitySet -> list.mapNotNull {
             if (it.setNumber != b.setNumber) it else b.quantity.takeIf { m -> m > 0 }?.let { m -> it.copy(quantity = m) }
         }
@@ -49,7 +49,7 @@ internal object LocalApplication {
     }
 
     private fun recorded(list: List<SetView>, b: Editing.RecordSet): List<SetView> {
-        val a = b.wish
+        val a = b.request
         if (list.none { it.setNumber == a.setNumber }) {
             val added = SetView(setNumber = a.setNumber, quantity = a.quantity, condition = a.condition, storage = a.storageLocation)
             return listOf(added) + list

@@ -34,8 +34,8 @@ import javax.inject.Inject
 
 /**
  * The second factor: status, setup, confirmation, new codes, switching off. Its own ViewModel because
- * the mandatory setup mask in MainActivity needs these steps without the rest of the account page; a
- * half-set-up secret lives only as long as the page or the mask that holds it.
+ * the mandatory setup form in MainActivity needs these steps without the rest of the account page; a
+ * half-set-up secret lives only as long as the page or the form that holds it.
  */
 @HiltViewModel
 public class SecondFactorViewModel @Inject constructor(
@@ -67,14 +67,14 @@ public class SecondFactorViewModel @Inject constructor(
         }
     }
 
-    /** [password]: the mandatory setup mask brings it; settings ask in the step-up dialog. */
-    override fun setUpSecondFactorOne(password: String?) {
+    /** [password]: the mandatory setup form brings it; settings ask in the step-up dialog. */
+    override fun startSecondFactorSetUp(password: String?) {
         val step: suspend (StepUpProof) -> Outcome.Failure? = { proof ->
             secondFactorStep({ account.setUpSecondFactor(proof.password) }) { s, d ->
                 s.copy(secret = d.secret, otpauth = otpauthAddress(d.otpauth))
             }
         }
-        // The mask shows the refusal on its card: it has no step-up dialog.
+        // The form shows the refusal on its card: it has no step-up dialog.
         if (password != null) {
             viewModelScope.launch {
                 step(StepUpProof(password = password))?.let { r -> _secondFactorState.update { it.copy(fetch = loadError(r)) } }
@@ -117,7 +117,7 @@ public class SecondFactorViewModel @Inject constructor(
         successText: Int? = null,
         after: (SecondFactorUiState, T) -> SecondFactorUiState,
     ): Outcome.Failure? {
-        _secondFactorState.update { it.copy(fetch = Load.Loads) }
+        _secondFactorState.update { it.copy(fetch = Load.Loading) }
         return when (val r = fetch()) {
             is Outcome.Success -> {
                 successText?.let { messages.show(Message.Resource(it)) }

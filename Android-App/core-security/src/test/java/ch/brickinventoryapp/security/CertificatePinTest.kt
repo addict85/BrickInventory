@@ -99,7 +99,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   Z  decideWithoutHost() back to `pin in systemRoots → system()` → red “without a host, a
  *      public pin applies …”
  * Counter-checks for the transcript (12.11.2026, kotlinc):
- *   AA in Abschrift.of() too short back to FITS_NOT → red “a transcript with
+ *   AA in Abschrift.of() too short back to DOES_NOT_MATCH → red “a transcript with
  *      colons is too short …”
  *   (The colons while typing are checked by core-ui, TranscriptShapeTest.)
  * Counter-checks for the second pin and the CA families:
@@ -152,15 +152,15 @@ class CertificatePinTest {
             fromCode.remove(key)
         }
 
-        /** Like DeviceTrust.holdBefore: valid, but not yet confirmed. */
+        /** Like DeviceTrust.pinAhead: valid, but not yet confirmed. */
         val fromCode = mutableSetOf<String>()
-        fun holdBefore(key: String, fingerprint: String) {
+        fun pinAhead(key: String, fingerprint: String) {
             map[key] = fingerprint
             fromCode += key
         }
         override fun fromCode(key: String) = key in fromCode
 
-        /** Like DeviceTrust.holdLeafBefore: the server key the scanned code names. */
+        /** Like DeviceTrust.pinLeafAhead: the server key the scanned code names. */
         val leaves = mutableMapOf<String, String>()
         override fun codeLeaf(key: String) = leaves[key]
     }
@@ -487,7 +487,7 @@ class CertificatePinTest {
         assertNull("No warning on a switch within the family", question.open.value)
         assertEquals("The pin stays as it was confirmed", pin, pins.pin(own()))
 
-        pins.holdBefore(own(), pin)
+        pins.pinAhead(own(), pin)
         assertFalse("A code demands exactly its root", fetch(both))
         assertEquals(CertificateUnresolved.Kind.CODE_MISMATCH, question.open.value?.kind)
     }
@@ -530,7 +530,7 @@ class CertificatePinTest {
     fun `a code with a system root must hit exactly this root, a deviation aborts`() {
         launch(PUB_SHEET_A_KEY, listOf(PUB_SHEET_A, PUB_ZW_A))
         val both = system(PUB_ROOT, PUB2_ROOT)
-        pins.holdBefore(own(), spkiFingerprint(cert(PUB2_ROOT)))
+        pins.pinAhead(own(), spkiFingerprint(cert(PUB2_ROOT)))
         assertFalse("Another public root than in the code", fetch(both))
         assertEquals(0, server.requestCount)
         val f = question.open.value!!
@@ -542,7 +542,7 @@ class CertificatePinTest {
         assertEquals("The code pin stays, nothing new remembered", spkiFingerprint(cert(PUB2_ROOT)), pins.pin(own()))
 
         question.discard()
-        pins.holdBefore(own(), spkiFingerprint(cert(PUB_ROOT)))
+        pins.pinAhead(own(), spkiFingerprint(cert(PUB_ROOT)))
         assertTrue("The root from the code carries the chain", fetch(both))
         assertNull(question.open.value)
     }
@@ -551,7 +551,7 @@ class CertificatePinTest {
     @Test
     fun `a code with its own CA aborts on a foreign public chain instead of asking`() {
         launch()
-        pins.holdBefore(own(), spkiFingerprint(cert(FOREIGN)))
+        pins.pinAhead(own(), spkiFingerprint(cert(FOREIGN)))
         assertFalse(fetch(system(ROOT)))
         assertEquals(0, server.requestCount)
         assertEquals(CertificateUnresolved.Kind.CODE_MISMATCH, question.open.value?.kind)
@@ -682,12 +682,12 @@ class CertificatePinTest {
     fun `a transcript with colons is too short, not wrong`() {
         val fp = spkiFingerprint(cert(RENEWED_ROOT))
         val visible32 = RENEWED_ROOT_HEX.takeLast(32)
-        assertEquals(Transcript.TO_SHORT, Transcript.of(visible32, fp))
+        assertEquals(Transcript.TOO_SHORT, Transcript.of(visible32, fp))
         assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.takeLast(47), fp))
         assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.replace(":", "").takeLast(32).lowercase(), fp))
         assertEquals(Transcript.MATCHES, Transcript.of(fp, fp))
-        assertEquals(Transcript.FITS_NOT, Transcript.of("0".repeat(32), fp))
-        assertEquals(Transcript.FITS_NOT, Transcript.of("XY".repeat(16), fp))
+        assertEquals(Transcript.DOES_NOT_MATCH, Transcript.of("0".repeat(32), fp))
+        assertEquals(Transcript.DOES_NOT_MATCH, Transcript.of("XY".repeat(16), fp))
         assertEquals(Transcript.EMPTY, Transcript.of(" : ", fp))
     }
 
@@ -716,7 +716,7 @@ class CertificatePinTest {
     @Test
     fun `a code's server key that the server does not show stops the connection even under the code's own root`() {
         launch()
-        pins.holdBefore(own(), spkiFingerprint(cert(INTER)))
+        pins.pinAhead(own(), spkiFingerprint(cert(INTER)))
         pins.leaves[own()] = spkiFingerprint(cert(FOREIGN))
         assertFalse(fetch(system(FOREIGN)))
         assertEquals(0, server.requestCount)
@@ -801,7 +801,7 @@ class CertificatePinTest {
         assertEquals(spkiFingerprint(cert(PUB3_SHEET1)), pins.pin(leafPinKey(own())))
 
         val foreignCode = "brickinventory-cert:v1:spki-sha256:" + hex(spkiFingerprint(cert(PUB3_SHEET1)))
-        assertEquals(CodeCheck.FITS_NOT, question.confirmByCode(pins, foreignCode))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, question.confirmByCode(pins, foreignCode))
         val code = "brickinventory-cert:v1:spki-sha256:" + hex(spkiFingerprint(cert(PUB3_SHEET2)))
         assertEquals("the certificate code from the web app confirms the new key", CodeCheck.MATCHES, question.confirmByCode(pins, code))
         assertEquals(spkiFingerprint(cert(PUB3_SHEET2)), pins.pin(leafPinKey(own())))
@@ -835,7 +835,7 @@ class CertificatePinTest {
     fun `a code from the signed-in screen swaps the server key without a question`() {
         launch(PUB_SHEET_B_KEY, listOf(PUB_SHEET_B, PUB_ZW_B))
         pins.rememberPin(leafPinKey(own()), spkiFingerprint(cert(PUB_SHEET_A)))
-        pins.holdBefore(own(), spkiFingerprint(cert(PUB_ROOT)))
+        pins.pinAhead(own(), spkiFingerprint(cert(PUB_ROOT)))
         assertTrue(fetch(system(PUB_ROOT)))
         assertNull(question.open.value)
         assertEquals(spkiFingerprint(cert(PUB_SHEET_B)), pins.pin(leafPinKey(own())))

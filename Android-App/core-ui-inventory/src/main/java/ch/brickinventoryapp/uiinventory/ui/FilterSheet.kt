@@ -56,7 +56,7 @@ public fun SearchWithFilter(
     activeFilter: Int,
     onFilter: () -> Unit,
     /** Scanning as an icon next to the filter; null = no scanner on this screen. */
-    scanOn: (() -> Unit)? = null,
+    onScanNumber: (() -> Unit)? = null,
     /** The sort menu (SortMenu) between filter and scan; null = no sorting. */
     sorting: (@Composable () -> Unit)? = null,
     /**
@@ -68,7 +68,7 @@ public fun SearchWithFilter(
     active: List<ActiveFilter> = emptyList(),
 ) {
     Column(Modifier.fillMaxWidth()) {
-        SearchAndButtons(value, onValue, placeholder, HeaderButtons(activeFilter, onFilter, scanOn, sorting, record))
+        SearchAndButtons(value, onValue, placeholder, HeaderButtons(activeFilter, onFilter, onScanNumber, sorting, record))
         ActiveFilterSeries(active)
     }
 }
@@ -77,14 +77,14 @@ public fun SearchWithFilter(
 private class HeaderButtons(
     val activeFilter: Int,
     val onFilter: () -> Unit,
-    val scanOn: (() -> Unit)?,
+    val onScanNumber: (() -> Unit)?,
     val sorting: (@Composable () -> Unit)?,
     val record: Pair<String, () -> Unit>?,
 )
 
 @Composable
 private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placeholder: String, header: HeaderButtons) {
-    val scanOn = header.scanOn
+    val onScanNumber = header.onScanNumber
     val sorting = header.sorting
     // As wide as the grid below it (ReadingWidth.kt): if the bar ended at 840 dp,
     // it stood on the tablet right in the middle over the tiles.
@@ -102,7 +102,7 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         // it stood lost above the grid (parts, figures).
         // A wide row (landscape, tablet) has room for the placeholder beside the buttons; stacked there, they
         // took a second row of a low window.
-        val stacked = large && maxWidth < ONE_ROW_WIDTH && (scanOn != null || sorting != null || addHere != null)
+        val stacked = large && maxWidth < ONE_ROW_WIDTH && (onScanNumber != null || sorting != null || addHere != null)
         if (stacked) {
             Column {
                 SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
@@ -130,14 +130,14 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
 /** Filter, sort, scan and (large text only) capture; the last one present ends flush with the grid's edge. */
 @Composable
 private fun HeaderButtonRow(header: HeaderButtons, addHere: Pair<String, () -> Unit>?) {
-    val scanOn = header.scanOn
+    val onScanNumber = header.onScanNumber
     val sorting = header.sorting
-    val follows = scanOn != null || sorting != null || addHere != null
+    val follows = onScanNumber != null || sorting != null || addHere != null
     FilterButton(header.activeFilter, header.onFilter, Modifier.padding(end = if (follows) Spacing.tiny else 14.dp))
-    if (sorting != null) Box(Modifier.padding(end = if (scanOn != null || addHere != null) Spacing.tiny else 14.dp)) { sorting() }
-    if (scanOn != null) {
+    if (sorting != null) Box(Modifier.padding(end = if (onScanNumber != null || addHere != null) Spacing.tiny else 14.dp)) { sorting() }
+    if (onScanNumber != null) {
         ScanButton(
-            scanOn,
+            onScanNumber,
             Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
         )
     }
@@ -182,19 +182,19 @@ internal fun ActiveFilterSeries(filter: List<ActiveFilter>) {
 
 /** The account filter as a chip, when active; the name as in the sheet. */
 @Composable
-public fun accountFilter(members: List<MemberView>, value: String, removeOn: () -> Unit): ActiveFilter? {
+public fun accountFilter(members: List<MemberView>, value: String, onRemove: () -> Unit): ActiveFilter? {
     if (value == ScopeFilter.ALL) return null
     val text = accountOptions(
         members,
         labelAll = stringResource(R.string.household_scope_all),
         labelOwn = stringResource(R.string.household_scope_own),
     ).firstOrNull { it.first == value }?.second ?: return null
-    return ActiveFilter(text, removeOn)
+    return ActiveFilter(text, onRemove)
 }
 
 /** The storage-location filter as a chip, when active. */
-public fun storageFilter(value: String, removeOn: () -> Unit): ActiveFilter? =
-    value.takeIf { it.isNotBlank() }?.let { ActiveFilter(it, removeOn) }
+public fun storageFilter(value: String, onRemove: () -> Unit): ActiveFilter? =
+    value.takeIf { it.isNotBlank() }?.let { ActiveFilter(it, onRemove) }
 
 @Composable
 private fun FilterButton(active: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {

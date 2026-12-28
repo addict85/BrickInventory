@@ -34,7 +34,7 @@ public class SetDetailSources @Inject constructor(
 ) {
     /** [owners]: the set's owners, whose storage locations the location field suggests. */
     internal suspend fun detail(setNumber: String, state: MutableStateFlow<SetDetailUiState>, owners: (List<Int>) -> Unit) {
-        state.update { it.copy(detailFetch = Load.Loads) }
+        state.update { it.copy(detailFetch = Load.Loading) }
         when (val r = catalog.getSetDetail(setNumber)) {
             is Outcome.Success -> {
                 state.update { it.copy(setDetail = r.data, detailFetch = Load.Data(Unit)) }
@@ -63,7 +63,7 @@ public class SetDetailSources @Inject constructor(
     }
 
     internal suspend fun price(setNumber: String, state: MutableStateFlow<SetDetailUiState>) {
-        state.update { it.copy(priceFetch = Load.Loads) }
+        state.update { it.copy(priceFetch = Load.Loading) }
         when (val r = prices.getSetPrice(setNumber)) {
             is Outcome.Success -> state.update { it.copy(setPrice = r.data, priceFetch = Load.Data(Unit)) }
             is Outcome.Failure -> state.update { it.copy(priceFetch = loadError(r)) }
@@ -71,7 +71,7 @@ public class SetDetailSources @Inject constructor(
     }
 
     internal suspend fun history(setNumber: String, state: MutableStateFlow<SetDetailUiState>) {
-        state.update { it.copy(historyFetch = Load.Loads) }
+        state.update { it.copy(historyFetch = Load.Loading) }
         when (val r = prices.getSetPriceHistory(setNumber)) {
             is Outcome.Success -> state.update { it.copy(priceHistory = r.data, historyFetch = Load.Data(Unit)) }
             is Outcome.Failure -> state.update { it.copy(historyFetch = loadError(r)) }
@@ -79,7 +79,7 @@ public class SetDetailSources @Inject constructor(
     }
 
     internal suspend fun purchases(setNumber: String, state: MutableStateFlow<SetDetailUiState>) {
-        state.update { it.copy(purchasesFetch = Load.Loads) }
+        state.update { it.copy(purchasesFetch = Load.Loading) }
         when (val r = purchases.getAcquisitions(setNumber)) {
             is Outcome.Success -> state.update {
                 it.copy(

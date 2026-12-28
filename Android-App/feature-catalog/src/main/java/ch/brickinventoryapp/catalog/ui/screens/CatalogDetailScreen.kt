@@ -49,8 +49,8 @@ import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.rememberMessages
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.ReadingWidth
@@ -74,7 +74,7 @@ public interface CatalogDetailActions {
     public fun addToGallery(request: EntryRequest): Unit = Unit
 
     /** Add to watchlist; the target account as in the entry dialog and the web app (cat-m-owner). */
-    public fun wish(request: WantedRequest): Unit = Unit
+    public fun addWanted(request: WantedRequest): Unit = Unit
     public fun openInGallery(setNumber: String): Unit = Unit
     public fun back(): Unit = Unit
 
@@ -143,7 +143,7 @@ public fun CatalogDetailScreen(
                 Modifier.padding(padding),
                 DetailEvents(
                     onZoom = { open = CatalogDialog.ZOOM },
-                    rememberOn = {
+                    onRemember = {
                         if (wanted != null) actions.openWantedItem(wanted.setNumber, wanted.condition) else open = CatalogDialog.WISH
                     },
                     captureOn = { open = CatalogDialog.ADD },
@@ -184,7 +184,7 @@ private class EntryChoices(
 /** The taps of the detail content. */
 private class DetailEvents(
     val onZoom: () -> Unit,
-    val rememberOn: () -> Unit,
+    val onRemember: () -> Unit,
     val captureOn: () -> Unit,
     val onOpenInGallery: (String) -> Unit,
     val onBrickLink: (String) -> Unit,
@@ -231,7 +231,7 @@ private fun CatalogDetailContent(
             CatalogDetails(
                 detail = detail,
                 wanted = wanted,
-                rememberOn = events.rememberOn,
+                onRemember = events.onRemember,
                 captureOn = events.captureOn,
                 onOpenInGallery = events.onOpenInGallery,
                 onBrickLink = events.onBrickLink,
@@ -286,7 +286,7 @@ private fun CatalogDetailDialogs(
             householdMembers = choices.householdMembers,
             onDismiss = onClose,
             onWish = { condition, direction, threshold, account ->
-                actions.wish(WantedRequest(detail.setNumber, condition, direction, threshold, account))
+                actions.addWanted(WantedRequest(detail.setNumber, condition, direction, threshold, account))
                 onClose()
             },
         )
@@ -300,9 +300,9 @@ private fun CatalogDetailDialogs(
             storageLocations = choices.storageLocations,
             locationDefault = choices.locationDefault,
             onDismiss = onClose,
-            onAdd = { wish ->
+            onAdd = { request ->
                 onClose()
-                actions.addToGallery(wish.copy(setNumber = detail.setNumber))
+                actions.addToGallery(request.copy(setNumber = detail.setNumber))
             }
         )
     }
@@ -359,7 +359,7 @@ private fun CatalogTable(detail: CatalogDetailView, wanted: WantedItemView?) {
 private fun ColumnScope.CatalogDetails(
     detail: CatalogDetailView,
     wanted: WantedItemView?,
-    rememberOn: () -> Unit,
+    onRemember: () -> Unit,
     captureOn: () -> Unit,
     onOpenInGallery: (String) -> Unit,
     onBrickLink: (String) -> Unit,
@@ -389,7 +389,7 @@ private fun ColumnScope.CatalogDetails(
         )
     }
     // Watchlisted: go to the watchlist item instead of watchlisting a second time.
-    OutlinedButton(onClick = rememberOn, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+    OutlinedButton(onClick = onRemember, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
         Icon(if (wanted != null) Icons.Default.Bookmark else Icons.Default.BookmarkAdd, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.small))
         Text(
@@ -400,7 +400,7 @@ private fun ColumnScope.CatalogDetails(
     if (detail.owned) {
         OutlinedButton(onClick = {
             onOpenInGallery(detail.setNumber)
-        }, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        }, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
             Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.catalog_open_in_gallery))
@@ -415,7 +415,10 @@ private fun ColumnScope.CatalogDetails(
     val blLabel = if (bl != null && !bl.exact) R.string.catalog_search_bricklink else R.string.catalog_buy_bricklink
     // Same shape as the buttons above, not a TextButton: it stood out as a plain link instead
     // of a third action of equal weight.
-    OutlinedButton(onClick = { onBrickLink(blUrl) }, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+    OutlinedButton(
+        onClick = { onBrickLink(blUrl) }, modifier = button,
+        colors = secondaryButtonColors(), border = secondaryButtonBorder()
+    ) {
         Icon(Icons.Default.ShoppingCart, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.small))
         Text(stringResource(blLabel))

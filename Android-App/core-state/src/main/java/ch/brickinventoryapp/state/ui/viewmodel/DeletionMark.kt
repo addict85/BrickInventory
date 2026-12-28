@@ -25,7 +25,7 @@ public class DeletionMark<T : Any> internal constructor(
     public val value: StateFlow<T?> = slot.asStateFlow()
 
     /** A still-open earlier deletion is carried out first: it no longer has a snackbar. */
-    public fun reserve(entry: T) {
+    public fun mark(entry: T) {
         execute()
         session?.stamp()
         slot.value = entry

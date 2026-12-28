@@ -21,7 +21,7 @@ public fun <T : Any> UndoMessage(
     text: String,
     host: SnackbarHostState,
     onUndo: (T) -> Unit,
-    executeOn: (T) -> Unit,
+    onExecute: (T) -> Unit,
 ) {
     val undo = stringResource(R.string.common_undo)
     val sentence by rememberUpdatedState(text)
@@ -32,7 +32,7 @@ public fun <T : Any> UndoMessage(
             back = host.showSnackbar(sentence, undo, duration = SnackbarDuration.Long) ==
                 SnackbarResult.ActionPerformed
         } finally {
-            if (back) onUndo(v) else executeOn(v)
+            if (back) onUndo(v) else onExecute(v)
         }
     }
 }

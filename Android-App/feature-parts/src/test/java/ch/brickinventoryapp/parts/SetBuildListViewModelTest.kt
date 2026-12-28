@@ -95,8 +95,8 @@ class SetBuildListViewModelTest {
     }
 
     private class Source(var set: Outcome<ResolvedSet>) : PartListsSource {
-        override suspend fun resolveSetOn(setNumber: String, serverUrl: String) = set
-        override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) =
+        override suspend fun resolveSetAt(setNumber: String, serverUrl: String) = set
+        override suspend fun withInventory(parts: List<PlPart>, looseOnly: Boolean, withSubAccounts: Boolean) =
             parts.map { it.copy(present = 1) }
         override fun sorted(parts: Collection<PlPart>) = parts.toList()
     }

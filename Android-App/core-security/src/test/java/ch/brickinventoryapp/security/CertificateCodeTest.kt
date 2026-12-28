@@ -48,10 +48,10 @@ class CertificateCodeTest {
     fun `a code that differs only in the front does not fit`() {
         val front = bytes.copyOf().also { it[0] = (it[0] + 1).toByte() }
         val other = "brickinventory-cert:v1:spki-sha256:" + front.joinToString("") { "%02x".format(it) }
-        assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(other, fp))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, CertificateCode.check(other, fp))
         val back = bytes.copyOf().also { it[31] = (it[31] + 1).toByte() }
         assertEquals(
-            CodeCheck.FITS_NOT,
+            CodeCheck.DOES_NOT_MATCH,
             CertificateCode.check("brickinventory-cert:v1:spki-sha256:" + back.joinToString("") { "%02x".format(it) }, fp)
         )
     }
@@ -93,20 +93,21 @@ class CertificateCodeTest {
     fun `a sign-in code fits by the server's own key, never by the root`() {
         val first = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.FIRST_CONTACT, leaf = fp)
         assertEquals(CodeCheck.MATCHES, CertificateCode.check(signIn(fp), first))
-        assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn(root), first))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, CertificateCode.check(signIn(root), first))
         val back = bytes.copyOf().also { it[31] = (it[31] + 1).toByte() }
-        assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn(Base64.getEncoder().encodeToString(back)), first))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, CertificateCode.check(signIn(Base64.getEncoder().encodeToString(back)), first))
         assertEquals(
             "16 bytes are not a key",
-            CodeCheck.FITS_NOT,
+            CodeCheck.DOES_NOT_MATCH,
             CertificateCode.check(signIn(Base64.getEncoder().encodeToString(bytes.copyOf(16))), first)
         )
-        assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn("not base64!"), first))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, CertificateCode.check(signIn("not base64!"), first))
         // A new key: the asked fingerprint is the server's key itself.
         val keyNew = CertificateUnresolved("nas:8443", fp, CertificateUnresolved.Kind.KEY_NEW, expected = root)
         assertEquals(CodeCheck.MATCHES, CertificateCode.check(signIn(fp), keyNew))
         val withoutLeaf = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.UNKNOWN_CA)
-        assertEquals("a question without a server key fits nothing", CodeCheck.FITS_NOT, CertificateCode.check(signIn(fp), withoutLeaf))
+        val check = CertificateCode.check(signIn(fp), withoutLeaf)
+        assertEquals("a question without a server key fits nothing", CodeCheck.DOES_NOT_MATCH, check)
     }
 
     @Test
@@ -141,7 +142,7 @@ class CertificateCodeTest {
             question.report(CertificateUnresolved("h:443", if (leaf != null) fp else ROOT, kind, leaf = fp.takeIf { leaf == null }))
             val public = kind == CertificateUnresolved.Kind.FIRST_CONTACT || kind == CertificateUnresolved.Kind.KEY_NEW
             val verdict = question.confirmByLeaf(store, fp)
-            assertEquals("$kind", if (public) CodeCheck.MATCHES else CodeCheck.FITS_NOT, verdict)
+            assertEquals("$kind", if (public) CodeCheck.MATCHES else CodeCheck.DOES_NOT_MATCH, verdict)
             assertEquals("$kind: pinned only under a public chain", public, pins.isNotEmpty())
             assertEquals("$kind: an unanswered question stays open", public, question.open.value == null)
         }

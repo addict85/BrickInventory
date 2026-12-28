@@ -46,7 +46,7 @@ internal fun VouchersRoute(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { gvm.plaintext.forget() }
     VoucherCopy(voucherState.copyTo, tag) { job ->
         gvm.reportVoucherCopied(job.isNumber)
-        gvm.plaintext.copyAcknowledge()
+        gvm.plaintext.acknowledgeCopy()
     }
     val stepUp by gvm.stepUp.collectAsStateWithLifecycle()
     stepUp?.let { StepUpDialog(it, onConfirm = gvm::stepUpConfirm, onCancel = gvm::stepUpCancel, onPasskey = gvm::stepUpPasskey) }
@@ -55,14 +55,14 @@ internal fun VouchersRoute(
         stringResource(R.string.vouchers_deleted),
         snackbarHostState,
         onUndo = gvm::restoreVoucher,
-        executeOn = { gvm.deletedAcknowledge() }
+        onExecute = { gvm.acknowledgeDeleted() }
     )
     VouchersPage(
         voucherState,
         snackbarHostState,
         onBack,
         onBalanceAll = { gvm.balances.queryAll() },
-        exportOn = { gvm.steps.openExport() },
+        onExport = { gvm.steps.openExport() },
         guard = guard
     ) { newValue, onNew ->
         VouchersCard(
@@ -115,7 +115,7 @@ public fun VouchersPage(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onBalanceAll: () -> Unit,
-    exportOn: () -> Unit,
+    onExport: () -> Unit,
     /** Exporting all vouchers as a PDF waits for the device lock. */
     guard: StepGuard = NoConfirmation,
     card: @Composable (newValue: Boolean, onNew: (Boolean) -> Unit) -> Unit,
@@ -125,7 +125,7 @@ public fun VouchersPage(
         stringResource(R.string.vouchers_title),
         snackbarHostState,
         onBack,
-        actions = { VoucherMenu(uiState, onBalanceAll, exportOn, guard) },
+        actions = { VoucherMenu(uiState, onBalanceAll, onExport, guard) },
         primaryAction = { VoucherAdd { newValue = true } },
     ) { card(newValue) { newValue = it } }
 }

@@ -88,7 +88,7 @@ internal fun AdoptionDialog(
 }
 
 /**
- * The entry mask as a dialog (a card would cost room on every screen). The cursor goes into the number field
+ * The entry form as a dialog (a card would cost room on every screen). The cursor goes into the number field
  * after a short pause, because the field is not laid out on the first pass.
  */
 @Composable
@@ -96,7 +96,7 @@ internal fun WantedItemAddDialog(
     householdMembers: List<MemberView>,
     defaultCondition: Condition,
     onDismiss: () -> Unit,
-    createOn: (String, Condition, Int?) -> Unit,
+    onCreate: (String, Condition, Int?) -> Unit,
     /** Catalog sets by number or name: the same field and list as in AddSetDialog, as on the web. */
     suggest: suspend (String) -> List<CatalogSetView>,
 ) {
@@ -125,7 +125,7 @@ internal fun WantedItemAddDialog(
         // it waits for a picked suggestion, as in AddSetDialog.
         onConfirm = {
             if (checks.submit() && numberError(number, byName = true) == null) {
-                createOn(number, condition, if (householdMembers.size > 1) owner else null)
+                onCreate(number, condition, if (householdMembers.size > 1) owner else null)
             }
         },
         onCancel = onDismiss,

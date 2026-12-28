@@ -37,11 +37,11 @@ public class CsvImportCoordinator @Inject constructor(
      * Signed out the bar is empty and the connection closed; a running follow-up stops.
      * If someone already follows, the call returns immediately: one connection, one bar.
      */
-    public suspend fun sequence(loggedIn: Flow<Boolean>) {
+    public suspend fun follow(loggedIn: Flow<Boolean>) {
         if (!follows.compareAndSet(false, true)) return
         try {
             loggedIn.distinctUntilChanged().collectLatest { signedIn ->
-                if (!signedIn && _uiState.value.jobRun.running) service.stop()
+                if (!signedIn && _uiState.value.importRun.running) service.stop()
                 _uiState.value = CsvImportUiState()
                 if (signedIn) csvImport.observe().collect { process(it) }
             }
@@ -52,10 +52,10 @@ public class CsvImportCoordinator @Inject constructor(
 
     private suspend fun process(s: CsvImportStatusView) {
         // Decide before overwriting — afterwards “before” would already be the new state.
-        val sequence = csvSequence(wasBeforeActive = _uiState.value.jobRun.running, status = s.status)
-        if (sequence == CsvSequence.SERVICE_START) service.start()
+        val next = csvFollowUp(wasBeforeActive = _uiState.value.importRun.running, status = s.status)
+        if (next == CsvFollowUp.SERVICE_START) service.start()
         _uiState.value = CsvImportUiState(
-            jobRun = if (importRunning(s.status)) Operation.Running else Operation.Done,
+            importRun = if (importRunning(s.status)) Operation.Running else Operation.Done,
             done = s.done,
             total = s.total,
             current = s.current,
@@ -63,13 +63,13 @@ public class CsvImportCoordinator @Inject constructor(
             warn = s.warn,
             err = s.err,
         )
-        when (sequence) {
-            CsvSequence.RELOAD -> {
+        when (next) {
+            CsvFollowUp.RELOAD -> {
                 sync.stock()
                 tidyUp()
             }
-            CsvSequence.ERROR_CLEAN_UP -> tidyUp()
-            CsvSequence.SERVICE_START, CsvSequence.NOTHING -> {}
+            CsvFollowUp.ERROR_CLEAN_UP -> tidyUp()
+            CsvFollowUp.SERVICE_START, CsvFollowUp.NOTHING -> {}
         }
     }
 

@@ -47,9 +47,9 @@ internal fun GalleryRecord(
     AddSetDialog(
         onScan = onScan,
         onDismiss = onClose,
-        onAdd = { wish ->
+        onAdd = { request ->
             onClose()
-            events.setRecord(wish)
+            events.setRecord(request)
         },
         householdMembers = uiState.glance.householdMembers,
         defaultCondition = uiState.app.userDefaultCondition ?: Condition.NEW,

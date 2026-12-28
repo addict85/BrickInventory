@@ -30,7 +30,7 @@ public fun MandatoryFormsRoute(
 @Composable
 private fun StartPasswordRoute(onLogout: () -> Unit, profile: ProfileViewModel = hiltViewModel()) {
     val accountUiState by profile.accountState.collectAsStateWithLifecycle()
-    StartPasswordMask(
+    StartPasswordForm(
         accountUiState = accountUiState,
         onReplace = { old, newValue, code -> profile.changePassword(old, newValue, code) },
         onLogout = onLogout,
@@ -45,9 +45,9 @@ private fun SecondFactorRequiredRoute(
     factor: SecondFactorViewModel = hiltViewModel(),
 ) {
     val factorState by factor.secondFactorState.collectAsStateWithLifecycle()
-    SecondFactorRequiredMask(
+    SecondFactorRequiredForm(
         uiState = factorState,
-        onSetUp = factor::setUpSecondFactorOne,
+        onSetUp = factor::startSecondFactorSetUp,
         onConfirm = factor::confirmSecondFactor,
         onNext = {
             factor.secondFactorBack()

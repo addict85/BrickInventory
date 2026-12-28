@@ -141,7 +141,7 @@ internal fun FinanceScreen(
             val rows: LazyListScope.() -> Unit = {
                 financeCategoryFilter(
                     active = categories,
-                    toggleOn = { actions.toggleFinanceCategory(it) },
+                    onToggle = { actions.toggleFinanceCategory(it) },
                     onAll = { actions.resetFinanceCategories() },
                 )
                 financeSetRows(valuation, showSets, serverUrl, imageLoader, ::fmtValue, onSetClick)

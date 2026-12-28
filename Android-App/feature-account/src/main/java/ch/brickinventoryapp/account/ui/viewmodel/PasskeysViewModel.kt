@@ -54,7 +54,7 @@ public class PasskeysViewModel @Inject constructor(
 
     override fun loadPasskeys() {
         viewModelScope.launch {
-            _passkeysState.update { it.copy(fetch = Load.Loads) }
+            _passkeysState.update { it.copy(fetch = Load.Loading) }
             when (val r = account.getPasskeys()) {
                 is Outcome.Success -> _passkeysState.update {
                     it.copy(fetch = Load.Data(Unit), available = r.data.available, passkeys = r.data.passkeys)

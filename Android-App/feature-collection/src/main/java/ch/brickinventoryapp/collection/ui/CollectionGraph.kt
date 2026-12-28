@@ -105,12 +105,12 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         )
         // The set detail returns a deleted set as a result to this entry;
         // the gallery notes it with "Undo". No outside access to its ViewModel.
-        val deleteTo by entry.savedStateHandle.getStateFlow<ArrayList<String>?>(DELETE_RESERVE, null)
+        val deleteTo by entry.savedStateHandle.getStateFlow<ArrayList<String>?>(DELETE_MARK, null)
             .collectAsStateWithLifecycle()
         LaunchedEffect(deleteTo) {
             val (sn, name) = deleteTo ?: return@LaunchedEffect
             galleryVm.markForDeletion(sn, name)
-            entry.savedStateHandle[DELETE_RESERVE] = null
+            entry.savedStateHandle[DELETE_MARK] = null
         }
 
         GalleryUndoRoute(galleryVm, navigation.snackbar)
@@ -174,7 +174,7 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
                 onDelete = { sn ->
                     val name = detailVm.setDetailState.value.setDetail?.name ?: preview?.name ?: sn
                     if (galleryEntry != null) {
-                        galleryEntry.savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
+                        galleryEntry.savedStateHandle[DELETE_MARK] = arrayListOf(sn, name)
                         navController.popBackStack()
                     } else {
                         navController.navigate(CollectionTarget.Gallery) {
@@ -182,7 +182,7 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
                             launchSingleTop = true
                         }
                         navController.getBackStackEntry<CollectionTarget.Gallery>()
-                            .savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
+                            .savedStateHandle[DELETE_MARK] = arrayListOf(sn, name)
                     }
                 },
                 onNavigateToAcqMgmt = { type, id, colorId, title ->
@@ -324,7 +324,7 @@ private fun NavGraphBuilder.scannerTarget(navigation: CollectionNavigation) {
             // EAN resolution is unnecessary, saving up to eight Rebrickable calls per scan.
             onSetNumberResult = { setNumber -> back(setNumber, setNumber = true) },
             onDismiss = { navController.popBackStack() },
-            typeInOn = {
+            onTypeIn = {
                 navController.previousBackStackEntry?.savedStateHandle?.storeTypeIn(origin)
                 navController.popBackStack()
             },
@@ -333,4 +333,4 @@ private fun NavGraphBuilder.scannerTarget(navigation: CollectionNavigation) {
 }
 
 /** Key of the delete result the set detail returns to the gallery: set number and name. */
-private const val DELETE_RESERVE = "markForDeletion"
+private const val DELETE_MARK = "markForDeletion"

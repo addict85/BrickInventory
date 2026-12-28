@@ -84,7 +84,7 @@ class StateBlocksTest {
         }
         compose.onNodeWithText("Inhalt").assertExists()
 
-        compose.runOnIdle { shown = LoadingIndicator.LOADS }
+        compose.runOnIdle { shown = LoadingIndicator.LOADING }
         compose.onNodeWithContentDescription(text(R.string.common_loading)).assertExists()
         compose.onNodeWithText("Inhalt").assertDoesNotExist()
 
@@ -133,7 +133,7 @@ class StateBlocksTest {
             BrickInventoryManagerTheme {
                 Column {
                     ToggleRow("WLAN", wifi, { wifi = it }, hint = "Nur im WLAN laden")
-                    BoxRow("Gesperrt", on = false, toggleOn = { box = it }, enabled = false)
+                    BoxRow("Gesperrt", on = false, onToggle = { box = it }, enabled = false)
                 }
             }
         }

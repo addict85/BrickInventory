@@ -47,7 +47,7 @@ public data class QrPickupState(
 public data class RegistrationState(
     val open: Boolean,
     val passkey: Boolean,
-    val passwordForget: Boolean,
+    val forgotPassword: Boolean,
     val mailSending: Boolean,
     /** The mail languages the server offers; empty from an older server, which knows de and en. */
     val languages: List<String> = emptyList(),

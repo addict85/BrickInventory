@@ -46,7 +46,7 @@ class SetDetailSecureWindowTest {
         override fun setSetLocation(setNumber: String, location: String) = Unit
         override fun loadLocationStock(owner: List<Int>) = Unit
         override fun uploadInstruction(setNumber: String, file: FileRef) = Unit
-        override fun deleteInstruction(setNumber: String, instrId: Int) = Unit
+        override fun deleteInstruction(setNumber: String, instructionId: Int) = Unit
     }
 
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()

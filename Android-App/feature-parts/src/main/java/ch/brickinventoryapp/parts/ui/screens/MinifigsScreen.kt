@@ -46,8 +46,8 @@ import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.rememberTypedText
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -293,7 +293,7 @@ private fun MinifigsContent(
     list: @Composable () -> Unit,
 ) {
     when (display) {
-        LoadingIndicator.LOADS ->
+        LoadingIndicator.LOADING ->
             SkeletonRaster(ReadableColumns(MINIFIG_COLUMN), tileHeight = 196.dp)
         LoadingIndicator.ERROR -> StateHint {
             ErrorHint(error?.message?.sentence(), onRefresh, error?.kind, error?.action ?: ErrorAction.RETRY)
@@ -309,7 +309,7 @@ private fun MinifigsContent(
         }
         LoadingIndicator.NO_HITS -> StateHint {
             NoHitsHint(stringResource(R.string.minifigs_no_results))
-            OutlinedButton(onClick = onReset, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+            OutlinedButton(onClick = onReset, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
                 Text(stringResource(R.string.search_clear_all))
             }
         }
@@ -359,7 +359,7 @@ private fun MinifigsFilter(
     val reset: () -> Unit = { onScopeChange(ScopeFilter.ALL) }
     FilterSheetFrame(
         onClose = onClose,
-        resetOn = reset.takeIf { FilterCount.account(householdMembers, scopeMode) > 0 },
+        onReset = reset.takeIf { FilterCount.account(householdMembers, scopeMode) > 0 },
     ) {
         AccountFilterSection(householdMembers, scopeMode, onScopeChange)
         ViewSection(view) { actions.setMinifigsView(it) }

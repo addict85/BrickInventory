@@ -29,9 +29,9 @@ internal class AppFileReader @Inject constructor(
     override suspend fun readAtMost(file: FileRef, limit: Long): Read? = withContext(io) {
         val uri = file.value.toUri()
         catchUnlessCancelled {
-            if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.ToLarge
+            if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.TooLarge
             val input = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
-            val bytes = input.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
+            val bytes = input.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.TooLarge
             Read.Content(ctx.contentResolver.getType(uri), bytes)
         }.getOrNull()
     }

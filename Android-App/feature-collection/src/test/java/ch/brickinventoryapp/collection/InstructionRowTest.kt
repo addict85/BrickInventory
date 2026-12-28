@@ -63,7 +63,7 @@ class InstructionRowTest {
         override fun setSetLocation(setNumber: String, location: String) = Unit
         override fun loadLocationStock(owner: List<Int>) = Unit
         override fun uploadInstruction(setNumber: String, file: FileRef) = Unit
-        override fun deleteInstruction(setNumber: String, instrId: Int) { deleted += instrId }
+        override fun deleteInstruction(setNumber: String, instructionId: Int) { deleted += instructionId }
     }
 
     private val server = "https://brick.example"

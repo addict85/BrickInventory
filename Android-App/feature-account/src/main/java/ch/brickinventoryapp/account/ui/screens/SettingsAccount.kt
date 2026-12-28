@@ -101,7 +101,7 @@ internal fun AccountCard(
             saves = accountUiState.save.running,
             check = passwordCheck,
             hasPasskeys = passkeyCount > 0,
-            changeOn = { revoke -> onPassword(passwords.new, revoke) },
+            onChange = { revoke -> onPassword(passwords.new, revoke) },
         )
     }
 }
@@ -260,7 +260,7 @@ private fun PasswordCard(
     saves: Boolean,
     check: PasswordSwitchCheck,
     hasPasskeys: Boolean,
-    changeOn: (revokePasskeys: Boolean) -> Unit,
+    onChange: (revokePasskeys: Boolean) -> Unit,
 ) {
     // Checked by default as on the web: whoever changes the password after a suspected break-in
     // would otherwise keep a passkey the intruder set up.
@@ -287,7 +287,7 @@ private fun PasswordCard(
         if (hasPasskeys) RevokePasskeysRow(revokePasskeys) { revokePasskeys = it }
         // Tonal instead of outlined: a disabled outlined button was barely visible.
         FilledTonalButton(
-            onClick = { check.submit(null, passwords.new, passwords.repeated) { changeOn(hasPasskeys && revokePasskeys) } },
+            onClick = { check.submit(null, passwords.new, passwords.repeated) { onChange(hasPasskeys && revokePasskeys) } },
             enabled = !saves,
             colors = toneButtonColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

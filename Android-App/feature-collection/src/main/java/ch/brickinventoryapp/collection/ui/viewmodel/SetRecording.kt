@@ -30,12 +30,12 @@ internal class SetRecording(
     private val scope: CoroutineScope,
 ) {
     /** The scan dialog's "add": the set number is known from the catalog, so the ordinary call. */
-    fun scanned(wish: EntryRequest) {
-        val setNum = wish.setNumber
+    fun scanned(request: EntryRequest) {
+        val setNum = request.setNumber
         state.update { withoutResult(it).copy(add = Operation.Running) }
         scope.launch {
-            val storage = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
-            when (val r = sets.addSet(wish.copy(quantity = wish.quantity.coerceAtLeast(1), storageLocation = storage))) {
+            val storage = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+            when (val r = sets.addSet(request.copy(quantity = request.quantity.coerceAtLeast(1), storageLocation = storage))) {
                 is Outcome.Success -> if (!r.buffered) {
                     // Saved offline: the outbox reporter gives the notice, with a count.
                     val name = if (r.data.catalogOpen) setNum else r.data.name ?: setNum
@@ -52,10 +52,10 @@ internal class SetRecording(
      * Add a set by number. The server answers „already there“ in the same call (`action = "exists"`), so the
      * check display follows the event stream and closes with the answer, not after a reload.
      */
-    fun byNumber(wish: EntryRequest) {
+    fun byNumber(request: EntryRequest) {
         scope.launch {
-            val input = wish.setNumber.trim()
-            val sent = wish.copy(setNumber = input, storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
+            val input = request.setNumber.trim()
+            val sent = request.copy(setNumber = input, storageLocation = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
             // Only for display, reduced to the base variant; it is created with the entered value.
             val sn = if (input.contains("-")) input else "$input-1"
             val streamed = try {

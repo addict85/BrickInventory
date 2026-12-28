@@ -55,7 +55,7 @@ internal fun QuotaSection(monState: MonitoringUiState, events: CacheEvents) {
     QuotaCard(
         quotas = cacheStats?.rateLimits,
         edit = editingLimits,
-        toggleOnEdit = { editingLimits = !editingLimits },
+        onToggleEdit = { editingLimits = !editingLimits },
         inputs = LimitInputs(bsState, blState, rbState),
         onSave = {
             // Reloading the limits lives in the ViewModel.
@@ -76,7 +76,7 @@ private class LimitInputs(val brickset: MutableState<String>, val bricklink: Mut
 private fun QuotaCard(
     quotas: QuotasView?,
     edit: Boolean,
-    toggleOnEdit: () -> Unit,
+    onToggleEdit: () -> Unit,
     inputs: LimitInputs,
     onSave: () -> Unit,
 ) {
@@ -89,7 +89,7 @@ private fun QuotaCard(
                 SectionTitle(stringResource(R.string.monitoring_api_calls))
                 WithTooltip(stringResource(R.string.cd_edit_limits)) {
                     FilledTonalIconButton(
-                        onClick = toggleOnEdit,
+                        onClick = onToggleEdit,
                     ) {
                         Icon(
                             if (edit) Icons.Default.Close else Icons.Default.Edit,

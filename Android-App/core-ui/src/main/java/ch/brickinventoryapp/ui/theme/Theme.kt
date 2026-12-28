@@ -173,9 +173,9 @@ internal fun supplementRoles(s: ColorScheme, dark: Boolean): ColorScheme {
     // Dialogs and menus sit on the container steps and carry text in primary,
     // error and onSurfaceVariant; the steps are compressed until all hold 4.5:1.
     val font = listOf(s.primary, s.error, s.onSurfaceVariant)
-    var mass = 1f
-    while (mass > 0.3f && font.any { contrast(it, level(LEVEL_HIGHEST * mass)) < TEXT_CONTRAST }) mass -= 0.05f
-    fun container(share: Float) = level(share * mass)
+    var scale = 1f
+    while (scale > 0.3f && font.any { contrast(it, level(LEVEL_HIGHEST * scale)) < TEXT_CONTRAST }) scale -= 0.05f
+    fun container(share: Float) = level(share * scale)
     return s.copy(
         onBackground = s.onSurface,
         surfaceTint = s.primary,
@@ -265,7 +265,7 @@ public fun BrickInventoryManagerTheme(
 ) {
     val isBrick = theme == Design.BRICK
     val context = androidx.compose.ui.platform.LocalContext.current
-    val dynamic = systemColors && android.os.Build.VERSION.SDK_INT >= SYSTEM_COLORS_AB_SDK
+    val dynamic = systemColors && android.os.Build.VERSION.SDK_INT >= SYSTEM_COLORS_MIN_SDK
     val colors = remember(theme, dark, dynamic) {
         if (dynamic) systemSchema(context, dark) else colorScheme(theme, dark)
     }
@@ -304,7 +304,7 @@ public fun BrickInventoryManagerTheme(
     }
 }
 
-/** Only call from Android 12 on ([SYSTEM_COLORS_AB_SDK]); the caller checks that. */
+/** Only call from Android 12 on ([SYSTEM_COLORS_MIN_SDK]); the caller checks that. */
 @android.annotation.SuppressLint("NewApi")
 private fun systemSchema(context: android.content.Context, dark: Boolean): ColorScheme =
     if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

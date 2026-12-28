@@ -27,7 +27,7 @@ internal class SetItemFlow(
     val uiState: StateFlow<SetItemUiState> = _uiState.asStateFlow()
 
     fun open(number: String, colorId: Int) {
-        _uiState.value = SetItemUiState(kind = kind, number = number, colorId = colorId, fetch = Load.Loads)
+        _uiState.value = SetItemUiState(kind = kind, number = number, colorId = colorId, fetch = Load.Loading)
         scope.launch {
             val r = query(number, colorId)
             // A different one opened in the meantime? Then the answer no longer belongs here.

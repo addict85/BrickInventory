@@ -31,8 +31,8 @@ internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItems
         item(key, "PUT", path("sets", b.setNumber), json.encodeToJsonElement(UpdateQuantityRequest(quantityDelta = b.step)))
     is Editing.SetMissing ->
         item(key, "PUT", path("sets", b.setNumber, "missing-parts"), json.encodeToJsonElement(b.missing.asRequest()))
-    is Editing.RecordSet -> item(key, "POST", path("sets"), json.encodeToJsonElement(b.wish.asRequest()))
-    is Editing.CreateWantedItem -> item(key, "POST", path("wanted"), json.encodeToJsonElement(b.wish.asRequest()))
+    is Editing.RecordSet -> item(key, "POST", path("sets"), json.encodeToJsonElement(b.request.asRequest()))
+    is Editing.CreateWantedItem -> item(key, "POST", path("wanted"), json.encodeToJsonElement(b.request.asRequest()))
     is Editing.DeleteWantedItem ->
         item(key, "DELETE", path("wanted", b.setNumber, b.condition.identifier, query = "owner_user_id" to b.owner?.toString()))
     is Editing.RecordPart -> item(key, "POST", path("parts"), json.encodeToJsonElement(b.entry.asRequest()))

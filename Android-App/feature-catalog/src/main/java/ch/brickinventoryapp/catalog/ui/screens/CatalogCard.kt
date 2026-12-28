@@ -44,7 +44,7 @@ import ch.brickinventoryapp.ui.theme.LocalIsGloss
 import ch.brickinventoryapp.ui.theme.LocalIsStudTheme
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.theme.StudsMass
+import ch.brickinventoryapp.ui.theme.StudsDimensions
 import ch.brickinventoryapp.ui.theme.StudsSeries
 import ch.brickinventoryapp.ui.theme.brickTone
 import ch.brickinventoryapp.ui.theme.lightStrip
@@ -78,7 +78,7 @@ public fun CatalogSetCard(
     // next to it and laid on top — like `top:-6px` in the CSS.
     Box {
         AppCard(
-            modifier = Modifier.then(if (isBrick) Modifier.padding(top = StudsMass.Brick.height) else Modifier),
+            modifier = Modifier.then(if (isBrick) Modifier.padding(top = StudsDimensions.Brick.height) else Modifier),
             onClick = { onClick(set.setNumber) },
             onClickLabel = stringResource(R.string.cd_details_open),
         ) {
@@ -87,7 +87,7 @@ public fun CatalogSetCard(
                 if (isBrick) {
                     BoxWithConstraints {
                         BrickStudCap(
-                            mass = StudsMass.Brick,
+                            mass = StudsDimensions.Brick,
                             history = BrickEdgesHistory,
                             height = if (maxWidth < 240.dp) 12.dp else null
                         )
@@ -108,7 +108,7 @@ public fun CatalogSetCard(
         }
         if (isBrick) {
             StudsSeries(
-                mass = StudsMass.Brick,
+                mass = StudsDimensions.Brick,
                 modifier = Modifier.align(Alignment.TopStart),
                 color = LocalBrickDecor.current.studs,
             )

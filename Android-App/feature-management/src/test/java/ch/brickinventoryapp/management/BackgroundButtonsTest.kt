@@ -72,10 +72,10 @@ class BackgroundButtonsTest {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     BackgroundSection(
                         BackgroundUiState(view),
-                        startOn = { _, _ -> },
+                        onStart = { _, _ -> },
                         clearOn = { emptied += it },
                         onCancel = { cancelled += it },
-                        retryOn = { retried += it }
+                        onRetry = { retried += it }
                     )
                 }
             }

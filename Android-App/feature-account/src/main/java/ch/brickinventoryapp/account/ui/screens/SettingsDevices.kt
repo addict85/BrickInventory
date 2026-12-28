@@ -21,12 +21,12 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
@@ -67,7 +67,7 @@ internal fun DevicesCard(
                 )
             else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 for (g in uiState.devices) {
-                    DeviceRow(g, redeemOn = { onQuestion(g.tokenId) })
+                    DeviceRow(g, onRedeem = { onQuestion(g.tokenId) })
                 }
             }
         }
@@ -78,7 +78,7 @@ internal fun DevicesCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             verticalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {
-            OutlinedButton(onClick = onReload, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+            OutlinedButton(onClick = onReload, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
                 Text(stringResource(R.string.tokens_reload))
             }
             // Only offer it if there really are others — a button that
@@ -87,7 +87,7 @@ internal fun DevicesCard(
                 OutlinedButton(
                     onClick = { onQuestion(null) },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    border = secondaryButtonRand(),
+                    border = secondaryButtonBorder(),
                 ) { Text(stringResource(R.string.tokens_revoke_others)) }
             }
         }
@@ -145,7 +145,7 @@ private fun BindingNotice(binding: BindingState, onRelogin: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
-            OutlinedButton(onClick = onRelogin, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+            OutlinedButton(onClick = onRelogin, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
                 Text(stringResource(R.string.tokens_binding_relogin))
             }
         }
@@ -154,7 +154,7 @@ private fun BindingNotice(binding: BindingState, onRelogin: () -> Unit) {
 
 /** A signed-in device: name, make, dates and, except for one's own, a lock-out. */
 @Composable
-private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
+private fun DeviceRow(g: DeviceView, onRedeem: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
@@ -201,17 +201,17 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
                 )
             }
             // Each part a whole phrase: "zuletzt aktiv" + "noch nie" read as broken German.
-            val lastUsed = fmtTag(g.lastUsed)
+            val lastUsed = fmtDay(g.lastUsed)
             Text(
                 stringResource(
                     R.string.tokens_row_hint,
-                    fmtTag(g.created) ?: "—",
+                    fmtDay(g.created) ?: "—",
                     if (lastUsed != null) {
                         stringResource(R.string.tokens_last_active, lastUsed)
                     } else {
                         stringResource(R.string.tokens_unused)
                     },
-                    g.expiresAt?.let { stringResource(R.string.tokens_expires, fmtTag(it) ?: "—") }
+                    g.expiresAt?.let { stringResource(R.string.tokens_expires, fmtDay(it) ?: "—") }
                         ?: stringResource(R.string.tokens_never)
                 ),
                 style = MaterialTheme.typography.bodySmall,
@@ -221,7 +221,7 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
         // The sign-out symbol as on the web: a trash can read as deleting the device itself.
         if (!g.current) {
             WithTooltip(stringResource(R.string.tokens_revoke)) {
-                IconButton(onClick = redeemOn) {
+                IconButton(onClick = onRedeem) {
                     Icon(
                         Icons.AutoMirrored.Outlined.Logout,
                         stringResource(R.string.tokens_revoke),

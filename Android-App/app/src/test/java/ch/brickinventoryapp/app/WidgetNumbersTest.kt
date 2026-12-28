@@ -4,7 +4,7 @@ import ch.brickinventoryapp.app.widget.WIDGET_HIDDEN
 import ch.brickinventoryapp.app.widget.WidgetAge
 import ch.brickinventoryapp.app.widget.WidgetNumbers
 import ch.brickinventoryapp.app.widget.WithoutToken
-import ch.brickinventoryapp.app.widget.gvText
+import ch.brickinventoryapp.app.widget.profitText
 import ch.brickinventoryapp.app.widget.widgetAge
 import ch.brickinventoryapp.app.widget.widgetDisplay
 import ch.brickinventoryapp.app.widget.widgetNumbers
@@ -32,7 +32,7 @@ import java.util.Locale
  *      (10.5 instead of 12.25)
  *   B  patch widget-profit-loss-from-all: total from total_market_value − total_paid
  *      → red “value and P&L stand as in the finance card“ (110.00 instead of 250.50)
- *   C  in gvText() the plus sign removed → red “a profit carries a plus”
+ *   C  in profitText() the plus sign removed → red “a profit carries a plus”
  *   D  widgetDisplay() always returns `stored` → red
  *      “signed out the widget shows no numbers“
  *   E  widgetValues() without the query of
@@ -96,15 +96,16 @@ class WidgetNumbersTest {
         assertNull(widgetNumbers(null, 0))
         val z = widgetNumbers(overview(dayChange = "null"), 0)!!
         assertNull(z.today)
-        assertEquals("—", gvText(z.today, z.todayPercent, z.currency))
+        assertEquals("—", profitText(z.today, z.todayPercent, z.currency))
     }
 
     @Test
     fun `a profit carries a plus, a loss its minus`() {
-        assertTrue(gvText(250.5, 25.05, CurrencyCode("CHF")).startsWith("+"))
-        assertTrue(gvText(250.5, 25.05, CurrencyCode("CHF")).contains("%"))
-        assertTrue(gvText(-3.0, null, CurrencyCode("CHF")).contains("3.00") || gvText(-3.0, null, CurrencyCode("CHF")).contains("3,00"))
-        assertTrue(!gvText(-3.0, null, CurrencyCode("CHF")).startsWith("+"))
+        assertTrue(profitText(250.5, 25.05, CurrencyCode("CHF")).startsWith("+"))
+        assertTrue(profitText(250.5, 25.05, CurrencyCode("CHF")).contains("%"))
+        val loss = profitText(-3.0, null, CurrencyCode("CHF"))
+        assertTrue(loss, loss.contains("3.00") || loss.contains("3,00"))
+        assertTrue(!profitText(-3.0, null, CurrencyCode("CHF")).startsWith("+"))
     }
 
     @Test

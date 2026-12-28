@@ -135,8 +135,8 @@ class ServerConfirmationTest {
         assertEquals("the key shown here", leaf, f.fingerprint)
         assertEquals("the key the server proved", old, f.expected)
         assertFalse(question.confirm(pins, fingerprintReadable(f.fingerprint)))
-        assertEquals(CodeCheck.FITS_NOT, question.confirmByCode(pins, "brickinventory-cert:v1:$leaf"))
-        assertEquals(CodeCheck.FITS_NOT, question.confirmByLeaf(pins, leaf))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, question.confirmByCode(pins, "brickinventory-cert:v1:$leaf"))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, question.confirmByLeaf(pins, leaf))
         assertTrue(pins.map.isEmpty())
         assertEquals(0, server.requestCount)
     }

@@ -81,12 +81,12 @@ class TokenStoredValueTest {
         val gate = CompletableDeferred<Unit>()
         store.gate = gate
         val before = store.waiting.get()
-        val jobRun = scope.launch { write() }
+        val writing = scope.launch { write() }
         withTimeout(5_000) { while (store.waiting.get() == before) delay(5) }
         val seen = read()
         store.gate = null
         gate.complete(Unit)
-        jobRun.join()
+        writing.join()
         seen
     }
 

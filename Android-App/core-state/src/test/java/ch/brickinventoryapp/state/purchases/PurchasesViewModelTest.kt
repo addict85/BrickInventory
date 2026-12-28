@@ -148,7 +148,7 @@ class PurchasesViewModelTest {
         runBlocking { t.store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "75192-1", usedCount = 0)).map { it.asView() }) }
         val vm = vm()
         vm.loadAcquisitions("75192-1")
-        assertTrue("List loaded", vm.manDetailState.value.acquisitions.isNotEmpty())
+        assertTrue("List loaded", vm.manualDetailState.value.acquisitions.isNotEmpty())
         val before = paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").size
         vm.updateAcquisition("75192-1", 7, purchasePrice = Money(4_990_000))
         assertTrue("reloaded", paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").size > before)
@@ -175,7 +175,7 @@ class PurchasesViewModelTest {
         paths.codes["/api/v2/parts/3001/5/acquisitions/9"] = 409
         val vm = vm()
         vm.loadManualAcquisitions(ItemKind.PART, "3001", 5)
-        assertTrue("List loaded", vm.manDetailState.value.acquisitions.isNotEmpty())
+        assertTrue("List loaded", vm.manualDetailState.value.acquisitions.isNotEmpty())
         val before = paths.requestsTo("GET /api/v2/parts/3001/5/acquisitions").size
         vm.updateManualAcquisition(ItemKind.PART, "3001", 5, 9, date = "2020-01-01")
         assertTrue("reloaded", paths.requestsTo("GET /api/v2/parts/3001/5/acquisitions").size > before)
@@ -230,24 +230,25 @@ class PurchasesViewModelTest {
     fun `the price history of another entry does not stay`() {
         val vm = vm()
         vm.loadManualAcquisitions(ItemKind.PART, "3001", 5)
-        assertTrue("history loaded", vm.manDetailState.value.priceHistory != null)
+        assertTrue("history loaded", vm.manualDetailState.value.priceHistory != null)
         // 3002 has no history on the test server: it stays empty, instead of
         // keeping on showing 3001's.
         vm.loadManualAcquisitions(ItemKind.PART, "3002", 5)
+        val s = vm.manualDetailState.value
         assertTrue(
             "list of 3002",
-            vm.manDetailState.value.itemId == "3002" && !vm.manDetailState.value.purchasesFetch.loading && !vm.manDetailState.value.historyFetch.loading
+            s.itemId == "3002" && !s.purchasesFetch.loading && !s.historyFetch.loading
         )
-        assertNull(vm.manDetailState.value.priceHistory)
+        assertNull(vm.manualDetailState.value.priceHistory)
     }
 
     @Test
     fun `the price history for parts and figures comes from the matching path`() {
         val vm = vm()
         vm.loadManualPriceHistory(ItemKind.FIG, "sw0001")
-        assertTrue("figure without history", vm.manDetailState.value.priceHistory != null)
+        assertTrue("figure without history", vm.manualDetailState.value.priceHistory != null)
         vm.loadManualPriceHistory(ItemKind.PART, "3001", 5)
-        assertTrue("part without history", vm.manDetailState.value.priceHistory != null)
+        assertTrue("part without history", vm.manualDetailState.value.priceHistory != null)
         assertEquals(1, paths.requestsTo("/api/v2/minifigs/sw0001/price-history").size)
         assertEquals(1, paths.requestsTo("/api/v2/parts/3001/5/price-history").size)
     }

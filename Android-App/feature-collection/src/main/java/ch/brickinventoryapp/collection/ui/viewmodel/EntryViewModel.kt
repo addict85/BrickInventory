@@ -70,21 +70,22 @@ public class EntryViewModel @Inject constructor(
     /** Sets from the catalog for what is typed in the add dialog: most people know the name, not the number. */
     public suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
 
-    public fun addSet(wish: EntryRequest): Unit = recording.byNumber(wish)
+    public fun addSet(request: EntryRequest): Unit = recording.byNumber(request)
 
     /** The confirmation dialog after a scan: watchlist, hand to the parts list, or enter. */
-    override fun confirmAddBarcode(wish: EntryRequest) {
+    override fun confirmAddBarcode(request: EntryRequest) {
         val state = _barcodeState.value
         if (state.add.running) return
         when (state.source) {
             ScannerOrigin.WANTED_LIST -> {
                 viewModelScope.launch {
-                    messages.show(createWantedItem(wantedList, messages, wish.setNumber, wish.condition ?: Condition.NEW, wish.owner))
+                    val condition = request.condition ?: Condition.NEW
+                    messages.show(createWantedItem(wantedList, messages, request.setNumber, condition, request.owner))
                 }
                 cancelBarcode()
             }
-            ScannerOrigin.PART_LIST -> _barcodeState.update { withoutResult(it).copy(forPartList = wish.setNumber) }
-            ScannerOrigin.GALLERY, ScannerOrigin.GALLERY_SEARCH, ScannerOrigin.GALLERY_FILTER -> recording.scanned(wish)
+            ScannerOrigin.PART_LIST -> _barcodeState.update { withoutResult(it).copy(forPartList = request.setNumber) }
+            ScannerOrigin.GALLERY, ScannerOrigin.GALLERY_SEARCH, ScannerOrigin.GALLERY_FILTER -> recording.scanned(request)
         }
     }
 

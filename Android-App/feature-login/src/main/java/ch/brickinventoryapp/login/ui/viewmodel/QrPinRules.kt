@@ -115,7 +115,7 @@ internal class HeldPins(private val store: LoginStore) : HeldPinStore {
 
     override fun rememberPin(key: String, fingerprint: String) {
         held[key] = fingerprint
-        store.holdBefore(key, fingerprint)
+        store.pinAhead(key, fingerprint)
     }
 
     fun keep() {

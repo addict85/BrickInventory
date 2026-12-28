@@ -136,7 +136,7 @@ private fun FinancesEmptyPreview() = PreviewFrame { Finances(FinanceUiState()) }
 
 @Preview(name = "finances-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun FinancesLoadingPreview() = PreviewFrame { Finances(FinanceUiState(valuationLoad = Load.Loads)) }
+private fun FinancesLoadingPreview() = PreviewFrame { Finances(FinanceUiState(valuationLoad = Load.Loading)) }
 
 @Preview(name = "finances-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
@@ -169,7 +169,7 @@ private val vouchers = listOf(
 
 @Composable
 private fun Vouchers(state: VoucherUiState) =
-    VouchersPage(state, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, exportOn = {}) { newValue, onNew ->
+    VouchersPage(state, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, onExport = {}) { newValue, onNew ->
         VouchersCard(uiState = state, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
     }
 
@@ -183,4 +183,4 @@ private fun VouchersEmptyPreview() = PreviewFrame { Vouchers(VoucherUiState()) }
 
 @Preview(name = "vouchers-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun VouchersLoadingPreview() = PreviewFrame { Vouchers(VoucherUiState(fetch = Load.Loads)) }
+private fun VouchersLoadingPreview() = PreviewFrame { Vouchers(VoucherUiState(fetch = Load.Loading)) }

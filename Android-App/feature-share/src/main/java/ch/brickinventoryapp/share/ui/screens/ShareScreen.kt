@@ -55,7 +55,7 @@ import ch.brickinventoryapp.ui.components.lowAndLarge
 import ch.brickinventoryapp.ui.components.withBarCollapse
 import ch.brickinventoryapp.ui.currentNavigationMode
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 
@@ -198,7 +198,7 @@ private fun GuestBanner(share: ReceivedShare, onEnd: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            val until = fmtTag(share.expiresAt)?.let { " · " + stringResource(R.string.share_until, it) }.orEmpty()
+            val until = fmtDay(share.expiresAt)?.let { " · " + stringResource(R.string.share_until, it) }.orEmpty()
             Text(
                 stringResource(R.string.share_banner, share.ownerName) + until,
                 Modifier.weight(1f),

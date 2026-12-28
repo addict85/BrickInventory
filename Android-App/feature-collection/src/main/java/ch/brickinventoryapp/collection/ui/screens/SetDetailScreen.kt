@@ -38,8 +38,8 @@ import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.title
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.uiinventory.setdetail.PriceFetch
 import ch.brickinventoryapp.uiinventory.setdetail.SetDetailColumns
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailComparison
@@ -144,9 +144,9 @@ internal fun SetDetailScreen(
         fmtMoney(v, currency)
     }
 
-    // The shared helper (fmtTag): the same conversion once stood in
+    // The shared helper (fmtDay): the same conversion once stood in
     // MinifigsScreen in a second, diverging version.
-    fun fmtDate(time: Instant?) = fmtTag(time) ?: "—"
+    fun fmtDate(time: Instant?) = fmtDay(time) ?: "—"
 
     // The app's message host instead of Toast: stays readable until TalkBack is done, and the ViewModel's
     // messages appear here instead of waiting for the next tab.
@@ -200,7 +200,7 @@ internal fun SetDetailScreen(
                 serverUrl,
                 addresses,
                 onOpenPdf,
-                onInstructionChoose = { instructionSelection.launch(INSTRUCTION_TYPES) },
+                onChooseInstruction = { instructionSelection.launch(INSTRUCTION_TYPES) },
                 onInstructionDelete = { actions.deleteInstruction(setNumber, it) },
                 onNoApp = { coroutineScope.launch { messages.showSnackbar(noAppText) } },
             )

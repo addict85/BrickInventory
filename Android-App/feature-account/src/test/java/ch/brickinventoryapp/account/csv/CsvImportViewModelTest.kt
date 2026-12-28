@@ -123,13 +123,13 @@ class CsvImportViewModelTest {
         withVm(stream, service) { vm ->
             val before = fake.callsOf("getSets")
             // A second follower (say a second ViewModel) opens no second connection.
-            val second = backgroundScope.launch { coordinator.sequence(t.session.state.map { it.isLoggedIn }) }
+            val second = backgroundScope.launch { coordinator.follow(t.session.state.map { it.isLoggedIn }) }
             runCurrent()
             assertEquals("started several times: one connection", 1, stream.connections.size)
             second.cancel()
             assertEquals("the service starts when starting up, not per row", 1, service.starts)
             assertEquals(3, vm.csvImportState.value.done)
-            assertFalse(vm.csvImportState.value.jobRun.running)
+            assertFalse(vm.csvImportState.value.importRun.running)
 
             advanceTimeBy(4_999)
             assertEquals("the bar is still shown", 3, vm.csvImportState.value.done)
@@ -151,7 +151,7 @@ class CsvImportViewModelTest {
             runCurrent()
             assertEquals("one query after the drop", 1, fake.callsOf("getCsvImportStatus"))
             assertEquals("the query fills the bar", 2, vm.csvImportState.value.done)
-            assertTrue(vm.csvImportState.value.jobRun.running)
+            assertTrue(vm.csvImportState.value.importRun.running)
             assertEquals(1, service.starts)
 
             advanceTimeBy(60_000)
@@ -165,12 +165,12 @@ class CsvImportViewModelTest {
         val service = Service()
         withVm(stream, service) { vm ->
             runCurrent()
-            assertTrue(vm.csvImportState.value.jobRun.running)
+            assertTrue(vm.csvImportState.value.importRun.running)
             assertEquals(1, service.starts)
             val before = stream.connections.size
             t.session.loggedOut()
             advanceUntilIdle()
-            assertFalse(vm.csvImportState.value.jobRun.running)
+            assertFalse(vm.csvImportState.value.importRun.running)
             assertEquals(0, vm.csvImportState.value.done)
             assertEquals("the service does not keep running for the signed-out account", 1, service.stops)
             advanceTimeBy(120_000)
@@ -196,7 +196,7 @@ class CsvImportViewModelTest {
             t.session.loggedIn(admin = false)
             runCurrent()
             assertEquals(1, stream.connections.size)
-            assertTrue(vm.csvImportState.value.jobRun.running)
+            assertTrue(vm.csvImportState.value.importRun.running)
         } finally {
             vm.viewModelScope.cancel()
         }

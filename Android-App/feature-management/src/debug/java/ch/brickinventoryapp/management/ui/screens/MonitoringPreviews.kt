@@ -44,7 +44,7 @@ private fun MonitoringPreview() = PreviewFrame { Monitoring(MonitoringUiState())
 @Preview(name = "monitoring-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun MonitoringLoadingPreview() = PreviewFrame {
-    Monitoring(MonitoringUiState(settingsFetch = Load.Loads), BackgroundUiState(fetch = Load.Loads))
+    Monitoring(MonitoringUiState(settingsFetch = Load.Loading), BackgroundUiState(fetch = Load.Loading))
 }
 
 @Preview(name = "monitoring-error", widthDp = 411, heightDp = 891, locale = "de-rCH")

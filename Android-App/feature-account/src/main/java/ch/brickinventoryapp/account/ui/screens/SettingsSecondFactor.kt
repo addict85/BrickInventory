@@ -40,8 +40,8 @@ import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.charByChar
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -190,14 +190,14 @@ internal fun SecondFactorCard(
                         enabled = !loading,
                         modifier = Modifier.heightIn(min = 48.dp),
                         colors = secondaryButtonColors(),
-                        border = secondaryButtonRand(!loading)
+                        border = secondaryButtonBorder(!loading)
                     ) { Text(stringResource(R.string.zf_new_codes)) }
                     OutlinedButton(
                         onClick = onTurnOff,
                         enabled = !loading,
                         modifier = Modifier.heightIn(min = 48.dp),
                         colors = secondaryButtonColors(),
-                        border = secondaryButtonRand(!loading)
+                        border = secondaryButtonBorder(!loading)
                     ) { Text(stringResource(R.string.zf_disable)) }
                 }
             }
@@ -256,7 +256,7 @@ private fun FreshCodes(codes: List<String>, onBack: () -> Unit) {
     if (export.shareOffered) {
         OutlinedButton(onClick = {
             partsCodes(context, shareTitle, codes)
-        }, colors = secondaryButtonColors(), border = secondaryButtonRand()) { Text(stringResource(R.string.zf_share)) }
+        }, colors = secondaryButtonColors(), border = secondaryButtonBorder()) { Text(stringResource(R.string.zf_share)) }
     }
     CodesSecured(secured) { secured = it }
     Button(onClick = onBack, enabled = secured) { Text(stringResource(R.string.zf_codes_done)) }
@@ -297,7 +297,7 @@ internal fun KeyForTheApp(secret: String, otpauth: String?) {
         },
         modifier = Modifier.fillMaxWidth(),
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand(),
+        border = secondaryButtonBorder(),
     ) { Text(stringResource(R.string.zf_open_app)) }
     Text(
         stringResource(R.string.zf_open_app_hint),

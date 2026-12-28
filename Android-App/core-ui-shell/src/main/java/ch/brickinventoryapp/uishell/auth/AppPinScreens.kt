@@ -125,7 +125,7 @@ public fun AppPinChoice(mode: AppPinMode) {
     ToggleRow(
         text = stringResource(R.string.app_pin_title),
         on = on,
-        toggleOn = { asking = true },
+        onToggle = { asking = true },
         hint = stringResource(R.string.app_pin_hint),
     )
     if (asking) AppPinDialog(mode, turningOn = !on) { asking = false }

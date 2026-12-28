@@ -13,4 +13,4 @@ diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline
 +        override val inList: Boolean get() = true
      }
  
-     public data class CreateWantedItem(val wish: WantedRequest) : Editing() {
+     public data class CreateWantedItem(val request: WantedRequest) : Editing() {

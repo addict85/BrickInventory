@@ -233,9 +233,9 @@ class AreaFlowsTest {
         var quantity = 0
         var price: Money? = null
         val actions = object : EntryActions {
-            override fun confirmAddBarcode(wish: EntryRequest) {
-                quantity = wish.quantity
-                price = wish.purchasePrice
+            override fun confirmAddBarcode(request: EntryRequest) {
+                quantity = request.quantity
+                price = request.purchasePrice
             }
             override fun cancelBarcode() = Unit
             override fun cancelCheck() = Unit

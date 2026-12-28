@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  *   A  GuardedVoucherCard's queryBalance calling actions.openPdf → red „each entry of a card's menu …“
  *   B  the balance entry also without a PIN (`if (g.pin != null)` → `if (g.id > 0)`) → red „… the balance only with a PIN“
  *   C  BalanceRunRow with onClick = {} on cancel → red „the running pass can be cancelled …“
- *   D  the switch for empty cards with toggleOn = {} → red: the same test
+ *   D  the switch for empty cards with onToggle = {} → red: the same test
  *   E  VoucherMenu's export entry calling onBalanceAll → red „the page menu queries all balances …“
  *   F  EmptyOrError's button with onClick = {} → red „without vouchers the page's one step …“
  *   G  the form's onClose without cancelEdit() → red „cancelling an edit …“
@@ -131,7 +131,7 @@ class VoucherMenuTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 Column {
-                    VoucherMenu(state, onBalanceAll = {}, exportOn = {}, guard = { _, next -> next() })
+                    VoucherMenu(state, onBalanceAll = {}, onExport = {}, guard = { _, next -> next() })
                     VouchersCard(state, actions, guard = { _, next -> next() })
                 }
             }
@@ -154,7 +154,7 @@ class VoucherMenuTest {
         val state = VoucherUiState(vouchers = listOf(voucher(1, "1111222233334444", "1234")))
         compose.setContent {
             BrickInventoryManagerTheme {
-                VoucherMenu(state, onBalanceAll = { calls += "all" }, exportOn = { calls += "export" }, guard = { _, next -> next() })
+                VoucherMenu(state, onBalanceAll = { calls += "all" }, onExport = { calls += "export" }, guard = { _, next -> next() })
             }
         }
         compose.onNode(hasContentDescription(text(R.string.vouchers_menu_cd))).performClick()

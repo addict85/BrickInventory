@@ -83,7 +83,7 @@ public class MinifigsViewModel @Inject constructor(
 
     /** „Try again“ for the list; for the key figures. */
     private val again = Requests()
-    private val againMetrics = Requests()
+    private val refetchMetrics = Requests()
 
     private val queries = combine(search.afterPause(SEARCH_PAUSE_MS), account) { q, a -> q to a }
 
@@ -119,20 +119,20 @@ public class MinifigsViewModel @Inject constructor(
     // The key figures show the whole stock, so typing does not recount them; the stock changes them.
     private val metrics = account.flatMapLatest { a ->
         val start = if (a != null) flowOf(Unit) else emptyFlow()
-        fetchedOn(merge(session.servers(), changes.minifigsChanged(), againMetrics, again, start)) { figures.getMinifigStats(a) }
+        fetchedOn(merge(session.servers(), changes.minifigsChanged(), refetchMetrics, again, start)) { figures.getMinifigStats(a) }
     }
 
     /** A manual figure that is only deleted once the snackbar ends without „Rückgängig“. */
-    public data class ReservedMinifig(val figNumber: String, val owner: Int?, val name: String)
+    public data class MarkedMinifig(val figNumber: String, val owner: Int?, val name: String)
 
     // Shared with the detail page's own ViewModel: it marks, the tab below shows „Rückgängig“.
-    public val delete: DeletionMark<ReservedMinifig> = area.deletions.mark(DELETE_KEY, viewModelScope) { v ->
+    public val delete: DeletionMark<MarkedMinifig> = area.deletions.mark(DELETE_KEY, viewModelScope) { v ->
         val r = figures.deleteMinifig(v.figNumber, v.owner)
         if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
     }
 
     /** The list without the figure pending deletion. */
-    private fun shown(st: MinifigsUiState, v: ReservedMinifig?): MinifigsUiState =
+    private fun shown(st: MinifigsUiState, v: MarkedMinifig?): MinifigsUiState =
         if (v == null) {
             st
         } else {
@@ -148,7 +148,7 @@ public class MinifigsViewModel @Inject constructor(
             search,
             view,
             order,
-            listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
+            listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loading)) },
             metrics.onStart { emit(Fetched(null, Load.Data(Unit))) },
             area.compute,
         ),
@@ -168,7 +168,7 @@ public class MinifigsViewModel @Inject constructor(
         pulled.set(true)
         again.request()
     }
-    override fun retryMetrics() { againMetrics.request() }
+    override fun retryMetrics() { refetchMetrics.request() }
 
     override fun setMinifigsQuery(q: String) { wanted[F_SEARCH] = q }
     override fun setMinifigsView(value: ListView) { wanted[F_VIEW] = value }
@@ -205,8 +205,8 @@ public class MinifigsViewModel @Inject constructor(
             figures.updateMinifig(figNumber, quantity, unitPrice, blFigNumber, condition, owner)
         }
 
-    override fun minifigDeleteReserve(figNumber: String, owner: Int?, name: String): Unit =
-        delete.reserve(ReservedMinifig(figNumber, owner, name))
+    override fun markMinifigForDeletion(figNumber: String, owner: Int?, name: String): Unit =
+        delete.mark(MarkedMinifig(figNumber, owner, name))
 
     override fun setMinifigsOrder(value: FigureOrder) {
         wanted[F_ORDER] = value

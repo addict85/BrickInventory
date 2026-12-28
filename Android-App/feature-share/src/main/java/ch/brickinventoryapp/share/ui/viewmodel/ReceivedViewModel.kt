@@ -32,8 +32,8 @@ public class ReceivedViewModel @Inject constructor(
             .stateIn(viewModelScope, WHILE_SHOWN, repository.shares.value)
 
     /** From the list or the open share: the row leaves at once, the list's snackbar offers „undo“. */
-    public fun removeReserve(id: String) {
-        repository.shares.value.firstOrNull { it.id == id }?.let(removal::reserve)
+    public fun unmarkDeletion(id: String) {
+        repository.shares.value.firstOrNull { it.id == id }?.let(removal::mark)
     }
 
     private companion object {

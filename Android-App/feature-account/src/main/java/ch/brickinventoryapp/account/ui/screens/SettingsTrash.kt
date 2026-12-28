@@ -42,7 +42,7 @@ import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.colorTranslator
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.errorMessage
 
@@ -109,7 +109,7 @@ internal fun TrashCard(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    if (state.fetch is Load.Loads) LinearProgressIndicator(Modifier.heightIn(min = 4.dp))
+    if (state.fetch is Load.Loading) LinearProgressIndicator(Modifier.heightIn(min = 4.dp))
     state.fetch.errorMessage?.let { ErrorMessage(it) }
     if (state.fetch !is Load.Data) return
     Section(title = null, innerGap = false) {
@@ -154,7 +154,7 @@ private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Un
         supportingContent = {
             Column {
                 Text(
-                    listOfNotNull(quantity, fmtTag(entry.purgeAt)?.let { stringResource(R.string.trash_until, it) })
+                    listOfNotNull(quantity, fmtDay(entry.purgeAt)?.let { stringResource(R.string.trash_until, it) })
                         .joinToString(" · ")
                 )
                 Row {

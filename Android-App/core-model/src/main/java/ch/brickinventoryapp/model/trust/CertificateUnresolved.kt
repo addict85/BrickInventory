@@ -84,7 +84,7 @@ public enum class CodeCheck {
     MATCHES,
 
     /** A certificate code, but of a different key. */
-    FITS_NOT,
+    DOES_NOT_MATCH,
 
     /** Our prefix, but a version or hash this app does not know (newer web app). */
     UNKNOWN_VERSION,

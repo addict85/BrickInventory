@@ -192,13 +192,13 @@ internal class VouchersRepositoryImpl @Inject constructor(
                 val raw = response.errorBody()?.string()
                 // Too many pages: nothing was read, the form has nothing to prefill.
                 // An error with sentence and code, otherwise it would say „read incompletely“.
-                val toLang = ErrorBody.read(raw).errorCode == ErrorCode.PDF_TOO_MANY_PAGES
-                val parsed = raw?.takeIf { !toLang }?.let {
+                val tooLong = ErrorBody.read(raw).errorCode == ErrorCode.PDF_TOO_MANY_PAGES
+                val parsed = raw?.takeIf { !tooLong }?.let {
                     decodeOrNull<VoucherReply>(json, it)
                 }
                 when {
                     parsed != null -> retrofit2.Response.success(parsed)
-                    toLang -> retrofit2.Response.error<VoucherReply>(
+                    tooLong -> retrofit2.Response.error<VoucherReply>(
                         response.code(),
                         (raw ?: "").toResponseBody("application/json".toMediaType())
                     )

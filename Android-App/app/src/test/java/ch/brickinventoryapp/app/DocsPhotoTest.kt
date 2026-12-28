@@ -90,7 +90,7 @@ class DocsPhotoTest(private val variant: String, private val dark: Boolean, priv
         MainScaffold(
             title = stringResource(title),
             navController = nav,
-            bottomNavItems = tabTheBar(),
+            bottomNavItems = bottomBarTabs(),
             snackbarHostState = remember { SnackbarHostState() },
             onTabTapped = {}
         ) {

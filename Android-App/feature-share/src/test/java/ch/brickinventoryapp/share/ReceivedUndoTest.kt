@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  *   B  the shares flow without the removal filter → red “undo brings …” (row still there while marked)
  *
  * Counter-checks (not measured):
- *   A  removeReserve() calls repository.remove directly → red “undo brings …” (remove s1 in calls)
+ *   A  unmarkDeletion() calls repository.remove directly → red “undo brings …” (remove s1 in calls)
  *   C  ReceivedScreen without UndoMessage → red both (no „Rückgängig“, nothing removed)
  * Counter-checks (not measured):
  *   D  ReceivedViewModel with its own DeletionMark again instead of PendingDeletions.mark → red “a share removed
@@ -60,7 +60,7 @@ class ReceivedUndoTest {
                 ReceivedScreen(
                     list,
                     onOpen = {},
-                    onRemove = vm::removeReserve,
+                    onRemove = vm::unmarkDeletion,
                     onBack = {},
                     removed = removed,
                     onUndo = vm.removal::undo,
@@ -96,7 +96,7 @@ class ReceivedUndoTest {
     @Test
     fun `a share removed on its own page offers undo on the list it leaves for and is ended by the list`() {
         val page = ReceivedViewModel(shares, pending)
-        page.removeReserve("s1")
+        page.unmarkDeletion("s1")
         // The share's page is gone with its ViewModel; the list takes its place.
         page.viewModelScope.cancel()
         val list = show()

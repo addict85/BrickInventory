@@ -61,7 +61,7 @@ class PriceComparisonActionTest {
     private val compare get() = ctx.getString(R.string.detail_compare)
 
     private object NoEntry : EntryActions {
-        override fun confirmAddBarcode(wish: EntryRequest) = Unit
+        override fun confirmAddBarcode(request: EntryRequest) = Unit
         override fun cancelBarcode() = Unit
         override fun cancelCheck() = Unit
     }
@@ -73,7 +73,7 @@ class PriceComparisonActionTest {
         override fun setSetLocation(setNumber: String, location: String) = Unit
         override fun loadLocationStock(owner: List<Int>) = Unit
         override fun uploadInstruction(setNumber: String, file: FileRef) = Unit
-        override fun deleteInstruction(setNumber: String, instrId: Int) = Unit
+        override fun deleteInstruction(setNumber: String, instructionId: Int) = Unit
     }
 
     private fun scan(source: ScannerOrigin) {

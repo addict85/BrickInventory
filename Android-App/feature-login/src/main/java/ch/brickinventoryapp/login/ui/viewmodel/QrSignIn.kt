@@ -53,8 +53,8 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
         val held = HeldPins(store)
         page.scope.launch {
             state.update { it.copy(login = Operation.Running, refused = null) }
-            if (key != null && fingerprint != null) store.holdBefore(key, fingerprint)
-            if (key != null && leaf != null) store.holdLeafBefore(key, leaf)
+            if (key != null && fingerprint != null) store.pinAhead(key, fingerprint)
+            if (key != null && leaf != null) store.pinLeafAhead(key, leaf)
             // The scanned address is only a pairing target until the browser and the account-yes confirm
             // it (pairQr): a failed or planted code must not redirect the next password sign-in, and a
             // previous server's sign-in must survive a cancel.
@@ -107,7 +107,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
     private suspend fun pairQr(response: QrPairing, target: QrTarget) {
         val pickup = response.pickup
         state.update { it.copy(qrConfirmation = response.code) }
-        val preview = waitOnConfirmation(pickup, response.validSeconds) ?: return
+        val preview = awaitConfirmation(pickup, response.validSeconds) ?: return
         val user = preview.user
         if (user.isNullOrBlank()) {
             qrFailed(Message.Resource(R.string.err_qr_login_failed))
@@ -153,7 +153,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
      * Asks until the browser confirms or rejects the pairing; null means failed,
      * the state then already says why. After the code's deadline the app does not ask further.
      */
-    private suspend fun waitOnConfirmation(pickup: String, seconds: Int): QrPickupState? {
+    private suspend fun awaitConfirmation(pickup: String, seconds: Int): QrPickupState? {
         val end = clock.now() + seconds * 1000L
         while (clock.now() < end) {
             when (val r = account.pickUpQr(pickup, preview = true)) {

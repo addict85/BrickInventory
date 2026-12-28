@@ -78,12 +78,12 @@ public fun ManualItemDetailRoute(
     // Observe only the entry's list: it loads when observed, the other one would stay unused.
     val partsUiState = if (item.kind == ItemKind.FIG) PartsUiState() else parts.partsState.collectAsStateWithLifecycle().value
     val minifigsState = if (item.kind == ItemKind.FIG) figures.minifigsState.collectAsStateWithLifecycle().value else MinifigsUiState()
-    val manDetailState by remember(item.kind, item.id, item.colorId) {
+    val manualDetailState by remember(item.kind, item.id, item.colorId) {
         vm.purchasesOf(item.kind, item.id, item.colorId)
     }.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     ManualItemDetailScreen(
-        uiState = SingleItemState(state, partsUiState, minifigsState, manDetailState, storageUiState, undo),
+        uiState = SingleItemState(state, partsUiState, minifigsState, manualDetailState, storageUiState, undo),
         actions = ManualItemActions(vm, parts, figures),
         item = item,
         imageLoader = imageLoader,
@@ -102,7 +102,7 @@ internal data class SingleItemState(
     val state: AppUiState,
     val parts: PartsUiState,
     val figures: MinifigsUiState,
-    val manDetailState: ManualItemDetailUiState,
+    val manualDetailState: ManualItemDetailUiState,
     val storageUiState: StorageUiState,
     /** Does the list behind it offer „Rückgängig“? Then deleting is only marked pending. */
     val undo: Boolean = false,
@@ -136,8 +136,8 @@ private class ManualEntry(val item: PartsTarget.ManualItemDetail, val fig: Manua
         val owner = if (isFig) fig?.userId else part?.userId
         when {
             !undo -> elsewhere(ManualDeletion(item.kind, item.id, item.colorId, owner, title))
-            isFig -> actions.figures.minifigDeleteReserve(item.id, owner, title)
-            else -> actions.parts.partDeleteReserve(item.id, item.colorId, owner, title)
+            isFig -> actions.figures.markMinifigForDeletion(item.id, owner, title)
+            else -> actions.parts.markPartForDeletion(item.id, item.colorId, owner, title)
         }
     }
 }
@@ -203,7 +203,7 @@ internal fun ManualItemDetailScreen(
             item { EntryHeader(entry, imageUrl, imageLoader) { showImageZoom = true } }
 
             // ── Value tiles like in the set detail, in every theme ───────────────
-            item { EntryTiles(entry, uiState.manDetailState.acquisitionTotals, currency) }
+            item { EntryTiles(entry, uiState.manualDetailState.acquisitionTotals, currency) }
 
             // ── Details: quantity and purchase prices ──────────────────────────────────
             item {
@@ -212,7 +212,7 @@ internal fun ManualItemDetailScreen(
                 }
             }
 
-            manualMarketSection(uiState.manDetailState, currency)
+            manualMarketSection(uiState.manualDetailState, currency)
         }
 
         if (showImageZoom && imageUrl != null) {
@@ -282,7 +282,7 @@ private fun ManualItemDetails(
     onEditPrices: () -> Unit,
 ) {
     val item = entry.item
-    val acquisitions = uiState.manDetailState.acquisitions
+    val acquisitions = uiState.manualDetailState.acquisitions
     SectionCard(title = stringResource(R.string.detail_section_item)) {
         // Quantity follows the sum of the entries, as soon as there are
         // any — after deleting an entry the counter is correct this
@@ -410,11 +410,11 @@ private fun ManualColorRow(
  * the section would only appear with the answer, and until then "still loading" could not be told
  * apart from "no market prices" — like priceFetch in SetDetailSections.kt.
  */
-private fun LazyListScope.manualMarketSection(manDetailState: ManualItemDetailUiState, currency: CurrencyCode) {
-    val history = manDetailState.priceHistory
+private fun LazyListScope.manualMarketSection(manualDetailState: ManualItemDetailUiState, currency: CurrencyCode) {
+    val history = manualDetailState.priceHistory
     val byCond  = history?.byCondition
     val chart   = history?.chart
-    val loading   = manDetailState.historyFetch.loading
+    val loading   = manualDetailState.historyFetch.loading
     if (byCond?.present()?.isNotEmpty() != true && chart?.values?.isNotEmpty() != true && !loading) return
     item {
         SectionCard(title = stringResource(R.string.detail_section_market)) {

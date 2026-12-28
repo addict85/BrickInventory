@@ -40,14 +40,14 @@ public class AppLocks(public val lock: AppLock, public val strict: StrictMode? =
 
 /** Covers the app until unlocked; asks on its own when it appears. */
 @Composable
-public fun AppLockScreen(unlockOn: () -> Unit) {
+public fun AppLockScreen(onUnlock: () -> Unit) {
     OverlayGuard()
-    LaunchedEffect(Unit) { unlockOn() }
+    LaunchedEffect(Unit) { onUnlock() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize(), Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 Text(stringResource(R.string.app_lock_locked), style = MaterialTheme.typography.titleMedium)
-                Button(onClick = unlockOn) { Text(stringResource(R.string.app_lock_unlock)) }
+                Button(onClick = onUnlock) { Text(stringResource(R.string.app_lock_unlock)) }
             }
         }
     }
@@ -82,7 +82,7 @@ public fun AppLockChoice(locks: AppLocks) {
             ToggleRow(
                 text = stringResource(R.string.app_lock_strict),
                 on = on,
-                toggleOn = strict::request,
+                onToggle = strict::request,
                 hint = stringResource(R.string.app_lock_strict_hint),
                 enabled = possible || on,
             )

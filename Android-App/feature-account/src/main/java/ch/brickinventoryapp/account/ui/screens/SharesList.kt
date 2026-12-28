@@ -35,7 +35,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.util.appNumberLocale
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.twentyFourHours
 import java.time.Instant
 
@@ -104,8 +104,8 @@ private fun shareViews(share: OwnShare): String {
 
 @Composable
 private fun shareDates(share: OwnShare): String = listOfNotNull(
-    fmtTag(share.createdAt)?.let { stringResource(R.string.shares_created, it) },
-    fmtTag(share.expiresAt)?.let { stringResource(R.string.shares_expires, it) },
+    fmtDay(share.createdAt)?.let { stringResource(R.string.shares_created, it) },
+    fmtDay(share.expiresAt)?.let { stringResource(R.string.shares_expires, it) },
     share.lastOpenedAt?.let { stringResource(R.string.shares_last_opened, moment(it)) } ?: stringResource(R.string.shares_never_opened),
     stringResource(R.string.shares_devices, share.devices),
 ).joinToString(" · ")

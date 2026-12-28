@@ -7,7 +7,7 @@ diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datas
 +++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
 @@ -357,7 +357,7 @@ private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
      return when (val e = this) {
-         is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.wish.quantity
+         is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.request.quantity
          is Editing.SetQuantity -> WaitingChange.Kind.SET_QUANTITY to e.step
 -        is Editing.SetMissing -> WaitingChange.Kind.SET_MISSING to e.missing.total
 +        is Editing.SetMissing -> WaitingChange.Kind.SET_MISSING to null

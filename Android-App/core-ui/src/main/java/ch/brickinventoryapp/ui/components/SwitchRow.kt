@@ -30,7 +30,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
 public fun ToggleRow(
     text: String,
     on: Boolean,
-    toggleOn: (Boolean) -> Unit,
+    onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     hint: String? = null,
     hintColor: Color = Color.Unspecified,
@@ -38,7 +38,7 @@ public fun ToggleRow(
 ): Unit = SwitchRow(
     text,
     on,
-    toggleOn,
+    onToggle,
     modifier,
     hint,
     SwitchLook(Role.Switch, front = false, MaterialTheme.typography.bodyMedium, hintColor, enabled)
@@ -51,12 +51,12 @@ public fun ToggleRow(
 public fun BoxRow(
     text: String,
     on: Boolean,
-    toggleOn: (Boolean) -> Unit,
+    onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     hint: String? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     enabled: Boolean = true,
-): Unit = SwitchRow(text, on, toggleOn, modifier, hint, SwitchLook(Role.Checkbox, front = true, textStyle, Color.Unspecified, enabled)) {
+): Unit = SwitchRow(text, on, onToggle, modifier, hint, SwitchLook(Role.Checkbox, front = true, textStyle, Color.Unspecified, enabled)) {
     Checkbox(checked = on, onCheckedChange = null, enabled = enabled)
 }
 
@@ -67,7 +67,7 @@ private class SwitchLook(val role: Role, val front: Boolean, val textStyle: Text
 private fun SwitchRow(
     text: String,
     on: Boolean,
-    toggleOn: (Boolean) -> Unit,
+    onToggle: (Boolean) -> Unit,
     modifier: Modifier,
     hint: String?,
     look: SwitchLook,
@@ -77,7 +77,7 @@ private fun SwitchRow(
     val hintColor = look.hintColor
     Row(
         modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .toggleable(value = on, enabled = look.enabled, role = look.role, onValueChange = toggleOn),
+            .toggleable(value = on, enabled = look.enabled, role = look.role, onValueChange = onToggle),
         verticalAlignment = Alignment.CenterVertically,
         // 16 dp before a trailing switch, as the settings rows: the hint ran right up to it.
         horizontalArrangement = Arrangement.spacedBy(if (front) Spacing.medium else Spacing.large),

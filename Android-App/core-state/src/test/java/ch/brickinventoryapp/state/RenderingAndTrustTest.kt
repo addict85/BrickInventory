@@ -191,7 +191,7 @@ class RenderingAndTrustTest {
         question.report(CertificateUnresolved("brick.example:443", fp, CertificateUnresolved.Kind.UNKNOWN_CA, leaf = "BLATT"))
 
         val other = "brickinventory-cert:v1:spki-sha256:" + "ff" + hex.drop(2)
-        assertEquals(CodeCheck.FITS_NOT, vm.trustByCode(other))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, vm.trustByCode(other))
         assertEquals(CodeCheck.NOT_A_CODE, vm.trustByCode("brickinventory-cert:v1:spki-sha256:" + hex.takeLast(24)))
         assertEquals(CodeCheck.UNKNOWN_VERSION, vm.trustByCode("brickinventory-cert:v9:spki-sha256:$hex"))
         assertTrue("no wrong code remembers anything", store.pins.isEmpty())
@@ -207,7 +207,7 @@ class RenderingAndTrustTest {
         // A server that contradicts the sign-in code can never be confirmed, not by a code either.
         question.report(CertificateUnresolved("brick.example:443", fp, CertificateUnresolved.Kind.CODE_MISMATCH, expected = "X"))
         store.pins.clear()
-        assertEquals(CodeCheck.FITS_NOT, vm.trustByCode("brickinventory-cert:v1:spki-sha256:$hex"))
+        assertEquals(CodeCheck.DOES_NOT_MATCH, vm.trustByCode("brickinventory-cert:v1:spki-sha256:$hex"))
         assertTrue(store.pins.isEmpty())
         assertEquals(1, drops)
     }
@@ -226,9 +226,9 @@ class RenderingAndTrustTest {
         question.report(CertificateUnresolved("brick.example:443", root, CertificateUnresolved.Kind.FIRST_CONTACT, leaf = leaf))
 
         val otherLeaf = Base64.getEncoder().encodeToString(leafBytes.copyOf().also { it[0] = (it[0] + 1).toByte() })
-        assertEquals("one byte off", CodeCheck.FITS_NOT, vm.trustByCode(code(otherLeaf)))
-        assertEquals("the root is not the server's key", CodeCheck.FITS_NOT, vm.trustByCode(code(root)))
-        assertEquals("a shortened key", CodeCheck.FITS_NOT, vm.trustByCode(code(leaf.take(20))))
+        assertEquals("one byte off", CodeCheck.DOES_NOT_MATCH, vm.trustByCode(code(otherLeaf)))
+        assertEquals("the root is not the server's key", CodeCheck.DOES_NOT_MATCH, vm.trustByCode(code(root)))
+        assertEquals("a shortened key", CodeCheck.DOES_NOT_MATCH, vm.trustByCode(code(leaf.take(20))))
         assertEquals(CodeCheck.WITHOUT_LEAF, vm.trustByCode(code(null)))
         assertEquals(
             "without a sign-in token it is no code of the web app",

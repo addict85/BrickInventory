@@ -35,8 +35,8 @@ import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.rememberImageRequest
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -64,7 +64,7 @@ internal fun PdfButton(exportRunning: Boolean, pdfError: String?, onExport: () -
         onClick = onExport,
         enabled = !exportRunning,
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand(!exportRunning),
+        border = secondaryButtonBorder(!exportRunning),
     ) {
         // Only the icon turns into a spinner, the label stays (as above).
         if (exportRunning) {

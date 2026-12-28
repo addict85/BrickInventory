@@ -57,7 +57,7 @@ public fun BarcodeScannerScreen(
     onSetNumberResult: (String) -> Unit = onResult,
     onDismiss: () -> Unit,
     /** Type in the number without a camera; no own way back to the caller, where the field lives. */
-    typeInOn: () -> Unit = onDismiss,
+    onTypeIn: () -> Unit = onDismiss,
     /** Only the overlay without a camera image — for screenshots, where there is no camera. */
     withoutCamera: Boolean = false,
 ) {
@@ -128,14 +128,14 @@ public fun BarcodeScannerScreen(
                         cameraFailed = false
                         bindAttempt++
                     },
-                    typeInOn = typeInOn,
+                    onTypeIn = onTypeIn,
                 )
             }
             else -> {
                 CameraPermissionHint(
                     stringResource(R.string.scanner_camera_purpose_barcode),
                     stringResource(R.string.scanner_number_type_in),
-                    typeInOn,
+                    onTypeIn,
                     cameraPermission.permanentDenied
                 ) { cameraPermission.allow() }
             }
@@ -193,7 +193,7 @@ private fun ScannerOverlay(
     torchOn: Boolean,
     onTorch: () -> Unit,
     onRetry: () -> Unit,
-    typeInOn: () -> Unit,
+    onTypeIn: () -> Unit,
 ) {
     CameraOverlay(
         hint = when (hint) {
@@ -209,7 +209,7 @@ private fun ScannerOverlay(
                 LightButton(torchOn, onTorch)
             }
             Spacer(Modifier.height(Spacing.small))
-            OverlayButton(Icons.Default.Keyboard, stringResource(R.string.scanner_number_type_in), typeInOn)
+            OverlayButton(Icons.Default.Keyboard, stringResource(R.string.scanner_number_type_in), onTypeIn)
         },
     ) { maxHeight -> ScanFrame(borderColor, maxHeight) }
 }
@@ -262,9 +262,9 @@ private fun ScanFrame(color: Color, maxHeight: Dp) {
  * above: on a bright subject, white on translucent white couldn't be read.
  */
 @Composable
-private fun LightButton(on: Boolean, toggleOn: () -> Unit) {
+private fun LightButton(on: Boolean, onToggle: () -> Unit) {
     OutlinedButton(
-        onClick = toggleOn,
+        onClick = onToggle,
         border = BorderStroke(1.dp, Color.White),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (on) Color.White else Color.Black.copy(alpha = 0.72f),

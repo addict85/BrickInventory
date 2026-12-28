@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.resources.R
@@ -40,7 +40,7 @@ public fun rememberNumbersLocale(): Locale {
 @Composable
 public fun chartTexts(o: FinanceOverviewView, locale: Locale, compact: Boolean, fmtValue: (Money?) -> String): ChartTexts {
     val c = o.chart
-    val day = { at: Instant -> fmtDatum(at, locale).orEmpty() }
+    val day = { at: Instant -> fmtDate(at, locale).orEmpty() }
     val amount = { v: Double -> fmtValue(Money.from(v)) }
     val summary = chartSummary(c)?.let { z ->
         val percent = z.changePercent

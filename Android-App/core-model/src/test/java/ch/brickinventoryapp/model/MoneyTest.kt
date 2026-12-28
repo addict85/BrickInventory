@@ -4,7 +4,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.DateYear
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.model.util.parseInstant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -56,9 +56,9 @@ class MoneyTest {
     @Test
     fun `the calendar day is the server's, not that of the device zone`() {
         // Shortly before midnight UTC: in a zone east of UTC it would already be the next day.
-        assertEquals("03.09.2026", fmtDatum(Instant.parse("2026-09-03T23:30:00Z"), Locale.GERMANY))
-        assertEquals("03.09.26", fmtDatum(parseInstant("2026-09-03"), Locale.GERMANY, DateYear.SHORT))
-        assertNull(fmtDatum(null as Instant?, Locale.GERMANY))
+        assertEquals("03.09.2026", fmtDate(Instant.parse("2026-09-03T23:30:00Z"), Locale.GERMANY))
+        assertEquals("03.09.26", fmtDate(parseInstant("2026-09-03"), Locale.GERMANY, DateYear.SHORT))
+        assertNull(fmtDate(null as Instant?, Locale.GERMANY))
     }
 
     @Test

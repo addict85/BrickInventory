@@ -306,7 +306,7 @@ class SetDetailViewModelTest {
     @Test
     fun `an instruction that is too large, unreadable or of another type says so and sends nothing`() {
         val cases = listOf(
-            Read.ToLarge to "t${R.string.csv_upload_too_big}",
+            Read.TooLarge to "t${R.string.csv_upload_too_big}",
             Read.Content(null, ByteArray(3)) to "t${R.string.csv_upload_unreadable}",
             Read.Content("application/msword", ByteArray(3)) to "t${R.string.instr_upload_wrong_type}",
         )

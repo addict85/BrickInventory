@@ -72,7 +72,7 @@ public class TrashViewModel @Inject constructor(
 
     public fun load() {
         viewModelScope.launch {
-            _state.update { it.copy(fetch = Load.Loads) }
+            _state.update { it.copy(fetch = Load.Loading) }
             when (val r = sets.trash()) {
                 is Outcome.Success -> _state.update { it.copy(fetch = Load.Data(Unit), entries = r.data) }
                 is Outcome.Failure -> _state.update { it.copy(fetch = loadError(r)) }

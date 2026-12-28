@@ -22,8 +22,8 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BoxRow
 import ch.brickinventoryapp.ui.components.ThrottledAnnouncement
 import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uistate.running
@@ -40,12 +40,12 @@ internal fun StockSection(
     uiState: PartListUiState,
     hasSubAccounts: Boolean,
     onLoadStock: () -> Unit,
-    onOnlyLose: (Boolean) -> Unit,
+    onLooseOnly: (Boolean) -> Unit,
     onWithSubAccounts: (Boolean) -> Unit,
     /** The list's other secondary action, in the same row: a row each pushed the list off a small screen. */
     beside: @Composable () -> Unit,
 ) {
-    val onlyLose = uiState.onlyLose
+    val looseOnly = uiState.looseOnly
     val withSubAccounts = uiState.withSubAccounts
     // Runs in the ViewModel: a rotation does not abort the comparison.
     val stockRunning = uiState.stock.running
@@ -58,7 +58,7 @@ internal fun StockSection(
             StockButton(stockRunning, onLoadStock)
             beside()
         }
-        BoxRow(stringResource(R.string.partslist_only_loose), onlyLose, onOnlyLose)
+        BoxRow(stringResource(R.string.partslist_only_loose), looseOnly, onLooseOnly)
         // Second choice, a different question: the first says WHICH KIND of
         // parts counts, this one says WHOSE. Both act
         // together — "nur manuell erfasste" plus "mit
@@ -72,7 +72,7 @@ internal fun StockSection(
 
 @Composable
 private fun StockButton(running: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick, enabled = !running, colors = secondaryButtonColors(), border = secondaryButtonRand(!running)) {
+    OutlinedButton(onClick, enabled = !running, colors = secondaryButtonColors(), border = secondaryButtonBorder(!running)) {
         // Only the icon turns into a spinner of the same size, the label stays: otherwise
         // the button would shrink and the row would jump.
         if (running) {

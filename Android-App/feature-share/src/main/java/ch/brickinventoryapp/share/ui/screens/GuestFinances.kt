@@ -104,7 +104,7 @@ public fun GuestFinances(
                 Arrangement.spacedBy(10.dp),
                 overview = { overviewItems(state, actions, locale, fmtValue) },
             ) {
-                financeCategoryFilter(active = state.categories, toggleOn = actions.toggle, onAll = actions.all)
+                financeCategoryFilter(active = state.categories, onToggle = actions.toggle, onAll = actions.all)
                 financeSetRows(sets, state.shows("sets"), env.serverUrl, env.imageLoader, fmtValue, actions.rows.openSet)
                 val manual = { kind: ItemKind, number: String, color: Int, _: String? ->
                     if (kind == ItemKind.FIG) actions.rows.openFig(number) else actions.rows.openPart(number, color)

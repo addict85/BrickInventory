@@ -18,7 +18,7 @@ public interface SettingsActions {
     public fun deleteAlarm(setNumber: String, condition: Condition)
 
     /** Delete with "Undo"; without a page that offers it, delete right away. */
-    public fun alarmDeleteReserve(alert: PriceAlertView): Unit = deleteAlarm(alert.setNumber, alert.condition)
+    public fun markAlertForDeletion(alert: PriceAlertView): Unit = deleteAlarm(alert.setNumber, alert.condition)
 
     /** Create an alert as in the web app: set number, condition, direction and threshold (raw). */
     public fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String)
@@ -29,5 +29,5 @@ public interface SettingsActions {
     public fun deleteLocation(id: Int)
 
     /** Delete with "Undo"; without a page that offers it, delete right away. */
-    public fun locationDeleteReserve(location: LocationEntryView): Unit = deleteLocation(location.id)
+    public fun markLocationForDeletion(location: LocationEntryView): Unit = deleteLocation(location.id)
 }

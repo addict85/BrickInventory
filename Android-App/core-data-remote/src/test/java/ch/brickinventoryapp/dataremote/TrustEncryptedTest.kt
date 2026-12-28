@@ -42,7 +42,7 @@ import java.util.Base64
  *                                    placed later does not count”
  *   trust-error-as-plaintext    rememberPin() stores plaintext when encryption
  *                                    fails → red “without a key nothing stays …”
- *   code-pin-over-old-connection   holdBefore() does not call the listeners → red “a pin from the
+ *   code-pin-over-old-connection   pinAhead() does not call the listeners → red “a pin from the
  *                                    code applies only via a new connection”
  *   pin-names-without-adoption        prepare() without adoptPinNames() → red “a pin
  *                                    of an earlier version goes under a name …”
@@ -231,7 +231,7 @@ class TrustEncryptedTest {
         val g = start()
         var newValue = 0
         g.onUserCaSwitch { newValue++ }
-        g.holdBefore(host, fp)
+        g.pinAhead(host, fp)
         assertEquals(1, newValue)
         assertTrue(g.fromCode(host))
         assertEquals(fp, g.pin(host))

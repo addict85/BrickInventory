@@ -43,7 +43,7 @@ import javax.inject.Inject
 /**
  * The account card: profile, password and deleting the account. Tied to the account page's destination,
  * so the profile lives only while the page is open; MainActivity holds a second one for the start-password
- * mask, which reads [accountState] and loads nothing.
+ * form, which reads [accountState] and loads nothing.
  */
 @HiltViewModel
 public class ProfileViewModel @Inject constructor(
@@ -68,7 +68,7 @@ public class ProfileViewModel @Inject constructor(
 
     internal fun loadProfile() {
         viewModelScope.launch {
-            _accountState.update { it.copy(fetch = Load.Loads, save = it.save.withoutError()) }
+            _accountState.update { it.copy(fetch = Load.Loading, save = it.save.withoutError()) }
             fetchProfile()
         }
     }
@@ -125,7 +125,7 @@ public class ProfileViewModel @Inject constructor(
     /**
      * Change password. The server then invalidates ALL of the account's tokens, this one included; that's why it goes
      * through the app's full sign-out path afterward. The explanation goes into the snackbar — the account card is gone
-     * by then. The start-password mask brings its own proof ([current], [code]); settings ask in the step-up dialog.
+     * by then. The start-password form brings its own proof ([current], [code]); settings ask in the step-up dialog.
      */
     public fun changePassword(current: String, newValue: String, code: String? = null) {
         viewModelScope.launch { changePasswordWith(newValue, StepUpProof(current, code?.trim()?.ifBlank { null })) }
@@ -144,7 +144,7 @@ public class ProfileViewModel @Inject constructor(
                 null
             }
             is Outcome.Failure -> {
-                // In the dialog the refusal stays there. The start-password mask shows it and, with an
+                // In the dialog the refusal stays there. The start-password form shows it and, with an
                 // active factor, the code field, which the next request carries along.
                 val needsCode = r.code == ErrorCode.SECOND_FACTOR_NEEDED || r.code == ErrorCode.SECOND_FACTOR_WRONG
                 _accountState.update {

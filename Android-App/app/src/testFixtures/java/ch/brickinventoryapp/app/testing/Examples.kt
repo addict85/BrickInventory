@@ -109,8 +109,8 @@ object Examples {
 
         /** The build list without network: [resolve] delivers name and parts per set number, all of them in the own stock. */
         private fun partLists(resolve: (String) -> ResolvedSet) = object : PartListsSource {
-            override suspend fun resolveSetOn(setNumber: String, serverUrl: String) = Outcome.Success(resolve(setNumber))
-            override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = parts
+            override suspend fun resolveSetAt(setNumber: String, serverUrl: String) = Outcome.Success(resolve(setNumber))
+            override suspend fun withInventory(parts: List<PlPart>, looseOnly: Boolean, withSubAccounts: Boolean) = parts
             override fun sorted(parts: Collection<PlPart>) = parts.toList()
         }
 

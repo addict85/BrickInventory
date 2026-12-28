@@ -18,8 +18,8 @@ import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.accountOptions
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -242,7 +242,7 @@ public fun OwnerPicker(
     val current = members.firstOrNull { it.id == selected } ?: members.first()
 
     Box(modifier) {
-        OutlinedButton(onClick = { open = true }, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        OutlinedButton(onClick = { open = true }, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
             Text(
                 stringResource(R.string.household_for_account) + ": " + current.username,
                 style = MaterialTheme.typography.labelMedium,

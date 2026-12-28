@@ -173,7 +173,7 @@ private class GraphLoginActions(
     override fun showForm(form: LoginForm) = loginVm.showLoginForm(form)
     override fun register(username: String, email: String, firstName: String, lastName: String, password: String) =
         loginVm.forms.register(username, email, firstName, lastName, password)
-    override fun forgotPassword(email: String) = loginVm.forms.passwordForget(email)
+    override fun forgotPassword(email: String) = loginVm.forms.forgotPassword(email)
     override fun setFullAccess(on: Boolean) = loginVm.setFullAccess(on)
     override fun forgetCode() = loginVm.password.forgetCode()
     override val offersPasskey get() = true

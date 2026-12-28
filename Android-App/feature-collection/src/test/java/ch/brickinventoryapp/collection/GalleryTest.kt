@@ -63,9 +63,10 @@ class GalleryTest {
 
     @Test
     fun `a never loaded source shows no tiles`() = runTest {
-        val st = galleryState(flowOf(GalleryFilters()), flowOf(Revalidated(Local(listOf(set(7)), null), Load.Loads)), flowOf(null)).first()
+        val sets = flowOf(Revalidated(Local(listOf(set(7)), null), Load.Loading))
+        val st = galleryState(flowOf(GalleryFilters()), sets, flowOf(null)).first()
         assertEquals(emptyList<SetView>(), st.sets)
-        assertEquals(GalleryDisplay.LOADS, galleryDisplay(st, filtered = false))
+        assertEquals(GalleryDisplay.LOADING, galleryDisplay(st, filtered = false))
     }
 
     @Test
@@ -93,7 +94,7 @@ class GalleryTest {
     fun `an empty collection is not an error`() {
         assertEquals(GalleryDisplay.EMPTY, galleryDisplay(GalleryUiState(), filtered = false))
         assertEquals(GalleryDisplay.NO_HITS, galleryDisplay(GalleryUiState(), filtered = true))
-        assertEquals(GalleryDisplay.LOADS, galleryDisplay(GalleryUiState(fetch = Load.Loads), filtered = false))
+        assertEquals(GalleryDisplay.LOADING, galleryDisplay(GalleryUiState(fetch = Load.Loading), filtered = false))
     }
 
     @Test

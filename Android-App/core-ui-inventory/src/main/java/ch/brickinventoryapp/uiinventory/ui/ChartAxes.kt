@@ -4,7 +4,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.calendarDay
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.model.util.numberFormatLocale
 import ch.brickinventoryapp.model.util.webGrouping
 import ch.brickinventoryapp.ui.util.withCurrencyGap
@@ -26,7 +26,7 @@ public fun tickDate(day: Instant, monthly: Boolean, locale: Locale): String =
     if (monthly) {
         DateTimeFormatter.ofPattern("MMM yyyy", locale).format(day.calendarDay())
     } else {
-        fmtDatum(day, locale, DateYear.WITHOUT).orEmpty()
+        fmtDate(day, locale, DateYear.WITHOUT).orEmpty()
     }
 
 /**

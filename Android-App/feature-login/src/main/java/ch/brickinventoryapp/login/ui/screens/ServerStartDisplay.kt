@@ -71,7 +71,7 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.small),
                 )
             }
-            status.undercut?.takeIf { it.isNotBlank() }?.let {
+            status.stepDetail?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,

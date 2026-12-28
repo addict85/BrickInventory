@@ -12,7 +12,7 @@ import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.finances.ui.CopyJob
 import ch.brickinventoryapp.finances.ui.VoucherPdfTarget
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
-import ch.brickinventoryapp.finances.ui.viewmodel.inputViaMask
+import ch.brickinventoryapp.finances.ui.viewmodel.inputViaForm
 import ch.brickinventoryapp.finances.ui.viewmodel.pdfWithOnceTicket
 import ch.brickinventoryapp.finances.ui.viewmodel.voucherPdfAddress
 import ch.brickinventoryapp.model.file.FileReader
@@ -59,7 +59,7 @@ import java.io.File
  *     deleted …” (patch voucher-refusal-keeps-step).
  *  F  VoucherEditing.edit() no longer takes `g.pin`, but "" instead → red
  *     “editing sends the mask …” (the PIN would be cleared or missing).
- *  G  inputViaMask() always returns `newValue` → red “the mask is a whole”.
+ *  G  inputViaForm() always returns `newValue` → red “the mask is a whole”.
  *  H  pdfWithOnceTicket() always false → red “PDF and export …” (the viewer
  *     retried a used-up ticket).
  *  I  The repository sends a password again with the PDF release → red “PDF and export …”
@@ -217,7 +217,7 @@ class VoucherPlaintextTest {
         )
         assertTrue(pdfWithOnceTicket(voucherPdfAddress("https://brick.example/", vm.state.value.pdfTarget!!)))
         assertFalse(pdfWithOnceTicket("https://brick.example/api/v2/instructions/4/file"))
-        vm.steps.pdfAcknowledge()
+        vm.steps.acknowledgePdf()
 
         server.enqueue(response("""{"success":true,"ticket":"x","valid_seconds":60}"""))
         vm.steps.openExport()
@@ -251,13 +251,13 @@ class VoucherPlaintextTest {
 
     @Test
     fun `the mask is a whole`() {
-        assertEquals("5", inputViaMask("…3333", "…33335", true))
-        assertEquals("5", inputViaMask("…3333", "5…3333", true))
-        assertEquals("one digit gone means: everything gone", "", inputViaMask("…3333", "…333", true))
-        assertEquals("", inputViaMask("•••", "••", true))
-        assertEquals("pasted replaces", "6000111122223333", inputViaMask("…3333", "6000111122223333", true))
-        assertEquals("unchanged without a mask", "123", inputViaMask("12", "123", false))
-        assertFalse(inputViaMask("•••", "•••7", true).contains('•'))
+        assertEquals("5", inputViaForm("…3333", "…33335", true))
+        assertEquals("5", inputViaForm("…3333", "5…3333", true))
+        assertEquals("one digit gone means: everything gone", "", inputViaForm("…3333", "…333", true))
+        assertEquals("", inputViaForm("•••", "••", true))
+        assertEquals("pasted replaces", "6000111122223333", inputViaForm("…3333", "6000111122223333", true))
+        assertEquals("unchanged without a mask", "123", inputViaForm("12", "123", false))
+        assertFalse(inputViaForm("•••", "•••7", true).contains('•'))
     }
 }
 

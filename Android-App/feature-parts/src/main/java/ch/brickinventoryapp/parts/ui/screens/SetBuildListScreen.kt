@@ -46,8 +46,8 @@ import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.rememberMessages
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -94,7 +94,7 @@ internal fun SetBuildListScreen(
             fetch is Load.Failure -> StateHint(Modifier.padding(padding)) {
                 ErrorHint(fetch.message.sentence(), actions::refresh, fetch.kind, fetch.action)
             }
-            fetch is Load.Loads -> LoadCircle(Modifier.padding(padding))
+            fetch is Load.Loading -> LoadCircle(Modifier.padding(padding))
             !listed -> WithoutParts(state, Modifier.padding(padding), actions::importParts)
             else -> Column(Modifier.fillMaxSize().padding(padding).centeredUntil(ReadingWidth.list)) {
                 BuildList(state.groups, serverUrl = serverUrl, imageLoader = imageLoader, onPresent = actions::setPresent) {
@@ -156,7 +156,7 @@ private fun WithoutParts(state: SetBuildListUiState, modifier: Modifier, onImpor
         )
         if (state.keeping == Keeping.FOREIGN) return@StateHint
         val running = state.importing.running
-        OutlinedButton(onImport, enabled = !running, colors = secondaryButtonColors(), border = secondaryButtonRand(!running)) {
+        OutlinedButton(onImport, enabled = !running, colors = secondaryButtonColors(), border = secondaryButtonBorder(!running)) {
             Text(stringResource(R.string.partslist_reimport))
         }
     }

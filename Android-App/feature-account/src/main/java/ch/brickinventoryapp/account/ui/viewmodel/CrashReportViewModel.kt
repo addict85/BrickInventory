@@ -43,6 +43,6 @@ public class CrashReportViewModel @Inject constructor(
         .stateIn(viewModelScope, WHILE_SHOWN, null)
 
     public fun delete() {
-        latest.value?.let(removal::reserve)
+        latest.value?.let(removal::mark)
     }
 }

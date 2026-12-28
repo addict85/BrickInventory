@@ -18,8 +18,8 @@ import ch.brickinventoryapp.model.domain.InstructionView
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.openExtern
@@ -38,7 +38,7 @@ internal fun LazyListScope.setDetailInstructionsSection(
     serverUrl: String,
     addresses: AddressRules,
     onOpenPdf: (url: String, title: String) -> Unit,
-    onInstructionChoose: () -> Unit,
+    onChooseInstruction: () -> Unit,
     onInstructionDelete: (Int) -> Unit,
     /** No app opens the address — the screen reports it in its own scaffold. */
     onNoApp: () -> Unit,
@@ -79,10 +79,10 @@ internal fun LazyListScope.setDetailInstructionsSection(
                     // The path to add a first manual — below the list, because
                     // viewing is more common; at most control width, not across the column on the tablet.
                     OutlinedButton(
-                        onClick = onInstructionChoose,
+                        onClick = onChooseInstruction,
                         modifier = Modifier.padding(top = Spacing.small).fillMaxWidth(),
                         colors = secondaryButtonColors(),
-                        border = secondaryButtonRand(),
+                        border = secondaryButtonBorder(),
                     ) {
                         Icon(Icons.Default.Add, null, Modifier.size(withFont(18.dp)))
                         Spacer(Modifier.width(Spacing.small))

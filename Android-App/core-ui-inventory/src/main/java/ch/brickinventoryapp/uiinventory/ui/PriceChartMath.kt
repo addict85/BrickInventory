@@ -2,7 +2,7 @@ package ch.brickinventoryapp.uiinventory.ui
 
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.PriceChartView
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.ui.util.appNumberLocale
 
 /**
@@ -141,12 +141,12 @@ internal object PriceChartMath {
         listOf(b.minValue, (b.minValue + b.maxValue) / 2, b.maxValue)
 
     /**
-     * "2026-01-31" → „31.01.2026“ (de) resp. „31/01/2026“ (en) — via fmtDatum, so
+     * "2026-01-31" → „31.01.2026“ (de) resp. „31/01/2026“ (en) — via fmtDate, so
      * the axis shows the same form as the capture date above it. Unusable
      * input stays unchanged.
      */
     fun formatDay(iso: String, locale: java.util.Locale = appNumberLocale()): String =
-        fmtDatum(iso, locale) ?: iso
+        fmtDate(iso, locale) ?: iso
 
     /** First and last day of the shared axis (for the edge labels). */
     fun axisRange(chart: PriceChartView?): Pair<String, String>? {

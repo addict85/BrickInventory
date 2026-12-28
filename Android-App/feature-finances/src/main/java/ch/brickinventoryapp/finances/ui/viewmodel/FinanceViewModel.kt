@@ -69,34 +69,34 @@ public class FinanceViewModel @Inject constructor(
     private val account = filter.accountFlow(ScopeFilter.View.FINANCE)
 
     /** „Try again“ and pull-to-refresh, for the valuation and for the overview. */
-    private val againValuation = Requests()
-    private val againOverview = Requests()
+    private val refetchValuation = Requests()
+    private val refetchOverview = Requests()
 
     /** The server computes from the stock: a change in the store makes rows and overview stale. */
-    private val valuationDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), againValuation)
-    private val overviewDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), againOverview)
+    private val valuationDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), refetchValuation)
+    private val overviewDue: Flow<Any> = merge(flowOf(Unit), changes.inventoryChanged(), refetchOverview)
 
     private data class Valuations(
         val valuation: ValuationView? = null,
         val parts: PartsValuationView? = null,
         val figures: FiguresValuationView? = null,
-        val valuationLoad: Load<Unit> = Load.Loads,
+        val valuationLoad: Load<Unit> = Load.Loading,
         val extrasLoad: Load<Unit> = Load.Data(Unit),
     )
 
     /** [fresh]: fetched in this session; otherwise [view] is the stored snapshot. */
-    private data class Overview(val view: FinanceOverviewView? = null, val load: Load<Unit> = Load.Loads, val fresh: Boolean = false)
+    private data class Overview(val view: FinanceOverviewView? = null, val load: Load<Unit> = Load.Loading, val fresh: Boolean = false)
 
     /**
      * The three valuations for one scope. Own scope: the store's rows, the refresh only
      * fills them; selected accounts: what the server answered, held only here.
      */
     private fun valuations(accounts: AccountSelection?): Flow<Valuations> = channelFlow {
-        val loads = MutableStateFlow<Pair<Load<Unit>, Load<Unit>>>(Load.Loads to Load.Data(Unit))
+        val loads = MutableStateFlow<Pair<Load<Unit>, Load<Unit>>>(Load.Loading to Load.Data(Unit))
         val fetched = MutableStateFlow(Valuations())
         launch {
             valuationDue.collectLatest {
-                loads.value = Load.Loads to Load.Data(Unit)
+                loads.value = Load.Loading to Load.Data(Unit)
                 val v = fetchValuation(accounts, fetched)
                 val valuationLoad = loadOf(v)
                 loads.value = valuationLoad to Load.Data(Unit)
@@ -149,11 +149,11 @@ public class FinanceViewModel @Inject constructor(
         if (accounts == null) finances.observeValuation().first().single else fetched.valuation
 
     private fun overview(accounts: AccountSelection?, period: String): Flow<Overview> = channelFlow {
-        val load = MutableStateFlow<Pair<Load<Unit>, Boolean>>(Load.Loads to false)
+        val load = MutableStateFlow<Pair<Load<Unit>, Boolean>>(Load.Loading to false)
         val fetched = MutableStateFlow<FinanceOverviewView?>(null)
         launch {
             overviewDue.collectLatest {
-                load.update { Load.Loads to it.second }
+                load.update { Load.Loading to it.second }
                 val r = if (accounts == null) {
                     finances.refreshOverview(ChartPeriod.from(period))
                 } else {
@@ -194,13 +194,13 @@ public class FinanceViewModel @Inject constructor(
     )
 
     override fun loadValuation() {
-        againValuation.request()
+        refetchValuation.request()
     }
 
     /** A new period is a new input; the same one again means „fetch anew“. */
     override fun loadOverview(period: String) {
         if (this.period.value == period) {
-            againOverview.request()
+            refetchOverview.request()
         } else {
             wanted[PERIOD] = period
             periods.rememberChartPeriod(period)

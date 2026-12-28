@@ -45,7 +45,7 @@ import java.time.Duration
  *   D  GuestWanted's chips calling sort instead of condition → red „the wishlist …“ (no „wanted U“ call)
  *   E  GuestFinances' PortfolioChart with onPeriodChange = {} → red „the finances …“ (no second overview)
  *   F  GuestFinances' set rows with onSetClick = {} → red: the same test (nothing opened)
- *   G  GuestMinifigs' SearchWithFilter with the owner's `scanOn = {}` → red „the minifigures …“ (scanner found)
+ *   G  GuestMinifigs' SearchWithFilter with the owner's `onScanNumber = {}` → red „the minifigures …“ (scanner found)
  *   H  GuestFinances listing no failed part → red „a finance part that failed …“
  *   I  Kept starting from [initial] instead of the saved state → red „after the process ended …“ (colour "",
  *      search ""); ShareViewModel without the saved view → red there too (SETS instead of PARTS)

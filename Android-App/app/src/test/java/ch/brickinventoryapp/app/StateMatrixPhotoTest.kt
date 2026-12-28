@@ -213,7 +213,7 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
         }
         "wanted-detail" -> world.wantedList().let { vm ->
             // Before its first answer the detail names no set: until then it counts as loading.
-            val fetch = { vm.wantedItemDetailState.value.let { if (it.setNumber == null) Load.Loads else it.fetch } }
+            val fetch = { vm.wantedItemDetailState.value.let { if (it.setNumber == null) Load.Loading else it.fetch } }
             Shown(
                 {
                     WantedItemDetailRoute(

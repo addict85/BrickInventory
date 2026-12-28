@@ -15,7 +15,7 @@ internal object NonStockApplication {
 
     fun wantedList(list: List<WantedItemView>, b: Effect): List<WantedItemView> = when (b) {
         is Editing.CreateWantedItem -> {
-            val a = b.wish
+            val a = b.request
             val newValue = WantedItemView(setNumber = a.setNumber, condition = a.condition, userId = a.owner ?: 0)
             if (list.any { wantedKey(it) == wantedKey(newValue) }) list else listOf(newValue) + list
         }

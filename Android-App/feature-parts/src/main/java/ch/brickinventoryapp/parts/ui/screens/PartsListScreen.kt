@@ -42,8 +42,8 @@ import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -121,7 +121,7 @@ public fun PartsListRoute(
         onEmpty = vm::empty,
         onCreate = vm::createNow,
         onLoadStock = vm::loadInventory,
-        onOnlyLose = vm::setOnlyLose,
+        onLooseOnly = vm::setLooseOnly,
         onWithSubAccounts = vm::setWithSubAccounts,
         onExportPdf = vm::export,
         onPdfErrorSeen = vm::pdfErrorSeen,
@@ -153,7 +153,7 @@ public fun PartsListScreen(
     onCreate: (String) -> Unit = {},
     /** "Can I build this?" — fetch one's own stock for this list. */
     onLoadStock: () -> Unit = {},
-    onOnlyLose: (Boolean) -> Unit = {},
+    onLooseOnly: (Boolean) -> Unit = {},
     onWithSubAccounts: (Boolean) -> Unit = {},
     onExportPdf: () -> Unit = {},
     onPdfErrorSeen: () -> Unit = {},
@@ -249,7 +249,7 @@ public fun PartsListScreen(
                 val count = setsToCreate(sets, setInput)
                 CreateButton(count, isLoading) { creating(count) }
                 if (generated && parts.isNotEmpty()) {
-                    StockSection(uiState, hasSubAccounts, onLoadStock, onOnlyLose, onWithSubAccounts) {
+                    StockSection(uiState, hasSubAccounts, onLoadStock, onLooseOnly, onWithSubAccounts) {
                         PdfButton(uiState.pdf.running, uiState.pdf.errorMessage?.sentence(), onExportPdf, onPdfErrorSeen)
                         if (compared) WantedButton(wantedState.action.running, onExportWanted)
                     }
@@ -286,7 +286,7 @@ public fun PartsListScreen(
 
 @Composable
 private fun WantedButton(running: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick, enabled = !running, colors = secondaryButtonColors(), border = secondaryButtonRand(!running)) {
+    OutlinedButton(onClick, enabled = !running, colors = secondaryButtonColors(), border = secondaryButtonBorder(!running)) {
         WantedLabel(running)
     }
 }

@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (15.12.2026, each alone, then reverted):
  *   A  refresh() without loadOverview → red “without prices the one button …”
  *   B  the scope row passes ScopeFilter.View.GALLERY → red “a household picks …”
- *   C  the category chip's toggleOn does nothing → red “the chips above the rows …”
+ *   C  the category chip's onToggle does nothing → red “the chips above the rows …”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w420dp-h900dp")

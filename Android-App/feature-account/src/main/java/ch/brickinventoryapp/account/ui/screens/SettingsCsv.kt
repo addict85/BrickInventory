@@ -31,8 +31,8 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.expandable
 import ch.brickinventoryapp.ui.components.rememberMessages
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
@@ -135,7 +135,7 @@ private fun ExportButton(csvState: CsvUploadUiState, onExport: (() -> OutputStre
         onClick = { save.launch("brickinventory-export-${java.time.LocalDate.now()}.zip") },
         enabled = !csvState.export.running,
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand(!csvState.export.running),
+        border = secondaryButtonBorder(!csvState.export.running),
         modifier = Modifier.testTag(CSV_EXPORT),
     ) {
         Icon(Icons.Default.Download, null)
@@ -269,7 +269,7 @@ private fun FailedRows(rows: List<CsvFailedRowView>) {
     OutlinedButton(
         onClick = { save.launch("failed-rows.csv") },
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand()
+        border = secondaryButtonBorder()
     ) { Text(stringResource(R.string.csv_failed_rows_save)) }
 }
 

@@ -113,7 +113,7 @@ private fun CacheCard(
             CacheDurationRow(
                 duration = cacheTtl,
                 edit = editingTtl,
-                editOn = { editingTtl = it },
+                onEdit = { editingTtl = it },
                 input = ttlInput,
                 onInput = { ttlInput = it },
                 onSave = {

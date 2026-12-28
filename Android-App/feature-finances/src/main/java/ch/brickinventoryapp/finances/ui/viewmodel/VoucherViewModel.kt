@@ -87,7 +87,7 @@ public class VoucherViewModel @Inject constructor(
     public val state: StateFlow<VoucherUiState> = combine(
         _state,
         listing.onStart {
-            emit(Revalidated(Local(emptyList(), null), Load.Loads))
+            emit(Revalidated(Local(emptyList(), null), Load.Loading))
         },
         repo.balanceLookupOff.onStart { emit(false) }
     ) { st, l, off ->
@@ -137,7 +137,7 @@ public class VoucherViewModel @Inject constructor(
 
     /** „Undo“ in the snackbar: the server still has the card, with PIN and PDF. */
     public fun restoreVoucher(id: Int) {
-        deletedAcknowledge()
+        acknowledgeDeleted()
         viewModelScope.launch {
             when (val r = repo.restore(id)) {
                 is Outcome.Success -> page.report(R.string.vouchers_restored)
@@ -147,7 +147,7 @@ public class VoucherViewModel @Inject constructor(
     }
 
     /** The snackbar is gone without „undo“; the server's cleanup removes the card later. */
-    public fun deletedAcknowledge(): Unit = _state.update { it.copy(deleted = null) }
+    public fun acknowledgeDeleted(): Unit = _state.update { it.copy(deleted = null) }
 }
 
 /** Whole amounts without ".0": a voucher reads 400, not 400.0. */
@@ -158,7 +158,7 @@ internal fun amountAsText(amount: Money): String = amount.asBigDecimal().stripTr
  * whole. Typing replaces it, deleting empties the field — „…123“ or the digits
  * „1234“ out of „…1234“ would be a new, wrong number.
  */
-internal fun inputViaMask(old: String, newValue: String, isMask: Boolean): String = when {
+internal fun inputViaForm(old: String, newValue: String, isMask: Boolean): String = when {
     !isMask -> newValue
     old in newValue -> newValue.replace(old, "")
     // Only characters removed: deleted. Otherwise replaced (selected and retyped, pasted).

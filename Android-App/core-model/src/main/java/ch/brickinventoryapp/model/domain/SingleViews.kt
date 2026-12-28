@@ -16,7 +16,7 @@ public data class StartStateView(
     val ready: Boolean,
     /** The step as the server's codes (`step_parts`); the screen words them. */
     val step: List<TextPartView>,
-    val undercut: String?,
+    val stepDetail: String?,
     val progress: Double,
     val total: Int,
 ) {

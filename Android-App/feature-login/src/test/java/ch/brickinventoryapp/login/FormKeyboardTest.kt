@@ -89,7 +89,7 @@ class FormKeyboardTest {
         val sent = mutableListOf<String>()
         compose.setContent {
             BrickInventoryManagerTheme {
-                Column { ForgotPasswordFields(running = false, message = null, error = null, sendOn = { sent += it }, onForm = {}) }
+                Column { ForgotPasswordFields(running = false, message = null, error = null, onSend = { sent += it }, onForm = {}) }
             }
         }
         field(R.string.register_email).performTextInput("brickfan@example.org")

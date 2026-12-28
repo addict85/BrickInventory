@@ -39,8 +39,8 @@ import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.ui.util.openExtern
 import ch.brickinventoryapp.uiinventory.setdetail.PriceFetch
 import ch.brickinventoryapp.uiinventory.setdetail.SetDetailColumns
@@ -174,7 +174,7 @@ private fun LazyListScope.details(detail: SharedSetDetail, state: SharedSetState
     item(key = "details") {
         SectionCard(title = stringResource(R.string.detail_section_details)) {
             DetailRow2(stringResource(R.string.detail_set_number), set.setNumber)
-            fmtTag(set.addedAt)?.let { DetailRow2(stringResource(R.string.detail_added), it) }
+            fmtDay(set.addedAt)?.let { DetailRow2(stringResource(R.string.detail_added), it) }
             HorizontalDivider(Modifier.padding(vertical = Spacing.tiny), color = MaterialTheme.colorScheme.outlineVariant)
             // The owner's quantity stepper, as a value: a guest changes nothing.
             DetailRow2(stringResource(R.string.common_quantity), stringResource(R.string.gallery_quantity_badge, set.quantity))
@@ -228,6 +228,6 @@ private fun <T> Loaded<T>.asLoad(): Load<T> {
     return when {
         v != null -> Load.Data(v)
         f != null -> f.asLoad()
-        else -> Load.Loads
+        else -> Load.Loading
     }
 }

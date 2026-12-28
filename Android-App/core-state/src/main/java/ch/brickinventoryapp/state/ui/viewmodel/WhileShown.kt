@@ -106,7 +106,7 @@ public fun <T> fetchedOn(on: Flow<*>, fetch: suspend () -> Outcome<T>): Flow<Fet
     var last: T? = null
     send(Fetched(null, Load.Data(Unit)))
     on.collectLatest {
-        send(Fetched(last, Load.Loads))
+        send(Fetched(last, Load.Loading))
         when (val r = fetch()) {
             is Outcome.Success -> {
                 last = r.data
@@ -118,7 +118,7 @@ public fun <T> fetchedOn(on: Flow<*>, fetch: suspend () -> Outcome<T>): Flow<Fet
 }
 
 private fun loadOf(r: Outcome<Unit>?, l: Local<*>): Load<Unit> = when (r) {
-    null -> Load.Loads
+    null -> Load.Loading
     is Outcome.Success -> Load.Data(Unit)
     is Outcome.Failure -> if (r.transient && l.state != null) Load.Data(Unit, l.state) else loadError(r)
 }

@@ -23,7 +23,7 @@ public class AlertMessagesViewModel @Inject constructor(
 ) : ViewModel() {
 
     public val alarmMessagesEnabled: StateFlow<Boolean> =
-        settings.alarmMessagesEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(ABO_FOLLOW_UP_MS), false)
+        settings.alarmMessagesEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS), false)
 
     /**
      * The wish applies immediately, even if scheduling fails; the failure
@@ -44,6 +44,6 @@ public class AlertMessagesViewModel @Inject constructor(
 
     private companion object {
         /** A rotation doesn't end the subscription; only leaving the page lets the store rest. */
-        const val ABO_FOLLOW_UP_MS = 5_000L
+        const val SUBSCRIPTION_GRACE_MS = 5_000L
     }
 }

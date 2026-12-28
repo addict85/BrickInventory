@@ -62,7 +62,7 @@ private fun CatalogEmptyPreview() = PreviewFrame { Catalog(CatalogUiState()) }
 
 @Preview(name = "catalog-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun CatalogLoadingPreview() = PreviewFrame { Catalog(CatalogUiState(fetch = Load.Loads)) }
+private fun CatalogLoadingPreview() = PreviewFrame { Catalog(CatalogUiState(fetch = Load.Loading)) }
 
 @Preview(name = "catalog-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
@@ -86,7 +86,7 @@ private fun CatalogDetailPreview() = PreviewFrame { Detail(Load.Data(detail)) }
 
 @Preview(name = "catalog-detail-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun CatalogDetailLoadingPreview() = PreviewFrame { Detail(Load.Loads) }
+private fun CatalogDetailLoadingPreview() = PreviewFrame { Detail(Load.Loading) }
 
 @Preview(name = "catalog-detail-offline", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable

@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.finances.ui.VoucherUiState
-import ch.brickinventoryapp.finances.ui.viewmodel.inputViaMask
+import ch.brickinventoryapp.finances.ui.viewmodel.inputViaForm
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.PIN_MASK_DISPLAY
 import ch.brickinventoryapp.model.domain.isMaskedNumber
@@ -31,8 +31,8 @@ import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.rememberFormChecks
 import ch.brickinventoryapp.ui.components.required
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -50,7 +50,7 @@ internal fun VoucherFormSheet(
     uiState: VoucherUiState,
     pdfSelected: Boolean,
     onField: (number: String?, pin: String?, amount: String?, currency: String?) -> Unit,
-    onPdfChoose: () -> Unit,
+    onChoosePdf: () -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -88,7 +88,7 @@ internal fun VoucherFormSheet(
                 )
 
                 // Only when creating: a voucher gets its PDF once.
-                if (uiState.edited == null) PdfChoice(pdfSelected, onPdfChoose)
+                if (uiState.edited == null) PdfChoice(pdfSelected, onChoosePdf)
             }
             HorizontalDivider(Modifier.padding(top = Spacing.small))
             ButtonRow(
@@ -177,7 +177,7 @@ private fun VoucherNumberField(
         shape = Shapes.field,
         value = uiState.number,
         onValueChange = {
-            onField(NumericInput.quantity(inputViaMask(uiState.number, it, numberMask)), null, null, null)
+            onField(NumericInput.quantity(inputViaForm(uiState.number, it, numberMask)), null, null, null)
         },
         label = { Text(stringResource(R.string.vouchers_number)) },
         isError = numberMissing,
@@ -201,11 +201,11 @@ private fun PinAndAmount(
 ) {
     val amountMissing = field.showsError
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        val pinMask = uiState.pin == PIN_MASK_DISPLAY
+        val pinForm = uiState.pin == PIN_MASK_DISPLAY
         OutlinedTextField(
             shape = Shapes.field,
             value = uiState.pin,
-            onValueChange = { onField(null, NumericInput.quantity(inputViaMask(uiState.pin, it, pinMask)), null, null) },
+            onValueChange = { onField(null, NumericInput.quantity(inputViaForm(uiState.pin, it, pinForm)), null, null) },
             label = { Text(stringResource(R.string.vouchers_pin)) },
             singleLine = true,
             keyboardOptions = NumericInput.integerKeyboard(),
@@ -237,12 +237,12 @@ private fun PinAndAmount(
 
 /** Choose the voucher's PDF, with what was chosen and what the PDF is for. */
 @Composable
-private fun PdfChoice(pdfSelected: Boolean, onPdfChoose: () -> Unit) {
+private fun PdfChoice(pdfSelected: Boolean, onChoosePdf: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
-        OutlinedButton(onClick = onPdfChoose, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        OutlinedButton(onClick = onChoosePdf, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
             Icon(Icons.Default.UploadFile, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.vouchers_pick_pdf))

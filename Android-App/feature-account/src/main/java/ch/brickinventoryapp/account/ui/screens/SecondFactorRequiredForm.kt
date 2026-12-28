@@ -53,8 +53,8 @@ import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.charByChar
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -66,11 +66,11 @@ import ch.brickinventoryapp.uistate.loading
 
 /**
  * Admin rights without a second factor: the server rejects almost every request with 403 `second_factor_required` until
- * it's set up. Instead of an app full of errors, only this mask stands there, needing only what the server still
+ * it's set up. Instead of an app full of errors, only this form stands there, needing only what the server still
  * allows. After the emergency codes, it continues with the same token ([onNext]).
  */
 @Composable
-public fun SecondFactorRequiredMask(
+public fun SecondFactorRequiredForm(
     uiState: SecondFactorUiState,
     onSetUp: (password: String) -> Unit,
     onConfirm: (code: String) -> Unit,
@@ -111,7 +111,7 @@ public fun SecondFactorRequiredMask(
                     uiState.codes.isNotEmpty() -> MaskCodes(uiState.codes, onNext)
                     // On the phone, the otpauth link opens the authenticator app; the
                     // key stays for typing in by hand, in case none takes the link.
-                    secret != null -> MaskKey(uiState, secret, factorCode, { factorCode = it }, onConfirm)
+                    secret != null -> KeyStep(uiState, secret, factorCode, { factorCode = it }, onConfirm)
                     // Already set up, e.g. after a request that went out just before confirmation.
                     uiState.active == true -> {
                         LoginTitle(stringResource(R.string.zf_enabled))
@@ -119,7 +119,7 @@ public fun SecondFactorRequiredMask(
                             Text(stringResource(R.string.zf_required_next))
                         }
                     }
-                    else -> MaskStart(pwCurrent, { pwCurrent = it }, uiState.fetch.loading, guard, onSetUp)
+                    else -> PasswordStep(pwCurrent, { pwCurrent = it }, uiState.fetch.loading, guard, onSetUp)
                 }
             }
             if (uiState.fetch.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -150,7 +150,7 @@ private fun MaskCodes(codes: List<String>, onNext: () -> Unit) {
         onClick = export.save,
         modifier = Modifier.fillMaxWidth(),
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand()
+        border = secondaryButtonBorder()
     ) {
         Text(stringResource(R.string.zf_codes_save))
     }
@@ -159,7 +159,7 @@ private fun MaskCodes(codes: List<String>, onNext: () -> Unit) {
             onClick = { partsCodes(context, shareTitle, codes) },
             modifier = Modifier.fillMaxWidth(),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(),
+            border = secondaryButtonBorder(),
         ) { Text(stringResource(R.string.zf_share)) }
     }
     CodesSecured(secured) { secured = it }
@@ -170,7 +170,7 @@ private fun MaskCodes(codes: List<String>, onNext: () -> Unit) {
 
 /** Step 2: the key into the authenticator app, then its first code. */
 @Composable
-private fun MaskKey(
+private fun KeyStep(
     uiState: SecondFactorUiState,
     secret: String,
     factorCode: String,
@@ -198,7 +198,7 @@ private fun MaskKey(
 
 /** Step 1: why it is required, and the password that starts the setup. */
 @Composable
-private fun MaskStart(
+private fun PasswordStep(
     pwCurrent: String,
     onPassword: (String) -> Unit,
     loading: Boolean,
@@ -237,10 +237,10 @@ private fun MaskStart(
  * checkbox they could be tapped away before they were saved anywhere.
  */
 @Composable
-internal fun CodesSecured(secured: Boolean, changeOn: (Boolean) -> Unit) {
+internal fun CodesSecured(secured: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .toggleable(value = secured, role = Role.Checkbox, onValueChange = changeOn),
+            .toggleable(value = secured, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
@@ -250,7 +250,7 @@ internal fun CodesSecured(secured: Boolean, changeOn: (Boolean) -> Unit) {
 }
 
 /**
- * Where you stand in the three steps (password, app, codes). The mask is a
+ * Where you stand in the three steps (password, app, codes). The form is a
  * dead end until the end; without an indicator there was no telling how much was left.
  */
 @Composable

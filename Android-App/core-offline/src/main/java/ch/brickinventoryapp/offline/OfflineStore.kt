@@ -338,7 +338,7 @@ public class OfflineStore(
             val setNumber: String,
             val condition: Condition,
             val owner: Int?,
-            val wish: EntryRequest
+            val request: EntryRequest
         ) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.WANTED_LIST, StockKind.SETS)
         }

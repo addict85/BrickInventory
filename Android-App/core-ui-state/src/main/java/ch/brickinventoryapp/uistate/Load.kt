@@ -8,7 +8,7 @@ import ch.brickinventoryapp.model.text.Message
  * and a `when` over it must name every case.
  */
 public sealed interface Load<out T> {
-    public data object Loads : Load<Nothing>
+    public data object Loading : Load<Nothing>
 
     /** [state]: time of the store if the data comes from it offline; null means fresh. */
     public data class Data<out T>(val value: T, val state: Long? = null) : Load<T> {
@@ -23,7 +23,7 @@ public sealed interface Load<out T> {
     ) : Load<Nothing>
 }
 
-public val Load<*>.loading: Boolean get() = this is Load.Loads
+public val Load<*>.loading: Boolean get() = this is Load.Loading
 
 public val Load<*>.errorMessage: Message? get() = (this as? Load.Failure)?.message
 

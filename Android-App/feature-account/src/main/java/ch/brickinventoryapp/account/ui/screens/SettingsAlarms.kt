@@ -84,7 +84,7 @@ internal fun PriceAlarmsCard(
         }
         for (a in overview.alerts) {
             // No question first: the row leaves at once and the snackbar offers "Undo" (docs/ui-glossary.md, "Löschen").
-            PriceAlarmRow(a, overview.marketPricesArrive, actions, imageLoader, serverUrl, onSetClick) { actions.alarmDeleteReserve(a) }
+            PriceAlarmRow(a, overview.marketPricesArrive, actions, imageLoader, serverUrl, onSetClick) { actions.markAlertForDeletion(a) }
         }
         if (overview.marketPricesArrive) {
             AlarmCreate(actions)

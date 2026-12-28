@@ -25,7 +25,7 @@ import ch.brickinventoryapp.finances.ui.pdf.PdfLoadState
 import ch.brickinventoryapp.finances.ui.pdf.PdfSource
 import ch.brickinventoryapp.finances.ui.pdf.PdfWriter
 import ch.brickinventoryapp.finances.ui.viewmodel.PdfViewerViewModel
-import ch.brickinventoryapp.finances.ui.viewmodel.pdfMaySavedBecome
+import ch.brickinventoryapp.finances.ui.viewmodel.pdfMayBeSaved
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
@@ -99,7 +99,7 @@ internal fun PdfViewerRoute(
     PdfViewerScreen(
         state = state,
         title = title,
-        savable = remember(pdfUrl) { pdfMaySavedBecome(pdfUrl) },
+        savable = remember(pdfUrl) { pdfMayBeSaved(pdfUrl) },
         onBack = onBack,
         renderPage = vm.pages::page,
         write = vm.writer,

@@ -2,7 +2,7 @@ package ch.brickinventoryapp.model
 
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.fmtClockTime
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.model.util.fmtStatus
 import org.junit.Test
 import java.time.Instant
@@ -18,7 +18,7 @@ import java.util.Locale
  * back to null for every timestamp WITHOUT milliseconds — then no date
  * stood there at all. Exactly that is checked by the first case below as well.
  *
- * Counter-checks: in fmtDatum the branch `locale.language !=
+ * Counter-checks: in fmtDate the branch `locale.language !=
  * "en"` always taken → red “one form per language as in the web”; in the en branch `DateYear.OHNE`
  * treated like VOLL → red as well; in fmtStatus the date again fixed as
  * dd.MM.yyyy → red “the state follows the same form”. English again „$t/$m/$jj“
@@ -34,20 +34,20 @@ class DateFormatTest {
 
     private val DE = Locale.forLanguageTag("de-CH")
 
-    /** Like Intl.DateTimeFormat with 2-digit day and month in the web app (fmtDatum). */
+    /** Like Intl.DateTimeFormat with 2-digit day and month in the web app (fmtDate). */
     @Test
     fun `one form per language as in the web`() {
         val tag = "2026-08-01T10:00:00Z"
-        assert(fmtDatum(tag, DE) == "01.08.2026") { fmtDatum(tag, DE).toString() }
-        assert(fmtDatum(tag, Locale.forLanguageTag("en-GB")) == "1 Aug 2026")
-        assert(fmtDatum(tag, Locale.forLanguageTag("en-US")) == "Aug 1, 2026")
-        assert(fmtDatum(tag, DE, DateYear.WITHOUT) == "01.08.") { fmtDatum(tag, DE, DateYear.WITHOUT).toString() }
-        assert(fmtDatum(tag, Locale.forLanguageTag("en-GB"), DateYear.WITHOUT) == "1 Aug")
+        assert(fmtDate(tag, DE) == "01.08.2026") { fmtDate(tag, DE).toString() }
+        assert(fmtDate(tag, Locale.forLanguageTag("en-GB")) == "1 Aug 2026")
+        assert(fmtDate(tag, Locale.forLanguageTag("en-US")) == "Aug 1, 2026")
+        assert(fmtDate(tag, DE, DateYear.WITHOUT) == "01.08.") { fmtDate(tag, DE, DateYear.WITHOUT).toString() }
+        assert(fmtDate(tag, Locale.forLanguageTag("en-GB"), DateYear.WITHOUT) == "1 Aug")
         // No digit form „dd/mm“ in English: it reads differently depending on the country.
         for (land in listOf("en-GB", "en-US")) {
             val l = Locale.forLanguageTag(land)
             for (j in DateYear.entries) {
-                val s = fmtDatum(tag, l, j).orEmpty()
+                val s = fmtDate(tag, l, j).orEmpty()
                 assert(!Regex("""\d{1,2}/\d{1,2}""").containsMatchIn(s)) { "$land $j: $s" }
             }
         }
@@ -94,15 +94,15 @@ class DateFormatTest {
             "2026-09-03T15:00:32+02:00",  // with zone offset
             "2026-09-03",                 // only the day
         )) {
-            assert(fmtDatum(input, DE) == expected) {
-                "fmtDatum(\"$input\") gave ${fmtDatum(input, DE)}, expected $expected"
+            assert(fmtDate(input, DE) == expected) {
+                "fmtDatum(\"$input\") gave ${fmtDate(input, DE)}, expected $expected"
             }
         }
     }
 
     @Test
     fun `two-digit year on request`() {
-        assert(fmtDatum("2026-09-03", DE, DateYear.SHORT) == "03.09.26")
+        assert(fmtDate("2026-09-03", DE, DateYear.SHORT) == "03.09.26")
     }
 
     /**
@@ -111,7 +111,7 @@ class DateFormatTest {
      * ── Why there is no check against a fixed time ──────────────────────────
      *
      * fmtClockTime converts DELIBERATELY into the device's zone (unlike
-     * fmtDatum; the reasoning stands there). An assertion like
+     * fmtDate; the reasoning stands there). An assertion like
      * `== "17:00:32"` would thus depend on the time zone of the machine on
      * which the test runs — green here, red in the GitHub job or vice versa. A
      * test that depends on the environment gets switched off at the first red
@@ -163,8 +163,8 @@ class DateFormatTest {
     @Test
     fun `unusable inputs give null, not nonsense`() {
         for (input in listOf(null, "", "morgen", "2026-9-3", "03.09.2026")) {
-            assert(fmtDatum(input, DE) == null) {
-                "fmtDatum(\"$input\") gave ${fmtDatum(input, DE)}, expected null"
+            assert(fmtDate(input, DE) == null) {
+                "fmtDatum(\"$input\") gave ${fmtDate(input, DE)}, expected null"
             }
         }
     }

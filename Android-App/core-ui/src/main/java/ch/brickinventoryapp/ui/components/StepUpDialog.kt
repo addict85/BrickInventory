@@ -94,7 +94,7 @@ public fun StepUpDialog(
                 onClick = { passkey(CredentialManagerAsk(ctx)) },
                 enabled = !prompt.running,
                 colors = secondaryButtonColors(),
-                border = secondaryButtonRand(!prompt.running),
+                border = secondaryButtonBorder(!prompt.running),
                 modifier = Modifier.fillMaxWidth().testTag(STEP_UP_PASSKEY),
             ) {
                 Icon(Icons.Default.Fingerprint, null)

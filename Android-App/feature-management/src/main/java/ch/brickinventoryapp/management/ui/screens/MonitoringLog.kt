@@ -50,8 +50,8 @@ internal fun LogSection(admin: ManagementUiState, actions: MonitoringActions) {
             LogHeader(
                 admin.fetch.loading,
                 open,
-                loadOnNew = { actions.chooseLog(admin.logMinutes) },
-                toggleOn = {
+                onReload = { actions.chooseLog(admin.logMinutes) },
+                onToggle = {
                     open = !open
                     if (open && admin.log.isEmpty()) actions.chooseLog(admin.logMinutes)
                 }
@@ -130,7 +130,7 @@ private fun LogErrorOrEmpty(admin: ManagementUiState) {
 
 /** Title, loading spinner or reload, and the button to expand and collapse. */
 @Composable
-private fun LogHeader(loading: Boolean, open: Boolean, loadOnNew: () -> Unit, toggleOn: () -> Unit) {
+private fun LogHeader(loading: Boolean, open: Boolean, onReload: () -> Unit, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(
             stringResource(R.string.admin_log_title),
@@ -142,7 +142,7 @@ private fun LogHeader(loading: Boolean, open: Boolean, loadOnNew: () -> Unit, to
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             } else if (open) {
                 WithTooltip(stringResource(R.string.admin_log_reload)) {
-                    IconButton(onClick = loadOnNew) {
+                    IconButton(onClick = onReload) {
                         Icon(
                             Icons.Default.Refresh,
                             stringResource(R.string.admin_log_reload),
@@ -152,7 +152,7 @@ private fun LogHeader(loading: Boolean, open: Boolean, loadOnNew: () -> Unit, to
                 }
             }
             WithTooltip(stringResource(if (open) R.string.common_collapse else R.string.common_expand)) {
-                IconButton(onClick = toggleOn) {
+                IconButton(onClick = onToggle) {
                     // Describes the EFFECT of tapping, not the
                     // shown symbol — that is exactly what TalkBack needs.
                     Icon(

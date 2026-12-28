@@ -124,7 +124,7 @@ public fun GuestMinifigs(
             }
         }
     }
-    if (showFilter) FilterSheetFrame(onClose = { showFilter = false }, resetOn = null) { ViewSection(state.view, actions.list.view) }
+    if (showFilter) FilterSheetFrame(onClose = { showFilter = false }, onReset = null) { ViewSection(state.view, actions.list.view) }
 }
 
 private fun FigureOrder.label(): Int = when (this) {

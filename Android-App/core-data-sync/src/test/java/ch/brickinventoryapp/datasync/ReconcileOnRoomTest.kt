@@ -30,7 +30,7 @@ import kotlin.random.Random
  *   D  in RoomOutbox.read `z.key` → `""` → “an unreadable item …” (key does not come back)
  *
  *   E  in OutboxDao.all `ORDER BY id DESC` → “random edits reach a fake server in order, each once”
- *      red at seed 1; Reconcile.jobRun moving on to the next item after a failed attempt instead of
+ *      red at seed 1; Reconcile.sendAll moving on to the next item after a failed attempt instead of
  *      `return LATER` → only this test red (a later item overtakes, “sends in order” stays green)
  *
  * Counter-checks, measured red as patches (patch since removed):

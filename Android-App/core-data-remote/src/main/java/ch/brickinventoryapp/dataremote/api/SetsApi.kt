@@ -98,7 +98,7 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     @DELETE("api/v2/sets/{setNumber}/instructions/{id}")
     public suspend fun deleteInstructionNow(
         @Path("setNumber") setNumber: String,
-        @Path("id") instrId: Int,
+        @Path("id") instructionId: Int,
     ): Response<GenericResponse>
 
     /**

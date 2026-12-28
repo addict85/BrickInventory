@@ -27,7 +27,7 @@ public fun CsvKind.asView(): CsvImportKind = CsvImportKind.valueOf(name)
 public fun StartupStatus.asView(): StartStateView = StartStateView(
     ready = ready,
     step = stepParts.map { it.asView() },
-    undercut = sub,
+    stepDetail = sub,
     progress = progress,
     total = total
 )

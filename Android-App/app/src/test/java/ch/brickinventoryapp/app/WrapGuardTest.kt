@@ -169,7 +169,7 @@ class WrapGuardTest {
     private fun collect(root: SemanticsNode, wholeRow: Boolean): Pair<Int, List<String>> {
         val findings = mutableListOf<String>()
         var texts = 0
-        fun jobRun(n: SemanticsNode, inButton: Boolean, inHeading: Boolean) {
+        fun visit(n: SemanticsNode, inButton: Boolean, inHeading: Boolean) {
             val button = inButton || (n.config.getOrNull(SemanticsProperties.Role) == Role.Button && textNode(n) in 1..2)
             val header = inHeading || n.config.getOrNull(SemanticsProperties.Heading) != null
             val l = layout(n)
@@ -177,9 +177,9 @@ class WrapGuardTest {
                 texts++
                 findings += anomalies(l, button, header, wholeRow)
             }
-            n.children.forEach { jobRun(it, button, header) }
+            n.children.forEach { visit(it, button, header) }
         }
-        jobRun(root, inButton = false, inHeading = false)
+        visit(root, inButton = false, inHeading = false)
         return texts to findings
     }
 

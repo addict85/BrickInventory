@@ -37,8 +37,8 @@ import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uistate.loading
 import java.time.Instant
@@ -58,12 +58,12 @@ public fun AcquisitionManagementRoute(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
-    val manDetailState by remember(type, id, colorId) { vm.purchasesOf(type, id, colorId) }.collectAsStateWithLifecycle()
+    val manualDetailState by remember(type, id, colorId) { vm.purchasesOf(type, id, colorId) }.collectAsStateWithLifecycle()
     val gone = vm.markedPurchase.value.collectAsStateWithLifecycle().value
     val message = rememberMessages()
     UndoMessage(gone, stringResource(R.string.acq_deleted), message, vm.markedPurchase::undo, vm.markedPurchase::execute)
     AcquisitionManagementScreen(
-        PurchasesState(state, glance, manDetailState, gone?.purchaseId),
+        PurchasesState(state, glance, manualDetailState, gone?.purchaseId),
         vm,
         type,
         id,
@@ -78,7 +78,7 @@ public fun AcquisitionManagementRoute(
 internal data class PurchasesState(
     val state: AppUiState,
     val glance: ScopeUiState,
-    val manDetailState: ManualItemDetailUiState,
+    val manualDetailState: ManualItemDetailUiState,
     /** The purchase whose deletion currently offers "Undo"; it's already missing from the list. */
     val markedPurchaseId: Int? = null,
 )
@@ -97,8 +97,8 @@ internal fun AcquisitionManagementScreen(
 ) {
     // Every purchase with its price: no screenshot or recording, like the finances tab.
     PrivacyShield()
-    val manDetailState = uiState.manDetailState
-    val acquisitions = manDetailState.acquisitions.filterNot { it.id == uiState.markedPurchaseId }
+    val manualDetailState = uiState.manualDetailState
+    val acquisitions = manualDetailState.acquisitions.filterNot { it.id == uiState.markedPurchaseId }
     // Feedback after an owner change — the server says whether and what
     // moved along.
     var moveMessage by remember { mutableStateOf<String?>(null) }
@@ -113,7 +113,7 @@ internal fun AcquisitionManagementScreen(
     ) { innerPadding ->
         if (acquisitions.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(innerPadding), Alignment.Center) {
-                if (manDetailState.purchasesFetch.loading) {
+                if (manualDetailState.purchasesFetch.loading) {
                     CircularProgressIndicator()
                 } else {
                     Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -155,7 +155,7 @@ internal fun AcquisitionManagementScreen(
                 AcquisitionManagementRow(
                     acquisition = acq,
                     onSave = { price, cond, qty, date -> item.save(actions, acq.id, price, cond, qty, date) },
-                    onDelete = { actions.purchaseDeleteReserve(type, id, colorId, acq.id) }
+                    onDelete = { actions.markPurchaseForDeletion(type, id, colorId, acq.id) }
                 )
                 AcquisitionOwner(acq, uiState.glance.householdMembers, item, actions, onMoved)
                 HorizontalDivider()
@@ -163,7 +163,7 @@ internal fun AcquisitionManagementScreen(
 
             // The total comes from the server and still counts a pending purchase.
             if (acquisitions.size > 1 && uiState.markedPurchaseId == null) {
-                item(key = "totals") { AcquisitionTotals(manDetailState.acquisitionTotals, uiState.state.currency) }
+                item(key = "totals") { AcquisitionTotals(manualDetailState.acquisitionTotals, uiState.state.currency) }
             }
         }
     }
@@ -179,10 +179,10 @@ private class PurchaseItem(val type: ItemKind, val id: String, val colorId: Int)
         }
     }
 
-    fun save(actions: PurchasesActions, acqId: Int, price: Money?, cond: Condition?, qty: Int?, date: String?) {
+    fun save(actions: PurchasesActions, acquisitionId: Int, price: Money?, cond: Condition?, qty: Int?, date: String?) {
         when (type) {
-            ItemKind.SET  -> actions.updateAcquisition(id, acqId, price, cond, qty, date)
-            else   -> actions.updateManualAcquisition(type, id, colorId, acqId, price, cond, qty, date)
+            ItemKind.SET  -> actions.updateAcquisition(id, acquisitionId, price, cond, qty, date)
+            else   -> actions.updateManualAcquisition(type, id, colorId, acquisitionId, price, cond, qty, date)
         }
         // Reload after save to reflect server-side changes (e.g. market price fill);
         // the ViewModel already reloads date changes on its own.
@@ -280,16 +280,16 @@ private fun AcquisitionTotals(totals: PurchaseSumsView, currency: CurrencyCode) 
 /**
  * The purchase date with a visible label, as a button at full tap size: a bare
  * date in small type was hard to hit and gave away neither what it was nor
- * that tapping changes it. The form follows the app language like every date (fmtTag).
+ * that tapping changes it. The form follows the app language like every date (fmtDay).
  */
 @Composable
-internal fun PurchaseDate(createdAt: Instant?, empty: String = "—", changeOn: () -> Unit) {
+internal fun PurchaseDate(createdAt: Instant?, empty: String = "—", onChange: () -> Unit) {
     Row(
         // heightIn instead of minimumInteractiveComponentSize: that only enlarges the tap area around the
         // button, the button surface itself stayed 44 dp (PurchaseDateTest).
         Modifier
             .heightIn(min = 48.dp)
-            .clickable(onClickLabel = stringResource(R.string.acq_purchase_date_edit), role = Role.Button, onClick = changeOn)
+            .clickable(onClickLabel = stringResource(R.string.acq_purchase_date_edit), role = Role.Button, onClick = onChange)
             .padding(vertical = Spacing.tiny),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -300,7 +300,7 @@ internal fun PurchaseDate(createdAt: Instant?, empty: String = "—", changeOn: 
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            fmtTag(createdAt) ?: empty,
+            fmtDay(createdAt) ?: empty,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold

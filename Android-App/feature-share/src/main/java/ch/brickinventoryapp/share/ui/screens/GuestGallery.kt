@@ -121,7 +121,7 @@ public fun GuestGallery(
     if (showFilter) {
         val themes = page?.themes.orEmpty()
         val theme = state.query.theme
-        FilterSheetFrame(onClose = { showFilter = false }, resetOn = { actions.theme("") }.takeIf { theme.isNotBlank() }) {
+        FilterSheetFrame(onClose = { showFilter = false }, onReset = { actions.theme("") }.takeIf { theme.isNotBlank() }) {
             if (themes.isNotEmpty()) {
                 FilterSection(stringResource(R.string.catalog_filter_theme)) {
                     FilterChoice(stringResource(R.string.catalog_all_themes), theme.isEmpty()) { if (theme.isNotEmpty()) actions.theme("") }

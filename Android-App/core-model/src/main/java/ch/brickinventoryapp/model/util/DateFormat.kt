@@ -14,36 +14,36 @@ import java.util.Locale
  * No time zone conversion: an acquisition date is a calendar day, hours would turn it into the previous day.
  * Null if [iso] holds nothing usable.
  */
-public fun fmtDatum(iso: String?, locale: Locale, year: DateYear = DateYear.FULL): String? {
-    val tag = iso?.take(10) ?: return null
-    val parts = tag.split("-")
+public fun fmtDate(iso: String?, locale: Locale, year: DateYear = DateYear.FULL): String? {
+    val day = iso?.take(10) ?: return null
+    val parts = day.split("-")
     if (parts.size != 3) return null
     val (j, m, t) = parts
     if (j.length != 4 || m.length != 2 || t.length != 2) return null
     if (!(j + m + t).all { it.isDigit() }) return null
-    val jj = when (year) { DateYear.FULL -> j
+    val yearText = when (year) { DateYear.FULL -> j
         DateYear.SHORT -> j.takeLast(2)
         DateYear.WITHOUT -> "" }
     return if (locale.language != "en") {
-        (if (year == DateYear.WITHOUT) "$t.$m." else "$t.$m.$jj")
+        (if (year == DateYear.WITHOUT) "$t.$m." else "$t.$m.$yearText")
     } else {
-        english(t.toInt(), m.toInt(), jj, us = locale.country == "US")
+        english(t.toInt(), m.toInt(), yearText, us = locale.country == "US")
     }
 }
 
 /** English with month names: „01/08/2026“ would mean January 8 to US readers. */
-private fun english(tag: Int, month: Int, jj: String, us: Boolean): String? {
+private fun english(day: Int, month: Int, yearText: String, us: Boolean): String? {
     val name = MONTHS_EN.getOrNull(month - 1) ?: return null
     return when {
-        jj.isEmpty() -> if (us) "$name $tag" else "$tag $name"
-        us -> "$name $tag, $jj"
-        else -> "$tag $name $jj"
+        yearText.isEmpty() -> if (us) "$name $day" else "$day $name"
+        us -> "$name $day, $yearText"
+        else -> "$day $name $yearText"
     }
 }
 
 private val MONTHS_EN = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-/** How much of the year [fmtDatum] shows. */
+/** How much of the year [fmtDate] shows. */
 public enum class DateYear { FULL, SHORT, WITHOUT }
 
 /**
@@ -78,14 +78,14 @@ private fun timestamp(iso: String?): Instant? {
 }
 
 /**
- * The calendar day in UTC as the server writes it: [fmtDatum] does not convert into the zone
+ * The calendar day in UTC as the server writes it: [fmtDate] does not convert into the zone
  * of the device, because hours would otherwise turn an acquisition day into the previous day.
  */
 public fun Instant.calendarDay(): LocalDate = atOffset(ZoneOffset.UTC).toLocalDate()
 
-/** Like [fmtDatum] for an already read point in time or day. */
-public fun fmtDatum(time: Instant?, locale: Locale, year: DateYear = DateYear.FULL): String? =
-    time?.let { fmtDatum(it.calendarDay().toString(), locale, year) }
+/** Like [fmtDate] for an already read point in time or day. */
+public fun fmtDate(time: Instant?, locale: Locale, year: DateYear = DateYear.FULL): String? =
+    time?.let { fmtDate(it.calendarDay().toString(), locale, year) }
 
 /**
  * Point in time of a cached state, on the clock of whoever
@@ -101,7 +101,7 @@ public fun fmtStatus(
 ): String {
     val time = Instant.ofEpochMilli(millis).atZone(zone)
     // A comma between day and time, as the web page writes it (Intl: „27.10.2026, 06:00“).
-    return fmtDatum(time.toLocalDate().toString(), locale, year) + ", " + timeOfDayFormat(locale, twentyFour).format(time)
+    return fmtDate(time.toLocalDate().toString(), locale, year) + ", " + timeOfDayFormat(locale, twentyFour).format(time)
 }
 
 /**

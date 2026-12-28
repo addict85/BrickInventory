@@ -41,10 +41,10 @@ import ch.brickinventoryapp.uistate.running
 
 /**
  * The account still has its start password: the server answers 403 `password_switch_needed` until it changes,
- * so only this mask stands instead of an app full of errors. The change ends all tokens; [onReplace] signs out.
+ * so only this form stands instead of an app full of errors. The change ends all tokens; [onReplace] signs out.
  */
 @Composable
-public fun StartPasswordMask(
+public fun StartPasswordForm(
     accountUiState: AccountUiState,
     onReplace: (current: String, newValue: String, code: String?) -> Unit,
     onLogout: () -> Unit,

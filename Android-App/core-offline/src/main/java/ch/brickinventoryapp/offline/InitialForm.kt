@@ -44,7 +44,7 @@ internal object InitialForm {
 
 private fun asForm(b: Editing): ItemF1 = when (b) {
     is Editing.SetQuantity -> ItemF1.SetQuantity(b.setNumber, b.step)
-    is Editing.RecordSet -> with(b.wish) {
+    is Editing.RecordSet -> with(b.request) {
         ItemF1.RecordSet(
             SetRequestF1(
                 setNumber,
@@ -63,7 +63,7 @@ private fun asForm(b: Editing): ItemF1 = when (b) {
         b.missing.parts.map { (k, n) -> MissingPartF1(k.number, k.color, n) },
         b.missing.minifigs.map { (number, n) -> MissingFigureF1(number, n) }
     )
-    is Editing.CreateWantedItem -> with(b.wish) { ItemF1.CreateWantedItem(RememberRequestF1(setNumber, condition, owner)) }
+    is Editing.CreateWantedItem -> with(b.request) { ItemF1.CreateWantedItem(RememberRequestF1(setNumber, condition, owner)) }
     is Editing.DeleteWantedItem -> ItemF1.DeleteWantedItem(b.setNumber, b.condition, b.owner)
     is Editing.RecordPart -> with(b.entry) {
         ItemF1.RecordPart(

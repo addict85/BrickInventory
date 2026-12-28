@@ -130,8 +130,8 @@ class QrAddressTest {
         override suspend fun saveUsername(name: String) { log += "name:$name" }
         override fun rememberPin(key: String, fingerprint: String) { log += "pin" }
         override fun rememberedPin(key: String): String? = null
-        override fun holdBefore(key: String, fingerprint: String) { log += "vor" }
-        override fun holdLeafBefore(key: String, leaf: String) { log += "leaf" }
+        override fun pinAhead(key: String, fingerprint: String) { log += "vor" }
+        override fun pinLeafAhead(key: String, leaf: String) { log += "leaf" }
         override fun forgetRetained(key: String) = Unit
         override fun pairingTarget(url: String?) { log += "ziel:$url" }
     }

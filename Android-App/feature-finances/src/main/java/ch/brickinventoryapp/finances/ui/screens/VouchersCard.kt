@@ -152,7 +152,7 @@ public fun VouchersCard(
             uiState = uiState,
             pdfSelected = pdfUri != null,
             onField = actions::setField,
-            onPdfChoose = { selection.launch(arrayOf("application/pdf")) },
+            onChoosePdf = { selection.launch(arrayOf("application/pdf")) },
             onSave = {
                 sent = true
                 actions.save(pdfUri)
@@ -228,18 +228,18 @@ private fun VoucherRaster(
  * 30 seconds, four cards take a good minute and a half.
  */
 @Composable
-private fun BalanceRunRow(jobRun: BalanceRun, onCancel: () -> Unit) {
+private fun BalanceRunRow(balanceRun: BalanceRun, onCancel: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         Text(
-            if (jobRun.waitSec > 0) {
-                stringResource(R.string.vouchers_balance_wait, jobRun.waitSec.toString(), jobRun.number)
+            if (balanceRun.waitSec > 0) {
+                stringResource(R.string.vouchers_balance_wait, balanceRun.waitSec.toString(), balanceRun.number)
             } else {
                 stringResource(
                     R.string.vouchers_balance_progress,
-                    (jobRun.done + 1).toString(),
-                    jobRun.total.toString(),
-                    jobRun.number
+                    (balanceRun.done + 1).toString(),
+                    balanceRun.total.toString(),
+                    balanceRun.number
                 )
             },
             style = MaterialTheme.typography.bodySmall,
@@ -296,7 +296,7 @@ internal fun VoucherAdd(onClick: () -> Unit) {
  * not as a button above the list.
  */
 @Composable
-internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, exportOn: () -> Unit, guard: StepGuard) {
+internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, onExport: () -> Unit, guard: StepGuard) {
     var open by rememberSaveable { mutableStateOf(false) }
     val guarded = protectedStep(guard)
     val description = stringResource(R.string.vouchers_menu_cd)
@@ -325,7 +325,7 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
                 enabled = uiState.vouchers.isNotEmpty(),
                 onClick = {
                     open = false
-                    guarded(exportOn)
+                    guarded(onExport)
                 },
             )
         }

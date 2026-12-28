@@ -40,8 +40,8 @@ internal interface DevicesActions {
 internal interface SecondFactorActions {
     fun loadSecondFactor()
 
-    /** [password] only from the mandatory setup mask; settings start without one. */
-    fun setUpSecondFactorOne(password: String? = null)
+    /** [password] only from the mandatory setup form; settings start without one. */
+    fun startSecondFactorSetUp(password: String? = null)
     fun confirmSecondFactor(code: String)
     fun renewSecondFactorCodes()
     fun disableSecondFactor()

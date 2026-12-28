@@ -51,7 +51,7 @@ internal enum class ShareAction { EXTEND, REVOKE, RESEND }
  * answer it is unknown and the form waits too.
  */
 internal data class SharesUiState(
-    val fetch: Load<Unit> = Load.Loads,
+    val fetch: Load<Unit> = Load.Loading,
     /** The list came at least once: a reload keeps it on screen instead of a spinner. */
     val loaded: Boolean = false,
     val mailReady: Boolean = false,

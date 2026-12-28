@@ -44,7 +44,7 @@ internal fun PartsFilterSheet(filter: PartsFilterContext, onClose: () -> Unit) {
     // Only reset what deviates: every change reloads the list.
     val reset: () -> Unit = filter::reset
     val active = FilterCount.parts(householdMembers, scopeMode, storageMode, spare, color, category)
-    FilterSheetFrame(onClose = onClose, resetOn = reset.takeIf { active > 0 }) {
+    FilterSheetFrame(onClose = onClose, onReset = reset.takeIf { active > 0 }) {
         AccountFilterSection(householdMembers, scopeMode, onScopeChange)
         LocationFilterSection(storageLocations, storageMode, onStorageChange, afterShare = true)
         // Spare parts — the same choice as parts-spare in the web app,

@@ -40,8 +40,8 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.RequiredField
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
@@ -137,7 +137,7 @@ internal fun ChoiceButton(
 ) = if (filled) {
     Button(onClick, modifier, enabled, content = content)
 } else {
-    OutlinedButton(onClick, modifier, enabled, colors = secondaryButtonColors(), border = secondaryButtonRand(enabled), content = content)
+    OutlinedButton(onClick, modifier, enabled, colors = secondaryButtonColors(), border = secondaryButtonBorder(enabled), content = content)
 }
 
 /**

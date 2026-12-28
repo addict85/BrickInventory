@@ -237,7 +237,7 @@ private fun Modifier.zoomAnchored(anchor: ZoomAnchor, zoom: Float, vertical: Laz
             val info = vertical.layoutInfo
             zoomTargetY(
                 info.visibleItemsInfo.map {
-                    PagesSituation(it.index, it.offset + info.beforeContentPadding, it.size)
+                    PagesPosition(it.index, it.offset + info.beforeContentPadding, it.size)
                 },
                 p.y,
                 f,

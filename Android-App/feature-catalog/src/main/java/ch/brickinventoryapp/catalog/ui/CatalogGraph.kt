@@ -141,7 +141,7 @@ private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBac
                 catalog.markCaptured(request.setNumber, request.quantity)
                 detailVm.markCaptured(request.quantity)
             }
-            override fun wish(request: WantedRequest) = catalog.track(request)
+            override fun addWanted(request: WantedRequest) = catalog.track(request)
             override fun openInGallery(setNumber: String) = navigation.openSet(setNumber)
             override fun back() { navController.popBackStack() }
             override fun openWantedItem(setNumber: String, condition: Condition) = navigation.openWantedItem(setNumber, condition)

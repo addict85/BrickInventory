@@ -53,7 +53,7 @@ class WantedFormChecksTest {
                 householdMembers = emptyList(),
                 defaultCondition = Condition.NEW,
                 onDismiss = {},
-                createOn = { number, _, _ -> created += number },
+                onCreate = { number, _, _ -> created += number },
                 suggest = { emptyList() },
             )
         }

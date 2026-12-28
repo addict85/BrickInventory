@@ -8,7 +8,7 @@ import ch.brickinventoryapp.uistate.Operation
  */
 public data class CsvImportUiState(
     /** The import on the server; [err] counts its errors. */
-    public val jobRun: Operation = Operation.Done,
+    public val importRun: Operation = Operation.Done,
     public val done: Int = 0,
     public val total: Int = 0,
     public val current: String? = null,

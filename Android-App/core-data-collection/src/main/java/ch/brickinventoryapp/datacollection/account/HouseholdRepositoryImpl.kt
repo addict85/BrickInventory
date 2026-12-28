@@ -101,7 +101,7 @@ internal class HouseholdRepositoryImpl @Inject constructor(
 
     override suspend fun updateAcquisition(
         setNumber: String,
-        acqId: Int,
+        acquisitionId: Int,
         purchasePrice: Money?,
         condition: Condition?,
         quantity: Int?,
@@ -111,14 +111,14 @@ internal class HouseholdRepositoryImpl @Inject constructor(
         withSummary {
             api.updateAcquisition(
                 setNumber,
-                acqId,
+                acquisitionId,
                 // changeForSet(): sets carry the price as `purchase_price`.
                 changeForSet(purchasePrice?.asDouble(), condition, quantity, date, ownerUserId)
             )
         }
 
-    override suspend fun deleteAcquisition(setNumber: String, acqId: Int): Outcome<PurchaseChange> =
-        withSummary { api.deleteAcquisition(setNumber, acqId) }
+    override suspend fun deleteAcquisition(setNumber: String, acquisitionId: Int): Outcome<PurchaseChange> =
+        withSummary { api.deleteAcquisition(setNumber, acquisitionId) }
 
     override suspend fun getPartAcquisitions(partNumber: String, colorId: Int): Outcome<PurchasesView> =
         safeCall { api.getPartAcquisitions(partNumber, colorId) }.mapData { it.asPurchases() }
@@ -172,6 +172,6 @@ private fun PurchaseCorrection.forItem() =
         price = price?.asDouble(),
         condition = condition,
         quantity = quantity,
-        date = datum?.toString(),
+        date = date?.toString(),
         ownerUserId = owner
     )

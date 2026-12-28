@@ -31,7 +31,7 @@ internal fun GalleryFilter(uiState: GalleryState, events: GalleryEvents, onClose
     val themes = uiState.gallery.galleryThemes
     val theme = uiState.gallery.galleryTheme
     val onTheme = events.theme
-    FilterSheetFrame(onClose = onClose, resetOn = { uiState.resetFilters(events) }.takeIf { uiState.activeFilters() > 0 }) {
+    FilterSheetFrame(onClose = onClose, onReset = { uiState.resetFilters(events) }.takeIf { uiState.activeFilters() > 0 }) {
         AccountFilterSection(members, account, onAccount)
         LocationFilterSection(locations, storage, onStorage)
         if (themes.isNotEmpty()) {

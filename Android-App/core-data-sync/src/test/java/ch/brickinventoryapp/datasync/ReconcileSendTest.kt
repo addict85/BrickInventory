@@ -37,11 +37,11 @@ import org.junit.Test
  *   F  the session in send() taken after the account → red “a created set of an account that just ended …”
  *   C  `code in RETRYABLE` → `code !in RETRYABLE` → red “a refusal another attempt may overcome is held, a final one not”
  *   D  `p.attempts + 1 < MAX_ATTEMPTS` → `p.attempts < MAX_ATTEMPTS` → red “after the last attempt the item is discarded and held”
- *   `reportFinished(…)` struck in jobRun → red “a list reloads as soon as its last waiting item went out” (one event at the end)
+ *   `reportFinished(…)` struck in sendAll → red “a list reloads as soon as its last waiting item went out” (one event at the end)
  *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
  *      answers while a send hangs” (timeout)
  *   (not measured) heads() taking every item instead of the first per entry → red “later keeps the item
- *      and holds back only its own entry” (k-3001-b is sent); jobRun returning on the first „later“ as before → red
+ *      and holds back only its own entry” (k-3001-b is sent); sendAll returning on the first „later“ as before → red
  *      there too (10305-1 not sent); STOP_AFTER_LATER check removed → red “two later answers in a row end the run”
  *
  * Counter-checks (not measured):

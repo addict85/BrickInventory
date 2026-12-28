@@ -29,11 +29,11 @@ import ch.brickinventoryapp.account.ui.screens.DeleteAllDataCard
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
+import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
 import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
-import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
+import ch.brickinventoryapp.account.ui.screens.StartPasswordForm
 import ch.brickinventoryapp.account.ui.screens.TrashPage
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CsvFailedRowView
@@ -276,14 +276,14 @@ class AccountPhotoVariantsTest {
 
     @Test
     fun startPasswordFont200() {
-        studio.show("start-password-font200", font = 2.0f) { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
+        studio.show("start-password-font200", font = 2.0f) { StartPasswordForm(AccountUiState(), { _, _, _ -> }, {}) }
         studio.photo("start-password-font200")
     }
 
     @Test
     fun secondFactorFont200() {
         studio.show("second-factor-font200", font = 2.0f) {
-            SecondFactorRequiredMask(SecondFactorUiState(active = false), {}, {}, {}, {})
+            SecondFactorRequiredForm(SecondFactorUiState(active = false), {}, {}, {}, {})
         }
         studio.photo("second-factor-font200")
     }
@@ -292,7 +292,7 @@ class AccountPhotoVariantsTest {
     @Test
     fun secondFactorCodes() {
         studio.show("second-factor-codes", dark = true) {
-            SecondFactorRequiredMask(
+            SecondFactorRequiredForm(
                 SecondFactorUiState(
                     active = true,
                     codes = listOf("a1b2-c3d4", "e5f6-g7h8", "i9j0-k1l2", "m3n4-o5p6")

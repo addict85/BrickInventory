@@ -65,14 +65,14 @@ internal class SetCreateSseClient @Inject constructor(
         )
     )
 
-    override fun create(wish: EntryRequest): Flow<SetCreateStep> {
+    override fun create(request: EntryRequest): Flow<SetCreateStep> {
         // Address and token are set by the client's guard, as for every fetch.
-        val request = Request.Builder()
+        val httpRequest = Request.Builder()
             .url("${PLACEHOLDER_BASE}${ApiAddresses.SET_ADD_STREAM}")
             .header("Accept", "text/event-stream")
-            .post(createBody(wish))
+            .post(createBody(request))
             .build()
-        return sseStream(client, request) { json.parseToJsonElement(it).jsonObject }.transformWhile { e ->
+        return sseStream(client, httpRequest) { json.parseToJsonElement(it).jsonObject }.transformWhile { e ->
             val step = when (e) {
                 is SseEvent.Data -> step(e.value)
                 // An unreadable event could be the „done“; an end without it leaves open
@@ -93,7 +93,7 @@ internal class SetCreateSseClient @Inject constructor(
      * in the body — the server distinguishes „no purchase price“ from „purchase price null“. Free
      * text goes through the serializer, otherwise a quotation mark would break the body.
      */
-    private fun createBody(wish: EntryRequest): RequestBody = with(wish) {
+    private fun createBody(request: EntryRequest): RequestBody = with(request) {
         val fields = buildList {
             add("\"set_number\":${json.encodeToString(kotlinx.serialization.serializer(), setNumber)}")
             add("\"quantity\":$quantity")

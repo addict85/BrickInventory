@@ -52,7 +52,7 @@ public data class MonitoringUiState(
     val jobSchedules: Map<String, ScheduleView> = emptyMap(),
     val queue: Load<List<BricksetEntryView>> = Load.Data(emptyList()),
     /** What a running or just-started button shows instead of its label. */
-    val buttons: Map<Jobstart, Message> = emptyMap(),
+    val buttons: Map<JobStart, Message> = emptyMap(),
     val updated: Boolean = false,
     val cacheStats: CacheMetricsView? = null,
     val apiLimits: ApiLimitsView? = null,
@@ -116,7 +116,7 @@ public class MonitoringViewModel @Inject constructor(
     public val background: StateFlow<BackgroundUiState> = jobs.background
 
     internal suspend fun loadLog(minutes: Int) {
-        _managementState.update { it.copy(fetch = Load.Loads, logMinutes = minutes) }
+        _managementState.update { it.copy(fetch = Load.Loading, logMinutes = minutes) }
         // The chosen window survives a process death: reopening the log fetches the same span.
         saved[LOG_MINUTES] = minutes
         when (val r = admin.getLog(minutes)) {
@@ -184,21 +184,21 @@ public class MonitoringViewModel @Inject constructor(
     }
 
     override fun retry(setNumber: String): Unit = queue.retry(setNumber)
-    override fun remove(setNumber: String): Unit = queueRemoval.reserve(setNumber)
+    override fun remove(setNumber: String): Unit = queueRemoval.mark(setNumber)
 
     /**
      * A start button shows "starting…", then for four seconds after success what happened, then
      * its label again; a failure goes into the snackbar as a message. It is disabled
      * before the launch, otherwise a double tap would start it twice.
      */
-    override fun launch(job: Jobstart) {
+    override fun launch(job: JobStart) {
         if (job in _state.value.buttons) return
-        setButton(job, Message.Resource(if (job == Jobstart.INSTRUCTIONS) R.string.common_loading else R.string.monitoring_starting))
+        setButton(job, Message.Resource(if (job == JobStart.INSTRUCTIONS) R.string.common_loading else R.string.monitoring_starting))
         viewModelScope.launch {
             when (val r = startJob(job)) {
                 is Outcome.Failure -> {
                     setButton(job, null)
-                    val sentence = if (job == Jobstart.INSTRUCTIONS) R.string.monitoring_reimport_error else R.string.monitoring_start_error
+                    val sentence = if (job == JobStart.INSTRUCTIONS) R.string.monitoring_reimport_error else R.string.monitoring_start_error
                     messages.show(Message.Resource(sentence, listOf(errorMessage(r))))
                 }
                 is Outcome.Success -> {
@@ -210,19 +210,19 @@ public class MonitoringViewModel @Inject constructor(
         }
     }
 
-    private fun setButton(job: Jobstart, state: Message?) =
+    private fun setButton(job: JobStart, state: Message?) =
         _state.update { it.copy(buttons = if (state == null) it.buttons - job else it.buttons + (job to state)) }
 
     /** Starts the job; returns what the button shows afterward, or the failure with its cause. */
-    internal suspend fun startJob(job: Jobstart): Outcome<Message> {
+    internal suspend fun startJob(job: JobStart): Outcome<Message> {
         val started = Message.Resource(R.string.monitoring_started)
         return when (job) {
-            Jobstart.CSV_RECONCILE -> admin.triggerCsvSync().then { Message.Resource(R.string.monitoring_sync_started_short) }
-            Jobstart.PRICE_RUN -> admin.triggerPriceJob().then { started }
-            Jobstart.STOCK_IMAGES -> admin.redownloadMissingImages().then { started }
+            JobStart.CSV_RECONCILE -> admin.triggerCsvSync().then { Message.Resource(R.string.monitoring_sync_started_short) }
+            JobStart.PRICE_RUN -> admin.triggerPriceJob().then { started }
+            JobStart.STOCK_IMAGES -> admin.redownloadMissingImages().then { started }
             // The catalog's images, not the stock's next to it.
-            Jobstart.CATALOG_IMAGES -> admin.queueCatalogImages().then { started }
-            Jobstart.INSTRUCTIONS -> admin.reimportInstructions()
+            JobStart.CATALOG_IMAGES -> admin.queueCatalogImages().then { started }
+            JobStart.INSTRUCTIONS -> admin.reimportInstructions()
                 .then { Message.Quantity(R.plurals.monitoring_reimport_enqueued, it) }
         }
     }

@@ -267,7 +267,7 @@ class PartsViewModelTest {
     fun `an error the session layer already reports stays silent`() {
         paths.codes["/api/v2/parts/3001/5"] = 401
         val vm = vm()
-        vm.partDeleteReserve("3001", 5, null, "Stein 2x4")
+        vm.markPartForDeletion("3001", 5, null, "Stein 2x4")
         vm.delete.execute()
         assertTrue("Response there", paths.requestsTo("DELETE /api/v2/parts/3001/5").isNotEmpty())
         assertNull("A 401 is already reported — no second, empty sentence here", t.messages.text)

@@ -58,7 +58,7 @@ class AppUnlockingTest {
     private val screenLockOnly = mutableListOf<Boolean>()
 
     /** Answers every retry with the next answer; after that like a cancellation. */
-    private fun jobRun(vararg responses: (Signature) -> Signature?, with: UnlockKey = key): Int {
+    private fun unlockRun(vararg responses: (Signature) -> Signature?, with: UnlockKey = key): Int {
         var ask = 0
         AppUnlocking(with) { s, credentialOnly, response ->
             screenLockOnly += credentialOnly
@@ -69,13 +69,13 @@ class AppUnlockingTest {
 
     @Test
     fun `the authorized signature unlocks`() {
-        assertEquals(1, jobRun({ it }))
+        assertEquals(1, unlockRun({ it }))
         assertEquals(1, unlocked)
     }
 
     @Test
     fun `success without a signature does not unlock and does not ask again`() {
-        assertEquals(1, jobRun({ null }))
+        assertEquals(1, unlockRun({ null }))
         assertEquals(0, unlocked)
         assertEquals(0, key.discarded)
     }
@@ -83,7 +83,7 @@ class AppUnlockingTest {
     @Test
     fun `foreign-signed does not unlock and asks only once more`() {
         val foreign = pair()
-        assertEquals(2, jobRun({ signature(foreign.private) }, { signature(foreign.private) }, { signature(foreign.private) }))
+        assertEquals(2, unlockRun({ signature(foreign.private) }, { signature(foreign.private) }, { signature(foreign.private) }))
         assertEquals(0, unlocked)
     }
 
@@ -93,7 +93,7 @@ class AppUnlockingTest {
         val canNot: (Signature) -> Signature? = {
             Signature.getInstance(StepApproval.SIGNATURE_SCHEME).apply { initVerify(key.pair.public) }
         }
-        assertEquals(2, jobRun(canNot, { it }))
+        assertEquals(2, unlockRun(canNot, { it }))
         assertEquals(1, key.discarded)
         assertEquals(1, unlocked)
     }
@@ -101,19 +101,19 @@ class AppUnlockingTest {
     @Test
     fun `without a key the app stays locked`() {
         key.missing = true
-        assertEquals(0, jobRun({ it }))
+        assertEquals(0, unlockRun({ it }))
         assertEquals(0, unlocked)
     }
 
     @Test
     fun `a fresh key asks for the screen lock once, then biometrics count again`() {
         key.credentialOnly = true
-        assertEquals(1, jobRun({ it }))
+        assertEquals(1, unlockRun({ it }))
         assertEquals(1, unlocked)
         assertEquals("the first question allows only the screen lock", listOf(true), screenLockOnly)
         assertEquals(1, key.renewed)
 
-        jobRun({ it })
+        unlockRun({ it })
         assertEquals(2, unlocked)
         assertEquals("the next one offers the fingerprint again", listOf(true, false), screenLockOnly)
         assertEquals("renewed only once", 1, key.renewed)
@@ -129,10 +129,10 @@ class AppUnlockingTest {
             }
         }
         val watched = WatchedUnlockKey(key, enrollment)
-        jobRun({ null }, with = watched)
+        unlockRun({ null }, with = watched)
         assertEquals("cancelled: still open", true, enrollment.new)
-        jobRun({ it }, with = watched)
-        jobRun({ it }, with = watched)
+        unlockRun({ it }, with = watched)
+        unlockRun({ it }, with = watched)
         assertEquals(2, unlocked)
         assertEquals(listOf(true, true, false), screenLockOnly)
     }
@@ -140,11 +140,11 @@ class AppUnlockingTest {
     @Test
     fun `a fresh key stays on the screen lock until it opened`() {
         key.credentialOnly = true
-        jobRun({ null })
+        unlockRun({ null })
         assertEquals(0, unlocked)
         assertEquals("cancelled: not renewed", 0, key.renewed)
         val foreign = pair()
-        jobRun({ signature(foreign.private) }, { signature(foreign.private) })
+        unlockRun({ signature(foreign.private) }, { signature(foreign.private) })
         assertEquals("foreign-signed: not renewed either", 0, key.renewed)
         assertEquals(0, unlocked)
     }

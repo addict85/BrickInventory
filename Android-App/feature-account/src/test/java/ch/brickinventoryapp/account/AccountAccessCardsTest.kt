@@ -42,7 +42,7 @@ import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import kotlinx.coroutines.flow.emptyFlow
 import org.json.JSONObject
 import org.junit.After
@@ -193,7 +193,7 @@ class AccountAccessCardsTest {
     fun `rows say never used and no expiry in whole phrases`() {
         show()
         open(R.string.account_security_title)
-        compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtTag("2026-09-01T10:00:00Z")))
+        compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtDay("2026-09-01T10:00:00Z")))
             .performScrollTo()
         page = AccountTarget.AccountDevices
         compose.waitForIdle()
@@ -201,7 +201,7 @@ class AccountAccessCardsTest {
         compose.onNodeWithText(
             ctx.getString(
                 R.string.tokens_row_hint,
-                fmtTag("2026-06-12T10:00:00Z"),
+                fmtDay("2026-06-12T10:00:00Z"),
                 ctx.getString(R.string.tokens_unused),
                 ctx.getString(R.string.tokens_never)
             )

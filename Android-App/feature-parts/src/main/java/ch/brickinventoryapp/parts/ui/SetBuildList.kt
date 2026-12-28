@@ -18,7 +18,7 @@ public data class WantedUiState(
 public data class SetBuildListUiState(
     val setNumber: String = "",
     val name: String = setNumber,
-    val fetch: Load<Unit> = Load.Loads,
+    val fetch: Load<Unit> = Load.Loading,
     val groups: List<ColorGroup> = emptyList(),
     val keeping: Keeping = Keeping.SAVED,
     /** Fetching a set's parts once more, when it has none. */

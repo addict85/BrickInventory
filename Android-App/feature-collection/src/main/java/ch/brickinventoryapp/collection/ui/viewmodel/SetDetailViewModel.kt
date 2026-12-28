@@ -84,7 +84,7 @@ public class SetDetailViewModel @Inject constructor(
      * An own instruction marked for removal: it leaves the list at once and the server learns of it only when its
      * snackbar ends without „undo“. The server keeps no trash for uploads, so undo must not need a way back there.
      */
-    public val instructionDelete: DeletionMark<ReservedInstruction> = DeletionMark(viewModelScope) { removeInstruction(it) }
+    public val instructionDelete: DeletionMark<MarkedInstruction> = DeletionMark(viewModelScope) { removeInstruction(it) }
 
     /**
      * Everything on showing, and again when this set changes in the store — here or elsewhere —
@@ -187,7 +187,7 @@ public class SetDetailViewModel @Inject constructor(
     override fun uploadInstruction(setNumber: String, file: FileRef) {
         writes.launch {
             val read = reader.readAtMost(file, INSTRUCTION_MAX_BYTES)
-            if (read == Read.ToLarge) {
+            if (read == Read.TooLarge) {
                 messages.show(messages.text(R.string.csv_upload_too_big, INSTRUCTION_MAX_BYTES / 1024 / 1024))
                 return@launch
             }
@@ -212,12 +212,12 @@ public class SetDetailViewModel @Inject constructor(
         }
     }
 
-    override fun deleteInstruction(setNumber: String, instrId: Int) {
-        val title = _setDetailState.value.setDetail?.instructions?.firstOrNull { it.id == instrId && it.isManual }?.description
-        instructionDelete.reserve(ReservedInstruction(setNumber, instrId, title))
+    override fun deleteInstruction(setNumber: String, instructionId: Int) {
+        val title = _setDetailState.value.setDetail?.instructions?.firstOrNull { it.id == instructionId && it.isManual }?.description
+        instructionDelete.mark(MarkedInstruction(setNumber, instructionId, title))
     }
 
-    private suspend fun removeInstruction(marked: ReservedInstruction) {
+    private suspend fun removeInstruction(marked: MarkedInstruction) {
         when (val r = files.deleteInstructionNow(marked.setNumber, marked.id)) {
             is Outcome.Success -> loadDetail()
             is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
@@ -225,7 +225,7 @@ public class SetDetailViewModel @Inject constructor(
     }
 
     /** An own upload waiting for its snackbar; [title] is what the snackbar names. */
-    public data class ReservedInstruction(val setNumber: String, val id: Int, val title: String?)
+    public data class MarkedInstruction(val setNumber: String, val id: Int, val title: String?)
 
     private enum class Section { DETAIL, PRICE, HISTORY, PURCHASES, ALERTS }
 
@@ -238,7 +238,7 @@ public class SetDetailViewModel @Inject constructor(
 private const val PREVIEW_HOLD_MS = 5_000L
 
 /** The detail without the instruction that waits for „undo“; the server's own manuals share ids, so only uploads. */
-internal fun withoutInstruction(state: SetDetailUiState, gone: SetDetailViewModel.ReservedInstruction?): SetDetailUiState {
+internal fun withoutInstruction(state: SetDetailUiState, gone: SetDetailViewModel.MarkedInstruction?): SetDetailUiState {
     val detail = state.setDetail ?: return state
     if (gone == null || detail.setNumber != gone.setNumber) return state
     val kept = detail.instructions.filterNot { it.isManual && it.id == gone.id }

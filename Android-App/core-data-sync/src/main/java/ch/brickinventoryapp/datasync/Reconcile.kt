@@ -319,7 +319,7 @@ private fun OutboxItem.followers(version: String?): Rebase? {
 
 private fun OutboxItem.created(number: String?): CreatedSet? {
     val record = editing as? Editing.RecordSet ?: return null
-    return number?.let { CreatedSet(itemKey(), record.wish.setNumber, it) }
+    return number?.let { CreatedSet(itemKey(), record.request.setNumber, it) }
 }
 
 private fun OutboxItem.itemKey() = key.ifBlank { "$STORED_ITEM_KEY_PREFIX$id" }
@@ -342,7 +342,7 @@ private fun Editing.values(): EntryValues = when (this) {
 
 private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
     return when (val e = this) {
-        is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.wish.quantity
+        is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.request.quantity
         is Editing.SetQuantity -> WaitingChange.Kind.SET_QUANTITY to e.step
         is Editing.SetMissing -> WaitingChange.Kind.SET_MISSING to e.missing.total
         is Editing.CreateWantedItem -> WaitingChange.Kind.WANTED_ADDED to null

@@ -71,8 +71,8 @@ class EntryPathsTest {
         assertTrue("$what: “$text” not shown", compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
 
     private class Recorder : EntryActions {
-        var wish: EntryRequest? = null
-        override fun confirmAddBarcode(wish: EntryRequest) { this.wish = wish }
+        var request: EntryRequest? = null
+        override fun confirmAddBarcode(request: EntryRequest) { this.request = request }
         override fun cancelBarcode() = Unit
         override fun cancelCheck() = Unit
     }
@@ -108,16 +108,16 @@ class EntryPathsTest {
     /** As on the web: a price paid in another currency goes along with it, the account's own does not. */
     @Test
     fun `the add dialog sends the purchase currency only for a price in another currency`() {
-        var wish: EntryRequest? = null
+        var request: EntryRequest? = null
         show {
-            AddSetDialog(onDismiss = {}, onAdd = { wish = it }, currency = CurrencyCode.CHF, immediatelyFocus = false)
+            AddSetDialog(onDismiss = {}, onAdd = { request = it }, currency = CurrencyCode.CHF, immediatelyFocus = false)
         }
         compose.onNodeWithText(ctx.getString(R.string.gallery_set_number)).performTextInput("75192")
         compose.onNodeWithText(ctx.getString(R.string.gallery_purchase_price)).performTextInput("650")
         compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
         compose.waitForIdle()
-        assertNull("the account's currency is not sent", wish?.currency)
-        assertEquals("75192", wish?.setNumber)
+        assertNull("the account's currency is not sent", request?.currency)
+        assertEquals("75192", request?.setNumber)
 
         compose.onNodeWithContentDescription(ctx.getString(R.string.gallery_purchase_currency_value, "CHF")).performClick()
         compose.waitForIdle()
@@ -125,8 +125,8 @@ class EntryPathsTest {
         compose.waitForIdle()
         compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
         compose.waitForIdle()
-        assertEquals(CurrencyCode.EUR, wish?.currency)
-        assertNull("no day picked: the server takes today", wish?.purchaseDate)
+        assertEquals(CurrencyCode.EUR, request?.currency)
+        assertNull("no day picked: the server takes today", request?.purchaseDate)
     }
 
     /**
@@ -135,10 +135,10 @@ class EntryPathsTest {
      */
     @Test
     fun `the add dialog finds a set by name and adds its number`() {
-        var wish: EntryRequest? = null
+        var request: EntryRequest? = null
         val asked = mutableListOf<String>()
         show {
-            AddSetDialog(onDismiss = {}, onAdd = { wish = it }, immediatelyFocus = false, suggest = { q ->
+            AddSetDialog(onDismiss = {}, onAdd = { request = it }, immediatelyFocus = false, suggest = { q ->
                 asked += q
                 listOf(CatalogSetView("75192-1", "Millennium Falcon", 2017))
             })
@@ -149,12 +149,12 @@ class EntryPathsTest {
         assertEquals(listOf("Falcon"), asked)
         compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
         compose.waitForIdle()
-        assertNull("a bare name goes out as a set number", wish)
+        assertNull("a bare name goes out as a set number", request)
         compose.onNodeWithText("75192-1 · Millennium Falcon · 2017").performClick()
         compose.waitForIdle()
         compose.onNodeWithText(ctx.getString(R.string.gallery_add)).performClick()
         compose.waitForIdle()
-        assertEquals("75192-1", wish?.setNumber)
+        assertEquals("75192-1", request?.setNumber)
     }
 
     @Test
@@ -178,8 +178,8 @@ class EntryPathsTest {
         assertShown(ownerRow, "owner")
         compose.onNodeWithText(ctx.getString(R.string.barcode_add)).performClick()
         compose.waitForIdle()
-        assertEquals("owner", 1, actions.wish?.owner)
-        assertEquals("location", "Regal A", actions.wish?.storageLocation)
+        assertEquals("owner", 1, actions.request?.owner)
+        assertEquals("location", "Regal A", actions.request?.storageLocation)
     }
 
     @Test
@@ -187,6 +187,6 @@ class EntryPathsTest {
         val actions = barcode(listOf(MemberView(id = 1, username = "ich", isSelf = true)))
         compose.onNodeWithText(ctx.getString(R.string.barcode_add)).performClick()
         compose.waitForIdle()
-        assertEquals("owner", null, actions.wish?.owner)
+        assertEquals("owner", null, actions.request?.owner)
     }
 }

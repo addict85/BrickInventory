@@ -62,7 +62,7 @@ private fun PartsEmptyPreview() = PreviewFrame { Parts(PartsUiState()) }
 
 @Preview(name = "parts-loading", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun PartsLoadingPreview() = PreviewFrame { Parts(PartsUiState(partsFetch = Load.Loads)) }
+private fun PartsLoadingPreview() = PreviewFrame { Parts(PartsUiState(partsFetch = Load.Loading)) }
 
 @Preview(name = "parts-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable

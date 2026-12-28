@@ -88,7 +88,7 @@ class ErrorStateTest {
     @Test
     fun `an error comes before Empty and No hit, loaded content before everything`() {
         assertEquals(LoadingIndicator.ERROR, loadingIndicator(hasContent = false, loading = false, error = "weg", filtered = true))
-        assertEquals(LoadingIndicator.LOADS, loadingIndicator(hasContent = false, loading = true, error = "weg", filtered = false))
+        assertEquals(LoadingIndicator.LOADING, loadingIndicator(hasContent = false, loading = true, error = "weg", filtered = false))
         assertEquals(LoadingIndicator.LIST, loadingIndicator(hasContent = true, loading = false, error = "weg", filtered = false))
         assertEquals(LoadingIndicator.NO_HITS, loadingIndicator(hasContent = false, loading = false, error = null, filtered = true))
         assertEquals(LoadingIndicator.EMPTY, loadingIndicator(hasContent = false, loading = false, error = null, filtered = false))

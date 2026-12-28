@@ -125,7 +125,7 @@ public data class PartListUiState(
     val generating: Load<Unit> = Load.Data(Unit),
     /** Progress, result or error of the last action; null means nothing to say. */
     val status: Message? = null,
-    val onlyLose: Boolean = false,
+    val looseOnly: Boolean = false,
     val withSubAccounts: Boolean = false,
     /** The comparison with one's own stock; its result is named by [status]. */
     val stock: Operation = Operation.Done,

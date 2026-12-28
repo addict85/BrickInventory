@@ -36,7 +36,7 @@ import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.partsText
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
@@ -48,10 +48,10 @@ import ch.brickinventoryapp.uistate.loading
 @Composable
 internal fun BackgroundSection(
     uiState: BackgroundUiState,
-    startOn: (kind: String, name: String) -> Unit,
+    onStart: (kind: String, name: String) -> Unit,
     clearOn: (kind: String) -> Unit,
     onCancel: (id: String) -> Unit,
-    retryOn: (id: String) -> Unit,
+    onRetry: (id: String) -> Unit,
 ) {
     val view = uiState.view
     AppCard {
@@ -78,7 +78,7 @@ internal fun BackgroundSection(
                     stringResource(
                         R.string.background_pause,
                         jobKindText(p.kind)?.let { stringResource(it) } ?: p.kind,
-                        fmtTag(p.until) ?: "—",
+                        fmtDay(p.until) ?: "—",
                         p.reason
                     ),
                     style = MaterialTheme.typography.bodySmall
@@ -98,7 +98,7 @@ internal fun BackgroundSection(
                 Text(stringResource(R.string.background_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             for ((kind, group) in view.jobs.groupBy { it.kind }) {
-                JobGroup(kind, group, startOn, clearOn, onCancel, retryOn)
+                JobGroup(kind, group, onStart, clearOn, onCancel, onRetry)
             }
         }
     }
@@ -113,10 +113,10 @@ internal fun BackgroundSection(
 private fun JobGroup(
     kind: String,
     group: List<JobView>,
-    startOn: (kind: String, name: String) -> Unit,
+    onStart: (kind: String, name: String) -> Unit,
     clearOn: (kind: String) -> Unit,
     onCancel: (id: String) -> Unit,
-    retryOn: (id: String) -> Unit,
+    onRetry: (id: String) -> Unit,
 ) {
     HorizontalDivider()
     val name = jobKindText(kind)?.let { stringResource(it) } ?: kind
@@ -137,7 +137,7 @@ private fun JobGroup(
     val clearName = stringResource(R.string.background_clear_cd, name)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        TextButton(onClick = { startOn(kind, name) }, modifier = Modifier.semantics { contentDescription = nowName }) {
+        TextButton(onClick = { onStart(kind, name) }, modifier = Modifier.semantics { contentDescription = nowName }) {
             Text(stringResource(R.string.background_now))
         }
         TextButton(onClick = { clearAsk = true }, modifier = Modifier.semantics { contentDescription = clearName }) {
@@ -148,13 +148,13 @@ private fun JobGroup(
         a,
         name,
         onCancel = { onCancel(a.id) },
-        retryOn = { retryOn(a.id) }
+        onRetry = { onRetry(a.id) }
     )
 }
 
 /** A job; its buttons are called „Auftrag abbrechen“, not „Abbrechen“ as in every other dialog. */
 @Composable
-private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, retryOn: () -> Unit) {
+private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, onRetry: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             val header = listOfNotNull(
@@ -169,7 +169,7 @@ private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, retryOn: 
                 Text(
                     stringResource(
                         if (a.scheduled) R.string.background_scheduled else R.string.background_due,
-                        fmtTag(time) ?: time
+                        fmtDay(time) ?: time
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -179,7 +179,7 @@ private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, retryOn: 
         }
         val who = listOfNotNull(kindName, a.setNumber).joinToString(" ")
         if (a.cancellable) JobButton(stringResource(R.string.background_cancel), who, onCancel)
-        if (a.retryable) JobButton(stringResource(R.string.background_job_retry), who, retryOn)
+        if (a.retryable) JobButton(stringResource(R.string.background_job_retry), who, onRetry)
     }
 }
 

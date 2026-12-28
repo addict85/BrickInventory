@@ -32,7 +32,7 @@ public class CsvImportViewModel @Inject constructor(
     public val csvImportState: StateFlow<CsvImportUiState> = coordinator.uiState
 
     init {
-        viewModelScope.launch { coordinator.sequence(session.state.map { it.isLoggedIn }) }
+        viewModelScope.launch { coordinator.follow(session.state.map { it.isLoggedIn }) }
     }
 
     /** Cancelling means “no further from here”; created sets stay. */

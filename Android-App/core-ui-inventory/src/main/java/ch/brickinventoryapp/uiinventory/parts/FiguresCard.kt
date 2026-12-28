@@ -33,7 +33,7 @@ import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
 import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
 import ch.brickinventoryapp.uiinventory.ui.ManualTile
@@ -130,7 +130,7 @@ public fun MinifigTableRow(
         name = fig.figName,
         quantity = fig.totalQuantity ?: fig.quantity,
         imageLoader = imageLoader,
-        secondRow = fmtTag(fig.setAddedAt),
+        secondRow = fmtDay(fig.setAddedAt),
         onImageError = onError,
         onClick = onClick,
     )
@@ -240,7 +240,7 @@ private fun MinifigCardTexts(fig: FigureView) {
         // A shared helper (util/DateFormat.kt): it also handles timestamps without
         // milliseconds.
         val dateLabel = remember(fig.setAddedAt) {
-            fmtTag(fig.setAddedAt, DateYear.SHORT)
+            fmtDay(fig.setAddedAt, DateYear.SHORT)
         }
         if (dateLabel != null) {
             Text(

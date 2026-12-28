@@ -59,7 +59,7 @@ public fun LoadState(
 ) {
     when (display) {
         LoadingIndicator.LIST -> content()
-        LoadingIndicator.LOADS -> loading()
+        LoadingIndicator.LOADING -> loading()
         LoadingIndicator.ERROR -> StateHint(modifier) { ErrorHint(error, onAgain, errorClass, errorAction) }
         LoadingIndicator.NO_HITS -> StateHint(modifier, noHits)
         LoadingIndicator.EMPTY -> StateHint(modifier, empty)

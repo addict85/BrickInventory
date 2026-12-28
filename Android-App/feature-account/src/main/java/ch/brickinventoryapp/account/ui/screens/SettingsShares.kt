@@ -81,7 +81,7 @@ internal fun SharesPage(state: SharesUiState, actions: SharesActions, snackbarHo
             ErrorHint(error.message.sentence(), actions::load, error.kind, error.action)
             return@Subpage
         }
-        if (state.fetch is Load.Loads) LinearProgressIndicator(Modifier.fillMaxWidth().heightIn(min = 4.dp))
+        if (state.fetch is Load.Loading) LinearProgressIndicator(Modifier.fillMaxWidth().heightIn(min = 4.dp))
         if (!state.loaded) return@Subpage
         InviteSection(state, actions)
         SharesList(state, actions)

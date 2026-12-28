@@ -23,7 +23,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import ch.brickinventoryapp.management.ui.ManagementUiState
 import ch.brickinventoryapp.management.ui.viewmodel.BackgroundUiState
-import ch.brickinventoryapp.management.ui.viewmodel.Jobstart
+import ch.brickinventoryapp.management.ui.viewmodel.JobStart
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringActions
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringUiState
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
@@ -106,10 +106,10 @@ internal fun MonitoringRoute(
     }
     val cacheEvents = remember(mon, device) {
         CacheEvents(
-            defaultState = mon.defaults::defaultStateChoose,
+            defaultState = mon.defaults::chooseDefaultState,
             clearStore = device::clearStore,
             network = device::prewarm,
-            design = mon.defaults::designChoose,
+            design = mon.defaults::chooseDesign,
             cacheDuration = mon.settings::saveCacheDuration,
             cacheClear = mon.settings::cacheClear,
             limits = mon.settings::saveLimits,
@@ -212,17 +212,17 @@ private fun JobCard(
             JobHeader(jobKey, job)
             schedule?.let { ScheduleRow(jobKey, it, actions) }
 
-            val launch = { j: Jobstart -> actions.launch(j) }
+            val launch = { j: JobStart -> actions.launch(j) }
             when (jobKey) {
-                "csvImport" -> StartButton(Jobstart.CSV_RECONCILE, buttons, Icons.Default.Sync, R.string.monitoring_sync_now, launch)
-                "priceJob" -> StartButton(Jobstart.PRICE_RUN, buttons, Icons.Default.Refresh, R.string.monitoring_price_update, launch)
+                "csvImport" -> StartButton(JobStart.CSV_RECONCILE, buttons, Icons.Default.Sync, R.string.monitoring_sync_now, launch)
+                "priceJob" -> StartButton(JobStart.PRICE_RUN, buttons, Icons.Default.Refresh, R.string.monitoring_price_update, launch)
                 "imgDl" -> {
                     // The first one fetches the stock's images, the second the catalog's (as in the web app).
-                    StartButton(Jobstart.STOCK_IMAGES, buttons, Icons.Default.Download, R.string.monitoring_redownload_missing, launch)
-                    StartButton(Jobstart.CATALOG_IMAGES, buttons, Icons.Default.Download, R.string.monitoring_catalog_images, launch)
+                    StartButton(JobStart.STOCK_IMAGES, buttons, Icons.Default.Download, R.string.monitoring_redownload_missing, launch)
+                    StartButton(JobStart.CATALOG_IMAGES, buttons, Icons.Default.Download, R.string.monitoring_catalog_images, launch)
                 }
                 "instrQueue" ->
-                    StartButton(Jobstart.INSTRUCTIONS, buttons, Icons.Default.Download, R.string.monitoring_import_missing_instr, launch)
+                    StartButton(JobStart.INSTRUCTIONS, buttons, Icons.Default.Download, R.string.monitoring_import_missing_instr, launch)
             }
 
             if (jobKey == "bricksetRetry" && job.total > 0) {
@@ -318,7 +318,7 @@ private fun JobHeader(jobKey: String, job: JobStateView) {
 
 /** A start button: its label while it is not running, otherwise "starting…" or what it started. */
 @Composable
-private fun StartButton(job: Jobstart, buttons: Map<Jobstart, Message>, icon: ImageVector, label: Int, onStart: (Jobstart) -> Unit) {
+private fun StartButton(job: JobStart, buttons: Map<JobStart, Message>, icon: ImageVector, label: Int, onStart: (JobStart) -> Unit) {
     val text = buttons[job]?.sentence() ?: stringResource(label)
     FilledTonalButton(
         onClick = { onStart(job) },
@@ -334,7 +334,7 @@ private fun StartButton(job: Jobstart, buttons: Map<Jobstart, Message>, icon: Im
 @Composable
 private fun Queue(queue: Load<List<BricksetEntryView>>, actions: MonitoringActions) {
     when (queue) {
-        Load.Loads -> Box(Modifier.fillMaxWidth().padding(Spacing.small), Alignment.Center) {
+        Load.Loading -> Box(Modifier.fillMaxWidth().padding(Spacing.small), Alignment.Center) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
         is Load.Failure -> ErrorMessage(queue.message, style = MaterialTheme.typography.bodySmall)

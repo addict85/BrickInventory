@@ -30,7 +30,7 @@ internal class VoucherSteps(
     /** PDF viewer: a ticket from the server; the graph navigates and acknowledges. */
     fun openPdf(id: Int) = request(VoucherStep.PDF, id)
     fun openExport() = request(VoucherStep.EXPORT, null)
-    fun pdfAcknowledge() = state.update { it.copy(pdfTarget = null) }
+    fun acknowledgePdf() = state.update { it.copy(pdfTarget = null) }
 
     fun cancel() = state.update { it.copy(confirmation = null) }
 

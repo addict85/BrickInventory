@@ -2,7 +2,7 @@ package ch.brickinventoryapp.finances
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
-import ch.brickinventoryapp.finances.ui.screens.voucherTagColors
+import ch.brickinventoryapp.finances.ui.screens.voucherLabelColors
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -32,7 +32,7 @@ class VoucherTagContrastTest {
         compose.setContent {
             for (design in Design.entries) for (dark in listOf(false, true)) {
                 BrickInventoryManagerTheme(theme = design, dark = dark) {
-                    val (ground, ink) = voucherTagColors(MaterialTheme.colorScheme)
+                    val (ground, ink) = voucherLabelColors(MaterialTheme.colorScheme)
                     ratios["$design${if (dark) " dark" else ""}"] = contrast(ink, ground)
                 }
             }

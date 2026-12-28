@@ -52,8 +52,8 @@ import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.rememberTypedText
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -244,7 +244,7 @@ private fun PartsContent(
 ) {
     val stats = partsState.partsStats
     when (display) {
-        LoadingIndicator.LOADS -> SkeletonRaster(ReadableColumns(PART_COLUMN), tileHeight = 164.dp, spacing = Spacing.small)
+        LoadingIndicator.LOADING -> SkeletonRaster(ReadableColumns(PART_COLUMN), tileHeight = 164.dp, spacing = Spacing.small)
         LoadingIndicator.ERROR -> StateHint {
             ErrorHint(errorText, onRefresh, partsState.partsFetch.errorKind, partsState.partsFetch.errorAction)
         }
@@ -253,7 +253,7 @@ private fun PartsContent(
             if (stats != null) Box(Modifier.padding(Spacing.medium)) { PartsMetrics(stats) }
             StateHint {
                 NoHitsHint()
-                OutlinedButton(onClick = onReset, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+                OutlinedButton(onClick = onReset, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
                     Text(stringResource(R.string.search_clear_all))
                 }
             }

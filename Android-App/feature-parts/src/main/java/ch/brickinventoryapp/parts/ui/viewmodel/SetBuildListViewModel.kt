@@ -77,13 +77,13 @@ public class SetBuildListViewModel @Inject constructor(
 
     override fun refresh() {
         opened = true
-        _state.update { it.copy(fetch = Load.Loads) }
+        _state.update { it.copy(fetch = Load.Loading) }
         viewModelScope.launch { open() }
     }
 
     private suspend fun open() = coroutineScope {
         val saved = async { stored.load(setNumber) }
-        val set = async { source.resolveSetOn(setNumber, area.session.state.value.serverUrl) }
+        val set = async { source.resolveSetAt(setNumber, area.session.state.value.serverUrl) }
         // Without what is stored nothing is shown: the first change would overwrite it.
         val kept = when (val r = saved.await()) {
             is Outcome.Success -> r.data
@@ -112,7 +112,7 @@ public class SetBuildListViewModel @Inject constructor(
     }
 
     private suspend fun ownStock(parts: List<PlPart>): List<PlPart> =
-        source.withInventory(parts, onlyLose = false, withSubAccounts = false) ?: parts.map { it.copy(present = 0) }.also {
+        source.withInventory(parts, looseOnly = false, withSubAccounts = false) ?: parts.map { it.copy(present = 0) }.also {
             area.messages.show(area.messages.text(R.string.partslist_owned_error))
         }
 

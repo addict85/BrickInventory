@@ -65,7 +65,7 @@ import java.util.concurrent.ConcurrentHashMap
  *      without a code → red “the first time, the second factor only asks for the code”
  *   C  in qrFailed() the sentence always set → red “a second QR attempt
  *      after a successful sign-in reports no error”
- *   E  in setUpOne() the call sessionService.logout() removed → red “a different server
+ *   E  in startSetUp() the call sessionService.logout() removed → red “a different server
  *      signs out before the new address” (since S2 the QR path only signs out after the yes, see AC)
  *   F  sameOrigin() replaced with `!=` of the raw texts → red “the
  *      same server with a trailing slash does not sign out”
@@ -76,7 +76,7 @@ import java.util.concurrent.ConcurrentHashMap
  *   I  rememberPin() in loginWithQrToken() after qrLogin() → red “a
  *      QR code with a fingerprint pins before the first request” (test rewritten
  *      since O–Q: held, not remembered)
- *   O  in loginWithQrToken() back to rememberPin() instead of holdBefore() before qrLogin() →
+ *   O  in loginWithQrToken() back to rememberPin() instead of pinAhead() before qrLogin() →
  *      red “a failed QR code leaves no pin” and “… holds the
  *      pin …”
  *   P  the check previousPin() before the start removed → red “a QR code
@@ -114,7 +114,7 @@ import java.util.concurrent.ConcurrentHashMap
  *   Z  on a no, discardQr() not called → red “a no to the shown
  *      account …”; patch qr-no-without-discard
  * Counter-checks for the server switch via QR (added 12.11.2026; measurable only in CI without Gradle):
- *   AC loginWithQrToken() back to calling setUpOne() before the fetch (sign out right away) → red
+ *   AC loginWithQrToken() back to calling startSetUp() before the fetch (sign out right away) → red
  *      “a no to a different server's account …” and “… only after the yes …”;
  *      patch qr-switch-logs-out-immediately
  *   AD in qrFailed() without `!pairingWithSwitch` → red “if the pairing fails with
@@ -124,7 +124,7 @@ import java.util.concurrent.ConcurrentHashMap
  *      patch qr-switch-logout-on-new
  *   AF the collector in init no longer writes the form → red “the open form and the admin
  *      checkbox survive a process death”; patch login-form-not-saved
- *   AG the line with holdLeafBefore() removed in loginWithQrToken() → red “a QR code
+ *   AG the line with pinLeafAhead() removed in loginWithQrToken() → red “a QR code
  *      with a server key holds it …” (the comparison in PinTrust itself: CertificatePinTest AI)
  *   AH afterCertificateQuestion() without `confirmByLeaf` → red “the server key from the QR code
  *      answers the first contact …”; confirmByLeaf adopting without the comparison → red “a QR
@@ -166,8 +166,8 @@ class LoginViewModelTest {
             log += "pin:$key=$fingerprint"
         }
         override fun rememberedPin(key: String): String? = pins[key]
-        override fun holdBefore(key: String, fingerprint: String) { log += "vor:$key=$fingerprint" }
-        override fun holdLeafBefore(key: String, leaf: String) { log += "leaf:$key=$leaf" }
+        override fun pinAhead(key: String, fingerprint: String) { log += "vor:$key=$fingerprint" }
+        override fun pinLeafAhead(key: String, leaf: String) { log += "leaf:$key=$leaf" }
         override fun forgetRetained(key: String) { log += "vergiss:$key" }
         override fun pairingTarget(url: String?) { log += "ziel:$url" }
     }

@@ -117,7 +117,7 @@ private fun openAppSettings(context: Context) {
 public fun CameraPermissionHint(
     purpose: String,
     typeIn: String,
-    typeInOn: () -> Unit,
+    onTypeIn: () -> Unit,
     denied: Boolean = false,
     onAllow: () -> Unit,
 ) {
@@ -145,7 +145,7 @@ public fun CameraPermissionHint(
             Button(onClick = onAllow) {
                 Text(stringResource(if (denied) R.string.scanner_camera_settings else R.string.scanner_allow))
             }
-            TextButton(onClick = typeInOn, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+            TextButton(onClick = onTypeIn, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
                 Text(typeIn)
             }
         }

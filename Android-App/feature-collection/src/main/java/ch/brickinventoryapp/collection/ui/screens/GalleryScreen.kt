@@ -55,8 +55,8 @@ import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.rememberTabletopFold
 import ch.brickinventoryapp.ui.components.rememberTypedText
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -252,7 +252,7 @@ internal fun GalleryScreen(
                         events.search("")
                         uiState.resetFilters(events)
                     },
-                    empty = { GalleryEmpty(addOn = { showAddDialog = true }, onScanBarcode, admin = uiState.app.isAdmin) },
+                    empty = { GalleryEmpty(onAdd = { showAddDialog = true }, onScanBarcode, admin = uiState.app.isAdmin) },
                 ) { GalleryRaster(uiState, imageLoader, gridState, onSetClick) }
             }
         }
@@ -326,7 +326,7 @@ private fun GallerySearch(
         activeFilter = uiState.activeFilters(),
         onFilter = onFilter,
         // Scanning here searches the collection; the FAB's scan adds (or opens) a set instead.
-        scanOn = onSearchBarcode,
+        onScanNumber = onSearchBarcode,
         record = record,
         active = listOfNotNull(
             accountFilter(uiState.glance.householdMembers, uiState.accountChoice()) { events.account(ScopeFilter.ALL) },
@@ -358,7 +358,7 @@ private fun GalleryContent(
     val gallery = uiState.gallery
     val stats = gallery.stats
     when (display) {
-        GalleryDisplay.LOADS -> SkeletonRaster(
+        GalleryDisplay.LOADING -> SkeletonRaster(
             ReadableColumns(160.dp),
             tileHeight = 252.dp,
             headerRow = true,
@@ -379,7 +379,7 @@ private fun GalleryContent(
             // The figures refer to the whole collection — even with no hits.
             if (stats != null) GalleryMetrics(stats)
             NoHitsForSearch(searchText)
-            OutlinedButton(onClick = onReset, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+            OutlinedButton(onClick = onReset, colors = secondaryButtonColors(), border = secondaryButtonBorder()) {
                 Text(stringResource(R.string.search_clear_all))
             }
         }
@@ -392,7 +392,7 @@ private fun GalleryContent(
  * and below it the first steps as in the web app ([GalleryFirstSteps]); both go with the first set.
  */
 @Composable
-private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit, admin: Boolean) {
+private fun GalleryEmpty(onAdd: () -> Unit, onScanBarcode: () -> Unit, admin: Boolean) {
     GalleryHint {
         Image(painterResource(R.drawable.ic_logo), null, Modifier.size(64.dp))
         Text(stringResource(R.string.gallery_no_sets), fontWeight = FontWeight.SemiBold)
@@ -404,7 +404,7 @@ private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit, admin: Bo
         )
         // The same dialog as the plus button — no second entry path.
         ButtonStack {
-            Button(onClick = addOn, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, null, Modifier.size(withFont(18.dp)))
                 Spacer(Modifier.width(Spacing.small))
                 Text(stringResource(R.string.gallery_add_first))
@@ -413,7 +413,7 @@ private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit, admin: Bo
                 onClick = onScanBarcode,
                 modifier = Modifier.fillMaxWidth(),
                 colors = secondaryButtonColors(),
-                border = secondaryButtonRand()
+                border = secondaryButtonBorder()
             ) {
                 Icon(BarcodeSymbol, null, Modifier.size(withFont(18.dp)))
                 Spacer(Modifier.width(Spacing.small))

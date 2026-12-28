@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.openExtern
@@ -48,7 +48,7 @@ public fun PriceComparisonButton(url: String, addresses: AddressRules, onNoApp: 
         onClick = { if (!openExtern(context, addresses.external(url))) onNoApp() },
         modifier = modifier,
         colors = secondaryButtonColors(),
-        border = secondaryButtonRand(),
+        border = secondaryButtonBorder(),
     ) {
         Icon(Icons.Default.OpenInBrowser, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.tiny))

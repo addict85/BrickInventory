@@ -41,10 +41,10 @@ internal class CreateWithStore @Inject constructor(
         )
     )
 
-    override fun create(wish: EntryRequest): Flow<SetCreateStep> = flow {
-        val setNumber = wish.setNumber
+    override fun create(request: EntryRequest): Flow<SetCreateStep> = flow {
+        val setNumber = request.setNumber
         val before = store.area()
-        stream.create(wish).collect { s ->
+        stream.create(request).collect { s ->
             val e = (s as? SetCreateStep.Done)?.outcome
             if (e != null && !e.present && before != null && store.area() == before) {
                 val number = e.number ?: setNumber
@@ -54,7 +54,7 @@ internal class CreateWithStore @Inject constructor(
                 if (row != null) {
                     store.adoptGalleryRow(row, before, replaces = setNumber)
                 } else {
-                    store.applyChange(Editing.RecordSet(wish.copy(setNumber = number)), before)
+                    store.applyChange(Editing.RecordSet(request.copy(setNumber = number)), before)
                 }
             }
             emit(s)

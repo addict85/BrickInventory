@@ -47,7 +47,7 @@ import ch.brickinventoryapp.uistate.ListView
 @Composable
 public fun FilterSheetFrame(
     onClose: () -> Unit,
-    resetOn: (() -> Unit)?,
+    onReset: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Fully open right away: half-open, with large text, showed only the title and the first section,
@@ -71,8 +71,8 @@ public fun FilterSheetFrame(
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium
                 )
-                if (resetOn != null) {
-                    TextButton(onClick = resetOn) { Text(stringResource(R.string.filter_reset)) }
+                if (onReset != null) {
+                    TextButton(onClick = onReset) { Text(stringResource(R.string.filter_reset)) }
                 }
             }
             content()

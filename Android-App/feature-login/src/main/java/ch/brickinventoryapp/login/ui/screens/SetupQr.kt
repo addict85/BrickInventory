@@ -133,7 +133,7 @@ private fun QrTarget(
     onConfirmed: (Boolean) -> Unit
 ) {
     val view = remember(suggestion) { addresses.view(suggestion.url) }
-    val sofarHost = remember(suggestion, currentUrl) { qrSwitchesServer(currentUrl, suggestion.url, addresses) }
+    val previousHost = remember(suggestion, currentUrl) { qrSwitchesServer(currentUrl, suggestion.url, addresses) }
     Text(stringResource(R.string.setup_qr_target))
     if (view != null) {
         Text(
@@ -164,9 +164,9 @@ private fun QrTarget(
         }
     }
     Text(stringResource(R.string.setup_qr_hint))
-    if (sofarHost != null) {
+    if (previousHost != null) {
         Text(
-            stringResource(R.string.setup_qr_other_server, sofarHost),
+            stringResource(R.string.setup_qr_other_server, previousHost),
             color = MaterialTheme.colorScheme.error
         )
     }

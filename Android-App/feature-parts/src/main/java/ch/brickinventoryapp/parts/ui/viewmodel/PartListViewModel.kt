@@ -132,7 +132,7 @@ public class PartListViewModel @Inject constructor(
         )
     }
 
-    override fun setOnlyLose(on: Boolean): Unit = _uiState.update { it.copy(onlyLose = on) }
+    override fun setLooseOnly(on: Boolean): Unit = _uiState.update { it.copy(looseOnly = on) }
     override fun setWithSubAccounts(on: Boolean): Unit = _uiState.update { it.copy(withSubAccounts = on) }
 
     /**
@@ -144,7 +144,7 @@ public class PartListViewModel @Inject constructor(
         if (input.isNotBlank()) addAdd(input)
         val start = _uiState.value
         if (start.sets.isEmpty() || start.generating.loading) return
-        setList { it.copy(generating = Load.Loads, generated = false, parts = emptyList(), groups = emptyList()) }
+        setList { it.copy(generating = Load.Loading, generated = false, parts = emptyList(), groups = emptyList()) }
         viewModelScope.launch {
             val server = session.state.value.serverUrl
             val combined = linkedMapOf<String, PlPart>()
@@ -156,7 +156,7 @@ public class PartListViewModel @Inject constructor(
                         status = Message.Resource(R.string.partslist_loading_set, listOf(s.setNumber, i + 1, sets.size))
                     )
                 }
-                when (val r = source.resolveSetOn(s.setNumber, server)) {
+                when (val r = source.resolveSetAt(s.setNumber, server)) {
                     is Outcome.Success -> {
                         val (name, newValue) = r.data
                         incomplete = incomplete || !r.data.complete
@@ -193,7 +193,7 @@ public class PartListViewModel @Inject constructor(
         if (z.stock.running || z.parts.isEmpty()) return
         _uiState.update { it.copy(stock = Operation.Running) }
         viewModelScope.launch {
-            val newValue = source.withInventory(z.parts, z.onlyLose, z.withSubAccounts)
+            val newValue = source.withInventory(z.parts, z.looseOnly, z.withSubAccounts)
             if (newValue == null) {
                 _uiState.update { it.copy(stock = Operation.Done, status = Message.Resource(R.string.partslist_owned_error)) }
                 return@launch

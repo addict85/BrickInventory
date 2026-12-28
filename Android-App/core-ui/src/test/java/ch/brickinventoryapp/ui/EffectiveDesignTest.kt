@@ -71,7 +71,7 @@ class EffectiveDesignTest {
         assertTrue(brightnessSelectable(Design.WORKBENCH, systemColors = true, sdk = 31))
     }
 
-    // Counter-check: in appearance() `sdk >= SYSTEM_COLORS_AB_SDK`
+    // Counter-check: in appearance() `sdk >= SYSTEM_COLORS_MIN_SDK`
     // removed → red (Android 11); `dynamic ||` removed → red (Workbench dark).
     @Test
     fun `system colors apply only from Android 12 and always have a dark version`() {

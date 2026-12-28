@@ -263,8 +263,8 @@ class FormsAndMarginsTest {
         show {
             AcquisitionManagementRoute(vm, type = ItemKind.SET, id = Examples.SET, title = "Millennium Falcon", onBack = {})
         }
-        wait("purchase prices") { vm.manDetailState.value.acquisitions.isNotEmpty() }
-        val rows = vm.manDetailState.value.acquisitions.size
+        wait("purchase prices") { vm.manualDetailState.value.acquisitions.isNotEmpty() }
+        val rows = vm.manualDetailState.value.acquisitions.size
         assertEquals(
             "quantity as a label per row",
             rows,

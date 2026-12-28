@@ -858,7 +858,7 @@
             },
             {
               "in": "path",
-              "name": "acqId",
+              "name": "acquisitionId",
               "type": "Int"
             },
             {
@@ -878,7 +878,7 @@
             },
             {
               "in": "path",
-              "name": "acqId",
+              "name": "acquisitionId",
               "type": "Int"
             }
           ]
@@ -2405,7 +2405,7 @@
             },
             {
               "in": "path",
-              "name": "instrId",
+              "name": "instructionId",
               "type": "Int"
             }
           ]

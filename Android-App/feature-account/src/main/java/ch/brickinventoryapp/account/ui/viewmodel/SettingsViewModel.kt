@@ -164,7 +164,7 @@ public class SettingsViewModel @Inject constructor(
     override fun deleteAlarm(setNumber: String, condition: Condition): Unit =
         alarmLock { alerts.deletePriceAlert(setNumber, condition) }
 
-    override fun alarmDeleteReserve(alert: PriceAlertView): Unit = alarmDelete.reserve(alert)
+    override fun markAlertForDeletion(alert: PriceAlertView): Unit = alarmDelete.mark(alert)
 
     /** Without a hyphen, the first version applies ("10294" → "10294-1"), as when entering. */
     override fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
@@ -207,7 +207,7 @@ public class SettingsViewModel @Inject constructor(
     override fun switchLocationDefault(id: Int, isDefault: Boolean): Unit =
         locationLock { parts.setLocationDefault(if (isDefault) null else id).evaluate() }
 
-    override fun locationDeleteReserve(location: LocationEntryView): Unit = locationRoute.reserve(location)
+    override fun markLocationForDeletion(location: LocationEntryView): Unit = locationRoute.mark(location)
 
     override fun deleteLocation(id: Int): Unit = locationLock { parts.deleteLocation(id).evaluate() }
 

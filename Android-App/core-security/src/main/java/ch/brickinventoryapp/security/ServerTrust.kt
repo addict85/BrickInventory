@@ -152,12 +152,12 @@ internal class CertificatePrompt : CertificateQuestion {
         decide(pins) { CertificateCode.check(payload, it) }
 
     override fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck =
-        decide(pins) { if (it.kind in PUBLIC_CHAIN) CertificateCode.checkLeaf(leaf, it) else CodeCheck.FITS_NOT }
+        decide(pins) { if (it.kind in PUBLIC_CHAIN) CertificateCode.checkLeaf(leaf, it) else CodeCheck.DOES_NOT_MATCH }
 
     /** The one place where a code's verdict becomes a pin; a deviation from a code never does. */
     private fun decide(pins: PinStore, check: (CertificateUnresolved) -> CodeCheck): CodeCheck {
-        val f = _open.value ?: return CodeCheck.FITS_NOT
-        if (!f.confirmable) return CodeCheck.FITS_NOT
+        val f = _open.value ?: return CodeCheck.DOES_NOT_MATCH
+        if (!f.confirmable) return CodeCheck.DOES_NOT_MATCH
         return check(f).also { if (it == CodeCheck.MATCHES) adopt(pins, f) }
     }
 

@@ -60,7 +60,7 @@ import java.time.Instant
  *  - In declined() `codeNeeded` not set: "without a code the second factor requires the code field …" red; in changePassword()
  *    the code not passed to changePassword(): same check red (no
  *    "code" in the body).
- *  - In setUpSecondFactorOne() `d.otpauth` taken unchecked:
+ *  - In startSecondFactorSetUp() `d.otpauth` taken unchecked:
  *    "a foreign address instead of otpauth is not opened" red.
  *  - Patch step-up-proof-dropped (disableSecondFactor() sends no code): "new codes and turning off send
  *    the code from the step-up dialog" red. saveProfile() without the step-up (always StepUpProof()):
@@ -146,14 +146,14 @@ class AccountPageViewModelsTest {
 
     @Test
     fun `profile loads with the account page, not with the start password form`() {
-        val mask = CoroutineScope(tick).launch { profile.accountState.collect {} }
+        val form = CoroutineScope(tick).launch { profile.accountState.collect {} }
         clock.runCurrent()
-        assertEquals("the mask loads nothing", 0, server.requestCount)
+        assertEquals("the form loads nothing", 0, server.requestCount)
         server.enqueue(response("""{"success":false,"error":"aus"}""", 500))
         val page = CoroutineScope(tick).launch { profile.accountPage.collect {} }
         until("profile fetched") { server.requestCount == 1 }
         assertEquals("/api/v2/auth/profile", server.takeRequest().path)
-        mask.cancel()
+        form.cancel()
         page.cancel()
     }
 
@@ -319,14 +319,14 @@ class AccountPageViewModelsTest {
             "otpauth":"intent://totp/#Intent;scheme=otpauth;end"}"""
             )
         )
-        factor.setUpSecondFactorOne("Mein-Passwort-1")
+        factor.startSecondFactorSetUp("Mein-Passwort-1")
         until("setup") { factorState().secret != null }
         assertNull("only otpauth:// goes to ACTION_VIEW", factorState().otpauth)
         assertEquals("the key stays for typing it in", "JBSWY3DPEHPK3PXP", factorState().secret)
 
         val real = "otpauth://totp/BrickInventory%3Abrickfan?secret=JBSWY3DPEHPK3PXP"
         server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXQ","otpauth":"$real"}"""))
-        factor.setUpSecondFactorOne("Mein-Passwort-1")
+        factor.startSecondFactorSetUp("Mein-Passwort-1")
         until("second setup") { factorState().secret == "JBSWY3DPEHPK3PXQ" }
         assertEquals(real, factorState().otpauth)
     }

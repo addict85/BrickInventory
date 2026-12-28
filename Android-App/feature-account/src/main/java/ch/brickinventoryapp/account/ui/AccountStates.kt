@@ -28,7 +28,7 @@ public data class AccountUiState(
     val save: Operation = Operation.Done,
     /** What saving achieved. */
     val message: Message? = null,
-    /** Start-password mask: the server requires the second factor, show the code field. */
+    /** Start-password form: the server requires the second factor, show the code field. */
     val codeNeeded: Boolean = false,
 )
 
@@ -143,7 +143,7 @@ public data class AlarmOverviewUiState(
 
 /** The trash page: the list as the server sends it, and which entry is coming back right now. */
 internal data class TrashUiState(
-    val fetch: Load<Unit> = Load.Loads,
+    val fetch: Load<Unit> = Load.Loading,
     val entries: List<TrashItemView> = emptyList(),
     /** Id of the entry being restored or deleted: its buttons wait, a second tap would send twice. */
     val restoring: Int? = null,

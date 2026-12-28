@@ -71,7 +71,7 @@ class VoucherSheetDiscardTest {
                                     amount = a ?: state.amount, currency = c ?: state.currency
                                 )
                             },
-                            onPdfChoose = {},
+                            onChoosePdf = {},
                             onSave = {},
                             onClose = {
                                 closed++

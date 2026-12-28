@@ -130,7 +130,7 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
         MainScaffold(
             title = stringResource(title),
             navController = nav,
-            bottomNavItems = tabTheBar(),
+            bottomNavItems = bottomBarTabs(),
             snackbarHostState = remember { SnackbarHostState() },
             onTabTapped = {}
         ) {

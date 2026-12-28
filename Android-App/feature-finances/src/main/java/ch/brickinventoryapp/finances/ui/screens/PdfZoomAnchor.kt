@@ -7,14 +7,14 @@ import kotlin.math.roundToInt
 // PdfPages feeds it the layout from the last measurement.
 
 /** A visible page: top edge in the viewport and height, in pixels. */
-internal data class PagesSituation(val index: Int, val top: Int, val height: Int)
+internal data class PagesPosition(val index: Int, val top: Int, val height: Int)
 
 /**
  * Where to scroll after zooming by [f] so the point stays at [anchorY]; pages grow, margins do not.
  * @return first page and offset for scrollToItem; null without a visible page
  */
 internal fun zoomTargetY(
-    pages: List<PagesSituation>,
+    pages: List<PagesPosition>,
     anchorY: Float,
     f: Float,
     edgeTop: Int,

@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.DateYear
-import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.fmtDate
 import ch.brickinventoryapp.model.util.numberFormatLocale
 import ch.brickinventoryapp.model.util.percentSpacing
 import ch.brickinventoryapp.model.util.webGrouping
@@ -13,10 +13,10 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.Instant
 
-/** A date from the server response in the form of the app language — see fmtDatum. */
-public fun fmtTag(iso: String?, year: DateYear = DateYear.FULL): String? = fmtDatum(iso, appNumberLocale(), year)
+/** A date from the server response in the form of the app language — see fmtDate. */
+public fun fmtDay(iso: String?, year: DateYear = DateYear.FULL): String? = fmtDate(iso, appNumberLocale(), year)
 
-public fun fmtTag(time: Instant?, year: DateYear = DateYear.FULL): String? = fmtDatum(time, appNumberLocale(), year)
+public fun fmtDay(time: Instant?, year: DateYear = DateYear.FULL): String? = fmtDate(time, appNumberLocale(), year)
 
 /**
  * Amount for an input field: two decimal places in the app language's

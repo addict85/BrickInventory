@@ -63,8 +63,8 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
-import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
+import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredForm
+import ch.brickinventoryapp.account.ui.screens.StartPasswordForm
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailActions
@@ -500,8 +500,8 @@ class ScaffoldAndFormTest {
                     ),
                     object : LoginActions {},
                 )
-                1 -> StartPasswordMask(AccountUiState(save = Operation.Failed(Message.Text(error[1]))), { _, _, _ -> }, {})
-                else -> SecondFactorRequiredMask(
+                1 -> StartPasswordForm(AccountUiState(save = Operation.Failed(Message.Text(error[1]))), { _, _, _ -> }, {})
+                else -> SecondFactorRequiredForm(
                     SecondFactorUiState(active = false, fetch = Load.Failure(ErrorClass.SERVER, Message.Text(error[2]))),
                     {},
                     {},
@@ -524,7 +524,7 @@ class ScaffoldAndFormTest {
 
     @Test
     fun `start password form fills passwords automatically and shows them on request`() {
-        show { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
+        show { StartPasswordForm(AccountUiState(), { _, _, _ -> }, {}) }
         val fields = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
         assertEquals(
             "current, new and repeated password",
@@ -541,7 +541,7 @@ class ScaffoldAndFormTest {
     @Test
     fun `start password form stands in reading width on the tablet`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        show { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
+        show { StartPasswordForm(AccountUiState(), { _, _, _ -> }, {}) }
         val density = ctx.resources.displayMetrics.density
         val field = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().first().boundsInRoot
         assertTrue("field ${field.width / density} dp wide", field.width / density <= 561f)
@@ -642,7 +642,7 @@ class ScaffoldAndFormTest {
     @Test
     fun `start password form marks on submit what is missing and focuses the first field`() {
         var replaced = 0
-        show { StartPasswordMask(AccountUiState(), { _, _, _ -> replaced++ }, {}) }
+        show { StartPasswordForm(AccountUiState(), { _, _, _ -> replaced++ }, {}) }
         val button = compose.onNode(hasText(ctx.getString(R.string.account_password_button)) and hasClickAction())
         button.assertIsEnabled().performClick()
         compose.waitForIdle()

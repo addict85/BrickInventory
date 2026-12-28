@@ -85,7 +85,7 @@ internal class LoginViewModel @Inject constructor(
         val newValue = addresses.normalize(url)
         if (addresses.addressError(newValue, addresses.development) != null) return false
         viewModelScope.launch {
-            steps.setUpOne(newValue)
+            steps.startSetUp(newValue)
             _loginState.update { it.copy(setup = SetupCheck.Saved) }
         }
         return true

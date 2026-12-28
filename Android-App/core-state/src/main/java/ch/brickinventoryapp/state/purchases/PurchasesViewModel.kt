@@ -64,14 +64,14 @@ public class PurchasesViewModel @Inject constructor(
         viewModelScope.launch { changes.inventoryChanged().collect { loadNew() } }
     }
 
-    private val _manDetailState = MutableStateFlow(ManualItemDetailUiState())
-    public val manDetailState: StateFlow<ManualItemDetailUiState> = _manDetailState.asStateFlow()
+    private val _manualDetailState = MutableStateFlow(ManualItemDetailUiState())
+    public val manualDetailState: StateFlow<ManualItemDetailUiState> = _manualDetailState.asStateFlow()
 
     /** An entry's purchases, as its page reads them: whoever shows them loads them. */
     public fun purchasesOf(type: ItemKind, id: String, colorId: Int): StateFlow<ManualItemDetailUiState> =
-        manDetailState.refreshingOn(flowOf(Unit)) {
+        manualDetailState.refreshingOn(flowOf(Unit)) {
             if (type == ItemKind.SET) loadAcquisitions(id) else loadManualAcquisitions(type, id, colorId)
-        }.stateIn(viewModelScope, WHILE_SHOWN, manDetailState.value)
+        }.stateIn(viewModelScope, WHILE_SHOWN, manualDetailState.value)
 
     private val storageInput = pendingInput(writes)
 
@@ -87,11 +87,11 @@ public class PurchasesViewModel @Inject constructor(
 
     private fun load(type: ItemKind, id: String, colorId: Int) {
         viewModelScope.launch {
-            _manDetailState.update {
+            _manualDetailState.update {
                 // Another entry's history must not stay on screen.
                 val equal = it.itemId == id && it.colorId == colorId && it.itemType == type
                 it.copy(
-                    purchasesFetch = Load.Loads,
+                    purchasesFetch = Load.Loading,
                     itemType = type,
                     itemId = id,
                     colorId = colorId,
@@ -104,27 +104,27 @@ public class PurchasesViewModel @Inject constructor(
                 else  -> household.getPartAcquisitions(id, colorId)
             }
             when (r) {
-                is Outcome.Success -> _manDetailState.update {
+                is Outcome.Success -> _manualDetailState.update {
                     it.copy(acquisitions = r.data.purchases, acquisitionTotals = r.data.sums, purchasesFetch = Load.Data(Unit))
                 }
-                is Outcome.Failure -> _manDetailState.update { it.copy(purchasesFetch = loadError(r)) }
+                is Outcome.Failure -> _manualDetailState.update { it.copy(purchasesFetch = loadError(r)) }
             }
         }
     }
 
     public fun loadManualPriceHistory(type: ItemKind, id: String, colorId: Int = NO_COLOR) {
         viewModelScope.launch {
-            _manDetailState.update { it.copy(historyFetch = Load.Loads) }
+            _manualDetailState.update { it.copy(historyFetch = Load.Loading) }
             val r = if (type == ItemKind.FIG) finances.getFigPriceHistory(id) else finances.getPartPriceHistory(id, colorId)
             when (r) {
-                is Outcome.Success -> _manDetailState.update { it.copy(priceHistory = r.data, historyFetch = Load.Data(Unit)) }
-                is Outcome.Failure -> _manDetailState.update { it.copy(historyFetch = loadError(r)) }
+                is Outcome.Success -> _manualDetailState.update { it.copy(priceHistory = r.data, historyFetch = Load.Data(Unit)) }
+                is Outcome.Failure -> _manualDetailState.update { it.copy(historyFetch = loadError(r)) }
             }
         }
     }
 
     private fun loadNew() {
-        val st = _manDetailState.value
+        val st = _manualDetailState.value
         val kind = st.itemType ?: return
         if (st.itemId.isBlank()) return
         load(kind, st.itemId, st.colorId)
@@ -134,14 +134,14 @@ public class PurchasesViewModel @Inject constructor(
 
     override fun updateAcquisition(
         setNumber: String,
-        acqId: Int,
+        acquisitionId: Int,
         purchasePrice: Money?,
         condition: Condition?,
         quantity: Int?,
         date: String?
     ) {
         writes.launch {
-            when (val r = household.updateAcquisition(setNumber, acqId, purchasePrice, condition, quantity, date)) {
+            when (val r = household.updateAcquisition(setNumber, acquisitionId, purchasePrice, condition, quantity, date)) {
                 is Outcome.Success -> setChanged(r.data.summary)
                 is Outcome.Failure -> {
                     messages.show(messages.messageForSnackbar(r))
@@ -152,26 +152,26 @@ public class PurchasesViewModel @Inject constructor(
         }
     }
 
-    override fun deleteAcquisition(setNumber: String, acqId: Int) {
-        writes.launch { deleteSetPurchase(setNumber, acqId) }
+    override fun deleteAcquisition(setNumber: String, acquisitionId: Int) {
+        writes.launch { deleteSetPurchase(setNumber, acquisitionId) }
     }
 
-    private suspend fun deleteSetPurchase(setNumber: String, acqId: Int) {
-        when (val r = household.deleteAcquisition(setNumber, acqId)) {
+    private suspend fun deleteSetPurchase(setNumber: String, acquisitionId: Int) {
+        when (val r = household.deleteAcquisition(setNumber, acquisitionId)) {
             is Outcome.Success -> setChanged(r.data.summary)
             is Outcome.Failure -> messages.show(messages.messageForSnackbar(r)?.let { messages.text(R.string.vm_error, it) })
         }
     }
 
     /** A purchase that is only deleted once the snackbar ends without „undo“. */
-    public data class ReservedPurchase(val type: ItemKind, val id: String, val colorId: Int, val purchaseId: Int)
+    public data class MarkedPurchase(val type: ItemKind, val id: String, val colorId: Int, val purchaseId: Int)
 
-    public val markedPurchase: DeletionMark<PurchasesViewModel.ReservedPurchase> = DeletionMark<ReservedPurchase>(viewModelScope) { v ->
+    public val markedPurchase: DeletionMark<PurchasesViewModel.MarkedPurchase> = DeletionMark<MarkedPurchase>(viewModelScope) { v ->
         if (v.type == ItemKind.SET) deleteSetPurchase(v.id, v.purchaseId) else deleteManualPurchase(v.type, v.id, v.colorId, v.purchaseId)
     }
 
-    override fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int): Unit =
-        markedPurchase.reserve(ReservedPurchase(type, id, colorId, acqId))
+    override fun markPurchaseForDeletion(type: ItemKind, id: String, colorId: Int, acquisitionId: Int): Unit =
+        markedPurchase.mark(MarkedPurchase(type, id, colorId, acquisitionId))
 
     /** If the store has already taken over the set's new total, the tile follows; otherwise the state is fetched. */
     private suspend fun setChanged(adopted: Boolean) {
@@ -190,19 +190,19 @@ public class PurchasesViewModel @Inject constructor(
         type: ItemKind,
         id: String,
         colorId: Int,
-        acqId: Int,
+        acquisitionId: Int,
         unitPrice: Money?,
         condition: Condition?,
         quantity: Int?,
         date: String?,
     ) {
         writes.launch {
-            val tag = date?.let { catchUnlessCancelled { LocalDate.parse(it.take(10)) }.getOrNull() }
-            val req = PurchaseCorrection(price = unitPrice, condition = condition, quantity = quantity, datum = tag)
+            val day = date?.let { catchUnlessCancelled { LocalDate.parse(it.take(10)) }.getOrNull() }
+            val req = PurchaseCorrection(price = unitPrice, condition = condition, quantity = quantity, date = day)
             val r = if (type == ItemKind.FIG) {
-                household.updateFigAcquisition(id, acqId, req)
+                household.updateFigAcquisition(id, acquisitionId, req)
             } else {
-                household.updatePartAcquisition(id, colorId, acqId, req)
+                household.updatePartAcquisition(id, colorId, acquisitionId, req)
             }
             if (r is Outcome.Success) {
                 manualNew(type)
@@ -213,15 +213,15 @@ public class PurchasesViewModel @Inject constructor(
         }
     }
 
-    override fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acqId: Int) {
-        writes.launch { deleteManualPurchase(type, id, colorId, acqId) }
+    override fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acquisitionId: Int) {
+        writes.launch { deleteManualPurchase(type, id, colorId, acquisitionId) }
     }
 
-    private suspend fun deleteManualPurchase(type: ItemKind, id: String, colorId: Int, acqId: Int) {
+    private suspend fun deleteManualPurchase(type: ItemKind, id: String, colorId: Int, acquisitionId: Int) {
         val r = if (type == ItemKind.FIG) {
-            household.deleteFigAcquisition(id, acqId)
+            household.deleteFigAcquisition(id, acquisitionId)
         } else {
-            household.deletePartAcquisition(id, colorId, acqId)
+            household.deletePartAcquisition(id, colorId, acquisitionId)
         }
         when (r) {
             is Outcome.Success -> manualNew(type)
@@ -238,16 +238,16 @@ public class PurchasesViewModel @Inject constructor(
         type: ItemKind,
         id: String,
         colorId: Int,
-        acqId: Int,
+        acquisitionId: Int,
         toUserId: Int,
         onDone: (String?, Int, Int) -> Unit,
     ) {
         writes.launch {
             val req = PurchaseCorrection(owner = toUserId)
             val r = when (type) {
-                ItemKind.SET -> household.updateAcquisition(id, acqId, ownerUserId = toUserId)
-                ItemKind.FIG -> household.updateFigAcquisition(id, acqId, req)
-                else  -> household.updatePartAcquisition(id, colorId, acqId, req)
+                ItemKind.SET -> household.updateAcquisition(id, acquisitionId, ownerUserId = toUserId)
+                ItemKind.FIG -> household.updateFigAcquisition(id, acquisitionId, req)
+                else  -> household.updatePartAcquisition(id, colorId, acquisitionId, req)
             }
             when (r) {
                 is Outcome.Success -> {

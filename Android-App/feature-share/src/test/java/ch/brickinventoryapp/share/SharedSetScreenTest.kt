@@ -30,7 +30,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.address
 import ch.brickinventoryapp.ui.components.ZOOM_DIALOG_TAG
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.ui.util.fmtDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -162,7 +162,7 @@ class SharedSetScreenTest {
         )
         show()
         scrollTo(guest.text(R.string.detail_added))
-        compose.onNodeWithText(fmtTag(added)!!).assertExists()
+        compose.onNodeWithText(fmtDay(added)!!).assertExists()
     }
 
     @Test

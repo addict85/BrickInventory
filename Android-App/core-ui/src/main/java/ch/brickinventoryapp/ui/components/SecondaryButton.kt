@@ -32,7 +32,7 @@ public fun secondaryButtonColors(): ButtonColors = ButtonDefaults.outlinedButton
  * barely stood out from the background; locked lighter, but still recognizable as a button at 3:1.
  */
 @Composable
-public fun secondaryButtonRand(active: Boolean = true): BorderStroke =
+public fun secondaryButtonBorder(active: Boolean = true): BorderStroke =
     BorderStroke(
         1.dp,
         if (active) {

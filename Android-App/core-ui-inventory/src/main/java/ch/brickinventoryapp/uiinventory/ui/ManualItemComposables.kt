@@ -36,8 +36,8 @@ import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.components.rememberImageRequest
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -82,7 +82,7 @@ public fun AcquisitionSummarySection(
                 form = ButtonDefaults.outlinedShape,
                 surface = Modifier.heightIn(min = 28.dp),
                 contentColor = secondaryButtonColors().contentColor,
-                edge = secondaryButtonRand(),
+                edge = secondaryButtonBorder(),
                 inner = PaddingValues(horizontal = 10.dp, vertical = Spacing.hairline)
             ) {
                 Icon(Icons.Default.Edit, null, Modifier.size(withFont(14.dp)))

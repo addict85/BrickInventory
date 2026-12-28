@@ -53,12 +53,12 @@ import ch.brickinventoryapp.ui.components.ToggleRow
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.appLanguageOptions
 import ch.brickinventoryapp.ui.components.rememberMessages
+import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.description
 import ch.brickinventoryapp.ui.theme.ReadingWidth
-import ch.brickinventoryapp.ui.theme.SYSTEM_COLORS_AB_SDK
+import ch.brickinventoryapp.ui.theme.SYSTEM_COLORS_MIN_SDK
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import ch.brickinventoryapp.ui.theme.centeredUntil
@@ -211,7 +211,7 @@ public fun SettingsScreen(
         // on the running session.
         ServerCard(
             serverUrl = uiState.appState.serverUrl,
-            switchOn = exits::switchServer,
+            onSwitch = exits::switchServer,
             userCa = uiState.userCa,
             onUserCa = exits::setUserCa,
         )
@@ -303,7 +303,7 @@ private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceAction
 
     // Material You: in addition to the six designs, per device. System colors only
     // exist from Android 12; below that the switch is missing entirely.
-    if (android.os.Build.VERSION.SDK_INT >= SYSTEM_COLORS_AB_SDK) {
+    if (android.os.Build.VERSION.SDK_INT >= SYSTEM_COLORS_MIN_SDK) {
         SettingSwitch(
             R.string.settings_system_colors,
             R.string.settings_system_colors_hint,
@@ -433,7 +433,7 @@ private fun Signature(text: String) {
 @Composable
 private fun ServerCard(
     serverUrl: String,
-    switchOn: () -> Unit,
+    onSwitch: () -> Unit,
     userCa: Boolean,
     onUserCa: (Boolean) -> Unit,
 ) {
@@ -446,10 +446,10 @@ private fun ServerCard(
         Spacer(Modifier.height(Spacing.small))
         // 48 dp like the logout button: at the screen edge the touch area got clipped to the 40 dp shape.
         OutlinedButton(
-            onClick = switchOn,
+            onClick = onSwitch,
             modifier = Modifier.heightIn(min = 48.dp),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand()
+            border = secondaryButtonBorder()
         ) {
             Icon(Icons.Default.Cloud, null, modifier = Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
@@ -491,13 +491,13 @@ private fun PrivacyCard() {
         OutlinedButton(
             onClick = { openExtern(ctx, source) },
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(true),
+            border = secondaryButtonBorder(true),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SOURCE_LINK),
         ) { Text(stringResource(R.string.source_code)) }
         OutlinedButton(
             onClick = { licenses = true },
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(true),
+            border = secondaryButtonBorder(true),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(LICENSES_OPEN),
         ) { Text(stringResource(R.string.licenses_open)) }
         Text(stringResource(R.string.about_data_sources), style = MaterialTheme.typography.bodySmall)

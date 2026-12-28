@@ -16,5 +16,5 @@ internal interface SetDetailActions {
     fun setSetLocation(setNumber: String, location: String)
     fun loadLocationStock(owner: List<Int>)
     fun uploadInstruction(setNumber: String, file: FileRef)
-    fun deleteInstruction(setNumber: String, instrId: Int)
+    fun deleteInstruction(setNumber: String, instructionId: Int)
 }

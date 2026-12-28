@@ -226,7 +226,7 @@ internal fun LazyListScope.setDetailAlarmSection(
         }
         val alarm = alerts.firstOrNull { it.condition == condition }
         SectionCard(title = stringResource(R.string.detail_alert), outerGap = outerGap) {
-            // The condition switch only LOADS — it doesn't save. A switch
+            // The condition switch only LOADING — it doesn't save. A switch
             // is the question "what's set for used?", not an input. If
             // it saved here, switching alone would already create an alert in the
             // new condition. That `alarm` hangs on the condition above

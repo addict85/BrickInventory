@@ -107,12 +107,12 @@ class PartListViewModelTest {
         val asked = mutableListOf<String>()
         var brake: CompletableDeferred<Unit>? = null
         var stock: List<PlPart>? = null
-        override suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<ResolvedSet> {
+        override suspend fun resolveSetAt(setNumber: String, serverUrl: String): Outcome<ResolvedSet> {
             asked += setNumber
             brake?.await()
             return Outcome.Success(ResolvedSet("Name $setNumber", parts[setNumber].orEmpty()))
         }
-        override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = stock
+        override suspend fun withInventory(parts: List<PlPart>, looseOnly: Boolean, withSubAccounts: Boolean) = stock
         override fun sorted(parts: Collection<PlPart>) = parts.sortedBy { it.partNumber }
     }
 
