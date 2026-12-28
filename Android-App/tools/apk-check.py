@@ -32,6 +32,11 @@ BY_NAME = {
     'Landroidx/work/impl/WorkDatabase_Impl;': '<init>',
 }
 
+# Texts only the build without a store shows (AppVersion.storeUpdates). In the store build the
+# condition is a constant, so R8 rightly drops them with their branch. Named one by one, so that
+# any other lost string still counts.
+WITHOUT_STORE = {'about_updates_yourself', 'privacy_text_no_store'}
+
 # If it keeps its name in the APK, a rule holds the whole model package again.
 MODEL_SAMPLE = "Lch/brickinventoryapp/contract/SetItem;"
 
@@ -171,8 +176,11 @@ def main() -> int:
         for hit in re.finditer(r'R\.string\.([a-z0-9_]+)', kt.read_text(encoding='utf-8')):
             used.setdefault(hit.group(1), kt.name)
 
+    for name in sorted(WITHOUT_STORE - used.keys()):
+        findings.append(f'WITHOUT_STORE names R.string.{name}, which no source uses any more. Remove the entry.')
+
     missing = [(n, w) for n, w in sorted(used.items())
-               if re.search(rb'(?<![a-z0-9_])' + n.encode() + rb'(?![a-z0-9_])', arsc) is None]
+               if n not in WITHOUT_STORE and re.search(rb'(?<![a-z0-9_])' + n.encode() + rb'(?![a-z0-9_])', arsc) is None]
     print(f'  {len(used)} used strings checked, {len(missing)} missing in the APK')
     if missing:
         # Tells removed resources apart from renamed (obfuscated) ones.

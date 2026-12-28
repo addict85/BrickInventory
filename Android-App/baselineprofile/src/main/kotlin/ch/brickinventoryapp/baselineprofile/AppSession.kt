@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
@@ -30,7 +31,7 @@ internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
     device.wait(Until.hasObject(By.text(Pattern.compile("Continue|$TABS"))), WAIT_MS)
     if (device.hasObject(By.text(TABS))) return
     device.findObject(By.clazz(EDIT))?.text = account.server
-    device.findObject(By.text("Continue"))?.click()
+    tap(By.text("Continue"))
     device.wait(Until.hasObject(By.text(SIGN_IN)), WAIT_MS)
     trustCertificate(account.fingerprint)
     device.wait(Until.hasObject(By.text(SIGN_IN)), WAIT_MS)
@@ -39,9 +40,9 @@ internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
     val fields = device.findObjects(By.clazz(EDIT)).takeLast(2)
     fields.getOrNull(0)?.text = account.user
     fields.getOrNull(1)?.text = account.password
-    device.findObject(By.text(SIGN_IN))?.click()
+    tap(By.text(SIGN_IN))
     if (!device.wait(Until.hasObject(By.text(TABS)), WAIT_MS) && trustCertificate(account.fingerprint)) {
-        device.findObject(By.text(SIGN_IN))?.click()
+        tap(By.text(SIGN_IN))
         device.wait(Until.hasObject(By.text(TABS)), WAIT_MS)
     }
     if (!device.hasObject(By.text(TABS))) {
@@ -53,11 +54,11 @@ internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
 // the same way a user types it from the web app.
 private fun MacrobenchmarkScope.trustCertificate(fingerprint: String?): Boolean {
     if (fingerprint == null || !device.wait(Until.hasObject(By.text(UNKNOWN)), DIALOG_MS)) return false
-    device.findObject(By.text(MANUAL_COMPARE))?.click()
+    tap(By.text(MANUAL_COMPARE))
     val trust = By.text("Trust this certificate")
     device.wait(Until.hasObject(trust), WAIT_MS)
     device.findObject(By.clazz(EDIT).hasAncestor(By.hasDescendant(trust), DIALOG_DEPTH))?.text = fingerprint
-    device.findObject(trust)?.click()
+    tap(trust)
     return device.wait(Until.gone(By.text(UNKNOWN)), WAIT_MS)
 }
 
@@ -70,12 +71,16 @@ internal fun MacrobenchmarkScope.screenDump(): List<String> {
     return texts.take(SHOWN_TEXTS)
 }
 
-// A tab redrawn between finding and tapping leaves a stale node; find it again.
 internal fun MacrobenchmarkScope.openTab(label: String) {
+    device.wait(Until.hasObject(By.text(label)), DIALOG_MS)
+    tap(By.text(label))
+}
+
+// A node redrawn between finding and tapping is stale; find it again. The screen after the tap shows whether it counted.
+private fun MacrobenchmarkScope.tap(target: BySelector) {
     repeat(TAP_TRIES) {
-        val tab = device.wait(Until.findObject(By.text(label)), DIALOG_MS) ?: return
         try {
-            tab.click()
+            device.findObject(target)?.click()
             device.waitForIdle()
             return
         } catch (_: StaleObjectException) {
