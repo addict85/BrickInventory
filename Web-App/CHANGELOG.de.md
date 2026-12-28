@@ -23,6 +23,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Behoben
+
+- Bauliste eines Sets: Die Leiste mit der Zahl fehlender Teile und «BrickLink XML» steht am Ende der Liste und liegt nicht
+  mehr über den Zeilen.
+
 ## [2.3.0] - 2026-12-28
 
 Migrationen 0312–0322. Betreiber: Ab diesem Update muss jeder App-Zugang seine Anfragen signieren; nutzt noch jemand

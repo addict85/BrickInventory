@@ -23,6 +23,11 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Fixed
+
+- Build list of a set: the bar with the count of missing pieces and “BrickLink XML” stands at the end of the list and no
+  longer lies over the rows.
+
 ## [2.3.0] - 2026-12-28
 
 Migrations 0312–0322. Operators: every app access must sign its requests from this update on; read

@@ -1932,14 +1932,11 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-set-head[hidden],.pl-back[hidden]{display:none}
 .pl-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--b600);font-size:var(--fs-3)}
 .pl-set-title{font-size:var(--fs-5);margin:0 0 .25rem;overflow-wrap:anywhere}
-.pl-set-bar{position:sticky;bottom:1rem;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem .75rem;
+.pl-set-bar{display:flex;margin-top:var(--sp-3);align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem .75rem;
   border:1px solid var(--bdr);border-radius:var(--rad);background:var(--sur);box-shadow:var(--sh1)}
 .pl-set-bar[hidden]{display:none}
 /* Room for the button «Nach oben» below the last row, whose own button it covered. */
 #tab-partslist{padding-bottom:4.5rem}
-/* What floats at the bottom stays clear of the bar, and a focused field scrolls above it. */
-:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])){--pl-bar-top:calc(1rem + 3.7rem);scroll-padding-bottom:calc(var(--pl-bar-top) + .5rem)}
-:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) :is(.to-top,#toasts){bottom:calc(var(--pl-bar-top) + 12px)}
 .pl-missing{font-weight:700;color:var(--mut)}
 .pl-missing.some,.m-missing{font-weight:700;color:var(--txt)}
 #m-build-list{display:inline-flex;align-items:center;font-size:var(--fs-3)}
