@@ -167,6 +167,10 @@ export async function newChallenge(k: DevicesContext, f: Family, action: StepAct
   return { challenge, message: message(action, challenge), valid_until: validUntil };
 }
 
+/** What newChallenge() hands out. Other text cannot be a challenge, and a NUL in it would reach PostgreSQL as a
+ * failed statement: an answer 500 and an alarm for a mere wrong guess. */
+const CHALLENGE_FORM = /^[\w-]{43}$/;
+
 /** The challenge is consumed afterwards, even with a wrong signature: guessing costs a new one per attempt. */
 export async function resolveOne(
   k: DevicesContext,
@@ -174,6 +178,7 @@ export async function resolveOne(
   challenge: string,
   signatureB64: string,
 ): Promise<{ action: StepAction; validUntil: Date } | null> {
+  if (!CHALLENGE_FORM.test(challenge)) return null;
   const action = (await k.deviceKeys.takeChallenge(f, challenge)) as StepAction | null;
   if (!action) return null;
   const key = readKey((await k.deviceKeys.familyKey(f, k.config.deviceKeyLegacyUntil)) ?? '');

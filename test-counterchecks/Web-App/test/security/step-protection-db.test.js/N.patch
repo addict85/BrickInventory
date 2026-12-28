@@ -1,0 +1,16 @@
+Counter-check N of Web-App/test/security/step-protection-db.test.js
+Breaks: the form of a challenge is not checked before the database sees it
+Red: text that cannot be a challenge is refused like a wrong one
+
+diff --git a/Web-App/src/devices/deviceChallenge.ts b/Web-App/src/devices/deviceChallenge.ts
+index 772683d5..e5e6d08f 100644
+--- a/Web-App/src/devices/deviceChallenge.ts
++++ b/Web-App/src/devices/deviceChallenge.ts
+@@ -178,7 +178,6 @@ export async function resolveOne(
+   challenge: string,
+   signatureB64: string,
+ ): Promise<{ action: StepAction; validUntil: Date } | null> {
+-  if (!CHALLENGE_FORM.test(challenge)) return null;
+   const action = (await k.deviceKeys.takeChallenge(f, challenge)) as StepAction | null;
+   if (!action) return null;
+   const key = readKey((await k.deviceKeys.familyKey(f, k.config.deviceKeyLegacyUntil)) ?? '');

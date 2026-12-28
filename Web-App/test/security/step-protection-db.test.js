@@ -42,6 +42,7 @@
  *      for every action → red in the same test (second factor no longer 403); in
  *      requireRevealApproval() the proof skipped → red in the same test (PIN 200
  *      without proof); openProvenApproval() not called → red: “… then stays open”.
+ *   N  CHALLENGE_FORM not checked in resolveOne() → red: “text that cannot be a challenge …” (500)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -341,6 +342,17 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     });
     assert.equal(subsequent.status, 400, 'A challenge is valid exactly once');
     assert.equal((await plaintext({ token })).status, 403);
+  });
+
+  await t.test('text that cannot be a challenge is refused like a wrong one, not with an error', async () => {
+    for (const challenge of ['\0', `${'a'.repeat(42)}\0`, 'John Doe']) {
+      const r = await callFn('/device/step/approval', {
+        method: 'POST',
+        token,
+        body: { challenge, signature: 'QUJD' },
+      });
+      assert.deepEqual([r.status, r.body.code], [400, 'step_signature_invalid'], JSON.stringify(challenge));
+    }
   });
 
   await t.test('a challenge is only good for its action', async () => {
