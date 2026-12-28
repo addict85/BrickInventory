@@ -14,8 +14,8 @@ import java.util.Base64
  * EKU serverAuth, or no EKU extension at all. The certificates
  * are fixed test data generated with openssl (root, three leaves for localhost).
  *
- * Counter-check: in chainMatchesPin() `|| !forServer(chain[0])` removed → red “a
- * certificate for a different purpose does not match the pin”;
+ * Counter-check:
+ *   A  in chainMatchesPin() `|| !forServer(chain[0])` removed → red “a certificate for a different purpose …”
  */
 class PinPurposeTest {
 

@@ -19,7 +19,7 @@ import kotlin.coroutines.CoroutineContext
  *
  * Counter-checks (measured red as patches in CI):
  *   schedule-throws         schedule() passes the error on (getOrThrow) → red „einplanen meldet …“
- *   scheduler-in-caller      WorkManagerAlertPlanner without withContext(io) → red „der Planer wechselt …“
+ *   A                       WorkManagerAlertPlanner without withContext(io) → red „der Planer wechselt …“
  */
 class AlertScheduleTest {
 

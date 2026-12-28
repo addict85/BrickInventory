@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
  * fresh one; the price alert asks again only when the server was unreachable.
  *
  * Counter-checks (seen red):
- *   cleaner-keeps-notice   PartListsCleaner without cancel(DONE_ID) → red „the notification goes …“
+ *   A                      PartListsCleaner without cancel(DONE_ID) → red „the notification goes …“
  *   alarm-retry-lost       PriceAlertWorker returns success() also for an unreachable server → red „unreachable asks again“
  *   alarm-locked-leaks     message() without setPublicVersion → red „locked only the hint“
  */

@@ -32,7 +32,7 @@ import java.io.File
  *
  * Counter-checks (measured red as patches, Robolectric, in CI):
  *   preview-in-cache           the store under cacheDir → red “the store lies under filesDir”
- *   network-state-hotspot-as-wifi   a metered Wi-Fi counts as Wi-Fi → red “a metered Wi-Fi …”
+ *   B                               a metered Wi-Fi counts as Wi-Fi → red “a metered Wi-Fi …”
  *   network-state-without-roaming       roaming never detected → red “abroad …”
  *   prewarm-default-mobile    default for mobile true → red “by default warming happens only on Wi-Fi”
  */

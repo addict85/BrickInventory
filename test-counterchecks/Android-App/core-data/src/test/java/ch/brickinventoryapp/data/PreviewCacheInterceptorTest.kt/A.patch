@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/PreviewCacheInterceptorTest.kt
+Breaks: the interceptor reads the body the caller still needs
+Red: a fetched preview is stored, and the caller gets it whole
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/cache/PreviewCacheInterceptor.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/cache/PreviewCacheInterceptor.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/cache/PreviewCacheInterceptor.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/cache/PreviewCacheInterceptor.kt
+@@ -45,7 +45,7 @@ internal class PreviewCacheInterceptor(
+         val response = chain.proceed(outgoing.build())
+         if (response.isSuccessful) {
+             // peekBody instead of body.bytes(): the caller still reads the body, which can be read only once.
+-            val bytes = runCatching { response.peekBody(PREVIEW_MAX_BYTES).bytes() }.getOrNull()
++            val bytes = runCatching { response.body.bytes() }.getOrNull()
+             // Only the warmer's requests carry the tag (PreviewPrewarmer); a warmed image becomes a used one by itself
+             // when it is viewed and renewed.
+             if (bytes != null && bytes.isNotEmpty()) preview.write(address, bytes, speculative, response.header("ETag"))

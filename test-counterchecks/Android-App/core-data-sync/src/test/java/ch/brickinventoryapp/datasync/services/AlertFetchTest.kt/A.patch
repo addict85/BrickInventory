@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/services/AlertFetchTest.kt
+Breaks: AlertFetch.fetch() treats the first pass like every other one
+Red: the first pass only marks and reports nothing
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/alert/AlertFetch.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/alert/AlertFetch.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/alert/AlertFetch.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/alert/AlertFetch.kt
+@@ -57,7 +57,6 @@ internal object AlertFetch {
+         // nothing at all than a wrong one. A server that doesn't know the field
+         // is an older version; then it stays with mail dispatch.
+         val newMark = response.mark?.takeIf { it.isNotBlank() } ?: return Outcome.Failed
+-        if (mark.isNullOrBlank()) return Outcome.Marked(newMark)
+         return Outcome.Fetched(response.alerts, newMark)
+     }
+ 

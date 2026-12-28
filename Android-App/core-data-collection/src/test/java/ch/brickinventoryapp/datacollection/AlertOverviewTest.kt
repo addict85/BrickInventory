@@ -15,14 +15,14 @@ import retrofit2.http.PUT
  * The price alert overview exists in the app just as in the web app: an alert
  * that only stands in the detail of its set can only be found if one already knows the set.
  *
- * Loading, changing, deleting after confirmation, click, state words, preview image and saving on “Done” are checked, drawn, by PriceAlertsDisplayTest.
+ * Loading, changing, deleting after confirmation, click, state words, preview image and saving on
+ * “Done” are checked, drawn, by PriceAlertsDisplayTest.
+ *
+ * Counter-check:
+ *   A  the address of the overview in SetsApi changed → red “the app fetches all alerts via the common route”
  */
 class AlertOverviewTest {
 
-    /**
-     * Executed against a test server. Counter-check: in
-     * SetsApi `@GET("api/v2/alerts")` to "api/v2/alarme" → red.
-     */
     @Test
     fun `the app fetches all alerts via the common route`() {
         val paths = PathServer("/api/v2/alerts" to """{"success":true,"alerts":[]}""")

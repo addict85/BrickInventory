@@ -28,7 +28,7 @@ import java.io.IOException
  * stores the warmer's requests as speculative.
  *
  * Counter-checks (measured red as patches):
- *   interceptor-reads-body        body.bytes() instead of peekBody → red “a fetched preview …”
+ *   A                             body.bytes() instead of peekBody → red “a fetched preview …”
  *   interceptor-without-marker         speculative always false → red “a request of the warmer …”
  *   (19.12.2026; the store is now the only place of thumbnails)
  *   interceptor-without-fresh-answer   the fresh() shortcut removed → red “a fresh preview answers from the store …”

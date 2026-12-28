@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/PreviewDeviceTest.kt
+Breaks: a metered Wi-Fi counts as Wi-Fi
+Red: a metered Wi-Fi counts as mobile
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt
+@@ -81,7 +81,7 @@ public class NetworkState internal constructor(private val measure: () -> Kind)
+             val capabilities = cm.getNetworkCapabilities(network) ?: return Kind.NO_NETWORK
+             if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return Kind.NO_NETWORK
+ 
+-            val metered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
++            val metered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+ 
+             return when {
+                 capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->

@@ -57,9 +57,9 @@ import javax.net.ssl.SSLContext
  * built as NetworkModule builds it; the "system" roots are a trust store with one test root,
  * so the chain is publicly valid for the system check.
  *
- * Counter-check: transcriptNeeded for
- * FIRST_CONTACT and KEY_NEW again `SDK_INT < 36` → red “on API 36 first contact and a new server
- * key …” (“a tap is not enough on first contact”).
+ * Counter-check:
+ *   A  transcriptNeeded false for FIRST_CONTACT → red “on API 36 first contact and a new server
+ *      key …” (“a tap is not enough on first contact”).
  *
  * The trust manager is shared per process (ServerClient.trustServer); Robolectric keeps one per
  * API level, so this class must stay the only one on API 36 and runs as one test.

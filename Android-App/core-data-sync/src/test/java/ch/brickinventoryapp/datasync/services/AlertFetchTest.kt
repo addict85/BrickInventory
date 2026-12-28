@@ -33,6 +33,9 @@ import java.util.Locale
  *
  * That's why [AlertFetch.fetch] takes the query as a parameter and
  * not the BrickRepository — the reasoning is there.
+ *
+ * Counter-check:
+ *   A  the first pass treated like every other one → red “the first pass only marks and reports nothing”
  */
 class AlertFetchTest {
 

@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/ServerTrustApi36Test.kt
+Breaks: a first contact counts with a tap
+Red: on API 36 first contact and a new server key need the transcript, a tap is not enough
+
+diff --git a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
+--- a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
++++ b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
+@@ -46,7 +46,7 @@ public class CertificateUnresolved(
+      * system enforces Certificate Transparency on the app's own TrustManager path is unproven.
+      * What is not [confirmable] needs none.
+      */
+-    public val transcriptNeeded: Boolean get() = confirmable
++    public val transcriptNeeded: Boolean get() = confirmable && kind != Kind.FIRST_CONTACT
+ 
+     public enum class Kind {
+         /** First contact, the chain is publicly valid: the fingerprint is typed in ([transcriptNeeded]). */

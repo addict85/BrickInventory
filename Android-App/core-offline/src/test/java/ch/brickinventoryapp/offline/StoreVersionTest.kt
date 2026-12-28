@@ -44,7 +44,7 @@ import org.junit.Test
  * Counter-checks (measured red as patches):
  *   store-figure-field-renamed     in MinifigRow `fig_number` without SerialName → red „eine alte Zeile …“
  *   store-purchase-field-swapped     in the purchase store row avgPrice and purchasePrice swapped → red "every field …"
- *   store-version-ignored        dekodiere() reads every version with today's reader → red „eine unbekannte Fassung …“
+ *   C                            decode() reads a newer version with today's reader → red „eine unbekannte Fassung …“
  *   pitest: StoreShape.decode taking its short way for another row version or under a strict Json, or the row's
  *   version column written as 0 → red "the version column picks the reader" (KILLED, SURVIVED before)
  */
