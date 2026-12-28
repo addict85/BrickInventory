@@ -286,7 +286,8 @@ Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit (play)
 The reasoning behind a change is in its commit message (`git log -p`; English
 since 23 Dec 2026, German before); what operators do on an update is in
 [`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.md), a short list in
-[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.md). The
+[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.md), for the app in
+[`Android-App/CHANGELOG.md`](Android-App/CHANGELOG.md). The
 invariants of the app are in
 [`Android-App/INVARIANTS.md`](Android-App/INVARIANTS.md).
 

@@ -168,7 +168,7 @@ class LargeStockBenchmark {
     // The seeded parts sort below the set parts: the search brings one onto the screen to open it.
     private fun androidx.benchmark.macro.MacrobenchmarkScope.openSeededPart() {
         val seeded = By.text(Pattern.compile("$SEEDED_PREFIX\\d+.*"))
-        typeIntoSearch(SEEDED_PREFIX)
+        typeInto(SEEDED_PREFIX)
         checkNotNull(device.wait(Until.findObject(seeded), WAIT_MS)) { "no seeded part" }.click()
         check(device.wait(Until.hasObject(By.desc(INCREASE)), WAIT_MS)) { "the part's detail did not open" }
     }
@@ -183,11 +183,11 @@ class LargeStockBenchmark {
         // again per try: a sync that lands meanwhile can redraw the list and drop the first query.
         val seeded = By.text(Pattern.compile("$SEEDED_PREFIX\\d+.*"))
         val arrived = (1..SEARCH_TRIES).any {
-            typeIntoSearch(SEEDED_PREFIX)
+            typeInto(SEEDED_PREFIX)
             device.wait(Until.hasObject(seeded), SYNC_MS / SEARCH_TRIES)
         }
         val shown = screenDump()
-        typeIntoSearch("")
+        typeInto("")
         device.waitForIdle()
         // The CI log shows only this message: what the screen showed instead tells the cause.
         check(arrived) { "the seeded parts did not arrive; on screen: $shown" }

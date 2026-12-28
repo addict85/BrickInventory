@@ -1,0 +1,55 @@
+# Changes of the Android app
+
+*[Deutsch](CHANGELOG.de.md) · English*
+
+What users notice in each version of the app, newest first; versions up to 2026.12.27.1 have no section. The version is
+the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-RELEASE.md)). The web app has its own list:
+[`Web-App/CHANGELOG.md`](../Web-App/CHANGELOG.md).
+
+## [Unreleased]
+
+## [2026.12.29.1] - 2026-12-29
+
+A server from version 2.3.0 on asks every app to sign its requests. If the app wants a new sign-in after the server's
+update, sign in once more; changes not yet sent stay on the device.
+
+### Added
+
+- The app tells apart why a server does not bind a device: if it cannot be bound at all, the app says so at the sign-in
+  and on the devices page and names what the server's operator can do, instead of asking you to sign in again and again.
+- A server can also bind devices without key attestation, for example with a custom Android, if its operator allows it;
+  the devices list marks them.
+
+### Changed
+
+- Thumbnails already on the phone appear at once, even if your server is slow or out of reach; newer images are fetched
+  in the background.
+- A set's detail leads to its parts and minifigures right at the top.
+- A tap on the widget opens the finances.
+- Setup shows only one highlighted button at a time, and the other one is easy to see. The field for the one-time code
+  has a shorter name, and the catalog search has room at a large font size.
+- The privacy policy says exactly what stays on the device after signing out, what is kept of a voucher, and that opening
+  a share contacts the server in its link. In the version without Google services it names only what that version contains.
+- The version without Google services says in the settings that it does not announce updates.
+
+### Fixed
+
+- A filter on an account or storage location without sets no longer leaves an empty gallery with no way out: the filter
+  stays visible and can be removed.
+- Letters no longer disappear while you type quickly into a search field.
+- Scanning a barcode no longer ends without a result when checking your own collection fails.
+- The scanner no longer keeps reading camera images behind the dialog of a hit, which saves battery.
+- A price alert shows the currency it was saved in, even after you change your currency.
+- Without BrickLink access the price alerts page says that no alert can go off, and offers no new one.
+- On a server that does not ask LEGO for balances, the vouchers page no longer offers a balance check.
+- Searching in a shared collection sends fewer requests, and a server that reports wrong totals no longer keeps the app
+  loading.
+
+### Security
+
+- An edit that is being sent while you switch accounts can no longer go out under the other account.
+- Signing out at an unlucky moment no longer ends the next sign-in right away; the count of wrong app PIN tries survives
+  the app being killed.
+
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...HEAD
+[2026.12.29.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.27.1...android-v2026.12.29.1

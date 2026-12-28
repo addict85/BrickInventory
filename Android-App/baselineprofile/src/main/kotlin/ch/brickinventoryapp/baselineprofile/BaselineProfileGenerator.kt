@@ -65,7 +65,7 @@ class BaselineProfileGenerator {
     fun galleryAndSetDetail() = journey {
         openTab("Sets")
         flingList(times = 2)
-        typeIntoSearch(SAMPLE_SEARCH)
+        typeInto(SAMPLE_SEARCH)
         openSet(Pattern.compile("$SAMPLE_SET.*"))
         // In sight below the set's name, before anything is scrolled away.
         val contents = device.wait(Until.findObject(By.text(CONTENTS)), WAIT_MS)

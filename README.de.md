@@ -287,7 +287,8 @@ Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`,
 seit dem 23.12.2026 englisch, davor deutsch);
 was Betreiber beim Update tun, in
 [`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.de.md), eine kurze Liste in
-[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.de.md). Die
+[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.de.md), für die App in
+[`Android-App/CHANGELOG.md`](Android-App/CHANGELOG.de.md). Die
 Invarianten der App stehen in
 [`Android-App/INVARIANTEN.md`](Android-App/INVARIANTEN.md).
 
