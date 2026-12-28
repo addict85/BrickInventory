@@ -66,6 +66,8 @@ Gerät eigene APKs. Nachweisbar ist die Herkunft des eingelieferten Bundles
 - `SOURCE_DATE_EPOCH` = Zeit des Commits, `rewrite-timestamp=true`: Datei- und Bildzeiten folgen dem
   Commit statt der Uhr; `dist/version.json` trägt dieselbe Zeit (`scripts/version.js`).
 - Gebaut ohne Cache (`no-cache: true`).
+- Was die Werkzeuge über Tag und Stunde notieren, wird entfernt: das Protokoll von `apk` und das Datum,
+  das `adduser` in `/etc/shadow` schreibt.
 
 **Selbst prüfen** (das Manifest einer Plattform, ohne Bescheinigungen):
 

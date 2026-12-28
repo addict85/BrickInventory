@@ -66,6 +66,8 @@ device from it. What can be proven is the origin of the delivered bundle
 - `SOURCE_DATE_EPOCH` = time of the commit, `rewrite-timestamp=true`: file and image times follow the
   commit instead of the clock; `dist/version.json` carries the same time (`scripts/version.js`).
 - Built without a cache (`no-cache: true`).
+- What the build tools note about the day and the hour is removed: the log of `apk` and the date
+  `adduser` writes into `/etc/shadow`.
 
 **Check it yourself** (the manifest of one platform, without attestations):
 
