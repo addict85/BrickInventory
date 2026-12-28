@@ -80,7 +80,7 @@ class MissingPartsRepositoryTest {
     fun `online the list goes out at once, whole, and nothing is left behind`() = runBlocking {
         assertEquals(Outcome.Success(Unit), repository.save(SET, two))
         assertEquals(listOf("""{"parts":[{"part_number":"3001","color_id":4,"quantity":2}],"minifigs":[]}"""), bodies)
-        assertEquals(emptyList<Any>(), outbox.all("a") + outbox.begun("a"))
+        assertEquals(emptyList<Any>(), outbox.all("a") + outbox.started("a"))
         assertEquals("whoever shows the count asks again", UnsentMissing(null, saves = 1), repository.observeUnsent(SET).first())
     }
 

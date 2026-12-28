@@ -92,7 +92,7 @@ unknown host appears first as «Fremder Server» (foreign server) and needs an e
 planted link needs. Details: `docs/APP-LINKS.md`.
 
 **No revocation under an own pin.** Under a pinned own CA the app checks
-no revocation (`fitsToPin`, `isRevocationEnabled = false`): Caddy's internal CA
+no revocation (`chainMatchesPin`, `isRevocationEnabled = false`): Caddy's internal CA
 publishes neither a revocation list nor OCSP, and a query would reveal the
 server to third parties. A stolen key of the own CA stays valid until the operator
 creates a new root and the devices pair again (scan the QR code or type the fingerprint);

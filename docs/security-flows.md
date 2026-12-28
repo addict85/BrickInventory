@@ -64,10 +64,10 @@ sequenceDiagram
   and code in the database; three failed attempts), `src/account/login/loginFlow.ts` (`fp`, `leaf` only via TLS),
   `src/infra/tlsRoot.ts` (`fp` = SPKI SHA-256, Base64).
 - App: `feature-login/…/login/ui/QrLogin.kt` (format, `fp`/`leaf` only with `https://`),
-  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `fitsToPin`, `carriesPin`),
+  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `chainMatchesPin`, `carriesPin`),
   `core-security/…/security/CertificateCode.kt`.
 - A pin on a private root does not check revocation lists (`isRevocationEnabled = false` in
-  `fitsToPin`); see SECURITY-DESIGN.md, “Android: resilience”.
+  `chainMatchesPin`); see SECURITY-DESIGN.md, “Android: resilience”.
 
 ## 3. Device token and signed requests
 

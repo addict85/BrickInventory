@@ -6,10 +6,10 @@ diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/
 --- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Prewarm.kt
 +++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Prewarm.kt
 @@ -114,7 +114,6 @@
-         area.launch {
+         scope.launch {
              delay(PreviewWarming.RAMP_UP_MS)
              // Check network state and space first, otherwise every start costs four list fetches for nothing.
 -            if (!prewarmer.mayStart()) return@launch
-             val basis = catchUnlessCancelled { prefs.serverUrlNow() }.getOrNull().orEmpty()
-             if (basis.isBlank()) return@launch
-             prewarmer.prewarm(imageAddressesTheCollection(sets, parts, figures, accountView, viewport, basis))
+             val baseUrl = catchUnlessCancelled { prefs.serverUrlNow() }.getOrNull().orEmpty()
+             if (baseUrl.isBlank()) return@launch
+             prewarmer.prewarm(collectionImageAddresses(sets, parts, figures, accountView, viewport, baseUrl))

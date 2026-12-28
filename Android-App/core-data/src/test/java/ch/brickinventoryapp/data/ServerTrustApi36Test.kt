@@ -15,7 +15,7 @@ import ch.brickinventoryapp.dataremote.testing.testTrustCipher
 import ch.brickinventoryapp.dataremote.token.TokenStore
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.fingerprintReadable
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.RequestKeyStore
@@ -69,7 +69,7 @@ import javax.net.ssl.SSLContext
 class ServerTrustApi36Test {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
-    private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val folder = File(System.getProperty("java.io.tmpdir"), "bim-api36-${System.nanoTime()}").apply { mkdirs() }
     private val saved = PROPERTIES.associateWith { System.getProperty(it) }
     private var server = MockWebServer()
@@ -97,7 +97,7 @@ class ServerTrustApi36Test {
     @After
     fun tearDown() {
         saved.forEach { (k, v) -> if (v == null) System.clearProperty(k) else System.setProperty(k, v) }
-        area.cancel()
+        scope.cancel()
         runCatching { server.shutdown() }
         folder.deleteRecursively()
     }
@@ -108,7 +108,7 @@ class ServerTrustApi36Test {
         runBlocking {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "api36-${System.nanoTime()}.preferences_pb") }
             val device = TestDevice(ctx, store, testTrustCipher())
-            tokens = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+            tokens = testTokenStore(store, PlainVault, device, scope).also { it.waitOnStart() }
             NetworkStores(tokens, device.trust, RequestKeyStore.NONE, ProofOrigin())
         }
     }
@@ -163,17 +163,17 @@ class ServerTrustApi36Test {
 
         // The same server restarted on another port, now with a different key under the same root.
         val root = network.trust.pin(own())!!
-        val leaf = network.trust.pin(sheetPinKey(own()))!!
+        val leaf = network.trust.pin(leafPinKey(own()))!!
         server.shutdown()
         launch(PUB_SHEET_B_KEY, listOf(PUB_SHEET_B, PUB_ZW_B))
         network.trust.rememberPin(own(), root)
-        network.trust.rememberPin(sheetPinKey(own()), leaf)
+        network.trust.rememberPin(leafPinKey(own()), leaf)
         assertFalse(fetch())
         val changed = question.open.value!!
         assertEquals(CertificateUnresolved.Kind.KEY_NEW, changed.kind)
         assertTrue(changed.transcriptNeeded)
         assertFalse("a tap is not enough for a new server key", question.confirm(network.trust))
-        assertEquals(leaf, network.trust.pin(sheetPinKey(own())))
+        assertEquals(leaf, network.trust.pin(leafPinKey(own())))
         assertTrue(question.confirm(network.trust, copied()))
         assertTrue(fetch())
     }

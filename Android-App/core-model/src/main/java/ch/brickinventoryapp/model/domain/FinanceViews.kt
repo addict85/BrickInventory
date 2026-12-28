@@ -57,9 +57,9 @@ public data class GainSumsView(
     val positionsValued: Int? = null,
     val positionsWithoutMarketPrice: Int? = null,
     val positionsWithoutPurchasePrice: Int? = null,
-    val basisCostBasis: String? = null,
-    val basisMarketValue: String? = null,
-    val basisPnlAmount: String? = null,
+    val baselineCostBasis: String? = null,
+    val baselineMarketValue: String? = null,
+    val baselinePnlAmount: String? = null,
     val withoutMarketPriceCostBasis: String? = null,
     val withoutPurchasePriceMarketValue: String? = null,
 )

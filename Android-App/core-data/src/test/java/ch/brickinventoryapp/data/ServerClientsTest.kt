@@ -84,7 +84,7 @@ import java.util.concurrent.TimeUnit
 class ServerClientsTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
-    private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val server = MockWebServer().apply { start() }
 
     /** Robolectric has no AndroidKeyStore; wrapping here is only for show. */
@@ -95,7 +95,7 @@ class ServerClientsTest {
 
     @After
     fun tearDown() {
-        area.cancel()
+        scope.cancel()
         runCatching { server.shutdown() }
     }
 
@@ -103,7 +103,7 @@ class ServerClientsTest {
         runBlocking {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "clients-${System.nanoTime()}.preferences_pb") }
             val device = TestDevice(ctx, store, testTrustCipher())
-            val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+            val token = testTokenStore(store, PlainVault, device, scope).also { it.waitOnStart() }
             token.saveServerUrl(server.url("/").toString())
             NetworkStores(token, device.trust, RequestKeyStore.NONE, ProofOrigin())
         }
@@ -183,7 +183,7 @@ class ServerClientsTest {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "other-${System.nanoTime()}.preferences_pb") }
             val device = TestDevice(ctx, store, testTrustCipher())
             NetworkStores(
-                testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() },
+                testTokenStore(store, PlainVault, device, scope).also { it.waitOnStart() },
                 device.trust,
                 RequestKeyStore.NONE,
                 ProofOrigin()
@@ -203,7 +203,7 @@ class ServerClientsTest {
     fun `a refused request proof is reported as an unbound device, another 401 as expired`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "unbound-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
-        val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+        val token = testTokenStore(store, PlainVault, device, scope).also { it.waitOnStart() }
         token.saveServerUrl(server.url("/").toString())
         token.saveAuthToken("token-brickfan")
         val signal = ExpiredState()

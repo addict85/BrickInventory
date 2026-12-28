@@ -129,10 +129,10 @@ internal object AppPinModule {
 
 /** Finishes in the background what [AppPinSwitch.finishErase] finds; a start without a UI (worker, widget) too. */
 internal class PinEraseStart @Inject constructor(
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val pin: Lazy<AppPinSwitch>,
 ) : StartStep {
     override fun run(app: Application) {
-        areas.application.launch(areas.io) { pin.get().finishErase() }
+        scopes.application.launch(scopes.io) { pin.get().finishErase() }
     }
 }

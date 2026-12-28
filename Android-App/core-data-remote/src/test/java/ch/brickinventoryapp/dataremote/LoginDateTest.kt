@@ -53,13 +53,13 @@ class LoginDateTest {
     }
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val areas = mutableListOf<CoroutineScope>()
+    private val scopes = mutableListOf<CoroutineScope>()
     private val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "datum-${System.nanoTime()}.preferences_pb") }
     private val wipe = LockWipe()
     private val day = 24L * 60 * 60 * 1000
 
     private fun start(): TokenStore {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
         return testTokenStore(store, Plain, TestDevice(ctx, store, testTrustCipher()), scope, wipe).also { it.waitOnStart() }
     }
 
@@ -73,7 +73,7 @@ class LoginDateTest {
     private fun disk() = runBlocking { store.data.first() }
 
     @After
-    fun tearDown() = areas.forEach { it.cancel() }
+    fun tearDown() = scopes.forEach { it.cancel() }
 
     @Test
     fun `a fresh sign-in counts 90 days and lies sealed`() {

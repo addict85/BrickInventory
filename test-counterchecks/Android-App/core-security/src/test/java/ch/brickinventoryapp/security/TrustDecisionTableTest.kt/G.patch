@@ -10,8 +10,8 @@ index 041f74d..113c174 100644
      val chain = f.chain()
      if (!carries(f, chain, pin)) {
          val kind = if (f.fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
--        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf, public = chain.public)
-+        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf)
+-        return ask(f.key, chain.fingerprint, kind, expected = pin, leaf = f.leaf, public = chain.public)
++        return ask(f.key, chain.fingerprint, kind, expected = pin, leaf = f.leaf)
      }
      if (!f.publicPin) return TrustDecision.Trusted
      return leafUnderPublicPin(f)

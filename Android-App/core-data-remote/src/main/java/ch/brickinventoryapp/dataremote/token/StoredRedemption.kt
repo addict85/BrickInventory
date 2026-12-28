@@ -19,20 +19,20 @@ internal class StoredRedemption(
     private val trust: DeviceTrust,
 ) : RedemptionSource {
     override suspend fun redemptionJob(): RedemptionJob? {
-        val plate = disk.readPrefs()
+        val prefs = disk.readPrefs()
         val server = mirrors.serverUrlNow().ifBlank { return null }
-        return jobFor(plate, server, disk.detailValue(plate, ORIGIN) ?: return null)
+        return jobFor(prefs, server, disk.detailValue(prefs, ORIGIN) ?: return null)
     }
 
     /**
      * For a token a server switch discards without it having been readable; only a readable session is signed
      * out (LoginViewModel). A legacy token without binding counts as bound to its address.
      */
-    fun orphaned(plate: Preferences, oldAddress: String): RedemptionJob? =
-        if (oldAddress.isBlank()) null else jobFor(plate, oldAddress, disk.detailValue(plate, ORIGIN) ?: NetworkPolicy.origin(oldAddress))
+    fun orphaned(prefs: Preferences, oldAddress: String): RedemptionJob? =
+        if (oldAddress.isBlank()) null else jobFor(prefs, oldAddress, disk.detailValue(prefs, ORIGIN) ?: NetworkPolicy.origin(oldAddress))
 
-    private fun jobFor(plate: Preferences, server: String, origin: String?): RedemptionJob? {
-        val secret = plate[AUTH_TOKEN_ENC] ?: return null
+    private fun jobFor(prefs: Preferences, server: String, origin: String?): RedemptionJob? {
+        val secret = prefs[AUTH_TOKEN_ENC] ?: return null
         if (origin == null || origin != NetworkPolicy.origin(server)) return null
         return RedemptionJob(server, secret, pinKey(server)?.let(trust::pin), origin)
     }

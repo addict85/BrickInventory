@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.domain.SumsView
 import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.util.parseInstant
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /*
@@ -106,9 +107,9 @@ internal data class GainSumsRow(
     val positionsValued: Int? = null,
     val positionsWithoutMarketPrice: Int? = null,
     val positionsWithoutPurchasePrice: Int? = null,
-    val basisCostBasis: String? = null,
-    val basisMarketValue: String? = null,
-    val basisPnlAmount: String? = null,
+    @SerialName("basisCostBasis") val baselineCostBasis: String? = null,
+    @SerialName("basisMarketValue") val baselineMarketValue: String? = null,
+    @SerialName("basisPnlAmount") val baselinePnlAmount: String? = null,
     val withoutMarketPriceCostBasis: String? = null,
     val withoutPurchasePriceMarketValue: String? = null,
 )
@@ -137,12 +138,12 @@ internal object FinanceRows {
         v.totals.max
     )
 
-    fun valuation(z: ValuationRow) = ValuationView(
-        z.currency,
-        z.condition,
-        z.cacheTtlHours,
-        z.foreignCurrencyPrices,
-        z.sets.map { s ->
+    fun valuation(row: ValuationRow) = ValuationView(
+        row.currency,
+        row.condition,
+        row.cacheTtlHours,
+        row.foreignCurrencyPrices,
+        row.sets.map { s ->
             ValuationSetView(
                 s.setNumber, parseInstant(s.addedAt), s.name, s.year, s.quantity, s.imageLocal, s.imageUrl,
                 s.avgPrice.money(), s.qtyAvgPrice.money(), s.totalQtyAvg, s.totalAvg, s.valueTotal.money(), s.pnlPercent,
@@ -150,29 +151,29 @@ internal object FinanceRows {
                 s.purchaseTotal.money()
             )
         },
-        SumsView(z.min, z.avg, z.max)
+        SumsView(row.min, row.avg, row.max)
     )
 
     fun partsValuation(v: PartsValuationView) =
         PartsValuationRow(v.currency, v.parts.map(ManualRows::manualPart), null, v.valueTotal.row(), v.purchasePricesForeignCurrency)
 
-    fun partsValuation(z: PartsValuationRow) =
+    fun partsValuation(row: PartsValuationRow) =
         PartsValuationView(
-            z.currency,
-            z.parts.map(ManualRows::manualPart),
-            z.valueTotal.money() ?: Money.fromText(z.totalValue),
-            z.foreignCurrencyPrices
+            row.currency,
+            row.parts.map(ManualRows::manualPart),
+            row.valueTotal.money() ?: Money.fromText(row.totalValue),
+            row.foreignCurrencyPrices
         )
 
     fun figuresValuation(v: FiguresValuationView) =
         FiguresValuationRow(v.currency, v.figs.map(ManualRows::manualMinifig), null, v.valueTotal.row(), v.purchasePricesForeignCurrency)
 
-    fun figuresValuation(z: FiguresValuationRow) =
+    fun figuresValuation(row: FiguresValuationRow) =
         FiguresValuationView(
-            z.currency,
-            z.figures.map(ManualRows::manualMinifig),
-            z.valueTotal.money() ?: Money.fromText(z.totalValue),
-            z.foreignCurrencyPrices
+            row.currency,
+            row.figures.map(ManualRows::manualMinifig),
+            row.valueTotal.money() ?: Money.fromText(row.totalValue),
+            row.foreignCurrencyPrices
         )
 
     fun profit(v: ProfitView) = ProfitRow(
@@ -180,8 +181,8 @@ internal object FinanceRows {
         v.totals.let { t ->
             GainSumsRow(
                 t.purchase, t.current, t.pnlPercent, t.purchasePricesForeignCurrency, t.grandTotal, t.positions,
-                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.basisCostBasis,
-                t.basisMarketValue, t.basisPnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
+                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.baselineCostBasis,
+                t.baselineMarketValue, t.baselinePnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
             )
         },
         v.sets.map { g ->
@@ -192,16 +193,16 @@ internal object FinanceRows {
         }
     )
 
-    fun profit(z: ProfitRow) = ProfitView(
-        z.currency,
-        z.totals.let { t ->
+    fun profit(row: ProfitRow) = ProfitView(
+        row.currency,
+        row.totals.let { t ->
             GainSumsView(
                 t.purchase, t.current, t.pnlPercent, t.foreignCurrencyPrices, t.grandTotal, t.positions,
-                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.basisCostBasis,
-                t.basisMarketValue, t.basisPnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
+                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.baselineCostBasis,
+                t.baselineMarketValue, t.baselinePnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
             )
         },
-        z.sets.map { g ->
+        row.sets.map { g ->
             GainRowView(
                 g.setNumber, g.quantity, g.currentPrice.money(), g.baselinePrice.money(),
                 g.pnlAmount.money(), g.pnlPercent, g.baselinePnlPercent, g.tilePrice.money(), g.tilePnlPct, g.tileSource

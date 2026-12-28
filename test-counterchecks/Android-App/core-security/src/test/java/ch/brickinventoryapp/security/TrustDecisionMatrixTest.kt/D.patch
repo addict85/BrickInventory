@@ -13,5 +13,5 @@ index 041f74d..cbbd3ff 100644
 -        wanted == null || f.fromCode -> TrustDecision.TrustedRecordingLeaf(f.leaf)
 +        wanted == null -> TrustDecision.TrustedRecordingLeaf(f.leaf)
          f.leaf in f.announcedLeaves() -> TrustDecision.TrustedRecordingLeaf(f.leaf)
-         else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, sheet = null, public = true)
+         else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, leaf = null, public = true)
      }

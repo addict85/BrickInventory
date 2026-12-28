@@ -16,7 +16,7 @@ import java.util.Base64
  *   transcriptNeeded true for CODE_MISMATCH → "a deviation from a scanned code is never confirmed";
  *   A  (25.12.2026) provable without publicChain → red “the server may answer only for a publicly valid chain”
  *   B  (25.12.2026) sameAs() without the leaf → red “the same question is the same chain …”
- *   storeKey without sheetPinKey for KEY_NEW → "a new leaf key goes to the second pin";
+ *   storeKey without leafPinKey for KEY_NEW → "a new leaf key goes to the second pin";
  *   fingerprintStart with take(47) → "the dialog shows only the first 8 hex characters";
  *   Outcome.Failure.transient true for Cancelled → "a broken stream is not retried".
  */
@@ -41,20 +41,20 @@ class TrustQuestionTest {
 
     @Test
     fun `the same question is the same chain, not only the same server`() {
-        fun ask(key: String = "h:443", print: String = fp, kind: Kind = Kind.CHANGED, sheet: String? = "leaf") =
-            CertificateUnresolved(key, print, kind, sheet = sheet)
+        fun ask(key: String = "h:443", print: String = fp, kind: Kind = Kind.CHANGED, leaf: String? = "leaf") =
+            CertificateUnresolved(key, print, kind, leaf = leaf)
         assertEquals(true, ask().sameAs(ask()))
-        for (other in listOf(ask(key = "h:444"), ask(print = "x"), ask(kind = Kind.FIRST_CONTACT), ask(sheet = "other"))) {
+        for (other in listOf(ask(key = "h:444"), ask(print = "x"), ask(kind = Kind.FIRST_CONTACT), ask(leaf = "other"))) {
             assertEquals(other.message, false, ask().sameAs(other))
         }
     }
 
     @Test
     fun `a new leaf key goes to the second pin, everything else to the server's`() {
-        val renewed = CertificateUnresolved("https://h", fp, Kind.KEY_NEW, expected = "old", sheet = "leaf")
+        val renewed = CertificateUnresolved("https://h", fp, Kind.KEY_NEW, expected = "old", leaf = "leaf")
         assertEquals("a new leaf key goes to the second pin", "https://h#blatt", renewed.storeKey)
         assertEquals(fp, renewed.shownLeaf)
-        val changed = CertificateUnresolved("https://h", fp, Kind.CHANGED, expected = "old", sheet = "leaf")
+        val changed = CertificateUnresolved("https://h", fp, Kind.CHANGED, expected = "old", leaf = "leaf")
         assertEquals("https://h", changed.storeKey)
         assertEquals("leaf", changed.shownLeaf)
     }

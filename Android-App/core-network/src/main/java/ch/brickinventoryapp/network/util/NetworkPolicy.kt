@@ -98,8 +98,8 @@ public object NetworkPolicy {
      * cover `/brickfremd`.
      */
     public fun inBasePath(url: HttpUrl, serverUrl: String): Boolean {
-        val basis = basePath(serverUrl) ?: return false
-        return basis.isEmpty() || url.encodedPath == basis || url.encodedPath.startsWith("$basis/")
+        val base = basePath(serverUrl) ?: return false
+        return base.isEmpty() || url.encodedPath == base || url.encodedPath.startsWith("$base/")
     }
 
     /** The same server: origin and path. A different path on the same host is a different application. */

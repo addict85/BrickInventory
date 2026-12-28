@@ -13,8 +13,8 @@ import org.junit.Test
  *   B  `!f.fromCode &&` dropped from the family switch in carries() → red “public pin from code, family root”
  *   C  `chain.anchored &&` dropped for a user-CA pin → red “private pin via user CA, no anchor”
  *   D  in leafUnderPublicPin() `|| f.fromCode` dropped → red “public pin from code, new leaf”
- *   E  `!f.publicPin &&` dropped before fitsPin() → red “public pin carried in the chain, system rejects”
- *   F  in decideWithoutHost() `&& leafFits` dropped → red “hostless, public pin, other leaf”
+ *   E  `!f.publicPin &&` dropped before matchesPin() → red “public pin carried in the chain, system rejects”
+ *   F  in decideWithoutHost() `&& leafMatches` dropped → red “hostless, public pin, other leaf”
  *
  * Counter-checks (not measured):
  *   G  the announced-leaf branch in leafUnderPublicPin() removed → red “public pin, new leaf announced”
@@ -47,7 +47,7 @@ class TrustDecisionMatrixTest {
         override val key = KEY
         override val leaf = LEAF
         override val publicPin = pin == ROOT
-        override fun fitsPin() = fits
+        override fun matchesPin() = fits
         override fun chain() = kind.state
         override fun leafPin() = knownLeaf
         override fun announcedLeaves() = announced
@@ -56,22 +56,22 @@ class TrustDecisionMatrixTest {
 
     /** [ch.brickinventoryapp.model.trust.CertificateUnresolved] has no equals, so a question compares by content. */
     private sealed interface Expect {
-        data class Ask(val kind: Kind, val fingerprint: String, val expected: String?, val sheet: String?) : Expect
+        data class Ask(val kind: Kind, val fingerprint: String, val expected: String?, val leaf: String?) : Expect
         data class Recording(val leaf: String) : Expect
         data class Other(val decision: TrustDecision) : Expect
     }
 
     private fun TrustDecision.expectForm(): Expect = when (this) {
-        is TrustDecision.Ask -> Expect.Ask(question.kind, question.fingerprint, question.expected, question.sheet)
+        is TrustDecision.Ask -> Expect.Ask(question.kind, question.fingerprint, question.expected, question.leaf)
         is TrustDecision.TrustedRecordingLeaf -> Expect.Recording(leaf)
         else -> Expect.Other(this)
     }
 
     private val rows = listOf(
         // No pin: always a question, its kind from the chain.
-        Row("no pin, public chain", Chain.PUBLIC_ROOT, expected = ask(Kind.FIRST_CONTACT, ROOT, sheet = LEAF)),
-        Row("no pin, user CA", Chain.USER_CA, expected = ask(Kind.USER_CA, OWN_CA, sheet = LEAF)),
-        Row("no pin, unknown CA", Chain.UNKNOWN, expected = ask(Kind.UNKNOWN_CA, OWN_CA, sheet = LEAF)),
+        Row("no pin, public chain", Chain.PUBLIC_ROOT, expected = ask(Kind.FIRST_CONTACT, ROOT, leaf = LEAF)),
+        Row("no pin, user CA", Chain.USER_CA, expected = ask(Kind.USER_CA, OWN_CA, leaf = LEAF)),
+        Row("no pin, unknown CA", Chain.UNKNOWN, expected = ask(Kind.UNKNOWN_CA, OWN_CA, leaf = LEAF)),
         // Private pin: the PKIX path up to it, or a user CA anchored exactly there.
         Row("private pin fits", Chain.UNKNOWN, pin = OWN_CA, fits = true, expected = trusted),
         Row("private pin via user CA", Chain.USER_CA, pin = OWN_CA, expected = trusted),
@@ -214,7 +214,7 @@ class TrustDecisionMatrixTest {
                 override val pin = pin
                 override val publicPin = pin == ROOT
                 override val leaf = LEAF
-                override fun fitsPin() = fits
+                override fun matchesPin() = fits
                 override fun root() = root
                 override fun leafPin() = leafPin
                 override fun announcedLeaves() = announced
@@ -250,8 +250,8 @@ class TrustDecisionMatrixTest {
 
         val trusted: Expect = Expect.Other(TrustDecision.Trusted)
 
-        fun ask(kind: Kind, fingerprint: String, expected: String? = null, sheet: String? = null): Expect =
-            Expect.Ask(kind, fingerprint, expected, sheet)
+        fun ask(kind: Kind, fingerprint: String, expected: String? = null, leaf: String? = null): Expect =
+            Expect.Ask(kind, fingerprint, expected, leaf)
 
         fun family(a: String, b: String) = setOf(a, b) == setOf(ROOT, FAMILY_ROOT)
     }

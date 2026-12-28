@@ -79,7 +79,7 @@ class TokenVaultTest {
     }
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val areas = mutableListOf<CoroutineScope>()
+    private val scopes = mutableListOf<CoroutineScope>()
 
     /** One file per test; DataStore allows only one instance per file in the process. */
     private val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "tresor-${System.nanoTime()}.preferences_pb") }
@@ -88,8 +88,8 @@ class TokenVaultTest {
         startParts(vault, cipher).store().also { it.waitOnStart() }
 
     private fun startParts(vault: TokenEncryption = Fake(), cipher: TrustCipher = testTrustCipher()): TokenParts {
-        val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenParts(store, vault, TestDevice(ctx, store, cipher), area).also { it.store().waitOnStart() }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
+        return testTokenParts(store, vault, TestDevice(ctx, store, cipher), scope).also { it.store().waitOnStart() }
     }
 
     private fun plate(): Preferences = runBlocking { store.data.first() }
@@ -104,7 +104,7 @@ class TokenVaultTest {
     }
 
     @After
-    fun tearDown() = areas.forEach { it.cancel() }
+    fun tearDown() = scopes.forEach { it.cancel() }
 
     @Test
     fun `a plaintext token of older versions never counts and is removed at start`() {

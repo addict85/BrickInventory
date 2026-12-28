@@ -33,9 +33,9 @@ public class AlarmPrefs @Inject constructor(private val dataStore: DataStore<Pre
     override val alarmMark: Flow<String?> = dataStore.data.map { it[ALARM_MARK] }
 
     /** Blank is not written: it would erase the distinction „never fetched“. */
-    override suspend fun setAlarmMark(brand: String) {
-        if (brand.isBlank()) return
-        dataStore.edit { it[ALARM_MARK] = brand }
+    override suspend fun setAlarmMark(mark: String) {
+        if (mark.isBlank()) return
+        dataStore.edit { it[ALARM_MARK] = mark }
     }
 
     public suspend fun setAlarmMessages(on: Boolean) {

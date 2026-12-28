@@ -89,7 +89,7 @@ public fun classifyRedemption(code: Int): RedemptionOutcome = when {
  * the header; this one keeps the same rules (https, path, redirects) for the job.
  */
 internal class Redeemer(
-    private val basis: OkHttpClient,
+    private val baseClient: OkHttpClient,
     private val development: Boolean,
     /**
      * TLS trust for exactly the job's server ([pinKey]) with its
@@ -115,7 +115,7 @@ internal class Redeemer(
             override fun generation() = 0L
         }
         val declined = java.util.concurrent.atomic.AtomicBoolean(false)
-        val client = basis.newBuilder()
+        val client = baseClient.newBuilder()
             .followRedirects(false).followSslRedirects(false)
             .addInterceptor(ServerGuard(situation, isApiClient = false, development = development, sessionExpired = {}))
             .apply {

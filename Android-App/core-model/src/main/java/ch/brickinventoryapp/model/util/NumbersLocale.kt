@@ -10,9 +10,9 @@ import java.util.Locale
  */
 public fun numbersLocale(language: Locale, device: Locale): Locale {
     val target = language.language.takeIf { it in SWISS_LANGUAGES } ?: "en"
-    val land = language.country.takeIf { language.language == target && it.length == 2 }
+    val country = language.country.takeIf { language.language == target && it.length == 2 }
         ?: device.country.takeIf { device.language == target && it.length == 2 }
-    return Locale.forLanguageTag(if (land != null) "$target-$land" else if (target in SWISS_LANGUAGES) "$target-CH" else "en-GB")
+    return Locale.forLanguageTag(if (country != null) "$target-$country" else if (target in SWISS_LANGUAGES) "$target-CH" else "en-GB")
 }
 
 /**

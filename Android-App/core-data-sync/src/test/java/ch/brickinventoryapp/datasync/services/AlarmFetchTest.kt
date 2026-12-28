@@ -50,7 +50,7 @@ class AlarmFetchTest {
         )
 
     private fun response(vararg a: PriceAlertView, now: String? = "2026-09-19T18:00:00.000Z") =
-        Outcome.Success(AlarmFetchView(alerts = a.toList(), brand = now))
+        Outcome.Success(AlarmFetchView(alerts = a.toList(), mark = now))
 
     @Test
     fun `the first pass only marks and reports nothing`() = runTest {
@@ -108,8 +108,8 @@ class AlarmFetchTest {
             "Server sagt nein" to Outcome.Failure.Refusal(),
             // An older server version doesn't know the field. Then rather no
             // marker at all than a wrong one — it stays with mail dispatch.
-            "kein Zeitpunkt" to Outcome.Success(AlarmFetchView(emptyList(), brand = null)),
-            "leerer Zeitpunkt" to Outcome.Success(AlarmFetchView(emptyList(), brand = "")),
+            "kein Zeitpunkt" to Outcome.Success(AlarmFetchView(emptyList(), mark = null)),
+            "leerer Zeitpunkt" to Outcome.Success(AlarmFetchView(emptyList(), mark = "")),
         )
         for ((why, r) in broken) {
             val e = AlarmFetch.fetch("2026-09-19T17:30:00.000Z") { r }

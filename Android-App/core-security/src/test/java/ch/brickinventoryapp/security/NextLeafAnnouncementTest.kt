@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.security
 
 import ch.brickinventoryapp.model.trust.announcedLeafKey
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,7 +36,7 @@ class NextLeafAnnouncementTest {
     private val next = spki(2)
     private val reserve = spki(3)
 
-    private fun pins() = Pins().apply { map[sheetPinKey(KEY)] = pinned }
+    private fun pins() = Pins().apply { map[leafPinKey(KEY)] = pinned }
 
     @Test
     fun `an announcement over the pinned leaf is remembered`() {

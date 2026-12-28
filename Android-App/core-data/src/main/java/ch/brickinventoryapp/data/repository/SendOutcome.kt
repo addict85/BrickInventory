@@ -30,7 +30,7 @@ public fun classify(r: Outcome<*>): SendOutcome = when (r) {
 }
 
 /** When deleting, „does not exist (any more)“ is the goal: a 404 has arrived, not been refused. */
-public fun deleteClassify(r: Outcome<*>): SendOutcome =
+public fun classifyDeletion(r: Outcome<*>): SendOutcome =
     if (r is Outcome.Failure.Server && r.status == 404) SendOutcome.Accepted() else classify(r)
 
 // Without an HTTP status the server has not judged (network, break, exception): once more later.

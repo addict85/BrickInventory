@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.security
 
 import ch.brickinventoryapp.model.trust.announcedLeafKey
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.security.cert.X509Certificate
@@ -24,7 +24,7 @@ internal fun announcedLeavesOf(pins: PinStore, key: String): Set<String> =
  */
 internal fun adoptAnnouncement(pins: PinStore, key: String, connectionLeaf: String?, header: String?): Boolean {
     if (header == null || connectionLeaf == null) return false
-    if (pins.pin(sheetPinKey(key)) != connectionLeaf) return false
+    if (pins.pin(leafPinKey(key)) != connectionLeaf) return false
     val values = header.split(',').map { it.trim() }.filter { it.isNotEmpty() }
     if (values.isEmpty() || values.size > MAX_ANNOUNCED || !values.all(::isSpki)) return false
     val joined = values.joinToString(",")

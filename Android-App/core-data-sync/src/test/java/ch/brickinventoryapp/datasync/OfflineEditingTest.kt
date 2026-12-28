@@ -56,7 +56,7 @@ import java.util.Collections
  *   G  in LocalApplication for DeletePart `filterNot` → `filter` → red “… disappears right away”
  *   H  in PartsRepository.updatePart no step → red “… as quantity and step”
  *   J  patch outbox-step-lost: Stueckaenderung.asRequest without quantity_delta → red, the same test
- *   I  in ServerSender on delete `classify` instead of `deleteClassify` → red
+ *   I  in ServerSender on delete `classify` instead of `classifyDeletion` → red
  *      “an already deleted part …” (404 discarded and reported)
  *   K  (20.12.2026) ServerSender.sendBatch answering every item „later“ → red “parts, figures and wishlist items
  *      deleted offline …” (LATER instead of DONE): the test server takes batches as the real one does

@@ -45,7 +45,7 @@ import org.junit.Test
  * and asks for the default design; a refused request proof signs out with its own sentence. 401, expiry, rights and server start: SessionServiceTest.
  *
  * Counter-checks (seen red):
- *   sequenceLogin() without distinctUntilChanged → red “the same sign-in again loads nothing anew”
+ *   followLogin() without distinctUntilChanged → red “the same sign-in again loads nothing anew”
  *   A  login() without followUp.warm() → red “a sign-in loads … and warms the images”
  *   logout() without the design request → red “signing out runs the sign-out once …”
  *   SessionSignals showing vm_session_expired for every reason → red "a refused request proof signs out with its
@@ -100,7 +100,7 @@ class SessionServiceStepsTest {
     }
 
     private fun withService(block: suspend TestScope.(SessionService) -> Unit) = runTest(tick) {
-        val area = CoroutineScope(SupervisorJob() + tick)
+        val scope = CoroutineScope(SupervisorJob() + tick)
         val account = testAccountRepository(fake.api)
         val service = SessionService(
             prefs = prefs,
@@ -113,14 +113,14 @@ class SessionServiceStepsTest {
                 path
             },
             addresses = NetworkAddressRules,
-            area = area,
+            scope = scope,
             clock = Clock.System,
         )
         try {
             service.launch()
             block(service)
         } finally {
-            area.cancel()
+            scope.cancel()
         }
     }
 

@@ -16,11 +16,11 @@ internal object ManualRows {
         purchaseTotal = a.purchaseTotal?.asDouble()
     )
 
-    fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(
-        id = z.id, condition = z.condition, quantity = z.quantity,
-        purchasePrice = z.purchasePrice.asMoney(), avgPrice = z.averagePrice.asMoney(), totalAvg = z.totalAvg,
-        valueTotal = z.valueTotal.asMoney(),
-        pnlPercent = z.pnlPercent, createdAt = parseInstant(z.createdAt), purchaseTotal = z.purchaseTotal.asMoney()
+    fun purchase(row: ValuationPurchaseRow) = ValuationPurchaseView(
+        id = row.id, condition = row.condition, quantity = row.quantity,
+        purchasePrice = row.purchasePrice.asMoney(), avgPrice = row.averagePrice.asMoney(), totalAvg = row.totalAvg,
+        valueTotal = row.valueTotal.asMoney(),
+        pnlPercent = row.pnlPercent, createdAt = parseInstant(row.createdAt), purchaseTotal = row.purchaseTotal.asMoney()
     )
 
     fun manualPart(p: ManualPartView) = ManualPartRow(
@@ -35,16 +35,16 @@ internal object ManualRows {
         version = p.version
     )
 
-    fun manualPart(z: ManualPartRow) = ManualPartView(
-        id = z.id, partNumber = z.partNumber, blPartNumber = z.blPartNumber,
-        partName = z.partName, colorId = z.colorId, colorName = z.colorName, colorHex = z.colorHex, quantity = z.quantity,
-        imageUrl = z.imageUrl,
-        imageLocal = z.imageLocal, unitPrice = z.unitPrice.asMoney(), purchasePrice = z.purchasePrice.asMoney(),
-        avgPurchasePrice = z.averagePurchasePrice.asMoney(), avgPrice = z.averagePrice.asMoney(),
-        pnlPercent = z.pnlPercent, valueTotal = z.valueTotal.asMoney(),
-        condition = z.condition, conditions = z.conditions, userId = z.accountId, owners = z.owner.map(::account),
-        acquisitions = z.acquisitions.map(::purchase), storage = z.storage, purchaseTotal = z.purchaseTotal.asMoney(),
-        version = z.version
+    fun manualPart(row: ManualPartRow) = ManualPartView(
+        id = row.id, partNumber = row.partNumber, blPartNumber = row.blPartNumber,
+        partName = row.partName, colorId = row.colorId, colorName = row.colorName, colorHex = row.colorHex, quantity = row.quantity,
+        imageUrl = row.imageUrl,
+        imageLocal = row.imageLocal, unitPrice = row.unitPrice.asMoney(), purchasePrice = row.purchasePrice.asMoney(),
+        avgPurchasePrice = row.averagePurchasePrice.asMoney(), avgPrice = row.averagePrice.asMoney(),
+        pnlPercent = row.pnlPercent, valueTotal = row.valueTotal.asMoney(),
+        condition = row.condition, conditions = row.conditions, userId = row.accountId, owners = row.owner.map(::account),
+        acquisitions = row.acquisitions.map(::purchase), storage = row.storage, purchaseTotal = row.purchaseTotal.asMoney(),
+        version = row.version
     )
 
     fun manualMinifig(f: ManualMinifigView) = ManualMinifigRow(
@@ -57,13 +57,14 @@ internal object ManualRows {
         purchaseTotal = f.purchaseTotal?.asDouble(), version = f.version
     )
 
-    fun manualMinifig(z: ManualMinifigRow) = ManualMinifigView(
-        id = z.id, figNumber = z.figNumber, blFigNumber = z.blFigNumber,
-        figName = z.figName, quantity = z.quantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, unitPrice = z.unitPrice.asMoney(),
-        purchasePrice = z.purchasePrice.asMoney(), avgPurchasePrice = z.averagePurchasePrice.asMoney(),
-        avgPrice = z.averagePrice.asMoney(), pnlPercent = z.pnlPercent,
-        valueTotal = z.valueTotal.asMoney(), condition = z.condition, conditions = z.conditions, userId = z.accountId,
-        owners = z.owner.map(::account), acquisitions = z.acquisitions.map(::purchase), storage = z.storage,
-        purchaseTotal = z.purchaseTotal.asMoney(), version = z.version
+    fun manualMinifig(row: ManualMinifigRow) = ManualMinifigView(
+        id = row.id, figNumber = row.figNumber, blFigNumber = row.blFigNumber,
+        figName = row.figName, quantity = row.quantity, imageUrl = row.imageUrl, imageLocal = row.imageLocal,
+        unitPrice = row.unitPrice.asMoney(),
+        purchasePrice = row.purchasePrice.asMoney(), avgPurchasePrice = row.averagePurchasePrice.asMoney(),
+        avgPrice = row.averagePrice.asMoney(), pnlPercent = row.pnlPercent,
+        valueTotal = row.valueTotal.asMoney(), condition = row.condition, conditions = row.conditions, userId = row.accountId,
+        owners = row.owner.map(::account), acquisitions = row.acquisitions.map(::purchase), storage = row.storage,
+        purchaseTotal = row.purchaseTotal.asMoney(), version = row.version
     )
 }

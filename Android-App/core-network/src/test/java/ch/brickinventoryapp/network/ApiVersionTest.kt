@@ -15,7 +15,7 @@ import org.junit.Test
  * Counter-checks (measured 27.10. with kotlinc): swapped the two branches in
  * versionsHint → red: “a too old app” and “a too old server”.
  *   B  versionsHint comparing the server with appApi again instead of serverMin → red „a server one contract
- *      behind still serves this app“ (SERVER_TO_OLD for every server of version 2)
+ *      behind still serves this app“ (SERVER_TOO_OLD for every server of version 2)
  */
 class ApiVersionTest {
 
@@ -26,7 +26,7 @@ class ApiVersionTest {
 
     @Test
     fun `a too old server`() {
-        assertEquals(VersionsHint.SERVER_TO_OLD, versionsHint(serverApi = 1, minApp = 1, appApi = 2, serverMin = 2))
+        assertEquals(VersionsHint.SERVER_TOO_OLD, versionsHint(serverApi = 1, minApp = 1, appApi = 2, serverMin = 2))
     }
 
     @Test

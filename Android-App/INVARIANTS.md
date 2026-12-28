@@ -421,7 +421,7 @@ Check: detekt `brickinventory: LongComment`
 | confidential | Thumbnails, image cache, building instructions | `StoreCipher` (AES-GCM, key wrapped from the keystore) |
 | confidential | Server address, user name, origin of the token, widget figures, sign-out jobs (WorkManager), failed invalidations | `TrustCipher.encryptDetail`: own key, only unlocked (`setUnlockedDeviceRequired`), survives signing out; locked means “later”, never “gone” (`TrustCipherTest`, `TokenVaultTest`, `JobStoreTest`) |
 | confidential | Lists, finances and images of a shared collection | **never** on disk: no Room, no disk cache, the share client has no OkHttp cache (`ShareClients`, `ShareRepositoryTest`) |
-| confidential | Account and storage location filters | only in memory (`ScopeFilterStorage`); leftovers of earlier versions are cleaned up by `PlaintextRemainder` (`PlaintextRemainderTest`) |
+| confidential | Account and storage location filters | only in memory (`ScopeFilterStorage`); leftovers of earlier versions are cleaned up by `PlaintextLeftovers` (`PlaintextRemainderTest`) |
 | confidential | Parts list PDF | `StoreCipher` (`PartListVault`); plain text only in memory while the target app reads via the `PartListsProvider`; deleted after 30 minutes |
 | integrity | Certificate pins, switch “Trust user CAs” | `TrustCipher`, survives signing out, also works while locked (every TLS connection asks); entry names via HMAC, no host in the name; unreadable means “not trusted” (`TrustEncryptedTest`) |
 

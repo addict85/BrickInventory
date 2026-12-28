@@ -20,5 +20,5 @@ public interface ServerCacheRepository {
 
     public suspend fun getApiLimits(): Outcome<ApiLimitsView>
 
-    public suspend fun setApiLimits(rb: Int, bl: Int, bs: Int): Outcome<Unit>
+    public suspend fun setApiLimits(rebrickable: Int, brickLink: Int, brickset: Int): Outcome<Unit>
 }

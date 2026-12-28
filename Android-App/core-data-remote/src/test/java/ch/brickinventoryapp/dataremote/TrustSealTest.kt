@@ -9,7 +9,7 @@ import ch.brickinventoryapp.dataremote.device.DeviceMirror
 import ch.brickinventoryapp.dataremote.device.DeviceTrust
 import ch.brickinventoryapp.dataremote.device.trustEntries
 import ch.brickinventoryapp.dataremote.testing.testTrustCipher
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import ch.brickinventoryapp.security.TrustCipher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -156,24 +156,24 @@ class TrustSealTest {
     fun `a leaf a background job records while locked does not cost the pins`() {
         val app = start(lockable()).apply { rememberPin(host, fp) }
         phoneLocked = true
-        app.rememberPin(sheetPinKey(host), leaf)
-        assertEquals("locked, it applies already", leaf, app.pin(sheetPinKey(host)))
+        app.rememberPin(leafPinKey(host), leaf)
+        assertEquals("locked, it applies already", leaf, app.pin(leafPinKey(host)))
 
         val next = start()
         assertEquals("the server's pin is gone: a signed-in app would ask for its own server", fp, next.pin(host))
-        assertNull("the unsealed leaf never reached the file", next.pin(sheetPinKey(host)))
+        assertNull("the unsealed leaf never reached the file", next.pin(leafPinKey(host)))
     }
 
     @Test
     fun `what was recorded while locked is sealed once the same process works unlocked`() {
         val app = start(lockable()).apply { rememberPin(host, fp) }
         phoneLocked = true
-        app.rememberPin(sheetPinKey(host), leaf)
+        app.rememberPin(leafPinKey(host), leaf)
         phoneLocked = false
         assertEquals(fp, app.pin(host))
 
         val next = start()
-        assertEquals("the leaf was not sealed after unlocking", leaf, next.pin(sheetPinKey(host)))
+        assertEquals("the leaf was not sealed after unlocking", leaf, next.pin(leafPinKey(host)))
         assertEquals(fp, next.pin(host))
     }
 
@@ -184,11 +184,11 @@ class TrustSealTest {
         phoneLocked = true
         val app = start(lockable())
         assertEquals("locked, the planted pin applies", evil, app.pin(planted))
-        app.rememberPin(sheetPinKey(planted), leaf)
+        app.rememberPin(leafPinKey(planted), leaf)
         phoneLocked = false
         assertNull(app.pin(planted))
-        assertNull("what a planted pin let through got sealed", app.pin(sheetPinKey(planted)))
-        assertNull(start().pin(sheetPinKey(planted)))
+        assertNull("what a planted pin let through got sealed", app.pin(leafPinKey(planted)))
+        assertNull(start().pin(leafPinKey(planted)))
     }
 
     @Test
@@ -216,7 +216,7 @@ class TrustSealTest {
             if (testTrustCipher().seal(mirror.trustEntries()) != mirror.getString(DeviceTrust.TRUST_SEAL, null)) unsealed += key
         }
         mirror.registerOnSharedPreferenceChangeListener(watcher)
-        app.rememberPin(sheetPinKey(host), leaf)
+        app.rememberPin(leafPinKey(host), leaf)
         app.setUserCa(true)
         shadowOf(Looper.getMainLooper()).idle()
         mirror.unregisterOnSharedPreferenceChangeListener(watcher)

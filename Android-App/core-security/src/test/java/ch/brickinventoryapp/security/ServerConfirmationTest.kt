@@ -4,7 +4,7 @@ import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CertificateUnresolved.Kind
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.fingerprintReadable
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import ch.brickinventoryapp.security.testing.PublicTls
 import ch.brickinventoryapp.security.testing.PublicTls.Side
 import okhttp3.OkHttpClient
@@ -99,7 +99,7 @@ class ServerConfirmationTest {
         launch()
         assertTrue(fetch(trust { _, _ -> ServerAnswer.Proven }))
         assertNull(question.open.value)
-        assertEquals(mapOf(key() to root, sheetPinKey(key()) to leaf), pins.map.toMap())
+        assertEquals(mapOf(key() to root, leafPinKey(key()) to leaf), pins.map.toMap())
         assertTrue(fetch(trust { _, _ -> error("asked although the pins apply") }))
         assertEquals(1, asked.get())
     }
@@ -107,13 +107,13 @@ class ServerConfirmationTest {
     @Test
     fun `a new key and a changed root are proven the same way`() {
         launch()
-        pins.map += mapOf(key() to root, sheetPinKey(key()) to old)
+        pins.map += mapOf(key() to root, leafPinKey(key()) to old)
         assertTrue(fetch(trust { q, _ -> ServerAnswer.Proven.also { assertEquals(Kind.KEY_NEW, q.kind) } }))
-        assertEquals(mapOf(key() to root, sheetPinKey(key()) to leaf), pins.map.toMap())
+        assertEquals(mapOf(key() to root, leafPinKey(key()) to leaf), pins.map.toMap())
 
-        pins.map += mapOf(key() to "former CA", sheetPinKey(key()) to old)
+        pins.map += mapOf(key() to "former CA", leafPinKey(key()) to old)
         assertTrue(fetch(trust { q, _ -> ServerAnswer.Proven.also { assertEquals(Kind.CHANGED, q.kind) } }))
-        assertEquals(mapOf(key() to root, sheetPinKey(key()) to leaf), pins.map.toMap())
+        assertEquals(mapOf(key() to root, leafPinKey(key()) to leaf), pins.map.toMap())
     }
 
     @Test

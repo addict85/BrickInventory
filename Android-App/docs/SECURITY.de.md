@@ -93,7 +93,7 @@ unbekannter Host erscheint vorher als „Fremder Server“ und braucht ein ausdr
 untergeschobener Link braucht. Einzelheiten: `docs/APP-LINKS.md`.
 
 **Kein Widerruf unter eigenem Pin.** Unter einer gepinnten eigenen CA prüft die App
-keinen Widerruf (`fitsToPin`, `isRevocationEnabled = false`): Caddys interne CA
+keinen Widerruf (`chainMatchesPin`, `isRevocationEnabled = false`): Caddys interne CA
 veröffentlicht weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
 Server. Ein entwendeter Schlüssel der eigenen CA bleibt gültig, bis der Betreiber
 eine neue Wurzel erzeugt und die Geräte neu koppeln (QR-Code scannen oder Fingerabdruck

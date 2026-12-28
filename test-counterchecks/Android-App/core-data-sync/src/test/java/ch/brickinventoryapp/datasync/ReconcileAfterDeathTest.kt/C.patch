@@ -11,5 +11,5 @@ diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline
          dao.remove(id)
 -        created?.let { remember(area, CREATED_SETS, it.id, json.encodeToString(CreatedSetRow.serializer(), CreatedSetRow.of(it))) }
          if (follow != null) {
-             for (z in dao.all(area)) {
-                 val e = read(z)?.editing ?: continue
+             for (row in dao.all(area)) {
+                 val e = read(row)?.editing ?: continue

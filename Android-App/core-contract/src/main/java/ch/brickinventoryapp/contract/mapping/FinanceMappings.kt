@@ -75,9 +75,9 @@ public fun PnlTotals.asView(): GainSumsView = GainSumsView(
     positionsValued = positionsValued,
     positionsWithoutMarketPrice = positionsWithoutMarketPrice,
     positionsWithoutPurchasePrice = positionsWithoutPurchasePrice,
-    basisCostBasis = baselineCost,
-    basisMarketValue = baselineMarketValue,
-    basisPnlAmount = baselinePnlAmount,
+    baselineCostBasis = baselineCost,
+    baselineMarketValue = baselineMarketValue,
+    baselinePnlAmount = baselinePnlAmount,
     withoutMarketPriceCostBasis = costWithoutMarketPrice,
     withoutPurchasePriceMarketValue = marketValueWithoutPurchasePrice,
 )

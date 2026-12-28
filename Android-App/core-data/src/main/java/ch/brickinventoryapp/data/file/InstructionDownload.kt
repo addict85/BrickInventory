@@ -140,28 +140,28 @@ internal class InstructionDownload(
         throw lastError ?: DownloadFailed()
     }
 
-    /** A fetch from byte [ab] into the partial file; the server answers with 206 (resume) or 200 (new). */
-    private suspend fun fetchFrom(client: OkHttpClient, url: String, ab: Long, part: File, onProgress: (Long, Long) -> Unit) {
+    /** A fetch from byte [offset] into the partial file; the server answers with 206 (resume) or 200 (new). */
+    private suspend fun fetchFrom(client: OkHttpClient, url: String, offset: Long, part: File, onProgress: (Long, Long) -> Unit) {
         val reqBuilder = Request.Builder().url(url)
-        if (ab > 0) reqBuilder.header("Range", "bytes=$ab-")
+        if (offset > 0) reqBuilder.header("Range", "bytes=$offset-")
         client.newCall(reqBuilder.build()).execute().use { resp ->
             if (!resp.isSuccessful) throw DownloadFailed(resp.code)
-            val resuming = resp.code == 206 && ab > 0
+            val resuming = resp.code == 206 && offset > 0
             // A 206 from another offset would splice foreign bytes into the PDF; the next attempt starts at 0.
-            if (resuming && rangeStart(resp.header("Content-Range")) != ab) {
+            if (resuming && rangeStart(resp.header("Content-Range")) != offset) {
                 part.delete()
-                throw IOException("Content-Range does not start at byte $ab")
+                throw IOException("Content-Range does not start at byte $offset")
             }
-            val total = announcedTotal(resp, ab, resuming)
+            val total = announcedTotal(resp, offset, resuming)
             if (total > limit) throw TooLarge()
-            copyInto(resp.body, part, if (resuming) ab else 0L, total, onProgress)
+            copyInto(resp.body, part, if (resuming) offset else 0L, total, onProgress)
         }
     }
 
     /** Appends from byte [start] (0: anew); stops at [limit] whatever the server announced. */
     private suspend fun copyInto(body: ResponseBody, part: File, start: Long, total: Long, onProgress: (Long, Long) -> Unit) {
         var downloaded = start
-        instructions.write(part, resume = start > 0).use { from ->
+        instructions.write(part, resume = start > 0).use { output ->
             body.byteStream().use { input ->
                 val buf = ByteArray(64 * 1024)
                 var lastPct = -1
@@ -172,7 +172,7 @@ internal class InstructionDownload(
                     currentCoroutineContext().ensureActive()
                     // The announced length can be missing or lie; the bytes written count.
                     if (downloaded + read > limit) throw TooLarge()
-                    from.write(buf, 0, read)
+                    output.write(buf, 0, read)
                     downloaded += read
                     val now = clock.now()
                     val pct = if (total > 0) (downloaded * 100 / total).toInt() else -1
@@ -190,9 +190,9 @@ internal class InstructionDownload(
 }
 
 /** The whole file's length: from Content-Range on a resume, otherwise the body's; -1 if unknown. */
-private fun announcedTotal(resp: Response, ab: Long, resuming: Boolean): Long =
+private fun announcedTotal(resp: Response, offset: Long, resuming: Boolean): Long =
     if (resuming) {
-        resp.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull() ?: (ab + resp.body.contentLength())
+        resp.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull() ?: (offset + resp.body.contentLength())
     } else {
         resp.body.contentLength()
     }
@@ -225,11 +225,11 @@ private fun prunePdfCache(cacheDir: File, keep: File) {
                 (f.name.endsWith(INSTRUCTION_EXTENSION) || f.name.endsWith("$INSTRUCTION_EXTENSION.part"))
         }?.sortedByDescending { it.lastModified() } ?: return
 
-        val spared = setOf(keep.absolutePath, keep.absolutePath + ".part")
+        val kept = setOf(keep.absolutePath, keep.absolutePath + ".part")
         var used = 0L
         for (f in files) {
             used += f.length()
-            if (f.absolutePath !in spared && used > PDF_CACHE_BUDGET_BYTES) f.delete()
+            if (f.absolutePath !in kept && used > PDF_CACHE_BUDGET_BYTES) f.delete()
         }
     } catch (_: SecurityException) {
         // Best effort — cleaning up must never prevent the download. File listing and

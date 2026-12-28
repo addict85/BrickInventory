@@ -25,7 +25,7 @@ public interface SessionStore {
     /** The end is near (last week): ask for a new sign-in before requests start failing. */
     public suspend fun loginExpiresSoon(now: Long = Clock.System.now()): Boolean = false
     public suspend fun saveAppTheme(theme: Design)
-    public suspend fun saveCurrency(cur: CurrencyCode)
+    public suspend fun saveCurrency(currency: CurrencyCode)
 
     /** Servers at which a deferred sign-out finally failed. */
     public fun failedRedemptions(): Set<String>

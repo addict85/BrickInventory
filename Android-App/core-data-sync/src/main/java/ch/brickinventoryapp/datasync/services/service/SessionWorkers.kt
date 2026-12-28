@@ -12,10 +12,10 @@ import javax.inject.Inject
 internal class SessionWorkers @Inject constructor(
     private val export: PdfExportManager,
     @param:ApplicationContext private val context: Context,
-    private val areas: Scopes,
+    private val scopes: Scopes,
 ) : SessionWork {
     override suspend fun stop() {
-        catchUnlessCancelled { withContext(areas.io) { CsvImportWorker.cancel(context) } }
+        catchUnlessCancelled { withContext(scopes.io) { CsvImportWorker.cancel(context) } }
         export.stop()
     }
 }

@@ -112,14 +112,14 @@ internal object OverviewRows {
         c.change?.let { ChangeRow(it.percent, it.since.toString(), it.from.tenThousandths, it.to.tenThousandths) }
     )
 
-    fun overview(z: OverviewRow): PeriodOverview {
-        val c = z.cards
-        val q = z.positions
-        val s = z.sections.map(::Money)
+    fun overview(row: OverviewRow): PeriodOverview {
+        val c = row.cards
+        val q = row.positions
+        val s = row.sections.map(::Money)
         return PeriodOverview(
-            z.period,
+            row.period,
             FinanceOverviewView(
-                parseInstant(z.asOf), z.currency, parseInstant(z.pricesOldestAt),
+                parseInstant(row.asOf), row.currency, parseInstant(row.pricesOldestAt),
                 OverviewCardsView(
                     c.costBasis.money(),
                     Money(c.marketValue),
@@ -131,10 +131,10 @@ internal object OverviewRows {
                     c.valuePartial
                 ),
                 OverviewPositionsView(q[0], q[1], q[2], q[3], q[4], q[5]),
-                OverviewExcludedView(Money(z.excluded[0]), Money(z.excluded[1])),
+                OverviewExcludedView(Money(row.excluded[0]), Money(row.excluded[1])),
                 OverviewSectionsView(SectionSumView(s[0], s[1]), SectionSumView(s[2], s[3]), SectionSumView(s[4], s[5])),
-                z.priceRange?.let { PriceRangeView(Money(it[0]), Money(it[1]), Money(it[2])) },
-                chart(z.chart)
+                row.priceRange?.let { PriceRangeView(Money(it[0]), Money(it[1]), Money(it[2])) },
+                chart(row.chart)
             )
         )
     }

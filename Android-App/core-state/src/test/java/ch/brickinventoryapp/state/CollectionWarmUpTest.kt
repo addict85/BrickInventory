@@ -21,7 +21,7 @@ import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.state.testing.StorageStore
 import ch.brickinventoryapp.state.ui.CollectionWarmUp
 import ch.brickinventoryapp.state.ui.ScopeService
-import ch.brickinventoryapp.state.ui.imageAddressesTheCollection
+import ch.brickinventoryapp.state.ui.collectionImageAddresses
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,7 +74,7 @@ class CollectionWarmUpTest {
             val viewport = ScopeService(StorageStore(), testHouseholdRepository(api), parts)
             val addresses = runBlocking {
                 for (v in listOf(ScopeFilter.View.GALLERY, ScopeFilter.View.PARTS, ScopeFilter.View.MINIFIGS)) viewport.setAccount(v, "own")
-                imageAddressesTheCollection(
+                collectionImageAddresses(
                     testSetsRepository(api),
                     parts,
                     testMinifigsRepository(api),

@@ -11,6 +11,6 @@ index a7b6a334..584eb1cf 100644
          val uri = file.value.toUri()
          catchUnlessCancelled {
 -            if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.ToLarge
-             val one = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
-             val bytes = one.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
+             val input = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
+             val bytes = input.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
              Read.Content(ctx.contentResolver.getType(uri), bytes)

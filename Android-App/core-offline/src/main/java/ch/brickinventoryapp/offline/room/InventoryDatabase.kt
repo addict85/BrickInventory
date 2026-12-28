@@ -235,7 +235,7 @@ internal abstract class InventoryDao {
         if (changed.isNotEmpty()) refresh(changed)
         if (fresh.isNotEmpty()) {
             val start = if (front) firstPosition(area, kind) - fresh.size else nextPosition(area, kind)
-            addOne(fresh.mapIndexed { i, z -> z.copy(position = start + i) })
+            addOne(fresh.mapIndexed { i, row -> row.copy(position = start + i) })
         }
         val search = changed.filter { it.searchText != old[it.key]?.searchText }
         unindexed(gone + search.mapNotNull { old[it.key] })
@@ -268,7 +268,7 @@ internal abstract class InventoryDao {
     private suspend fun writeDifferences(area: String, kind: String, rows: List<InventoryRow>): Boolean {
         val old = read(area, kind).associateBy { it.key }
         val pos = positions(old.mapValues { it.value.position }, rows.map { it.key })
-        val newValue = rows.mapIndexed { i, z -> z.copy(position = pos[i]) }
+        val newValue = rows.mapIndexed { i, row -> row.copy(position = pos[i]) }
         val gone = old.keys - newValue.map { it.key }.toSet()
         if (gone.isNotEmpty()) deleteKeys(area, kind, gone)
         val (known, fresh) = newValue.filter { old[it.key] != it }.partition { it.key in old }
@@ -345,7 +345,7 @@ internal interface OutboxDao {
     suspend fun all(area: String): List<OutboxRow>
 
     @Query("SELECT * FROM outbox WHERE area = :area AND direct = 1 ORDER BY id")
-    suspend fun begun(area: String): List<OutboxRow>
+    suspend fun started(area: String): List<OutboxRow>
 
     @Query("SELECT * FROM outbox WHERE id = :id")
     suspend fun one(id: Long): OutboxRow?

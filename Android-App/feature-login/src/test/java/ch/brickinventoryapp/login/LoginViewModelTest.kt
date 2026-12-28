@@ -429,7 +429,7 @@ class LoginViewModelTest {
 
     /** The first qr-login's handshake asks for the certificate and aborts (503 instead of TLS). */
     private fun firstContactOnFirstQrLogin(
-        sheet: String? = null,
+        leaf: String? = null,
         kind: CertificateUnresolved.Kind = CertificateUnresolved.Kind.FIRST_CONTACT,
         collect: String = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}""",
     ) {
@@ -439,7 +439,7 @@ class LoginViewModelTest {
         paths.priority = { _, path ->
             if (first && path == "/api/v2/auth/qr-login") {
                 first = false
-                question.report(CertificateUnresolved("brick.example.org:443", fp, kind, sheet = sheet))
+                question.report(CertificateUnresolved("brick.example.org:443", fp, kind, leaf = leaf))
                 503 to """{"success":false}"""
             } else {
                 null
@@ -469,7 +469,7 @@ class LoginViewModelTest {
 
     @Test
     fun `the server key from the QR code answers the first contact, held until the yes to the account`() {
-        firstContactOnFirstQrLogin(sheet = fpOld)
+        firstContactOnFirstQrLogin(leaf = fpOld)
         val vm = vm()
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
         assertNull("the question is answered by the code", question.open.value)
@@ -492,7 +492,7 @@ class LoginViewModelTest {
     fun `a QR code with only the server key never answers an unknown CA, the user must type`() {
         for (kind in listOf(CertificateUnresolved.Kind.UNKNOWN_CA, CertificateUnresolved.Kind.USER_CA)) {
             question.discard()
-            firstContactOnFirstQrLogin(sheet = fpOld, kind = kind)
+            firstContactOnFirstQrLogin(leaf = fpOld, kind = kind)
             val vm = vm()
             vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
             assertEquals("$kind: the question stays open", kind, question.open.value?.kind)
@@ -503,7 +503,7 @@ class LoginViewModelTest {
 
     @Test
     fun `a pairing that fails after the code answered the first contact leaves no pin`() {
-        firstContactOnFirstQrLogin(sheet = fpOld, collect = """{"success":true,"waiting":false,"error":"abgelaufen"}""")
+        firstContactOnFirstQrLogin(leaf = fpOld, collect = """{"success":true,"waiting":false,"error":"abgelaufen"}""")
         val vm = vm()
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
         assertFalse(vm.loginState.value.login.running)
@@ -515,7 +515,7 @@ class LoginViewModelTest {
 
     @Test
     fun `a QR code naming a different server key leaves the first contact to the user`() {
-        firstContactOnFirstQrLogin(sheet = fpOld)
+        firstContactOnFirstQrLogin(leaf = fpOld)
         val vm = vm()
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fp)
         assertNotNull("the question stays open", question.open.value)

@@ -9,7 +9,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
  * Removes what the abolished cleartext permission and the old on-disk scope filters left, so no later version
  * could evaluate an old release again and no account names stay in plaintext.
  */
-internal object PlaintextRemainder {
+internal object PlaintextLeftovers {
     /** In the DataStore: released hosts, known networks, the takeover mark. */
     private val DATASTORE = listOf(
         stringSetPreferencesKey("klartext_hosts"),

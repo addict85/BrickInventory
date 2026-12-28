@@ -9,9 +9,9 @@ index 041f74d..0dff62a 100644
 @@ -159,7 +159,7 @@ internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
      val anchor = f.root()
      val wanted = f.leafPin()
-     val leafFits = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
--    return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
-+    return if ((anchor == pin) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
+     val leafMatches = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
+-    return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafMatches) TrustDecision.Trusted else TrustDecision.Refused
++    return if ((anchor == pin) && leafMatches) TrustDecision.Trusted else TrustDecision.Refused
  }
  
  @Suppress("LongParameterList") // The fields of one question, named at every call.

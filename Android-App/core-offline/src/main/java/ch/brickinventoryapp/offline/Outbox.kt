@@ -29,7 +29,7 @@ public data class OutboxItem(
  * area, in the order of enqueuing. On the device a Room table, so that
  * they survive a restart of the app; what the server rejected moves to [DiscardedItems].
  */
-public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, BegunItems {
+public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, StartedItems {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).
      * [unreadable]: the item could no longer be read after an update and never went out.
@@ -79,7 +79,7 @@ public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, 
 }
 
 /** Edits whose online attempt runs; no waiting items yet. */
-public interface BegunItems {
+public interface StartedItems {
     /**
      * Keep [editing] from before its online attempt on: a process that dies during it leaves the edit here instead of
      * losing it. Until [waits] or [Outbox.remove] it counts nowhere and is not sent.
@@ -87,7 +87,7 @@ public interface BegunItems {
     public suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long
 
     /** The edits whose online attempt never ended; only asked while none is running. */
-    public suspend fun begun(area: String): List<OutboxItem>
+    public suspend fun started(area: String): List<OutboxItem>
 
     /** The online attempt of [id] did not reach the server: from now on it is an ordinary waiting item. */
     public suspend fun waits(id: Long)

@@ -82,8 +82,8 @@ class FinanceRowsTest {
         totals = GainSumsView(
             purchase = "700.00", current = "800.00", pnlPercent = 14.3,
             purchasePricesForeignCurrency = 1, grandTotal = "900.00", positions = 3, positionsValued = 2,
-            positionsWithoutMarketPrice = 1, positionsWithoutPurchasePrice = 4, basisCostBasis = "a", basisMarketValue = "b",
-            basisPnlAmount = "c", withoutMarketPriceCostBasis = "d", withoutPurchasePriceMarketValue = "e"
+            positionsWithoutMarketPrice = 1, positionsWithoutPurchasePrice = 4, baselineCostBasis = "a", baselineMarketValue = "b",
+            baselinePnlAmount = "c", withoutMarketPriceCostBasis = "d", withoutPurchasePriceMarketValue = "e"
         ),
         sets = listOf(
             GainRowView(

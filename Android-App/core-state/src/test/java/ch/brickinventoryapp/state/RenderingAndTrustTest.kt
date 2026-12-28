@@ -188,7 +188,7 @@ class RenderingAndTrustTest {
         val bytes = ByteArray(32) { (it * 5 + 1).toByte() }
         val fp = Base64.getEncoder().encodeToString(bytes)
         val hex = bytes.joinToString("") { "%02x".format(it) }
-        question.report(CertificateUnresolved("brick.example:443", fp, CertificateUnresolved.Kind.UNKNOWN_CA, sheet = "BLATT"))
+        question.report(CertificateUnresolved("brick.example:443", fp, CertificateUnresolved.Kind.UNKNOWN_CA, leaf = "BLATT"))
 
         val other = "brickinventory-cert:v1:spki-sha256:" + "ff" + hex.drop(2)
         assertEquals(CodeCheck.FITS_NOT, vm.trustByCode(other))
@@ -223,7 +223,7 @@ class RenderingAndTrustTest {
         val leaf = Base64.getEncoder().encodeToString(leafBytes)
         fun code(leafField: String?) = """{"url":"https://brick.example","token":"bim:abc"""" +
             (leafField?.let { ""","leaf":"$it"""" } ?: "") + "}"
-        question.report(CertificateUnresolved("brick.example:443", root, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = leaf))
+        question.report(CertificateUnresolved("brick.example:443", root, CertificateUnresolved.Kind.FIRST_CONTACT, leaf = leaf))
 
         val otherLeaf = Base64.getEncoder().encodeToString(leafBytes.copyOf().also { it[0] = (it[0] + 1).toByte() })
         assertEquals("one byte off", CodeCheck.FITS_NOT, vm.trustByCode(code(otherLeaf)))

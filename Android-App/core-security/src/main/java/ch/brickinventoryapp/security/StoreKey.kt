@@ -190,7 +190,7 @@ public class StoreCipher(
 
     public fun encrypt(plaintext: ByteArray, binding: String): ByteArray {
         val iv = ByteArray(IV_LENGTH).also(SecureRandom()::nextBytes)
-        val c = Cipher.getInstance(PROCEDURE)
+        val c = Cipher.getInstance(TRANSFORMATION)
         c.init(Cipher.ENCRYPT_MODE, spec(), GCMParameterSpec(TAG_BITS, iv))
         c.updateAAD(binding.toByteArray(Charsets.UTF_8))
         return ID + iv + c.doFinal(plaintext)
@@ -211,7 +211,7 @@ public class StoreCipher(
         if (data.size <= identifier.size + IV_LENGTH || !data.copyOfRange(0, identifier.size).contentEquals(identifier)) return null
         val k = spec()
         return runCatching {
-            val c = Cipher.getInstance(PROCEDURE)
+            val c = Cipher.getInstance(TRANSFORMATION)
             c.init(
                 Cipher.DECRYPT_MODE,
                 k,
@@ -233,7 +233,7 @@ public class StoreCipher(
     }
 
     public companion object {
-        private const val PROCEDURE = "AES/GCM/NoPadding"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12
         private const val TAG_BITS = 128
         private val ID = byteArrayOf('B'.code.toByte(), 'I'.code.toByte(), 'A'.code.toByte(), 2)

@@ -26,15 +26,15 @@ internal object NonStockRows {
         time(g.balanceCheckedAt)
     )
 
-    fun voucher(z: VoucherRow) = VoucherView(
-        id = z.id,
-        number = z.number,
+    fun voucher(row: VoucherRow) = VoucherView(
+        id = row.id,
+        number = row.number,
         pin = null,
-        amount = z.amount.asMoneyRequired(),
-        currency = z.currency,
-        hasPdf = z.hasPdf,
-        createdAt = parseInstant(z.createdAt),
-        balanceCheckedAt = parseInstant(z.balanceCheckedAt)
+        amount = row.amount.asMoneyRequired(),
+        currency = row.currency,
+        hasPdf = row.hasPdf,
+        createdAt = parseInstant(row.createdAt),
+        balanceCheckedAt = parseInstant(row.balanceCheckedAt)
     )
 
     fun alarm(a: PriceAlertView) = AlarmRow(
@@ -42,14 +42,15 @@ internal object NonStockRows {
         time(a.lastAt), a.lastPrice?.asDouble(), a.name, a.imageLocal, a.imageUrl, a.setImgUrl, a.owns
     )
 
-    fun alarm(z: AlarmRow) = PriceAlertView(
-        setNumber = z.setNumber, condition = z.condition, direction = z.direction,
-        threshold = z.threshold.asMoneyRequired(), currencyCode = z.currencyCode, triggered = z.triggered,
+    fun alarm(row: AlarmRow) = PriceAlertView(
+        setNumber = row.setNumber, condition = row.condition, direction = row.direction,
+        threshold = row.threshold.asMoneyRequired(), currencyCode = row.currencyCode, triggered = row.triggered,
         lastAt = parseInstant(
-            z.lastAt
+            row.lastAt
         ),
-        lastPrice = z.lastPrice.asMoney(), name = z.name, imageLocal = z.imageLocal, imageUrl = z.imageUrl, setImgUrl = z.setImgUrl,
-        owns = z.owns
+        lastPrice = row.lastPrice.asMoney(), name = row.name, imageLocal = row.imageLocal, imageUrl = row.imageUrl,
+        setImgUrl = row.setImgUrl,
+        owns = row.owns
     )
 
     fun metrics(k: MetricsView) = MetricsRow(
@@ -66,7 +67,7 @@ internal object NonStockRows {
     )
 
     /** A row without values (older version, server without stats) is no key figure but unreadable. */
-    fun metrics(z: MetricsRow) = checkNotNull(z.stats) { "Metrics without values" }.let { d ->
+    fun metrics(row: MetricsRow) = checkNotNull(row.stats) { "Metrics without values" }.let { d ->
         MetricsView(
             totalSets = d.totalSets,
             totalQuantity = d.totalQuantity,
@@ -85,16 +86,16 @@ internal object NonStockRows {
         m.yearMax
     )
 
-    fun catalogMeta(z: CatalogMetaRow) = CatalogMetaView(
-        z.themes.map { CatalogThemeView(id = it.id, name = it.name, setCount = it.countSets) },
-        z.yearMin,
-        z.yearMax
+    fun catalogMeta(row: CatalogMetaRow) = CatalogMetaView(
+        row.themes.map { CatalogThemeView(id = it.id, name = it.name, setCount = it.countSets) },
+        row.yearMin,
+        row.yearMax
     )
 
     fun stock(v: StockLocationView) = StockRow(v.location.id, v.location.userId, v.location.name, v.default)
 
-    fun stock(z: StockRow) = StockLocationView(
-        location = LocationEntryView(id = z.id, userId = z.userId, name = z.name),
-        default = z.default
+    fun stock(row: StockRow) = StockLocationView(
+        location = LocationEntryView(id = row.id, userId = row.userId, name = row.name),
+        default = row.default
     )
 }

@@ -52,7 +52,7 @@ import javax.inject.Provider
 class TokenBindingLockedTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val areas = mutableListOf<CoroutineScope>()
+    private val scopes = mutableListOf<CoroutineScope>()
     private val scheduled = Collections.synchronizedList(mutableListOf<RedemptionJob>())
 
     /** The first [lock] openings answer „locked“, afterwards the keystore is back. */
@@ -73,11 +73,11 @@ class TokenBindingLockedTest {
     private val planner = Provider { RedemptionPlanner { job -> scheduled += job } }
 
     private fun startParts(vault: TokenEncryption): TokenParts {
-        val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenParts(store, vault, TestDevice(ctx, store, testTrustCipher()), area)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
+        return testTokenParts(store, vault, TestDevice(ctx, store, testTrustCipher()), scope)
     }
 
-    private fun end() = areas.forEach { it.cancel() }.also { areas.clear() }
+    private fun end() = scopes.forEach { it.cancel() }.also { scopes.clear() }
 
     private fun plate() = runBlocking { store.data.first() }
 

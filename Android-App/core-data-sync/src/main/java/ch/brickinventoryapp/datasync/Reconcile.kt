@@ -162,7 +162,7 @@ internal class Reconcile @Inject constructor(
         // A run that died after an accept left its created sets on disk: their tiles are swapped now.
         adoptCreated(area, current)
         try {
-            jobRun(area, RunState(counted, current), affected)
+            sendAll(area, RunState(counted, current), affected)
         } finally {
             lock.withLock { inFlight = emptySet() }
             if (affected.isNotEmpty()) _events.tryEmit(ReconcileEvent.Sent(affected))
@@ -176,7 +176,7 @@ internal class Reconcile @Inject constructor(
             .also { l -> inFlight = l.mapTo(mutableSetOf()) { it.id } }
     }
 
-    private suspend fun jobRun(area: String, run: RunState, affected: MutableSet<StockKind>): ReconcileOutcome {
+    private suspend fun sendAll(area: String, run: RunState, affected: MutableSet<StockKind>): ReconcileOutcome {
         while (true) {
             // Before every send, and after the session was taken: an account switch in between ends the run here,
             // a later one refuses the request (ServerGuard, SessionBound).

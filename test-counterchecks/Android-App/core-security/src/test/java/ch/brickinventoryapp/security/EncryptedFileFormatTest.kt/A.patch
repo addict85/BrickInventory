@@ -10,8 +10,8 @@ index b8aab24f..7a89c0f9 100644
  
          override fun write(source: Buffer, byteCount: Long) {
              buffer.write(source, byteCount)
--            while (buffer.size >= SECTION) write(buffer.readByteArray(SECTION), "$binding@$situation")
-+            if (buffer.size >= SECTION) write(buffer.readByteArray(SECTION), "$binding@$situation")
+-            while (buffer.size >= SEGMENT) write(buffer.readByteArray(SEGMENT), "$binding@$position")
++            if (buffer.size >= SEGMENT) write(buffer.readByteArray(SEGMENT), "$binding@$position")
          }
  
          private fun write(clear: ByteArray, aad: String) {

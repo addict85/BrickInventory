@@ -8,7 +8,7 @@ index a4fdaefa..b6e87905 100644
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/NextLeafAnnouncement.kt
 @@ -26,7 +26,7 @@ internal fun adoptAnnouncement(pins: PinStore, key: String, connectionLeaf: Stri
      if (header == null || connectionLeaf == null) return false
-     if (pins.pin(sheetPinKey(key)) != connectionLeaf) return false
+     if (pins.pin(leafPinKey(key)) != connectionLeaf) return false
      val values = header.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 -    if (values.isEmpty() || values.size > MAX_ANNOUNCED || !values.all(::isSpki)) return false
 +    if (values.isEmpty() || values.size > MAX_ANNOUNCED) return false

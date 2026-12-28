@@ -64,7 +64,7 @@ import org.junit.Test
  *   K  due() swaps with runBlocking in the caller instead of in the passed scope →
  *      red “due swaps in the application scope and returns immediately”
  * Counter-check (05.11.2026, measured with kotlinc locally; exchange-needed-without-deadline.patch):
- *   L  neededWaiting() waits for the swap without withTimeoutOrNull → red “needed
+ *   L  awaitRotation() waits for the swap without withTimeoutOrNull → red “needed
  *      waits at most the deadline, the swap keeps running” (no return after the deadline)
  * Counter-check:
  *   M  in swapLocked() the check `ready()` removed → red “with a locked device
@@ -249,7 +249,7 @@ class TokenSwapTest {
     @Test
     fun `needed waits at most the deadline, the swap keeps running`() = runTest {
         val w = World(CoroutineScope(StandardTestDispatcher(testScheduler)), wait = 1_000).apply { brake = CompletableDeferred() }
-        val waiting = async { w.swapping.neededWaiting("alt", HERE, w.limit.generation) }
+        val waiting = async { w.swapping.awaitRotation("alt", HERE, w.limit.generation) }
         advanceTimeBy(999)
         assertFalse("Before the deadline, needed still waits", waiting.isCompleted)
         advanceTimeBy(2)
@@ -268,7 +268,7 @@ class TokenSwapTest {
             responses = MutableList(40) { lost }
             brake = CompletableDeferred()
         }
-        val waiting = List(8) { async { w.swapping.neededWaiting("alt", HERE, w.limit.generation) } }
+        val waiting = List(8) { async { w.swapping.awaitRotation("alt", HERE, w.limit.generation) } }
         advanceTimeBy(10)
         w.brake!!.complete(Unit)
         advanceUntilIdle()

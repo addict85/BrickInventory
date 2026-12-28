@@ -64,10 +64,10 @@ sequenceDiagram
   und Code in der Datenbank; drei Fehlversuche), `src/account/login/loginFlow.ts` (`fp`, `leaf` nur über TLS),
   `src/infra/tlsRoot.ts` (`fp` = SPKI-SHA-256, Base64).
 - App: `feature-login/…/login/ui/QrLogin.kt` (Format, `fp`/`leaf` nur mit `https://`),
-  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `fitsToPin`, `carriesPin`),
+  `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `chainMatchesPin`, `carriesPin`),
   `core-security/…/security/CertificateCode.kt`.
 - Ein Pin auf einer privaten Wurzel prüft keine Sperrlisten (`isRevocationEnabled = false` in
-  `fitsToPin`); siehe SECURITY-DESIGN.md, „Android: resilience“.
+  `chainMatchesPin`); siehe SECURITY-DESIGN.md, „Android: resilience“.
 
 ## 3. Geräte-Token und signierte Anfragen
 

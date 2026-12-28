@@ -35,8 +35,8 @@ public fun interface StepGuard {
 
 /** The same protection, always for [action]: this keeps calls with two arguments bound to the server. */
 public fun StepGuard.forTarget(action: StepAction): StepGuard {
-    val basis = this
-    return StepGuard { reason, next -> basis.confirm(reason, action, next) }
+    val guard = this
+    return StepGuard { reason, next -> guard.confirm(reason, action, next) }
 }
 
 /**

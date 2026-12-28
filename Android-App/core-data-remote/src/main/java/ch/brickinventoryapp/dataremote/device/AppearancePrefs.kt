@@ -52,8 +52,8 @@ public class AppearancePrefs @Inject constructor(
         dataStore.data.map { p -> p[CURRENCY]?.let { CurrencyCode(it) } ?: CurrencyCode.DEFAULT }
     public val appTheme: Flow<Design> = dataStore.data.map { p -> Design.from(p[APP_THEME]) ?: Design.DEFAULT }
 
-    public suspend fun saveCurrency(cur: CurrencyCode) {
-        dataStore.edit { it[CURRENCY] = cur.code }
+    public suspend fun saveCurrency(currency: CurrencyCode) {
+        dataStore.edit { it[CURRENCY] = currency.code }
     }
 
     // Both stores in ONE place so that DataStore and mirror cannot drift apart.

@@ -111,7 +111,7 @@ import java.io.File
 class LogoutCleansEverythingTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
-    private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Key, pending binding and its job; counted here is whether the cleanup ends them (RequestKeyBindingTest). */
     private val requestBinding = object : BindingReset {
@@ -200,7 +200,7 @@ class LogoutCleansEverythingTest {
 
     @After
     fun tearDown() {
-        area.cancel()
+        scope.cancel()
         runCatching { server.shutdown() }
     }
 
@@ -228,7 +228,7 @@ class LogoutCleansEverythingTest {
         val address = server.url("/").toString().trimEnd('/')
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "abmelden-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
-        val parts = testTokenParts(store, tokenVault, device, area)
+        val parts = testTokenParts(store, tokenVault, device, scope)
         val prefs = parts.store().also { it.waitOnStart() }
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
@@ -322,7 +322,7 @@ class LogoutCleansEverythingTest {
     fun `received shares go when asked, right after the session ends`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "gast-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
-        val parts = testTokenParts(store, tokenVault, device, area)
+        val parts = testTokenParts(store, tokenVault, device, scope)
         val prefs = parts.store().also { it.waitOnStart() }
         prefs.saveAuthToken("token-brickfan")
         val offline = TestStore()
@@ -353,7 +353,7 @@ class LogoutCleansEverythingTest {
     fun `a waiting sign-out job keeps the token key, a waiting edit the store key`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
         val device = TestDevice(ctx, store, testTrustCipher())
-        val parts = testTokenParts(store, tokenVault, device, area)
+        val parts = testTokenParts(store, tokenVault, device, scope)
         val prefs = parts.store().also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
         val oldKey = storeKey.fetch().copyOf()

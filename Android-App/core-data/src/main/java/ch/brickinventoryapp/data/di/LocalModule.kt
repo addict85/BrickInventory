@@ -140,11 +140,11 @@ internal abstract class LocalModule {
             outbox: Outbox,
             owner: CacheOwner,
             planner: OutboxPlanner,
-            @ApplicationScope area: CoroutineScope,
+            @ApplicationScope scope: CoroutineScope,
             json: Json,
             @ApplicationContext ctx: Context,
             @Dispatcher(BrickDispatchers.Default) background: CoroutineDispatcher,
-        ): OfflineStore = area.openAccountStore(stock, outbox, owner, planner, json, background) {
+        ): OfflineStore = scope.openAccountStore(stock, outbox, owner, planner, json, background) {
             cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir)
         }
     }

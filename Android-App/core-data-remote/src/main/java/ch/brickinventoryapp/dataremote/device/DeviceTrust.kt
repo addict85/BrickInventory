@@ -86,7 +86,7 @@ public class DeviceTrust @Inject constructor(
                 remove = moved.keys,
             )
         }
-        designMirror.edit { PlaintextRemainder.MIRROR.forEach { remove(it) } }
+        designMirror.edit { PlaintextLeftovers.MIRROR.forEach { remove(it) } }
     }
 
     /** After switching the user CAs and before a pin from the code: new TLS context, open connections gone (client/ServerClient). */

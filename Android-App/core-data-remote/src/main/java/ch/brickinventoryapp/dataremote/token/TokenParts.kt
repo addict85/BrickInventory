@@ -4,7 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import ch.brickinventoryapp.dataremote.device.DetailVault
 import ch.brickinventoryapp.dataremote.device.DeviceTrust
-import ch.brickinventoryapp.dataremote.device.PlaintextRemainder
+import ch.brickinventoryapp.dataremote.device.PlaintextLeftovers
 import ch.brickinventoryapp.dataremote.token.TokenStore.Companion.ADDRESS
 import ch.brickinventoryapp.dataremote.token.TokenStore.Companion.NAME
 import ch.brickinventoryapp.dataremote.token.TokenStore.Companion.ORIGIN
@@ -86,7 +86,7 @@ public class TokenParts @Inject constructor(
                 catchUnlessCancelled { legacy.bindOrigin(details, ADDRESS, ORIGIN) { mirrors.setOrigin(it) } }
                 catchUnlessCancelled { disk.edit { details.adoptDetails(it, listOf(ADDRESS, NAME, ORIGIN)) } }
                 // Cleaning up is secondary: if it fails, the app starts anyway.
-                catchUnlessCancelled { disk.edit { PlaintextRemainder.remove(it) } }
+                catchUnlessCancelled { disk.edit { PlaintextLeftovers.remove(it) } }
             } finally {
                 mirrors.cleanupDone()
             }

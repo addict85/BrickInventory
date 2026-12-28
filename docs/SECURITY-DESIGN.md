@@ -1311,7 +1311,7 @@ L2 measures where account data lies (sec17 B-N11):
   an existing installation is offered it once.
 - **No revocation check under a private pin**: if the pin of an own root applies (internal
   CA from the QR code or a confirmed first contact), the app checks the chain up to it without
-  revocation lists or OCSP (`isRevocationEnabled = false` in `fitsToPin()`,
+  revocation lists or OCSP (`isRevocationEnabled = false` in `chainMatchesPin()`,
   `core-security/…/PinTrust.kt`); an internal CA publishes none. A certificate of this CA
   withdrawn by the server but still valid is therefore accepted by the app as long as
   its chain reaches the pin. The remedy on suspicion is a new key of the CA

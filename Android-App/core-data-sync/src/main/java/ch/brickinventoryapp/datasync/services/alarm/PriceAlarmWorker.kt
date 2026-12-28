@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
 public class PriceAlarmWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val pickup: PriceAlertRepository,
+    private val alerts: PriceAlertRepository,
 ) : CoroutineWorker(context, params) {
 
     // success=false means ONLY „the server was not reachable“. Everything else
@@ -37,7 +37,7 @@ public class PriceAlarmWorker @AssistedInject constructor(
     override suspend fun doWork(): androidx.work.ListenableWorker.Result =
         // retry(): the server just isn't there right now. WorkManager tries again with
         // a growing interval, instead of waiting a full hour.
-        if (pickup.pass()) {
+        if (alerts.pass()) {
             androidx.work.ListenableWorker.Result.success()
         } else {
             androidx.work.ListenableWorker.Result.retry()

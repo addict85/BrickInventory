@@ -48,11 +48,11 @@ internal class TokenWriter(
         // Encrypt first: if it fails (locked), memory and disk still stand at the old values.
         val secret = disk.encryptToken(token)
         val originSecret = origin?.let { disk.encryptDetail(ORIGIN, it) }
-        val datum = loggedInAt ?: previousToken?.let { old ->
+        val signedInAt = loggedInAt ?: previousToken?.let { old ->
             (signIn.read(disk.readPrefs(), old, clock.now()) as? LoginStatus.At)?.ms
         }
         // Not carried over (tampered): the old seal stays, does not match, and the next start signs out.
-        val sealed = datum?.let { signIn.seal(it, token) }
+        val sealed = signedInAt?.let { signIn.seal(it, token) }
         mirrors.setOrigin(origin)
         mirrors.token.set(token)
         disk.edit {

@@ -10,8 +10,8 @@ index b8aab24f..369aecc1 100644
                  return false
              }
              val length = source.readInt()
--            if (length <= 0 || length > SECTION + 64) throw IOException("unlesbarer Abschnitt in $binding")
+-            if (length <= 0 || length > SEGMENT + 64) throw IOException("unlesbarer Abschnitt in $binding")
 +            if (length <= 0) throw IOException("unlesbarer Abschnitt in $binding")
-             val sentence = source.readByteArray(length.toLong())
-             val content = cipher.decrypt(sentence, "$binding@$situation")
+             val record = source.readByteArray(length.toLong())
+             val content = cipher.decrypt(record, "$binding@$position")
              if (content != null) {

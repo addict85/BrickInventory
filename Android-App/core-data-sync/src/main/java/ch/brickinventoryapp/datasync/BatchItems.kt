@@ -5,7 +5,7 @@ import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.classify
-import ch.brickinventoryapp.data.repository.deleteClassify
+import ch.brickinventoryapp.data.repository.classifyDeletion
 import ch.brickinventoryapp.data.repository.figureConflict
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.partConflict
@@ -71,7 +71,7 @@ internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): Send
     val outcome = outcomeOf(status, obj)
     val sent = when (this) {
         // A set that is gone (or a server without the route) has nothing to keep the list with.
-        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> deleteClassify(outcome)
+        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure, is Editing.SetMissing -> classifyDeletion(outcome)
         else -> classify(outcome)
     }
     if (sent !is SendOutcome.Accepted || obj == null) return sent

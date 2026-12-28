@@ -9,9 +9,9 @@ index a7b6a334..da8abaea 100644
 @@ -31,7 +31,7 @@ internal class AppFileReader @Inject constructor(
          catchUnlessCancelled {
              if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.ToLarge
-             val one = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
--            val bytes = one.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
-+            val bytes = one.use { it.readBytes() }
+             val input = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
+-            val bytes = input.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
++            val bytes = input.use { it.readBytes() }
              Read.Content(ctx.contentResolver.getType(uri), bytes)
          }.getOrNull()
      }

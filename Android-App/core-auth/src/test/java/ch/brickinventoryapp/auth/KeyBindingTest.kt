@@ -29,7 +29,7 @@ class KeyBindingTest {
 
     private val nonceBytes = ByteArray(32) { it.toByte() }
     private val nonce = Base64.getUrlEncoder().withoutPadding().encodeToString(nonceBytes)
-    private val sheet = byteArrayOf(1, 1)
+    private val leaf = byteArrayOf(1, 1)
     private val between = byteArrayOf(2, 2)
 
     private class Server(var nonce: KeyNonce, var response: StepResponse = StepResponse.Free) : StepBinding {
@@ -57,18 +57,18 @@ class KeyBindingTest {
     @Test
     fun `the server's nonce becomes the challenge, the whole chain goes to the server`() {
         val server = Server(KeyNonce.Nonce(nonce))
-        val keystore = Keystore { listOf(sheet, between) }
+        val keystore = Keystore { listOf(leaf, between) }
         assertEquals(KeyBinding.Verdict.Bound, bind(server, keystore))
         assertArrayEquals(nonceBytes, keystore.challenges.single())
         val sent = server.chains.single()
         assertEquals(2, sent.size)
-        assertArrayEquals(sheet, sent[0])
+        assertArrayEquals(leaf, sent[0])
         assertArrayEquals(between, sent[1])
     }
 
     @Test
     fun `a device without attestation gets a message and sends nothing`() {
-        for (keystore in listOf(Keystore { error("attestation not supported") }, Keystore { listOf(sheet) })) {
+        for (keystore in listOf(Keystore { error("attestation not supported") }, Keystore { listOf(leaf) })) {
             val server = Server(KeyNonce.Nonce(nonce))
             assertEquals(KeyBinding.Verdict.WithoutAttestation, bind(server, keystore))
             assertTrue(server.chains.isEmpty())
@@ -78,12 +78,12 @@ class KeyBindingTest {
     @Test
     fun `a refusal of the server arrives with its sentence`() {
         val server = Server(KeyNonce.Nonce(nonce), StepResponse.Rejected("nicht bestätigt"))
-        assertEquals(KeyBinding.Verdict.Rejected("nicht bestätigt"), bind(server, Keystore { listOf(sheet, between) }))
+        assertEquals(KeyBinding.Verdict.Rejected("nicht bestätigt"), bind(server, Keystore { listOf(leaf, between) }))
     }
 
     @Test
     fun `without a nonce no key is created`() {
-        val keystore = Keystore { listOf(sheet, between) }
+        val keystore = Keystore { listOf(leaf, between) }
         for (rejection in listOf(KeyNonce.Rejected("Bitte neu anmelden."), KeyNonce.Rejected(null))) {
             val server = Server(rejection)
             assertEquals(KeyBinding.Verdict.Rejected(rejection.message), bind(server, keystore))
@@ -95,7 +95,7 @@ class KeyBindingTest {
     @Test
     fun `a nonce that is no Base64 creates no key`() {
         val server = Server(KeyNonce.Nonce("kein base64!"))
-        val keystore = Keystore { listOf(sheet, between) }
+        val keystore = Keystore { listOf(leaf, between) }
         assertEquals(KeyBinding.Verdict.Rejected(null), bind(server, keystore))
         assertTrue(keystore.challenges.isEmpty())
         assertTrue(server.chains.isEmpty())
@@ -105,7 +105,7 @@ class KeyBindingTest {
     fun `an answer other than free or a refusal does not count as bound`() {
         for (answer in listOf(StepResponse.NotBound, StepResponse.Challenge("c", "Bestätigen"))) {
             val server = Server(KeyNonce.Nonce(nonce), answer)
-            assertEquals("$answer", KeyBinding.Verdict.Rejected(null), bind(server, Keystore { listOf(sheet, between) }))
+            assertEquals("$answer", KeyBinding.Verdict.Rejected(null), bind(server, Keystore { listOf(leaf, between) }))
         }
     }
 }

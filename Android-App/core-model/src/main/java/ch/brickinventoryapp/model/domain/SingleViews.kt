@@ -56,5 +56,5 @@ public data class PriceAlertView(
     public val below: Boolean get() = direction == AlarmDirection.BELOW
 }
 
-/** What has triggered since the last mark; [brand] is the server's time for the next question. */
-public data class AlarmFetchView(val alerts: List<PriceAlertView>, val brand: String?)
+/** What has triggered since the last mark; [mark] is the server's time for the next question. */
+public data class AlarmFetchView(val alerts: List<PriceAlertView>, val mark: String?)

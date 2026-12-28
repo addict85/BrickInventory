@@ -33,12 +33,12 @@ public suspend fun readPdfIntoMemory(body: ResponseBody, limit: Long, progress: 
     val total = body.contentLength()
     if (total > limit) throw IOException("PDF too large: $total bytes")
     val content = ByteArrayOutputStream(if (total > 0) total.toInt() else 64 * 1024)
-    body.byteStream().use { one ->
+    body.byteStream().use { input ->
         val piece = ByteArray(64 * 1024)
         while (true) {
             // Leaving cancels instead of fetching a PIN further into memory.
             currentCoroutineContext().ensureActive()
-            val n = one.read(piece)
+            val n = input.read(piece)
             if (n < 0) break
             if (content.size() + n > limit) throw IOException("PDF too large: over $limit bytes")
             content.write(piece, 0, n)

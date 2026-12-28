@@ -440,7 +440,11 @@ public class OfflineStore(
     /** One row of [domain] by its key, without reading the whole list; null while there is none. */
     @OptIn(ExperimentalCoroutinesApi::class)
     public fun <T : Any> observeOne(domain: Domain<T>, key: String): Flow<T?> = current.flatMapLatest { areaId ->
-        if (areaId == null) flowOf(null) else stock.observeOne(areaId, domain.kind, key).map { z -> z?.let { lists.decodeOne(domain, it) } }
+        if (areaId == null) {
+            flowOf(null)
+        } else {
+            stock.observeOne(areaId, domain.kind, key).map { it?.let { row -> lists.decodeOne(domain, row) } }
+        }
     }.distinctUntilChanged().flowOn(background)
 
     /**
@@ -570,7 +574,7 @@ public suspend fun <R> OfflineStore.serialized(block: suspend () -> R): R {
 
 /** Lets edits a dead process left mid-attempt wait for the server; waits for a running attempt only if there may be some. */
 public suspend fun OfflineStore.recoverAttempts() {
-    if (attempts.mayBeLeft()) serialized { attempts.recover() }
+    if (attempts.mayHaveLeftovers()) serialized { attempts.recover() }
 }
 
 private class WriteTurn(val store: OfflineStore) : AbstractCoroutineContextElement(WriteTurn) {

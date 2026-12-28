@@ -33,7 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *   C  `ourServer` without isSameOrigin (only serverUrl.isNotBlank()) → red
  *      „a foreign host gets neither token nor language“
  *   D  the retry removed → red „a request without a token reaches for the new one“
- *   E  the 401 report without `tokenSentAlong` → red “a 401 without a token does not sign out” and „the token goes only to the server that issued it“
+ *   E  the 401 report without `tokenSent` → red “a 401 without a token does not sign out” and 
+ *      „the token goes only to the server that issued it“
  *   F  the server's path left out while rewriting the placeholder → red “the placeholder is rewritten to the server including path”
  *   G  ownHeaders() not called → red “the own server gets language and version”
  *   I  the check connectionAllowed() removed in the guard → red

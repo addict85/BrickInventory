@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.data
 
-import ch.brickinventoryapp.security.fitsToPin
+import ch.brickinventoryapp.security.chainMatchesPin
 import ch.brickinventoryapp.security.spkiFingerprint
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,7 +14,7 @@ import java.util.Base64
  * EKU serverAuth, or no EKU extension at all. The certificates
  * are fixed test data generated with openssl (root, three leaves for localhost).
  *
- * Counter-check: in fitsToPin() `|| !forServer(chain[0])` removed → red “a
+ * Counter-check: in chainMatchesPin() `|| !forServer(chain[0])` removed → red “a
  * certificate for a different purpose does not match the pin”;
  */
 class PinPurposeTest {
@@ -27,15 +27,15 @@ class PinPurposeTest {
 
     @Test
     fun `a server certificate under the pinned root matches`() {
-        assertTrue("EKU serverAuth", fitsToPin(arrayOf(cert(SERVER), root), pin))
-        assertTrue("Without EKU every purpose is allowed", fitsToPin(arrayOf(cert(WITHOUT), root), pin))
+        assertTrue("EKU serverAuth", chainMatchesPin(arrayOf(cert(SERVER), root), pin))
+        assertTrue("Without EKU every purpose is allowed", chainMatchesPin(arrayOf(cert(WITHOUT), root), pin))
     }
 
     @Test
     fun `a certificate for a different purpose does not match the pin`() {
         val code = cert(CODE)
-        assertFalse("Code signature under the root", fitsToPin(arrayOf(code, root), pin))
-        assertFalse("Also as a self-pinned leaf", fitsToPin(arrayOf(code), spkiFingerprint(code)))
+        assertFalse("Code signature under the root", chainMatchesPin(arrayOf(code, root), pin))
+        assertFalse("Also as a self-pinned leaf", chainMatchesPin(arrayOf(code), spkiFingerprint(code)))
     }
 
     private companion object {

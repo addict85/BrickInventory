@@ -91,7 +91,7 @@ class CertificateCodeTest {
 
     @Test
     fun `a sign-in code fits by the server's own key, never by the root`() {
-        val first = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = fp)
+        val first = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.FIRST_CONTACT, leaf = fp)
         assertEquals(CodeCheck.MATCHES, CertificateCode.check(signIn(fp), first))
         assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn(root), first))
         val back = bytes.copyOf().also { it[31] = (it[31] + 1).toByte() }
@@ -111,7 +111,7 @@ class CertificateCodeTest {
 
     @Test
     fun `a sign-in code without the server's key or without a token says so`() {
-        val first = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = fp)
+        val first = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.FIRST_CONTACT, leaf = fp)
         assertEquals(CodeCheck.WITHOUT_LEAF, CertificateCode.check(signIn(null), first))
         assertEquals(CodeCheck.WITHOUT_LEAF, CertificateCode.check("""{"url":"u","token":"bim:a","leaf":32}""", first))
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("""{"url":"u","token":"x","leaf":"$fp"}""", first))
@@ -138,7 +138,7 @@ class CertificateCodeTest {
             }
             val question = CertificateQuestion()
             val leaf = if (kind == CertificateUnresolved.Kind.KEY_NEW) fp else null
-            question.report(CertificateUnresolved("h:443", if (leaf != null) fp else ROOT, kind, sheet = fp.takeIf { leaf == null }))
+            question.report(CertificateUnresolved("h:443", if (leaf != null) fp else ROOT, kind, leaf = fp.takeIf { leaf == null }))
             val public = kind == CertificateUnresolved.Kind.FIRST_CONTACT || kind == CertificateUnresolved.Kind.KEY_NEW
             val verdict = question.confirmByLeaf(store, fp)
             assertEquals("$kind", if (public) CodeCheck.MATCHES else CodeCheck.FITS_NOT, verdict)

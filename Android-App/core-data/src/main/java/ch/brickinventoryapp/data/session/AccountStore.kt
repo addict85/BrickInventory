@@ -34,7 +34,7 @@ internal class AccountStore @Inject constructor(
     override suspend fun loginExpired(now: Long): Boolean = token.loginExpired(now)
     override suspend fun loginExpiresSoon(now: Long): Boolean = token.loginExpiresSoon(now)
     override suspend fun saveAppTheme(theme: Design) = appearance.saveAppTheme(theme)
-    override suspend fun saveCurrency(cur: CurrencyCode) = appearance.saveCurrency(cur)
+    override suspend fun saveCurrency(currency: CurrencyCode) = appearance.saveCurrency(currency)
     override fun failedRedemptions(): Set<String> = failures.failedRedemptions()
     override fun acknowledgeFailedRedemptions() = failures.acknowledgeFailedRedemptions()
 

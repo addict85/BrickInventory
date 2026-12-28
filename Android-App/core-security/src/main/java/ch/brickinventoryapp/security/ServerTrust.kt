@@ -3,7 +3,7 @@ package ch.brickinventoryapp.security
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -173,7 +173,7 @@ internal class CertificatePrompt : CertificateQuestion {
 
     private fun remember(pins: PinStore, f: CertificateUnresolved) {
         pins.rememberPin(f.storeKey, f.fingerprint)
-        f.sheet?.let { pins.rememberPin(sheetPinKey(f.key), it) }
+        f.leaf?.let { pins.rememberPin(leafPinKey(f.key), it) }
     }
 
     override fun discard() {

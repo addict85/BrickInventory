@@ -129,7 +129,7 @@ internal class HouseholdRepositoryImpl @Inject constructor(
         id: Int,
         correction: PurchaseCorrection,
     ): Outcome<PurchaseChange> =
-        withSummary { api.updatePartAcquisition(partNumber, colorId, id, correction.forPiece()) }
+        withSummary { api.updatePartAcquisition(partNumber, colorId, id, correction.forItem()) }
 
     override suspend fun deletePartAcquisition(partNumber: String, colorId: Int, id: Int): Outcome<Unit> =
         safeCall { api.deletePartAcquisition(partNumber, colorId, id) }.promised({ it.success }, { null }) { }
@@ -139,7 +139,7 @@ internal class HouseholdRepositoryImpl @Inject constructor(
         safeCall { api.getFigAcquisitions(figNumber) }.mapData { it.asPurchases() }
 
     override suspend fun updateFigAcquisition(figNumber: String, id: Int, correction: PurchaseCorrection): Outcome<PurchaseChange> =
-        withSummary { api.updateFigAcquisition(figNumber, id, correction.forPiece()) }
+        withSummary { api.updateFigAcquisition(figNumber, id, correction.forItem()) }
 
     override suspend fun deleteFigAcquisition(figNumber: String, id: Int): Outcome<Unit> =
         safeCall { api.deleteFigAcquisition(figNumber, id) }.promised({ it.success }, { null }) { }
@@ -167,7 +167,7 @@ internal class HouseholdRepositoryImpl @Inject constructor(
 
 private fun AcquisitionsResponse.asPurchases() = PurchasesView(acquisitions.map { it.asView() }, totals.asView())
 
-private fun PurchaseCorrection.forPiece() =
+private fun PurchaseCorrection.forItem() =
     changeForPiece(
         price = price?.asDouble(),
         condition = condition,

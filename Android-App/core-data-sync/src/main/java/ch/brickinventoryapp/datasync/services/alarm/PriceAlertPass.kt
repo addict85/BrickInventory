@@ -41,8 +41,8 @@ internal class PriceAlertPass @Inject constructor(
         if (!alarm.alarmMessagesEnabled.first()) return true
         if (access.tokenNow().isBlank()) return true
 
-        val brand = alarm.alarmMark.first()
-        return when (val e = AlarmFetch.fetch(brand) { since -> alerts.getPendingAlerts(since) }) {
+        val mark = alarm.alarmMark.first()
+        return when (val e = AlarmFetch.fetch(mark) { since -> alerts.getPendingAlerts(since) }) {
             is AlarmFetch.Outcome.Failed -> false
 
             is AlarmFetch.Outcome.Marked -> {

@@ -103,16 +103,16 @@ public interface FilterRefresh {
  */
 public class AreaFilter @Inject constructor(
     private val service: Scope,
-    @param:ApplicationScope private val area: CoroutineScope,
+    @param:ApplicationScope private val appScope: CoroutineScope,
 ) : FilterChoice {
     override val viewport: StateFlow<ScopeUiState> = service.accounts
     override val storageState: StateFlow<StorageUiState> = service.storage
     override fun accountFor(view: ScopeFilter.View): AccountSelection? = service.accountFor(view)
     override fun storageFor(view: ScopeFilter.View): String? = service.storageFor(view)
-    override fun setScope(view: ScopeFilter.View, value: String) { area.launch { setAccount(view, value) } }
-    override fun setStorageFilter(view: ScopeFilter.View, value: String) { area.launch { applyStorage(view, value) } }
-    override fun loadLocationStock(owner: List<Int>) { area.launch { service.loadStock(owner) } }
-    override fun loadOwnLocations() { area.launch { service.loadOwnLocations() } }
+    override fun setScope(view: ScopeFilter.View, value: String) { appScope.launch { setAccount(view, value) } }
+    override fun setStorageFilter(view: ScopeFilter.View, value: String) { appScope.launch { applyStorage(view, value) } }
+    override fun loadLocationStock(owner: List<Int>) { appScope.launch { service.loadStock(owner) } }
+    override fun loadOwnLocations() { appScope.launch { service.loadOwnLocations() } }
     override suspend fun setAccount(view: ScopeFilter.View, value: String): Unit = service.setAccount(view, value)
     override suspend fun applyStorage(view: ScopeFilter.View, value: String): Unit = service.applyStorage(view, value)
     override suspend fun loadMembers(): Unit = service.loadMembers()

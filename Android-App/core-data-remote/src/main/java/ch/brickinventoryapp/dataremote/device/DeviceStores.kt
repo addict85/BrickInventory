@@ -48,7 +48,7 @@ public fun interface TokenAdoption {
 public interface AlarmStore {
     public val alarmMessagesEnabled: Flow<Boolean>
     public val alarmMark: Flow<String?>
-    public suspend fun setAlarmMark(brand: String)
+    public suspend fun setAlarmMark(mark: String)
 }
 
 /** For the invalidation worker: a server at which the deferred sign-out finally failed. */

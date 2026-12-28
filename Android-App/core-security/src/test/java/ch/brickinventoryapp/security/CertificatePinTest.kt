@@ -5,7 +5,7 @@ import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.fingerprintStart
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import ch.brickinventoryapp.network.util.RenewableTlsFactory
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -41,7 +41,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  * Counter-checks:
  *   A  in decideTrust() without a pin `return TrustDecision.Trusted` instead of ask(…) → red
  *      “without a pin, nothing goes out on first contact”
- *   B  fitsToPin() only `indexOfFirst >= 0` (without a path check) → red “a
+ *   B  chainMatchesPin() only `indexOfFirst >= 0` (without a path check) → red “a
  *      foreign leaf with a real intermediate attached does not fit”
  *   C  on a deviating pin `return` instead of reporting → red “a different
  *      key under the remembered pin is not silently accepted”
@@ -73,7 +73,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      key under the remembered pin …”
  *   O  `viaUserCa -> USER_CA` back to FIRST_CONTACT → red “via a
  *      user CA a tap is enough …” (“A tap is not enough”) and “user CAs apply …”
- *   P  in checkServerTrusted without a socket `if (!fitsToPin(chain, pin))` →
+ *   P  in checkServerTrusted without a socket `if (!chainMatchesPin(chain, pin))` →
  *      `if (pin.isEmpty())` → red “without a host, a pinned server falls back …”
  *   Q  fingerprintStart() without `.take(11)` → red “the shown start …”
  * Counter-checks:
@@ -82,7 +82,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   S  RenewableTlsFactory.erneuere() without effect → red “after renewing,
  *      a new connection checks the chain again” (the session was resumed)
  * Counter-check:
- *   T  in decideTrust() back to `if (pin != null && fitsToPin(chain, pin)) return` (also
+ *   T  in decideTrust() back to `if (pin != null && chainMatchesPin(chain, pin)) return` (also
  *      for a system root) → red “a pin on a system root only counts with the
  *      system check …”
  * Counter-checks for the pin from the scanned code (measured locally):
@@ -122,7 +122,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  * Counter-checks for a new key under the intermediate seen before (not measured):
  *   AL leafUnderPublicPin() accepting a key signed by the leaf's previous intermediate (the rule of 16.12.2026) → red
  *      “a new server key asks even from the intermediate seen before …” (no KEY_NEW for PUB3_SHEET2);
- *   AM decideWithoutHost() without the leaf comparison (`leafFits = true`) → red “without a host a new server key
+ *   AM decideWithoutHost() without the leaf comparison (`leafMatches = true`) → red “without a host a new server key
  *      under the public pin is refused”;
  *   AN adopt() storing under `f.key` instead of `f.storeKey` → red “a new server key asks …” (“The root pin stays”)
  * Counter-checks for the review date of CA_FAMILIES (not measured):
@@ -255,7 +255,7 @@ class CertificatePinTest {
     /**
      * Caddy with `sign_with_root`: the chain is leaf + root, and the QR code
      * carries the ROOT's fingerprint. That is enough as a pin.
-     * Counter-check: in fitsToPin check only the leaf
+     * Counter-check: in chainMatchesPin check only the leaf
      * (`indexOfFirst { … }` → `if (spkiFingerprint(chain[0]) == pin) 0 else -1`) → red.
      */
     @Test
@@ -264,7 +264,7 @@ class CertificatePinTest {
         pins.rememberPin(own(), spkiFingerprint(cert(CADDY_ROOT)))
         assertTrue(fetch(system(FOREIGN)))
         assertNull(question.open.value)
-        assertFalse(fitsToPin(arrayOf(cert(FOREIGN), cert(CADDY_ROOT)), spkiFingerprint(cert(CADDY_ROOT))))
+        assertFalse(chainMatchesPin(arrayOf(cert(FOREIGN), cert(CADDY_ROOT)), spkiFingerprint(cert(CADDY_ROOT))))
     }
 
     /**
@@ -384,9 +384,9 @@ class CertificatePinTest {
     @Test
     fun `a foreign leaf with an appended genuine intermediate does not match`() {
         val pin = spkiFingerprint(cert(INTER))
-        assertTrue(fitsToPin(arrayOf(cert(LEAF), cert(INTER)), pin))
-        assertFalse(fitsToPin(arrayOf(cert(FOREIGN), cert(INTER)), pin))
-        assertFalse(fitsToPin(arrayOf(cert(LEAF), cert(INTER)), spkiFingerprint(cert(FOREIGN))))
+        assertTrue(chainMatchesPin(arrayOf(cert(LEAF), cert(INTER)), pin))
+        assertFalse(chainMatchesPin(arrayOf(cert(FOREIGN), cert(INTER)), pin))
+        assertFalse(chainMatchesPin(arrayOf(cert(LEAF), cert(INTER)), spkiFingerprint(cert(FOREIGN))))
     }
 
     @Test
@@ -760,7 +760,7 @@ class CertificatePinTest {
         assertEquals(
             "With the yes to the root the leaf is remembered too",
             spkiFingerprint(cert(PUB_SHEET_A)),
-            pins.pin(sheetPinKey(own()))
+            pins.pin(leafPinKey(own()))
         )
         assertTrue(fetch(system(PUB_ROOT)))
 
@@ -775,9 +775,9 @@ class CertificatePinTest {
         assertTrue(f.transcriptNeeded)
         assertFalse("A tap is not enough", question.confirm(pins))
         assertFalse("Typed off wrongly", question.confirm(pins, "00:11:22:33:44:55:66:77:88:99:AA:BB"))
-        assertEquals(spkiFingerprint(cert(PUB_SHEET_A)), pins.pin(sheetPinKey(own())))
+        assertEquals(spkiFingerprint(cert(PUB_SHEET_A)), pins.pin(leafPinKey(own())))
         assertTrue("Typed off, the new key applies", question.confirm(pins, copied()))
-        assertEquals(spkiFingerprint(cert(PUB_SHEET_B)), pins.pin(sheetPinKey(own())))
+        assertEquals(spkiFingerprint(cert(PUB_SHEET_B)), pins.pin(leafPinKey(own())))
         assertTrue(fetch(system(PUB_ROOT)))
     }
 
@@ -798,13 +798,13 @@ class CertificatePinTest {
         val f = question.open.value!!
         assertEquals(CertificateUnresolved.Kind.KEY_NEW, f.kind)
         assertEquals(spkiFingerprint(cert(PUB3_SHEET1)), f.expected)
-        assertEquals(spkiFingerprint(cert(PUB3_SHEET1)), pins.pin(sheetPinKey(own())))
+        assertEquals(spkiFingerprint(cert(PUB3_SHEET1)), pins.pin(leafPinKey(own())))
 
         val foreignCode = "brickinventory-cert:v1:spki-sha256:" + hex(spkiFingerprint(cert(PUB3_SHEET1)))
         assertEquals(CodeCheck.FITS_NOT, question.confirmByCode(pins, foreignCode))
         val code = "brickinventory-cert:v1:spki-sha256:" + hex(spkiFingerprint(cert(PUB3_SHEET2)))
         assertEquals("the certificate code from the web app confirms the new key", CodeCheck.MATCHES, question.confirmByCode(pins, code))
-        assertEquals(spkiFingerprint(cert(PUB3_SHEET2)), pins.pin(sheetPinKey(own())))
+        assertEquals(spkiFingerprint(cert(PUB3_SHEET2)), pins.pin(leafPinKey(own())))
         assertEquals("The root pin stays", spkiFingerprint(cert(PUB3_ROOT)), pins.pin(own()))
         assertTrue(fetch(system(PUB3_ROOT)))
     }
@@ -814,7 +814,7 @@ class CertificatePinTest {
         val sys = system(PUB3_ROOT)
         val tm = PinTrust(sys, pins, ownServer = { "nas:8443" }, question = question, foreignHosts = sys)
         pins.rememberPin("nas:8443", spkiFingerprint(cert(PUB3_ROOT)))
-        pins.rememberPin(sheetPinKey("nas:8443"), spkiFingerprint(cert(PUB3_SHEET1)))
+        pins.rememberPin(leafPinKey("nas:8443"), spkiFingerprint(cert(PUB3_SHEET1)))
         tm.checkServerTrusted(arrayOf(cert(PUB3_SHEET1), cert(PUB3_ZW)), "ECDHE_ECDSA")
         val renewed = runCatching { tm.checkServerTrusted(arrayOf(cert(PUB3_SHEET2), cert(PUB3_ZW)), "ECDHE_ECDSA") }
         assertTrue("a new key needs a host and a question", renewed.isFailure)
@@ -828,24 +828,24 @@ class CertificatePinTest {
         pins.rememberPin(own(), spkiFingerprint(cert(PUB_ROOT)))
         assertTrue("Older version without second pin: no question", fetch(system(PUB_ROOT)))
         assertNull(question.open.value)
-        assertEquals(spkiFingerprint(cert(PUB_SHEET_A)), pins.pin(sheetPinKey(own())))
+        assertEquals(spkiFingerprint(cert(PUB_SHEET_A)), pins.pin(leafPinKey(own())))
     }
 
     @Test
     fun `a code from the signed-in screen swaps the server key without a question`() {
         launch(PUB_SHEET_B_KEY, listOf(PUB_SHEET_B, PUB_ZW_B))
-        pins.rememberPin(sheetPinKey(own()), spkiFingerprint(cert(PUB_SHEET_A)))
+        pins.rememberPin(leafPinKey(own()), spkiFingerprint(cert(PUB_SHEET_A)))
         pins.holdBefore(own(), spkiFingerprint(cert(PUB_ROOT)))
         assertTrue(fetch(system(PUB_ROOT)))
         assertNull(question.open.value)
-        assertEquals(spkiFingerprint(cert(PUB_SHEET_B)), pins.pin(sheetPinKey(own())))
+        assertEquals(spkiFingerprint(cert(PUB_SHEET_B)), pins.pin(leafPinKey(own())))
     }
 
     @Test
     fun `the server key binds only under a public root, an own CA renews silently`() {
         launch(RENEWED_SHEET1_KEY, listOf(RENEWED_SHEET1, RENEWED_ROOT))
         pins.rememberPin(own(), spkiFingerprint(cert(RENEWED_ROOT)))
-        pins.rememberPin(sheetPinKey(own()), spkiFingerprint(cert(RENEWED_SHEET2)))
+        pins.rememberPin(leafPinKey(own()), spkiFingerprint(cert(RENEWED_SHEET2)))
         assertTrue("Caddy renews its internal leaf every few hours", fetch(system(FOREIGN)))
         assertNull(question.open.value)
     }

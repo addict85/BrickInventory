@@ -50,12 +50,12 @@ internal fun interface StartStep {
  * [run]. Each step holds its dependencies lazily: the isolated PDF process creates no files.
  */
 internal class ProcessStart @Inject constructor(
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val steps: Set<@JvmSuppressWildcards StartStep>,
 ) {
     /** Off the main thread for the process's lifetime. */
     fun inBackground(block: suspend () -> Unit) {
-        areas.application.launch(areas.io) { block() }
+        scopes.application.launch(scopes.io) { block() }
     }
 
     fun run(app: Application) = steps.forEach { it.run(app) }
@@ -85,28 +85,28 @@ internal abstract class StartModule {
  * ViewModel; a worker alone (price alert) does not wake them.
  */
 internal class FirstUiStart @Inject constructor(
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val session: Lazy<SessionRepository>,
     private val outboxNotifier: Lazy<OutboxNotifier>,
 ) : StartStep {
     override fun run(app: Application) = app.registerActivityLifecycleCallbacks(
         AtFirstUi {
             session.get().launch()
-            outboxNotifier.get().launch(areas.application)
+            outboxNotifier.get().launch(scopes.application)
         },
     )
 }
 
 /** The device lock's two broadcasts, for the process's lifetime. */
 internal class LockReceivers @Inject constructor(
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val lockWipe: Lazy<LockWipe>,
     private val tokenAdoption: Lazy<TokenAdoption>,
 ) : StartStep {
     override fun run(app: Application) {
         ContextCompat.registerReceiver(
             app,
-            UnlockReceiver(lockWipe, areas, tokenAdoption),
+            UnlockReceiver(lockWipe, scopes, tokenAdoption),
             IntentFilter(Intent.ACTION_USER_PRESENT),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
@@ -121,13 +121,13 @@ internal class LockReceivers @Inject constructor(
 
 /** Cleanup in the background; a plaintext token of older versions never counts, it just goes away. */
 internal class LeftoversStart @Inject constructor(
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val tokenAdoption: Lazy<TokenAdoption>,
     private val alerts: Lazy<AlarmStore>,
     private val clock: Clock,
 ) : StartStep {
     override fun run(app: Application) {
-        areas.application.launch {
+        scopes.application.launch {
             cleanUpLeftovers(app.cacheDir, app.filesDir, clock.now())
             catchUnlessCancelled { tokenAdoption.get().adoptOldToken() }
             // Reset app data or a „Force Stop“ discard the jobs; the switch would otherwise stand on "on"
@@ -147,7 +147,7 @@ internal class LeftoversStart @Inject constructor(
  * recreates the activity. From 13 on the system remembers the language itself.
  */
 internal class LanguageStart @Inject constructor(
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val appLanguage: AppLanguage,
     private val language: Lazy<LanguageStore>,
 ) : StartStep {
@@ -157,7 +157,7 @@ internal class LanguageStart @Inject constructor(
         if (wanted != null) {
             appLanguage.applyLanguage(wanted)
         } else {
-            areas.application.launch(areas.main) {
+            scopes.application.launch(scopes.main) {
                 val lang = catchUnlessCancelled { language.get().followUpLanguage() }.getOrNull() ?: return@launch
                 appLanguage.applyLanguage(lang)
             }
@@ -171,13 +171,13 @@ internal class LanguageStart @Inject constructor(
  */
 internal class UnlockReceiver(
     private val lockWipe: Lazy<LockWipe>,
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val tokenAdoption: Lazy<TokenAdoption>,
 ) : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         lockWipe.get().restore()
-        areas.application.launch { catchUnlessCancelled { tokenAdoption.get().upgradeToken() } }
-        areas.application.launch { catchUnlessCancelled { CollectionWidget().updateAll(context) } }
+        scopes.application.launch { catchUnlessCancelled { tokenAdoption.get().upgradeToken() } }
+        scopes.application.launch { catchUnlessCancelled { CollectionWidget().updateAll(context) } }
     }
 }
 

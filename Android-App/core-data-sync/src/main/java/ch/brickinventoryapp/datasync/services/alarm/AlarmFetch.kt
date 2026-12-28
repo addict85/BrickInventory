@@ -44,10 +44,10 @@ internal object AlarmFetch {
 
     /**
      * Run one pass with the [question] handed in, so a unit test can observe the decisions without Retrofit and
-     * the disk cache. [brand] is the time of the last successful run, empty on the first.
+     * the disk cache. [mark] is the time of the last successful run, empty on the first.
      */
-    suspend fun fetch(brand: String?, question: Question): Outcome {
-        val r = question(brand?.takeIf { it.isNotBlank() })
+    suspend fun fetch(mark: String?, question: Question): Outcome {
+        val r = question(mark?.takeIf { it.isNotBlank() })
         // A failed fetch is the worker's retry, not a silent success.
         val response = when (r) {
             is FetchOutcome.Success -> r.data
@@ -56,8 +56,8 @@ internal object AlarmFetch {
         // Without `now` there is no new marker — and without a new marker, better store
         // nothing at all than a wrong one. A server that doesn't know the field
         // is an older version; then it stays with mail dispatch.
-        val newMark = response.brand?.takeIf { it.isNotBlank() } ?: return Outcome.Failed
-        if (brand.isNullOrBlank()) return Outcome.Marked(newMark)
+        val newMark = response.mark?.takeIf { it.isNotBlank() } ?: return Outcome.Failed
+        if (mark.isNullOrBlank()) return Outcome.Marked(newMark)
         return Outcome.Fetched(response.alerts, newMark)
     }
 

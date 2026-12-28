@@ -74,10 +74,10 @@ public class PreviewMemory(
     }
 
     private val folder: File by lazy {
-        val basis = root()
+        val folder = root()
         // A cache: plaintext (files) and v2 (names as SHA-256 of the address) are discarded.
-        runCatching { basis.listFiles()?.filter { it.name != ENCRYPTED }?.forEach { it.deleteRecursively() } }
-        File(basis, ENCRYPTED).also { it.mkdirs() }
+        runCatching { folder.listFiles()?.filter { it.name != ENCRYPTED }?.forEach { it.deleteRecursively() } }
+        File(folder, ENCRYPTED).also { it.mkdirs() }
     }
 
     /**

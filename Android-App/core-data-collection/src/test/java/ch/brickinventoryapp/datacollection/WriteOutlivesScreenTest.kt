@@ -81,7 +81,7 @@ class WriteOutlivesScreenTest {
         val attempt = async { testSetsRepository(api, store).changeQuantityBy("10305-1", 1) }
         requested()
 
-        assertEquals("kept before the answer", listOf(step), outbox.begun("a").map { it.editing })
+        assertEquals("kept before the answer", listOf(step), outbox.started("a").map { it.editing })
         assertEquals("but nothing the user has to be told about", 0, outbox.count("a").first())
 
         // The restarted app: a new store over what lies on the device.
@@ -106,7 +106,7 @@ class WriteOutlivesScreenTest {
 
         assertTrue(added.await() is Outcome.Success)
         assertEquals(listOf(2), store.read(Slots.MANUAL_PARTS)!!.list.map(ManualPartView::quantity))
-        assertEquals("nothing left behind", emptyList<Any>(), outbox.begun("a") + outbox.all("a"))
+        assertEquals("nothing left behind", emptyList<Any>(), outbox.started("a") + outbox.all("a"))
     }
 
     @Test

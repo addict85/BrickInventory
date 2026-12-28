@@ -93,13 +93,13 @@ internal object TokenModule {
     fun provideTokenSwap(
         p: TokenStore,
         rotator: TokenRotator,
-        @ApplicationScope area: CoroutineScope,
+        @ApplicationScope scope: CoroutineScope,
         lock: DeviceLock,
     ): TokenSwap = TokenSwap(
         state = { p.tokenStatus() },
         replace = { before, newValue, origin -> p.replaceSwappedToken(before, newValue, origin) },
         rotate = rotator::rotate,
-        background = area,
+        background = scope,
         ready = { !lock.locked() },
     )
 }

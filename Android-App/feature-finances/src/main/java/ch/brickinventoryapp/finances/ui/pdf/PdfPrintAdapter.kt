@@ -17,14 +17,14 @@ import java.io.FileOutputStream
 
 /**
  * Prints a loaded PDF via the system. Android calls onWrite on the main thread;
- * copying therefore happens via [writer] into [area], and a cancel in the
+ * copying therefore happens via [writer] into [scope], and a cancel in the
  * print dialog stops the copying instead of still writing the whole file.
  */
 internal class PdfPrintAdapter(
     private val source: PdfSource,
     private val name: String,
     private val writer: PdfWriter,
-    private val area: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : PrintDocumentAdapter() {
 
     override fun onLayout(
@@ -50,7 +50,7 @@ internal class PdfPrintAdapter(
         cancellationSignal: CancellationSignal?,
         callback: WriteResultCallback?,
     ) {
-        val job = area.launch {
+        val job = scope.launch {
             catchUnlessCancelled {
                 FileOutputStream(destination.fileDescriptor).use { writer.write(source, it) }
             }.onSuccess { callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) }

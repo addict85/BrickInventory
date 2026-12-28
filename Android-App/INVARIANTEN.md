@@ -422,7 +422,7 @@ Prüfung: detekt `brickinventory: LongComment`
 | vertraulich | Vorschaubilder, Bild-Zwischenspeicher, Bauanleitungen | `StoreCipher` (AES-GCM, Schlüssel aus dem Keystore umhüllt) |
 | vertraulich | Server-Adresse, Benutzername, Herkunft des Tokens, Widget-Zahlen, Abmeldeaufträge (WorkManager), gescheiterte Entwertungen | `TrustCipher.encryptDetail`: eigener Schlüssel, nur entsperrt (`setUnlockedDeviceRequired`), überlebt das Abmelden; gesperrt heisst „später“, nie „weg“ (`TrustCipherTest`, `TokenVaultTest`, `JobStoreTest`) |
 | vertraulich | Listen, Finanzen und Bilder einer geteilten Sammlung | **nie** auf der Platte: kein Room, kein Plattencache, der Share-Client hat keinen OkHttp-Cache (`ShareClients`, `ShareRepositoryTest`) |
-| vertraulich | Konto- und Lagerortfilter | nur im Speicher (`ScopeFilterStorage`); Reste früherer Fassungen räumt `PlaintextRemainder` (`PlaintextRemainderTest`) |
+| vertraulich | Konto- und Lagerortfilter | nur im Speicher (`ScopeFilterStorage`); Reste früherer Fassungen räumt `PlaintextLeftovers` (`PlaintextRemainderTest`) |
 | vertraulich | Teileliste-PDF | `StoreCipher` (`PartListVault`); Klartext nur im Speicher, solange die Ziel-App über den `PartListsProvider` liest; nach 30 Minuten gelöscht |
 | Integrität | Zertifikat-Pins, Schalter „Nutzer-CAs vertrauen“ | `TrustCipher`, überlebt das Abmelden, arbeitet auch gesperrt (jede TLS-Verbindung fragt); Eintragsnamen per HMAC, kein Host im Namen; unlesbar heisst „nicht vertraut“ (`TrustEncryptedTest`) |
 

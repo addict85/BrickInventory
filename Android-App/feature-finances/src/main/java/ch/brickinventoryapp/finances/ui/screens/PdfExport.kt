@@ -19,11 +19,11 @@ import kotlinx.coroutines.CoroutineScope
 
 // Prints the already loaded PDF file via the system print framework. On an
 // error returns the message; success is shown by the print dialog itself.
-internal fun printPdf(ctx: Context, source: PdfSource, title: String, writer: PdfWriter, area: CoroutineScope): String? {
+internal fun printPdf(ctx: Context, source: PdfSource, title: String, writer: PdfWriter, scope: CoroutineScope): String? {
     return catchUnlessCancelled {
         val printManager = ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager
         val jobName = title.ifBlank { ctx.getString(R.string.pdfview_default_name) }
-        printManager.print(jobName, PdfPrintAdapter(source, jobName, writer, area), PrintAttributes.Builder().build())
+        printManager.print(jobName, PdfPrintAdapter(source, jobName, writer, scope), PrintAttributes.Builder().build())
         null
     }.getOrElse { e ->
         withCause(ctx.getString(R.string.pdfview_print_failed), e)

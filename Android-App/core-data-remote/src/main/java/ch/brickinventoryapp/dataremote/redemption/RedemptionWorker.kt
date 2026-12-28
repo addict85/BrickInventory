@@ -53,7 +53,7 @@ internal class RedemptionWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val redeemer: Redeemer,
     private val vault: TokenEncryption,
-    private val areas: Scopes,
+    private val scopes: Scopes,
     private val lock: DeviceLock,
     /** Reads the job (JobStore). */
     private val details: DetailVault,
@@ -62,7 +62,7 @@ internal class RedemptionWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     /** New ones only encrypted ([JOB]); a job of an older version still carries fields. */
-    private fun situation(): JobState? {
+    private fun readJob(): JobState? {
         inputData.getString(JOB)?.let { return details.jobStore().read(it) }
         val server = inputData.getString(SERVER) ?: return null
         val secret = inputData.getString(TOKEN) ?: return null
@@ -72,7 +72,7 @@ internal class RedemptionWorker @AssistedInject constructor(
     }
 
     override suspend fun doWork(): Result {
-        val job = when (val l = withContext(areas.io) { situation() }) {
+        val job = when (val l = withContext(scopes.io) { readJob() }) {
             null -> return Result.success()
             is JobState.Present -> l.job
             JobState.LockedState -> return Result.retry()
@@ -83,7 +83,7 @@ internal class RedemptionWorker @AssistedInject constructor(
             }
         }
         val server = job.serverUrl
-        val step = withContext(areas.io) {
+        val step = withContext(scopes.io) {
             redemptionStep(vault.open(job.tokenSecret), runAttemptCount, lock.locked()) {
                 redeemer.redeem(server, it, job.pin, job.origin)
             }

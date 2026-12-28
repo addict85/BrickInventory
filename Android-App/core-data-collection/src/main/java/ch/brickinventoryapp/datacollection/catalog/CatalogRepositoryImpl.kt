@@ -31,7 +31,7 @@ internal class CatalogRepositoryImpl @Inject constructor(
     private val retry: RetryPolicy,
 ) : CatalogRepository {
     /** When paging in the catalog: few attempts, otherwise the next page would be outstanding for long. */
-    private val tight = retry.atMost(CATALOG_ATTEMPTS)
+    private val fewRetries = retry.atMost(CATALOG_ATTEMPTS)
 
     override fun observeCatalogMeta(): Flow<Local<CatalogMetaView>> = store.observe(Slots.CATALOG_META)
 
@@ -49,7 +49,7 @@ internal class CatalogRepositoryImpl @Inject constructor(
         sort: CatalogSort,
         page: Int,
         limit: Int
-    ): Outcome<CatalogPageView> = tight.retry {
+    ): Outcome<CatalogPageView> = fewRetries.retry {
         safeCall {
             api.getCatalogSets(
                 q,
@@ -65,7 +65,7 @@ internal class CatalogRepositoryImpl @Inject constructor(
         .promised({ it.success }) { r -> CatalogPageView(r.sets.map { it.asView() }, r.total) }
 
     override suspend fun getCatalogSetDetail(setNumber: String): Outcome<CatalogDetailView?> =
-        tight.retry { safeCall { api.getCatalogSetDetail(setNumber) } }
+        fewRetries.retry { safeCall { api.getCatalogSetDetail(setNumber) } }
             .mapData { r -> r.set?.takeIf { r.success }?.asView() }
 
     /**

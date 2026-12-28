@@ -96,17 +96,17 @@ class RestoreAfterLockTest {
     }
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val areas = mutableListOf<CoroutineScope>()
+    private val scopes = mutableListOf<CoroutineScope>()
     private val disk = PreferenceDataStoreFactory.create { File(ctx.filesDir, "restore-${System.nanoTime()}.preferences_pb") }
     private val store = CountingStore(disk)
     private val wipe = LockWipe()
     private val vault = LockableVault().also { v -> v.reads = { store.reads.get() } }
 
     @After
-    fun tearDown() = areas.forEach { it.cancel() }
+    fun tearDown() = scopes.forEach { it.cancel() }
 
     private fun tokenStore(lockWipe: LockWipe): TokenStore {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
         return testTokenStore(
             store,
             vault,
@@ -125,7 +125,7 @@ class RestoreAfterLockTest {
             writer.saveServerUrl("https://brick.example")
             writer.saveAuthToken("tok-a")
         }
-        areas.removeAt(0).cancel()
+        scopes.removeAt(0).cancel()
         return tokenStore(wipe).also {
             it.waitOnStart()
             waitFor(it, "tok-a")

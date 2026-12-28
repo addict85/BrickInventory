@@ -38,11 +38,11 @@ public fun passkeyJson(json: String?): JsonObject? =
 
 public fun PartListJob.asRequest(): PdfJobRequest = PdfJobRequest(
     sets = sets.map { PdfJobSet(setNumber = it.number, name = it.name) },
-    parts = rows.map { z ->
+    parts = rows.map { row ->
         PdfJobPart(
-            partNumber = z.number, blPartNumber = z.blNumber, partName = z.name, colorName = z.colorName,
-            colorHex = z.colorHex, colorId = z.colorId, quantity = z.quantity, isFig = z.figure,
-            imageUrl = z.image, imageLocal = z.imageLocal
+            partNumber = row.number, blPartNumber = row.blNumber, partName = row.name, colorName = row.colorName,
+            colorHex = row.colorHex, colorId = row.colorId, quantity = row.quantity, isFig = row.figure,
+            imageUrl = row.image, imageLocal = row.imageLocal
         )
     },
 )

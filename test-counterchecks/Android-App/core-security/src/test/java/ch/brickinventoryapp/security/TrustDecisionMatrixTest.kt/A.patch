@@ -12,6 +12,6 @@ index 041f74d..4fff9b2 100644
  internal fun decideTrust(f: TrustFacts): TrustDecision {
 -    if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
 +    if (f.codeLeaf != null && f.pin == null && f.leaf != f.codeLeaf) {
-         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, sheet = null)
+         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, leaf = null)
      }
      val pin = f.pin ?: return f.chain().let {

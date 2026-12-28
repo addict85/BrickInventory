@@ -18,25 +18,25 @@ public class CsvImportObserver @Inject constructor(
 ) : CsvImportRepository {
 
     override fun observe(): Flow<CsvImportStatusView> = flow {
-        var retreatMs = RETREAT_START_MS
+        var backoffMs = BACKOFF_START_MS
         while (true) {
-            var tornDown = false
+            var disconnected = false
             catchUnlessCancelled {
                 stream.stream().collect { event ->
                     when (event) {
                         is CsvImportSseClient.Event.Status -> {
-                            retreatMs = RETREAT_START_MS
+                            backoffMs = BACKOFF_START_MS
                             emit(event.status)
                         }
-                        is CsvImportSseClient.Event.Failed -> tornDown = true
+                        is CsvImportSseClient.Event.Failed -> disconnected = true
                     }
                 }
-            }.onFailure { tornDown = true }
-            if (tornDown) {
+            }.onFailure { disconnected = true }
+            if (disconnected) {
                 // Look once so that the bar does not hang on the last state.
                 poll()
-                delay(retreatMs)
-                retreatMs = minOf(retreatMs * 2, RETREAT_MAX_MS)
+                delay(backoffMs)
+                backoffMs = minOf(backoffMs * 2, BACKOFF_MAX_MS)
             }
         }
     }
@@ -52,7 +52,7 @@ public class CsvImportObserver @Inject constructor(
     override suspend fun cancel(): Outcome<Unit> = files.cancelCsvImport()
 
     private companion object {
-        const val RETREAT_START_MS = 5_000L
-        const val RETREAT_MAX_MS = 60_000L
+        const val BACKOFF_START_MS = 5_000L
+        const val BACKOFF_MAX_MS = 60_000L
     }
 }

@@ -17,13 +17,13 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 internal class StoreShape<T, A>(
     private val serializer: KSerializer<A>,
-    private val there: (T) -> A,
-    private val her: (A) -> T,
+    private val toStored: (T) -> A,
+    private val fromStored: (A) -> T,
     val version: Int = 1,
     private val older: Map<Int, (Json, JsonObject) -> T> = emptyMap(),
 ) {
     fun encode(json: Json, value: T): String {
-        val row = json.encodeToJsonElement(serializer, there(value)).jsonObject
+        val row = json.encodeToJsonElement(serializer, toStored(value)).jsonObject
         return if (version == 1) row.toString() else JsonObject(row + (STORED_VERSION_FIELD to JsonPrimitive(version))).toString()
     }
 
@@ -33,16 +33,16 @@ internal class StoreShape<T, A>(
      */
     fun decode(json: Json, text: String, shape: Int?): T =
         if (shape == version && (version == 1 || json.configuration.ignoreUnknownKeys)) {
-            her(json.decodeFromString(serializer, text))
+            fromStored(json.decodeFromString(serializer, text))
         } else {
             decode(json, text)
         }
 
     fun decode(json: Json, text: String): T {
         val row = json.parseToJsonElement(text).jsonObject
-        val of = row[STORED_VERSION_FIELD]?.jsonPrimitive?.intOrNull ?: 1
-        if (of == version) return her(json.decodeFromJsonElement(serializer, JsonObject(row - STORED_VERSION_FIELD)))
-        val reader = older[of] ?: throw SerializationException("Store row in version $of, reading $version")
+        val stored = row[STORED_VERSION_FIELD]?.jsonPrimitive?.intOrNull ?: 1
+        if (stored == version) return fromStored(json.decodeFromJsonElement(serializer, JsonObject(row - STORED_VERSION_FIELD)))
+        val reader = older[stored] ?: throw SerializationException("Store row in version $stored, reading $version")
         return reader(json, JsonObject(row - STORED_VERSION_FIELD))
     }
 

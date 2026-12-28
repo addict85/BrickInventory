@@ -143,7 +143,7 @@ class OutboxStorage : Outbox {
         return id
     }
 
-    override suspend fun begun(area: String) = running.value.filter { it.first == area }.map { it.second }
+    override suspend fun started(area: String) = running.value.filter { it.first == area }.map { it.second }
 
     override suspend fun waits(id: Long) {
         val one = running.value.firstOrNull { it.second.id == id } ?: return

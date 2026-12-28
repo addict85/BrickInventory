@@ -44,14 +44,14 @@ public class EncryptedFileSystem(
         return s.folder / (JITTERED + name)
     }
 
-    override fun source(file: Path): Source = Inbox(delegate.source(jittered(file)).buffer(), binding(file))
+    override fun source(file: Path): Source = DecryptingSource(delegate.source(jittered(file)).buffer(), binding(file))
 
     override fun sink(file: Path, mustCreate: Boolean): Sink =
-        Outbox(delegate.sink(jittered(file), mustCreate), binding(file), 0L)
+        EncryptingSink(delegate.sink(jittered(file), mustCreate), binding(file), 0L)
 
     override fun appendingSink(file: Path, mustExist: Boolean): Sink {
-        val ab = delegate.metadataOrNull(jittered(file))?.size ?: 0L
-        return Outbox(delegate.appendingSink(jittered(file), mustExist), binding(file), ab)
+        val size = delegate.metadataOrNull(jittered(file))?.size ?: 0L
+        return EncryptingSink(delegate.appendingSink(jittered(file), mustExist), binding(file), size)
     }
 
     // Random access would read ciphertext as content; OkHttp doesn't need it.
@@ -70,29 +70,29 @@ public class EncryptedFileSystem(
         return "$purpose/$name"
     }
 
-    private inner class Outbox(private val target: Sink, private val binding: String, private var situation: Long) : Sink {
+    private inner class EncryptingSink(private val target: Sink, private val binding: String, private var position: Long) : Sink {
         private val buffer = Buffer()
 
         // If appended to, the file already ends with a marker; a new one needs one too, even empty.
-        private var open = situation == 0L
+        private var open = position == 0L
 
         override fun write(source: Buffer, byteCount: Long) {
             buffer.write(source, byteCount)
-            while (buffer.size >= SECTION) write(buffer.readByteArray(SECTION), "$binding@$situation")
+            while (buffer.size >= SEGMENT) write(buffer.readByteArray(SEGMENT), "$binding@$position")
         }
 
         private fun write(clear: ByteArray, aad: String) {
             val secret = encrypt(clear, aad)
-            val sentence = Buffer().writeInt(secret.size).write(secret)
-            situation += sentence.size
-            target.write(sentence, sentence.size)
+            val record = Buffer().writeInt(secret.size).write(secret)
+            position += record.size
+            target.write(record, record.size)
             open = true
         }
 
         private fun finish() {
-            if (buffer.size > 0) write(buffer.readByteArray(), "$binding@$situation")
+            if (buffer.size > 0) write(buffer.readByteArray(), "$binding@$position")
             if (open) {
-                write(ByteArray(0), "$binding@$situation$END")
+                write(ByteArray(0), "$binding@$position$END")
                 open = false
             }
         }
@@ -113,9 +113,9 @@ public class EncryptedFileSystem(
         }
     }
 
-    private inner class Inbox(private val source: BufferedSource, private val binding: String) : Source {
+    private inner class DecryptingSource(private val source: BufferedSource, private val binding: String) : Source {
         private val clear = Buffer()
-        private var situation = 0L
+        private var position = 0L
         private var completed = false
 
         override fun read(sink: Buffer, byteCount: Long): Long {
@@ -125,22 +125,22 @@ public class EncryptedFileSystem(
 
         private fun next(): Boolean {
             if (source.exhausted()) {
-                if (!completed) throw IOException("abgeschnitten: $binding")
+                if (!completed) throw IOException("cut off: $binding")
                 return false
             }
             val length = source.readInt()
-            if (length <= 0 || length > SECTION + 64) throw IOException("unlesbarer Abschnitt in $binding")
-            val sentence = source.readByteArray(length.toLong())
-            val content = cipher.decrypt(sentence, "$binding@$situation")
+            if (length <= 0 || length > SEGMENT + 64) throw IOException("unreadable segment in $binding")
+            val record = source.readByteArray(length.toLong())
+            val content = cipher.decrypt(record, "$binding@$position")
             if (content != null) {
                 clear.write(content)
                 completed = false
-            } else if (cipher.decrypt(sentence, "$binding@$situation$END")?.isEmpty() == true) {
+            } else if (cipher.decrypt(record, "$binding@$position$END")?.isEmpty() == true) {
                 completed = true
             } else {
                 throw IOException("Segment does not belong to $binding")
             }
-            situation += 4L + length
+            position += 4L + length
             return true
         }
 
@@ -158,7 +158,7 @@ public class EncryptedFileSystem(
         /** Prefix of hashed names; whatever lies in the hashed folder without it is from before. */
         public const val JITTERED: String = "h-"
         private const val NAME_LENGTH = 16
-        private const val SECTION = 64L * 1024
+        private const val SEGMENT = 64L * 1024
         private const val END = "#ende"
         private val INTERMEDIATE_STATES = listOf(".tmp", ".bkp", ".part")
     }

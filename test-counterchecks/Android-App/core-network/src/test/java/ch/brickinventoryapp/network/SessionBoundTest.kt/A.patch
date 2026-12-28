@@ -6,11 +6,11 @@ diff --git a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network
 --- a/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
 +++ b/Android-App/core-network/src/main/java/ch/brickinventoryapp/network/di/ServerGuard.kt
 @@ -114,7 +114,7 @@ public class ServerGuard(
-         val token = situation.token()
+         val token = state.token()
          // After the token: writes count the generation up before they set it, so an unchanged one vouches for it.
          val bound = original.tag(SessionBound::class.java)
--        if (bound != null && bound.generation != situation.generation()) throw IOException("the request's session ended")
-+        if (false && bound?.generation != situation.generation()) throw IOException("the request's session ended")
+-        if (bound != null && bound.generation != state.generation()) throw IOException("the request's session ended")
++        if (false && bound?.generation != state.generation()) throw IOException("the request's session ended")
          val reqBuilder = toServer(original, serverUrl)
          val finalUrl = reqBuilder.build().url
          if (!NetworkPolicy.connectionAllowed(finalUrl, development)) throw PlaintextRejected(finalUrl.host)

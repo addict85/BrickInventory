@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.security
 
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
-import ch.brickinventoryapp.model.trust.sheetPinKey
+import ch.brickinventoryapp.model.trust.leafPinKey
 import java.net.Socket
 import java.security.cert.CertPathValidator
 import java.security.cert.CertificateException
@@ -53,7 +53,7 @@ public class PinTrust(
         if (decision is TrustDecision.Ask && askServerFirst(decision.question)) {
             proveOrAsk(host, { with(foreignHosts) }) { decideOwn(certs, host, with) }
         } else {
-            carryOut(decision, host) { with(foreignHosts) }
+            enforce(decision, host) { with(foreignHosts) }
         }
     }
 
@@ -68,7 +68,7 @@ public class PinTrust(
     private fun proveOrAsk(host: String, system: () -> Unit, decideAgain: () -> TrustDecision): Unit = synchronized(proving) {
         val decision = decideAgain()
         val f = (decision as? TrustDecision.Ask)?.question
-        if (f == null || !askServerFirst(f)) return carryOut(decision, host, system)
+        if (f == null || !askServerFirst(f)) return enforce(decision, host, system)
         when (val answer = confirmation.ask(f, OneQuestionTrust(f))) {
             ServerAnswer.Proven -> question.confirmByProof(pins, f)
             is ServerAnswer.OtherKey -> {
@@ -115,27 +115,27 @@ public class PinTrust(
             override val pin = rootPin
             override val fromCode = rootPin != null && pins.fromCode(host)
             override val publicPin = rootPin != null && rootPin in systemRoots
-            override fun fitsPin() = rootPin != null && fitsToPin(certs, rootPin)
-            override fun chain() = situation(certs, with)
-            override fun leafPin() = pins.pin(sheetPinKey(host))
+            override fun matchesPin() = rootPin != null && chainMatchesPin(certs, rootPin)
+            override fun chain() = chainState(certs, with)
+            override fun leafPin() = pins.pin(leafPinKey(host))
             override fun announcedLeaves() = announcedLeavesOf(pins, host)
             override fun sameOperator(a: String, b: String) = this@PinTrust.sameOperator(a, b)
         }
         return decideTrust(facts)
     }
 
-    private fun carryOut(decision: TrustDecision, key: String?, system: () -> Unit) {
+    private fun enforce(decision: TrustDecision, key: String?, system: () -> Unit) {
         when (decision) {
             TrustDecision.Trusted -> Unit
             TrustDecision.SystemOnly -> system()
-            is TrustDecision.TrustedRecordingLeaf -> key?.let { pins.rememberPin(sheetPinKey(it), decision.leaf) }
+            is TrustDecision.TrustedRecordingLeaf -> key?.let { pins.rememberPin(leafPinKey(it), decision.leaf) }
             is TrustDecision.Ask -> throw reported(decision.question)
             TrustDecision.Refused -> throw CertificateException("No host, so no comparison with the own server's pin")
         }
     }
 
     /** How the chain is valid and what it is anchored to. Public means: only via the system CAs, never via a user CA. */
-    private fun situation(chain: Array<X509Certificate>, with: (X509ExtendedTrustManager) -> Unit): ChainState {
+    private fun chainState(chain: Array<X509Certificate>, with: (X509ExtendedTrustManager) -> Unit): ChainState {
         val public = runCatching { with(foreignHosts) }.isSuccess
         val viaUserCa = !public && runCatching { with(userCaTrust) }.isSuccess
         val root = when {
@@ -180,13 +180,13 @@ public class PinTrust(
             override val pin = pin
             override val publicPin = publicPin
             override val leaf = chain.firstOrNull()?.let(::spkiFingerprint)
-            override fun fitsPin() = pin != null && fitsToPin(chain, pin)
+            override fun matchesPin() = pin != null && chainMatchesPin(chain, pin)
             override fun root() = spkiFingerprint(anchor(chain, foreignHosts.acceptedIssuers) ?: chain.last())
-            override fun leafPin() = server?.let { pins.pin(sheetPinKey(it)) }
+            override fun leafPin() = server?.let { pins.pin(leafPinKey(it)) }
             override fun announcedLeaves() = server?.let { announcedLeavesOf(pins, it) }.orEmpty()
             override fun sameOperator(a: String, b: String) = this@PinTrust.sameOperator(a, b)
         }
-        carryOut(decideWithoutHost(facts), null, system)
+        enforce(decideWithoutHost(facts), null, system)
     }
 
     override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
@@ -225,7 +225,7 @@ public fun trustJob(
  * finding the pin somewhere in the chain would not suffice: the certificate of an internal CA is public, an
  * attacker could attach it to their own chain.
  */
-public fun fitsToPin(chain: Array<X509Certificate>, pin: String): Boolean {
+public fun chainMatchesPin(chain: Array<X509Certificate>, pin: String): Boolean {
     val i = chain.indexOfFirst { spkiFingerprint(it) == pin }
     if (i < 0 || !forServer(chain[0])) return false
     if (i == 0) return runCatching { chain[0].checkValidity() }.isSuccess
