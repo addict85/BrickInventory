@@ -1469,7 +1469,11 @@
     <string name="source_code">Source code (AGPL-3.0)</string>
     <string name="about_updates_yourself">This version (%1$s) comes without a store and does not announce updates, security updates included. Look for a newer one now and then under “Releases” at the source code, or let a tool such as Obtainium do it.</string>
     <string name="about_data_sources">Set, part and price data: Rebrickable, Brickset and BrickLink, through your server. BrickInventory uses their APIs but is not endorsed or certified by these providers.</string>
+    <!-- BrickLink's API terms (section 2.7) prescribe this sentence word for word, so no language translates it. -->
+    <string name="about_bricklink" translatable="false">The term \'BrickLink\' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.</string>
     <string name="about_trademark">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.</string>
+    <string name="about_contact">Questions about BrickInventory: %1$s</string>
+    <string name="contact_mail" translatable="false">brickinventoryapp@gmail.com</string>
     <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->
     <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>

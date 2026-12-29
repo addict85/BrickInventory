@@ -1234,6 +1234,7 @@ window.I18N_EN = {
   'footer.source': 'Source code (AGPL-3.0)',
   'footer.trademark':
     'LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.',
+  'footer.contact': 'Questions about BrickInventory:',
   'footer.data_sources':
     'Set, part and price data: Rebrickable, Brickset and BrickLink. BrickInventory uses their APIs but is not endorsed or certified by these providers.',
   'licenses.menu': 'Open-source licences',

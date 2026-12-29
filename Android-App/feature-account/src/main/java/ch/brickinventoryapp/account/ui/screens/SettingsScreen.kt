@@ -501,7 +501,10 @@ private fun PrivacyCard() {
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(LICENSES_OPEN),
         ) { Text(stringResource(R.string.licenses_open)) }
         Text(stringResource(R.string.about_data_sources), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.about_bricklink), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.about_trademark), style = MaterialTheme.typography.bodySmall)
+        val contact = stringResource(R.string.about_contact, stringResource(R.string.contact_mail))
+        Text(contact, style = MaterialTheme.typography.bodySmall)
     }
     if (licenses) {
         val libraries = remember { shippedLibraries(ctx) }

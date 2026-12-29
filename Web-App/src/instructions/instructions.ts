@@ -8,7 +8,7 @@ import { checkAbort, type JobRun, type Payload } from '../jobQueue';
 import { imagePdfInThread } from './pdf/pdfDrawing';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import { pathSegment } from '../infra/externalAddresses';
-import { attempt } from '../infra/result';
+import { asFetchError } from '../externalSources';
 import type { InstructionsContext } from './context';
 import { apiUserAgent } from '../infra/appVersion';
 import { log } from '../infra/log';
@@ -114,8 +114,8 @@ type InstructionSource = {
   brickinstructions_base?: string;
 };
 
-/** The primary source could not be asked and no other one found anything: "none found" would be a
- * claim nobody checked. The job then retries, and the set detail says the sources were unreachable. */
+/** Brickset could not be asked: "none found" would be a claim nobody checked. The job then retries, and the
+ * set detail says the sources were unreachable. */
 export class InstructionSourcesUnreachable extends Error {}
 
 /** @param ownTick The caller keeps the spacing between two sets itself;
@@ -133,7 +133,7 @@ export async function loadSetInstructions(k: InstructionsContext, setNumber: str
   }
 
   fetchState(k).external = true; // from here on a real request is made
-  const { instrList, bricksetSucceededEmpty, primaryFailed } = await instructionSources(k, n);
+  const { instrList, bricksetSucceededEmpty } = await instructionSources(k, n);
 
   if (!instrList.length && bricksetSucceededEmpty && (await bdpFallback(k, n, ownTick))) return 1;
 
@@ -143,33 +143,24 @@ export async function loadSetInstructions(k: InstructionsContext, setNumber: str
     if (bi) instrList.push(bi);
   }
 
-  if (!instrList.length) {
-    if (primaryFailed) throw new InstructionSourcesUnreachable(`instruction source for ${n} not reachable`);
-    return 0;
-  }
+  if (!instrList.length) return 0;
   return saveInstructions(k, n, instrList);
 }
 
-/** First the Rebrickable page, then Brickset. `bricksetSucceededEmpty`: Brickset
- * answered without instructions — only then are the further fallbacks worthwhile. */
+/** Brickset is asked first; Rebrickable's API knows no instructions, and its terms forbid reading the web
+ * page. `bricksetSucceededEmpty`: Brickset answered without instructions — only then are the further
+ * fallbacks worthwhile; an exhausted quota (usesFallback false) stays in Brickset's own queue. */
 async function instructionSources(k: InstructionsContext, n: string) {
-  let instrList: InstructionSource[] = [];
-  let bricksetSucceededEmpty = false;
-  let primaryFailed = false;
   try {
-    instrList = await k.externalSources.sources.scrapeInstructions(n);
+    const { instructions, usesFallback } = await k.externalSources.sources.brickset.getInstructions(n);
+    const instrList: InstructionSource[] = instructions || [];
+    return { instrList, bricksetSucceededEmpty: usesFallback && instrList.length === 0 };
   } catch (e) {
-    reportError('instructions:read-out', e);
-    primaryFailed = true;
+    // The block keeps its own error: the job pauses the whole kind for it.
+    if (asFetchError(e).isCloudflare) throw e;
+    reportError('instructions:brickset', e);
+    throw new InstructionSourcesUnreachable(`instruction source for ${n} not reachable`);
   }
-  if (!instrList.length) {
-    const bs = await attempt('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
-    instrList = bs.ok ? bs.value.instructions || [] : [];
-    // usesFallback false means quota exhausted. An error is not an answer —
-    // both stay in the queue.
-    bricksetSucceededEmpty = bs.ok && bs.value.usesFallback && instrList.length === 0;
-  }
-  return { instrList, bricksetSucceededEmpty, primaryFailed };
 }
 
 /** What the set detail says while no instructions are there: still being looked for, or the last attempt

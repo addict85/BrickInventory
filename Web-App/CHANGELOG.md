@@ -30,8 +30,13 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 - New installations: `.env.example` sets `LEGO_COM_REQUESTS=0`, so the server asks nothing of LEGO’s own hosts: no gift
   card balance, and instructions hosted by LEGO keep their link instead of a local copy. An existing `.env` stays as it is.
 - Set detail, *Contents*: the link reads “Show parts & minifigures”, as in the Android app.
+- *More* shows the notice BrickLink prescribes for users of its API, and an address for questions.
+- Instructions: Brickset is now asked first and therefore needs its key; the lookup counts against its daily limit.
 
 ### Removed
+
+- Reading instruction links from Rebrickable’s set pages: its terms allow automated access only through the API and the
+  downloads. Instructions already stored stay.
 
 - Barcode lookup at UPCitemdb. A scanned box is looked up in your own catalog, at Rebrickable and at Brickset; a code
   none of them knows is reported as not found, and you enter the set number yourself.

@@ -31,8 +31,13 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   Gutscheinguthaben, und Anleitungen, die bei LEGO liegen, behalten den Link statt einer lokalen Kopie. Eine bestehende
   `.env` bleibt, wie sie ist.
 - Set-Detail, *Inhalt*: Der Link heisst «Teile & Minifiguren anzeigen», wie in der Android-App.
+- *Mehr* zeigt den Hinweis, den BrickLink für die Nutzung seiner Schnittstelle vorschreibt, und eine Adresse für Fragen.
+- Anleitungen: Als Erstes wird jetzt Brickset gefragt, dafür braucht es dessen Schlüssel; die Suche zählt zum Tageslimit.
 
 ### Entfernt
+
+- Auslesen von Anleitungs-Links auf den Set-Seiten von Rebrickable: Deren Bedingungen erlauben automatische Zugriffe nur
+  über die Schnittstelle und die Downloads. Bereits gespeicherte Anleitungen bleiben.
 
 - Barcode-Suche bei UPCitemdb. Eine gescannte Schachtel wird im eigenen Katalog, bei Rebrickable und bei Brickset gesucht;
   einen Code, den keiner davon kennt, meldet die App als nicht gefunden, und du gibst die Set-Nummer selbst ein.

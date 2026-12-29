@@ -78,7 +78,7 @@ export default {
     'Rebrickable supplies sets, parts and images. Without this key no new sets, parts or images are added. It is free.',
   'setup.bl_hint':
     'BrickLink supplies the market prices for finances and price alerts. It needs four values from the API access.',
-  'setup.bs_hint': 'Brickset supplies building instructions when Rebrickable has none.',
+  'setup.bs_hint': 'Brickset supplies the building instructions.',
   'setup.check': 'Check key',
   'setup.check_bl': 'Check access',
   'setup.later': 'Later',

@@ -6,8 +6,7 @@
  * no duration: that also measured the setup of services and connections and broke under load.
  *
  * Counter-check (measured 14.11.2026): in loadSetInstructions the return at
- * `existing > 0` deleted → red (“no foreign server”: scrapeInstructions and
- * brickset.getInstructions counted).
+ * `existing > 0` deleted → red (“no foreign server”: brickset.getInstructions counted).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,7 +36,6 @@ test('an already supplied set triggers no fetch', async t => {
     throw new Error(`${name}: no network in the test`);
   };
   testSources(t, {
-    scrapeInstructions: no('scrapeInstructions'),
     brickset: { getInstructions: no('brickset.getInstructions') },
   });
   for (const [name, mod] of [

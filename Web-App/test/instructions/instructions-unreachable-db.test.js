@@ -1,14 +1,15 @@
 /**
- * “No instructions found” only when a source answered: an unreachable primary source is a failure
+ * “No instructions found” only when a source answered: Brickset out of reach is a failure
  * (the job retries), and the set detail says whether the search is still running or the source
  * could not be reached.
  *
  * Counter-checks (measured 01.12.2026, each alone):
- *   A  in loadSetInstructions() the InstructionSourcesUnreachable throw removed → red: “an unreachable source is no “none found””
- *   B  `primaryFailed = true` removed in instructionSources() → red: “an unreachable source …”
+ *   A  in instructionSources() an empty result instead of the InstructionSourcesUnreachable throw → red: “an unreachable source is no “none found””
  *   C  GET /sets/:setNumber/instructions/fetch answers 'none' always → red: “the set detail names the state …”
  *   D  in instructionFetchState() the error_message check dropped → red: “… a failed attempt
  *      reads as unreachable” (pending instead)
+ *
+ *   E  the isCloudflare line in instructionSources() removed → red: “Cloudflare's block keeps its error …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -53,24 +54,31 @@ test('instructions: unreachable source versus none found', { concurrency: 1 }, a
   await inv.catalogSet(db, SN, { name: 'Offline-Testset', year: 2026 });
   await inv.holdsSet(db, uid, SN, 1);
 
-  const scrape = { fail: true };
+  const source = /** @type {{ error: Error | null }} */ ({ error: null });
   S.testSources(t, {
-    scrapeInstructions: async () => {
-      if (scrape.fail) throw new Error('getaddrinfo ENOTFOUND rebrickable.com');
-      return /** @type {unknown[]} */ ([]);
+    brickset: {
+      getInstructions: async () => {
+        if (source.error) throw source.error;
+        // usesFallback false: no further source is asked (no network in the test).
+        return { instructions: /** @type {unknown[]} */ ([]), usesFallback: false };
+      },
     },
-    // A retry is queued at Brickset: no fallback source is asked (no network in the test).
-    brickset: { getInstructions: async () => ({ instructions: /** @type {unknown[]} */ ([]), usesFallback: false }) },
   });
   const ins = _req('src/instructions/instructions.js');
 
   await t.test('an unreachable source is no “none found”', async () => {
-    scrape.fail = true;
+    source.error = new Error('getaddrinfo ENOTFOUND brickset.com');
     await assert.rejects(ins.loadSetInstructions(SN, null), ins.InstructionSourcesUnreachable);
   });
 
+  await t.test("Cloudflare's block keeps its error, the job pauses for it", async () => {
+    const block = Object.assign(new Error('Cloudflare 1015'), { isCloudflare: true });
+    source.error = block;
+    await assert.rejects(ins.loadSetInstructions(SN, null), e => e === block);
+  });
+
   await t.test('a source that answered without instructions: none found', async () => {
-    scrape.fail = false;
+    source.error = null;
     assert.equal(await ins.loadSetInstructions(SN, null), 0);
   });
 

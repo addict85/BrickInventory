@@ -82,7 +82,7 @@ export default {
     'Rebrickable fournit les sets, les pièces et les images. Sans cette clé, aucun nouveau set, aucune pièce ni image n’est ajouté. Elle est gratuite.',
   'setup.bl_hint':
     'BrickLink fournit les prix du marché pour les finances et les alertes de prix. Il faut quatre valeurs de l’accès API.',
-  'setup.bs_hint': 'Brickset fournit les notices de montage quand Rebrickable n’en a pas.',
+  'setup.bs_hint': 'Brickset fournit les notices de montage.',
   'setup.check': 'Vérifier la clé',
   'setup.check_bl': 'Vérifier l’accès',
   'setup.later': 'Plus tard',

@@ -12,7 +12,9 @@ Kein Tracking, keine Werbung, keine Auswertung.
 Button | Quellcode (AGPL-3.0)
 Button | Open-Source-Lizenzen
 Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.
+The term 'BrickLink' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.
 LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert oder empfiehlt.
+Fragen zu BrickInventory: brickinventoryapp@gmail.com
 heading | Dieses Gerät
 DropdownList | Sprache · System-Sprache
 heading | Hell/Dunkel

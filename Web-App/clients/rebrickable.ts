@@ -106,30 +106,6 @@ async function fetchSetParts(rb: RebrickableClient, n: string): Promise<{ parts:
   return { parts: allParts, refused: false };
 }
 
-async function scrapeInstructions(rb: RebrickableClient, setNumber: string) {
-  const n = withVersion(setNumber);
-  const { status, body } = await httpsGetRobust(
-    rb,
-    `https://rebrickable.com/sets/${pathSegment(n)}/`,
-    { Accept: 'text/html' },
-    8000,
-  );
-  if (status !== 200) return [];
-  const found: { url: string; description: string }[] = [];
-  for (const re of [
-    /href="(https?:\/\/[^"]*lego\.com[^"]*\.pdf[^"]*)"/gi,
-    /href="(https?:\/\/cdn\.rebrickable\.com\/media\/instructions[^"]+\.pdf[^"]*)"/gi,
-    /href="(https?:\/\/assets\.lego\.com[^"]*\.pdf[^"]*)"/gi,
-  ]) {
-    for (const m of body.matchAll(re)) {
-      // As a constant, because the callback does not know `m` as non-null.
-      const hits = m[1];
-      if (hits && !found.find(f => f.url === hits)) found.push({ url: hits, description: `Anleitung ${n}` });
-    }
-  }
-  return found;
-}
-
 async function getSetMinifigs(rb: RebrickableClient, setNumber: string) {
   const n = withVersion(setNumber);
   try {
@@ -318,7 +294,6 @@ export function createRebrickable(method: ClientsAccess) {
     fetchSetParts: bound(fetchSetParts),
     fetchMinifigParts: bound(fetchMinifigParts),
     getThemeName: bound(getThemeName),
-    scrapeInstructions: bound(scrapeInstructions),
     getSetMinifigs: bound(getSetMinifigs),
     getMinifigInfo: bound(getMinifigInfo),
     getBrickColors: bound(getBrickColors),

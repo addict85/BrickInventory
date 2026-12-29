@@ -75,7 +75,7 @@ abgeleitet.</td>
 | **Merkliste** | gesuchte Sets und Teile, Import der BrickLink-Wanted-Liste |
 | **Katalog** | Set-Suche über Rebrickable, mit Jahres-Regler |
 | **Bauliste** | alle Teile eines Sets, Abgleich mit dem eigenen Bestand, PDF-Export (unter «Mehr»); aus der Detailseite eines Sets geöffnet merkt sie sich, was diesem Set fehlt, und erzeugt daraus die BrickLink-Wanted-Liste |
-| **Anleitungen** | automatisch geholt (Rebrickable, Brickset und weitere Quellen), eigene PDFs und Bilder hochladbar |
+| **Anleitungen** | automatisch geholt (Brickset und weitere Quellen), eigene PDFs und Bilder hochladbar |
 | **Haushalt** | Konten verknüpfen: Ein Elternkonto sieht und bearbeitet die Sammlungen seiner direkt verknüpften Kinder; ein Kind kann mehrere Elternkonten haben (z. B. beide Eltern) |
 | **Papierkorb** | Gelöschtes bleibt 30 Tage wiederherstellbar |
 | **Sicherheit** | zweiter Faktor (TOTP) mit Wiederherstellungscodes, Anmeldesperre je Konto mit wachsender Wartezeit, Sitzungen mit fester Höchstdauer, App-Tokens mit Ablauf; Verwalteraktionen an fremden Konten nur mit eigenem Passwort und im Protokoll |
