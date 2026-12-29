@@ -23,6 +23,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Geändert
+
+- Set-Detail, *Inhalt*: Der Link heisst «Teile & Minifiguren anzeigen», wie in der Android-App.
+
 ## [2.3.1] - 2026-12-29
 
 ### Behoben

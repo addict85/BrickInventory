@@ -1606,7 +1606,7 @@ window.I18N_DE = {
   'detail.pieces_catalog': 'Teile laut Katalog',
   'detail.minifigs_catalog': 'Minifiguren laut Katalog',
   'detail.contents': 'Inhalt',
-  'detail.show_contents': 'Fehlende Teile und Inhalt',
+  'detail.show_contents': 'Teile & Minifiguren anzeigen',
   'gallery.stat.copies': '{n} Exemplare',
   'gallery.stat.copies_one': '{n} Exemplar',
   'gallery.card.each': 'je Stück',

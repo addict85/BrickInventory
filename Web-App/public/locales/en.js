@@ -1585,7 +1585,7 @@ window.I18N_EN = {
   'detail.pieces_catalog': 'Parts per catalogue',
   'detail.minifigs_catalog': 'Minifigures per catalogue',
   'detail.contents': 'Contents',
-  'detail.show_contents': 'Missing parts and contents',
+  'detail.show_contents': 'Show parts & minifigures',
   'gallery.stat.copies': '{n} copies',
   'gallery.stat.copies_one': '{n} copy',
   'gallery.card.each': 'each',

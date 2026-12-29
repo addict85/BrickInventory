@@ -1568,7 +1568,7 @@ window.I18N_FR = {
   'detail.pieces_catalog': 'Pièces selon le catalogue',
   'detail.minifigs_catalog': 'Minifigurines selon le catalogue',
   'detail.contents': 'Contenu',
-  'detail.show_contents': 'Pièces manquantes et contenu',
+  'detail.show_contents': 'Afficher les pièces et minifigurines',
   'gallery.stat.copies': '{n} exemplaires',
   'gallery.stat.copies_one': '{n} exemplaire',
   'gallery.card.each': 'pièce',

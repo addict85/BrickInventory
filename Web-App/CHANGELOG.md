@@ -23,6 +23,10 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Changed
+
+- Set detail, *Contents*: the link reads “Show parts & minifigures”, as in the Android app.
+
 ## [2.3.1] - 2026-12-29
 
 ### Fixed
