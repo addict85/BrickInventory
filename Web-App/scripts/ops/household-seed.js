@@ -287,9 +287,10 @@ async function seedHousehold({ db, services, size, passwordHash = 'x' }) {
   // The parts summaries as the job builds them: statistics and lists then read as in a used installation.
   const rebuild = services.jobQueue.registeredKinds().find((/** @type {any} */ k) => k.kind === 'parts_summary');
   for (const a of accounts) await rebuild.run({ user_id: a.id }, {});
-  // Statistics as a database in use has them: otherwise the plans of the first seconds depend on whether
-  // autovacuum (naptime one minute) has looked at the fresh tables yet.
-  await db.run('ANALYZE');
+  // The state of a database in use: otherwise the plans of the first seconds depend on whether autovacuum
+  // (naptime one minute) has looked at the fresh tables yet, and it reads through millions of new rows beside
+  // whichever endpoint is being measured at that moment.
+  await db.run('VACUUM (ANALYZE)');
 
   /** @param {string} t table name — hard-wired below, no input */
   const countRows = async t => (await db.get(`SELECT count(*)::int n FROM ${t}`)).n;

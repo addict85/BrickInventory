@@ -75,8 +75,9 @@ deep page) and by purchase price, set detail and its parts, own parts, profit an
 users is then skipped. The CI starts it in `web-ci.yml` (job `perf-budget`). The values have
 headroom for a shared runner; they are lowered as soon as the runs show it.
 
-- **Statistics:** without `ANALYZE` the value sort of the gallery depended on whether autovacuum had
-  already seen the freshly filled tables (500–850 ms instead of 50 ms).
+- **Statistics and vacuum:** the seed ends with `VACUUM (ANALYZE)`. Without the statistics the value sort of
+  the gallery depended on whether autovacuum had already seen the freshly filled tables (500–850 ms instead of
+  50 ms); without the vacuum, autovacuum worked through them during the measurement.
 - **Export:** an endpoint can have its own `runs` in `latency-budget.json`. The export is
   a job start, and an account may start 20 jobs in five minutes (`JOB_BUDGET`,
   `src/http/apiThrottle.ts`); it therefore measures ten calls instead of twenty. The brake stays.
