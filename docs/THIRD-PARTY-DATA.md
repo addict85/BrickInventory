@@ -6,7 +6,7 @@ the links below lead to them, and an operator who runs a server for others reads
 before doing so.
 
 **Unverified:** nobody has checked this project against the providers' terms yet. The last attempt (27 Dec 2026)
-could not open the pages of Rebrickable, BrickLink, Brickset, UPCitemdb and LEGO, so the links are untested and every
+could not open the pages of Rebrickable, BrickLink, Brickset and LEGO, so the links are untested and every
 "assessment" below is the project's own view, not a reading of the terms. The check is an open task for the
 maintainer ([OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)).
 
@@ -21,9 +21,8 @@ API keys are entered by an admin in the web app (Server administration) and stor
 | Rebrickable | Catalog (sets, parts, colors, minifigures) via API v3; catalog CSV dumps; set and part images; links to instruction PDFs from the public set page | API key (admin) | `clients/rebrickable*.ts`, `clients/imageCdn.ts` | no key: catalog features stay empty |
 | BrickLink | Price guide (market prices), item data, images | OAuth consumer key and token (admin) | `clients/bricklink.ts` | no key: no market prices |
 | Brickset | Set details, barcode lookup, instruction links | API key (admin) | `clients/brickset.ts` | no key: no Brickset fallback |
-| lego.com | Gift card balance; instruction PDFs hosted by LEGO | none | `clients/legoBalance.ts`, `src/vouchers/balanceLookup.ts`, `src/instructions/` | **`LEGO_COM_REQUESTS=0`**; the balance also by the administrator, off by default |
+| lego.com | Gift card balance; instruction PDFs hosted by LEGO | none | `clients/legoBalance.ts`, `src/vouchers/balanceLookup.ts`, `src/instructions/` | **`LEGO_COM_REQUESTS=0`**, set in `.env.example` for new installations; the balance also by the administrator, off by default |
 | brickinstructions.com | Page images of scanned instructions, assembled into a PDF when no other source has one | none | `src/instructions/instructions.ts` | administrator switch, off by default |
-| UPCitemdb | Product title for an EAN/UPC barcode (trial endpoint) | none | `clients/upcitemdb.ts` | no |
 | European Central Bank | Euro reference exchange rates | none | `clients/ecb.ts` | no |
 | Google | Revocation list of Android key attestation | none | `clients/googleAttestation.ts` | no (security check) |
 
@@ -107,8 +106,6 @@ legal notice and terms of use: <https://www.lego.com/legal/legal-notice>.
 
 ## Other services
 
-- **UPCitemdb** (<https://www.upcitemdb.com/>): the free trial endpoint resolves a barcode to a
-  product title for the barcode lookup; its limits apply per server address.
 - **European Central Bank** (<https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html>):
   public reference rates for currency conversion.
 - **Google** (`android.googleapis.com/attestation/status`): the public revocation list for Android

@@ -23,9 +23,19 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-29
+
 ### Geändert
 
+- Neue Installationen: `.env.example` setzt `LEGO_COM_REQUESTS=0`; der Server fragt damit nichts bei LEGO ab: kein
+  Gutscheinguthaben, und Anleitungen, die bei LEGO liegen, behalten den Link statt einer lokalen Kopie. Eine bestehende
+  `.env` bleibt, wie sie ist.
 - Set-Detail, *Inhalt*: Der Link heisst «Teile & Minifiguren anzeigen», wie in der Android-App.
+
+### Entfernt
+
+- Barcode-Suche bei UPCitemdb. Eine gescannte Schachtel wird im eigenen Katalog, bei Rebrickable und bei Brickset gesucht;
+  einen Code, den keiner davon kennt, meldet die App als nicht gefunden, und du gibst die Set-Nummer selbst ein.
 
 ## [2.3.1] - 2026-12-29
 
@@ -408,7 +418,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/addict85/BrickInventory/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/addict85/BrickInventory/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/addict85/BrickInventory/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
