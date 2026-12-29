@@ -480,7 +480,7 @@ jobs:
       - uses: ./.github/actions/android-setup
       - name: Record the screenshots
         run: |
-          rm -f */src/test/screenshots/*.png
+          find */src/test/screenshots -name '*.png' -delete
           # The areas first: app's PreviewGoldensTest checks that their images exist.
           ./gradlew --no-daemon recordRoborazziDebug -x :app:testDebugUnitTest
           ./gradlew --no-daemon :app:recordRoborazziDebug
@@ -495,7 +495,7 @@ jobs:
         with:
           name: screenshots-reference
           path: |
-            Android-App/*/src/test/screenshots/*.png
+            Android-App/*/src/test/screenshots/**/*.png
             docs/screenshots/android/*.png
           if-no-files-found: error
 

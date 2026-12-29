@@ -4,7 +4,7 @@
 for actual in */build/outputs/roborazzi/*_actual.png; do
   [ -f "$actual" ] || continue
   name=$(basename "$actual" _actual.png)
-  ref="${actual%%/*}/src/test/screenshots/$name.png"
+  ref=$(find "${actual%%/*}/src/test/screenshots" -name "$name.png" -print -quit)
   [ -f "$ref" ] || continue
   pixels=$(compare -metric AE "$ref" "$actual" null: 2>&1 || true)
   echo "::warning title=Screenshot differs::$name: $pixels pixels differ"

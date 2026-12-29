@@ -209,7 +209,9 @@ must(!/HEAD:\$GITHUB_REF_NAME|python|gradlew/.test(propose + proposeChecksums), 
 must(/BRANCH="checksums\/\$GITHUB_RUN_ID"/.test(proposeChecksums), 'checksums are proposed on a shared branch');
 const screenshots = read('.github/scripts/android/commit-screenshots.sh');
 must(/89504e470d0a1a0a/.test(screenshots), 'commit-screenshots.sh checks in more than PNG');
-must(/git add Android-App\/\*\/src\/test\/screenshots\/\*\.png/.test(screenshots), 'commit-screenshots.sh adds more than screenshots');
+must(/^git add 'Android-App\/\*\/src\/test\/screenshots\/\*\.png' 'docs\/screenshots\/android\/\*\.png'$/m.test(screenshots), 'commit-screenshots.sh adds more than screenshots');
+// The old references go from every subfolder: an upload of the top level alone would delete the others for good.
+must(json(jobs.screenshots).includes('Android-App/*/src/test/screenshots/**/*.png'), 'the recording leaves out subfolders');
 must(jobs['screenshots-commit'].if === "github.ref != 'refs/heads/main'", 'screenshots are committed on main');
 
 // The name of the release APK stands in ONE place: Gradle assigns it, workflows and scripts only name it.
