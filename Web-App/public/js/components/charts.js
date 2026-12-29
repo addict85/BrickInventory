@@ -20,6 +20,7 @@ import {
   yAmountsInner,
   yAxis,
 } from '../generic/chart-axes.js';
+import { priceSource } from './price-source.js';
 import { viewState } from '../core/view-state.js';
 
 /** Response of /v2/…/price-history, as far as the charts read it.
@@ -28,11 +29,13 @@ import { viewState } from '../core/view-state.js';
 /**
  * Market price and development per condition. The server only delivers conditions with an acquisition; reloaded after every save,
  * a new row thus appears by itself.
- * @param {{ by_condition?: import('../../../frontend-types/contract').PriceByCondition }} ph
+ * @param {{ by_condition?: import('../../../frontend-types/contract').PriceByCondition, price_service?: string }} ph
  */
 export function renderMarketRows(ph, targetId = 'm-market-rows') {
   const el = byId(targetId);
   if (!el) return;
+  const priced = [ph?.by_condition?.N, ph?.by_condition?.U].some(d => d?.market_price != null);
+  const source = priced ? priceSource(ph.price_service) : null;
   const LABEL = { N: t('common.condition_new'), U: t('common.condition_used') };
   /** @type {('N' | 'U')[]} */
   const STATES = ['N', 'U'];
@@ -53,7 +56,7 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
     setHtml(
       el,
       parts.length
-        ? joinHtml(parts)
+        ? html`${joinHtml(parts)}${source ?? ''}`
         : html`<div class="wk-row"><span class="wk-label">${t('detail.market_price')}</span><span class="wk-value text-mut">${tText('detail.no_market_price')}</span></div>`,
     );
     return;
@@ -71,7 +74,7 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
       valueClass: 'dv-row dv-gap-8',
     });
   });
-  setHtml(el, joinHtml(rows));
+  setHtml(el, html`${joinHtml(rows)}${source ?? ''}`);
 }
 
 /**

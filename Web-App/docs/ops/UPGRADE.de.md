@@ -669,6 +669,12 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="preisdienst"></a>
+- **Zwei Preisdienste (2.4.0, Migrationen 0323 und 0324):** Jeder gespeicherte Preis nennt jetzt seinen Dienst. Während
+  des Updates kann der alte Web-Prozess Preise lesen, aber keine neuen speichern; der nächste Preislauf wiederholt sie.
+  Auch eine ältere Fassung kann mit dem neuen Schema keine Preise speichern, der Weg zurück ist also die Sicherung. Es
+  ändert sich nichts, bis ein Verwalter einen Schlüssel für Brick Owl einträgt und den Dienst wählt; eigenes SQL auf den
+  Preistabellen braucht `source` in der Bedingung.
 <a id="app-zertifikate"></a>
 - **Die veröffentlichte App gilt ohne Einstellung (Dezember 2026):** Die Zertifikate der App aus Google
   Play und des früheren APK von GitHub sind eingebaut; `PASSKEY_ANDROID_CERTIFICATES` **ergänzt** sie nun.

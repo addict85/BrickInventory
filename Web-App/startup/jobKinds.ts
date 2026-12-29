@@ -10,6 +10,7 @@ const IMPORT_PROCESS = path.join(__dirname, '..', 'jobs', 'csvImportWorker.js');
  * @internal only tests read it */
 export const DECLARED_KINDS: Record<JobKind, true> = {
   account_files: true,
+  brickowl: true,
   brickset: true,
   catalog_followup: true,
   cleanup: true,

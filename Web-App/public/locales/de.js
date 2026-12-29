@@ -636,9 +636,10 @@ window.I18N_DE = {
   'detail.alert_removed': 'Preisalarm entfernt.',
   'detail.alert_armed': 'aktiv',
   'detail.alert_fired': 'gemeldet — wieder aktiv, sobald der Preis zurückkehrt',
-  'detail.alert_no_access': 'Ohne BrickLink-Zugang kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen.',
-  'detail.alert_unavailable': 'nicht verfügbar – BrickLink-Zugang fehlt, aufklappen zum Eintragen',
-  'detail.alert_unavailable_ask': 'nicht verfügbar – BrickLink-Zugang fehlt, Administrator fragen',
+  'detail.alert_no_access':
+    'Ohne Zugang zum Preisdienst kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen.',
+  'detail.alert_unavailable': 'nicht verfügbar – Zugang zum Preisdienst fehlt, aufklappen zum Eintragen',
+  'detail.alert_unavailable_ask': 'nicht verfügbar – Zugang zum Preisdienst fehlt, Administrator fragen',
   'detail.storage_ph': 'z. B. Kiste 3',
   'detail.storage_none': 'Kein Lagerort',
   'detail.storage_new': '＋ neuer Lagerort …',
@@ -787,6 +788,7 @@ window.I18N_DE = {
   'monitor.kind.csv_sync': 'Rebrickable-Katalog',
   'monitor.kind.prices': 'Preise aktualisieren',
   'monitor.kind.prices_reload': 'Fehlende Preise holen',
+  'monitor.kind.brickowl': 'Preise und Nummern von Brick Owl laden',
   'monitor.kind.account_files': 'Dateien gelöschter Konten entfernen',
   'monitor.kind.catalog_catch_up': 'Teilekatalog nachziehen',
   'monitor.kind.parts_summary': 'Teilezusammenfassung neu aufbauen',
@@ -965,7 +967,7 @@ window.I18N_DE = {
   'finance.comparable_hint':
     'Vergleichbar sind Positionen mit Kauf- und Marktpreis; nur ihr Unterschied ist Gewinn oder Verlust.',
   'finance.stat.value': 'Marktwert',
-  'finance.stat.value_hint': 'Zum mittleren BrickLink-Preis',
+  'finance.stat.value_hint': 'Zum mittleren Marktpreis',
   'finance.not_converted': 'nicht umgerechnet',
   'finance.basis.computed': 'Bewertet: {n} von {of} Positionen (mit Kauf- und Marktpreis).',
   'finance.basis.without_market': '{n} Positionen ohne Marktpreis nicht gerechnet (Kaufpreis {amount})',
@@ -1011,7 +1013,8 @@ window.I18N_DE = {
   'finance.not_loaded': 'Preise noch nicht geladen',
   'finance.not_loaded_text': 'Die Preise werden geladen, sobald dieser Reiter offen ist.',
   'finance.price_status': 'Preisstatus',
-  'finance.price_none': 'Kein Marktpreis bekannt — BrickLink meldet für diesen Zustand weder Verkäufe noch Angebote',
+  'finance.price_none':
+    'Kein Marktpreis bekannt — der Preisdienst meldet für diesen Zustand weder Verkäufe noch Angebote',
   'finance.price_unknown_bl': 'BrickLink führt dieses Set (noch) nicht — wird nach 7 Tagen erneut geprüft',
   'finance.price_failed': 'Marktpreis konnte nicht geladen werden',
   'finance.price_missing_short': 'Preis fehlt',
@@ -1232,9 +1235,9 @@ window.I18N_DE = {
   'log.auto': 'Auto',
   'log.stop': 'Stopp',
   'price.from_other_condition_new':
-    'Kaufpreis aus dem Marktpreis «Neuware» übernommen — für «Gebraucht» führt BrickLink keinen Preis.',
+    'Kaufpreis aus dem Marktpreis «Neuware» übernommen — für «Gebraucht» führt der Preisdienst keinen Preis.',
   'price.from_other_condition_used':
-    'Kaufpreis aus dem Marktpreis «Gebraucht» übernommen — für «Neuware» führt BrickLink keinen Preis.',
+    'Kaufpreis aus dem Marktpreis «Gebraucht» übernommen — für «Neuware» führt der Preisdienst keinen Preis.',
 
   'vouchers.number': 'Gutscheinnummer *',
   'menu.account': 'Kontomenü',
@@ -1252,7 +1255,7 @@ window.I18N_DE = {
     'LEGO® ist eine Marke der LEGO Gruppe, die dieses Projekt weder unterstützt noch autorisiert oder empfiehlt.',
   'footer.contact': 'Fragen zu BrickInventory:',
   'footer.data_sources':
-    'Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.',
+    'Set-, Teile- und Preisdaten: Rebrickable, Brickset, BrickLink und Brick Owl. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.',
   'licenses.menu': 'Open-Source-Lizenzen',
   'stepup.title': 'Bitte bestätigen',
   'stepup.password_wrong': 'Passwort stimmt nicht. Bitte nochmals eingeben.',
@@ -1392,7 +1395,7 @@ window.I18N_DE = {
   'wanted.market_price_of': 'Marktpreis ({condition})',
   'wanted.price_open': 'Kein Marktpreis',
   'wanted.price_open_hint':
-    'Für diesen Zustand ist kein Marktpreis bekannt. Der tägliche Preislauf fragt erneut nach, sofern BrickLink erreichbar ist.',
+    'Für diesen Zustand ist kein Marktpreis bekannt. Der tägliche Preislauf fragt erneut nach, sofern der Preisdienst erreichbar ist.',
   'household.unlink_confirm_text_parent':
     '«{name}» sieht und bearbeitet deine Sammlung danach nicht mehr; deine Daten bleiben bei dir. Sets, die ihr zwischen den Konten verschoben habt, bleiben bei dem Konto, bei dem sie jetzt liegen.',
   'verify.confirmed': 'Neue Adresse {email} bestätigt.',
@@ -1601,7 +1604,8 @@ window.I18N_DE = {
   'required.hint_admin':
     'Dieses Passwort ist vorläufig: das Startpasswort aus keys/start-password/admin.txt oder eines, das ein anderer Administrator vergeben hat. Bitte zuerst ein eigenes setzen.',
   'finance.sum_without_purchase': 'Summe ({n} ohne Kaufpreis)',
-  'finance.no_access': 'Ohne BrickLink-Zugang gibt es keine Marktpreise.',
+  'finance.no_access': 'Ohne Zugang zum Preisdienst gibt es keine Marktpreise.',
+  'price.source': 'Marktpreise von',
   'finance.no_access_enter': 'Zugang eintragen',
   'finance.no_access_ask': 'Bitte den Administrator fragen.',
   'detail.pieces_catalog': 'Teile laut Katalog',

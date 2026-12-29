@@ -10,6 +10,11 @@ hat ihre eigene Liste: [`Web-App/CHANGELOG.de.md`](../Web-App/CHANGELOG.de.md).
 
 ## [2026.12.29.2] - 2026-12-29
 
+### Neu
+
+- Mit einem Server ab Fassung 2.4.0 können die Marktpreise auch von Brick Owl kommen; den Dienst wählt der Administrator
+  des Servers in der Web-App. Finanzen und Detailseiten nennen den Dienst, von dem die Preise kommen, mit Link.
+
 ### Geändert
 
 - Einstellungen → Datenschutz zeigt den Hinweis, den BrickLink für die Nutzung seiner Schnittstelle vorschreibt, und

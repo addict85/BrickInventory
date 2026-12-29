@@ -1,13 +1,15 @@
 import { savePrice, cacheUsable, priceFromCache, parallelLimit } from './financeCalc';
 import { reportError, errorMessage, logAndContinue } from '../infra/error';
 import { JobMove, type JobContext, progressWithout, textPart } from '../jobQueue';
-import { hasPrice, withoutBricklinkPrice } from '../catalog';
-import { BricklinkNotReachable } from '../externalSources';
+import { hasPrice } from '../catalog';
 import { claimSessionLock } from '../../db/txLock';
 import { LOCKS } from '../infra/lockNamespaces';
 import { attempt } from '../infra/result';
 import { conditionOf } from '../contract/input';
 import type { FinancesContext } from './context';
+import { activePriceSource, priceSourceAccess } from './priceService';
+import type { PriceSource } from './priceSource/source';
+import type { PriceLeader } from './rows';
 import { checkSets } from './priceAlert';
 import { log } from '../infra/log';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -51,39 +53,37 @@ export async function fetchAndCachePrice(
   currency: string,
   forceTtlHours = 0,
 ) {
-  if (withoutBricklinkPrice(await k.bricklink.catalogEntry(setNumber), k.clock.now())) return 'skipped_gear';
+  const source = await activePriceSource(k);
+  if (source.knownWithoutPrice(await k.bricklink.catalogEntry(setNumber), k.clock.now())) return 'skipped_gear';
 
   const ttl = Math.max(1, forceTtlHours);
   // The same freshness rule as in the request path: a zero row is retried after six hours as well.
   const present = await priceFromCache(k, setNumber, condition, currency, ttl);
   if (cacheUsable(present, ttl, k.clock.now())) return 'skipped';
 
-  const rl = await k.externalSources.quotaFree('bricklink');
-  if (!rl.allowed) return 'rate_limited';
+  if (!(await source.quotaFree(k))) return 'rate_limited';
 
   const fallback = condition === 'N' ? 'U' : 'N';
-  let g: Awaited<ReturnType<typeof k.bricklink.priceGuide>>;
+  let g: PriceLeader | null;
   try {
-    g = await k.bricklink.priceGuide(setNumber, condition, guideType, currency);
+    g = await source.setPrice(k, setNumber, guideType, { condition, currency });
   } catch (e) {
-    if (e instanceof BricklinkNotReachable) return 'unreachable';
+    const waits = source.waits(e);
+    if (waits) return waits === 'service' ? 'unreachable' : 'skipped';
     report(k, `Error ${setNumber} (${condition}): ${errorMessage(e).substring(0, 60)}`);
     return 'error';
   }
 
   // A response with nothing but zeros is written as well: it holds back the next run, otherwise
   // the same set would cost two fetches every time.
-  const p = await savePrice(k, setNumber, condition, currency, g);
+  const p = await savePrice(k, setNumber, condition, currency, g, source.id);
 
-  if (!hasPrice({ avg_price: p.avg, qty_avg_price: p.qavg })) {
-    const rl2 = await k.externalSources.quotaFree('bricklink');
-    if (rl2.allowed) {
-      try {
-        const g2 = await k.bricklink.priceGuide(setNumber, fallback, guideType, currency);
-        await savePrice(k, setNumber, fallback, currency, g2);
-      } catch (e) {
-        reportError('price-job:fallback-condition', e);
-      }
+  if (!hasPrice({ avg_price: p.avg, qty_avg_price: p.qavg }) && (await source.quotaFree(k))) {
+    try {
+      const g2 = await source.setPrice(k, setNumber, guideType, { condition: fallback, currency });
+      await savePrice(k, setNumber, fallback, currency, g2, source.id);
+    } catch (e) {
+      reportError('price-job:fallback-condition', e);
     }
   }
   return 'updated';
@@ -91,6 +91,7 @@ export async function fetchAndCachePrice(
 
 /** Counters and abort reasons of a run, shared by all parallel sets. */
 interface RunState {
+  source: PriceSource;
   updated: number;
   skipped: number;
   errors: number;
@@ -116,13 +117,13 @@ async function pricedSetsPerAccount(k: FinancesContext): Promise<Map<number, str
   return perAccount;
 }
 
-/** BrickLink at its daily limit or unreachable: said once per run, the rest follows next run. */
+/** The price service at its daily limit or unreachable: said once per run, the rest follows next run. */
 function noteUnavailable(k: Pick<FinancesContext, 'clock'>, st: RunState, r: 'rate_limited' | 'unreachable'): void {
   const limit = r === 'rate_limited';
   if (limit ? !st.limitReached : !st.notReachable)
     report(
       k,
-      `${limit ? 'BrickLink daily limit reached' : 'BrickLink not reachable (maintenance)'} — the remaining sets follow in the next run`,
+      `${limit ? `${st.source.name} daily limit reached` : st.source.notReachable} — the remaining sets follow in the next run`,
     );
   if (limit) st.limitReached = true;
   else st.notReachable = true;
@@ -204,7 +205,7 @@ async function afterRun(k: FinancesContext, job?: JobContext) {
 }
 
 async function reportResult(k: FinancesContext, st: RunState, duration: number, job?: JobContext) {
-  const reason = st.notReachable ? 'BrickLink not reachable' : 'the daily limit';
+  const reason = st.notReachable ? `${st.source.name} not reachable` : 'the daily limit';
   report(
     k,
     `Done: ${st.updated} updated, ${st.skipped} skipped, ${st.errors} errors${st.omitted ? `, ${st.omitted} left out because of ${reason}` : ''} — ${(duration / 1000).toFixed(1)}s`,
@@ -225,15 +226,16 @@ async function reportResult(k: FinancesContext, st: RunState, duration: number, 
 
 /** If another process holds the lock, the job is retried one minute later. */
 async function runPriceRefresh(k: FinancesContext, job?: JobContext) {
-  if (!(await k.settings.globalValue('bricklink_consumer_key', ''))) {
-    report(k, 'BrickLink credentials not configured, skipping');
+  const { source, access } = await priceSourceAccess(k);
+  if (!access || !(await source.ready(k, 'set'))) {
+    report(k, `${access ? source.notReachable : `${source.name} credentials not configured`}, skipping`);
     await rememberStatus(k, {});
     return;
   }
   const releaseLock = await acquireRunLock(k);
   if (!releaseLock) throw new JobMove(new Date(k.clock.now() + 60_000), 'already running in another process');
   const t0 = k.clock.now();
-  const st: RunState = { updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
+  const st: RunState = { source, updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
   await job?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
   try {
     const perAccount = await pricedSetsPerAccount(k);
@@ -317,8 +319,8 @@ async function fetchPriceForSet(
     report(k, `Skipping invalid: ${setNumber}`);
     return;
   }
-  const ck = await k.settings.globalValue('bricklink_consumer_key', '');
-  if (!ck) return;
+  const { source, access } = await priceSourceAccess(k);
+  if (!access) return;
   try {
     const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
     const guideType = 'sold';
@@ -330,7 +332,7 @@ async function fetchPriceForSet(
       if (r === 'rate_limited' || r === 'unreachable') {
         report(
           k,
-          `${r === 'rate_limited' ? 'BrickLink daily limit reached' : 'BrickLink not reachable (maintenance)'} — ${setNumber} follows in the next run`,
+          `${r === 'rate_limited' ? `${source.name} daily limit reached` : source.notReachable} — ${setNumber} follows in the next run`,
         );
         break;
       }

@@ -81,6 +81,7 @@ public data class GuestFinanceOverviewResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("as_of") val asOf: String,
     @SerialName("currency") val currency: String,
+    @SerialName("price_service") val priceService: String = "",
     @SerialName("prices_oldest_at") val pricesOldestAt: String?,
     @SerialName("cards") val cards: GuestFinanceOverviewResponseCards,
     @SerialName("positions") val positions: OverviewPositions,
@@ -421,6 +422,7 @@ public data class GuestPartsStatsResponseStats(
 @Serializable
 public data class GuestPriceHistoryResponse(
     @SerialName("success") val success: Boolean,
+    @SerialName("price_service") val priceService: String = "",
     @SerialName("set_number") val setNumber: String = "",
     @SerialName("current") val current: GuestPriceHistoryResponseCurrent? = null,
     @SerialName("currency") val currency: String,
@@ -698,6 +700,7 @@ public data class GuestWanted(
 @Serializable
 public data class GuestWantedDetailResponse(
     @SerialName("success") val success: Boolean,
+    @SerialName("price_service") val priceService: String = "",
     @SerialName("set_number") val setNumber: String = "",
     @SerialName("current") val current: GuestWantedDetailResponseCurrent? = null,
     @SerialName("currency") val currency: String,

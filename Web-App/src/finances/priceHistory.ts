@@ -5,6 +5,7 @@ import { asIds, type Viewer } from '../household';
 import { buildChart } from './chartData';
 import { marketPriceFrom } from '../catalog';
 import { developmentPercent } from './setValue';
+import { activePriceService } from './priceService';
 import type { FinancesContext } from './context';
 import type { ItemKey } from './readModel';
 import { HISTORY_KINDS } from './repository/priceThinning';
@@ -133,6 +134,7 @@ export async function priceHistorySet(
 
   return {
     currency,
+    price_service: await activePriceService(k),
     condition,
     by_condition: byCondition,
     history_new: historyNew,
@@ -201,6 +203,7 @@ async function manualPriceHistory(
   const states = statesForHistory(Object.keys(by_condition), ['N', 'U']);
   return {
     currency,
+    price_service: await activePriceService(k),
     by_condition,
     history_new: historyNew,
     history_used: historyUsed,

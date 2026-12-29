@@ -265,7 +265,7 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
       const write = (/** @type {any} */ c, /** @type {string} */ nr) =>
         c.query(
           `INSERT INTO price_cache (set_number, condition, currency_code, avg_price) VALUES ($1, 'U', 'CHF', 5)
-             ON CONFLICT (set_number, condition, currency_code) DO UPDATE SET avg_price = 5`,
+             ON CONFLICT (set_number, condition, currency_code, source) DO UPDATE SET avg_price = 5`,
           [nr],
         );
       await a.query('BEGIN');

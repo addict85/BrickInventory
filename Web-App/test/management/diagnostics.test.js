@@ -154,12 +154,13 @@ function priceContext(o = {}) {
     },
     bricklink: {
       catalogEntry: async () => ({ is_gear: true, bl_type: 'NONE', fetched_at: new Date(now - 86_400_000) }),
-      priceGuide: async (/** @type {string} */ _sn, /** @type {string} */ c) => {
+    },
+    finances: {
+      priceServiceAccess: async () => ({ service: 'bricklink', access: true }),
+      askActiveSetPrice: async (/** @type {string} */ _sn, /** @type {string} */ c) => {
         if (c === 'U') throw new Error('maintenance');
         return { avg_price: '10.00', qty_avg_price: '9.50', guide_used: 'sold' };
       },
-    },
-    finances: {
       fetchPrice: async () => {
         throw new Error('no price');
       },
@@ -188,7 +189,10 @@ test('the price probe takes U for one used acquisition and reports every failing
       samplePriceHistory: async () => /** @type {any[]} */ ([]),
     },
     bricklink: { catalogEntry: async () => /** @type {any} */ (null) },
-    finances: { fetchPrice: async () => ({ price: 5 }) },
+    finances: {
+      fetchPrice: async () => ({ price: 5 }),
+      priceServiceAccess: async () => ({ service: 'brickowl', access: true }),
+    },
   });
   quiet.settings.foreignUserValue = async () => /** @type {any} */ (null);
   const q = await priceProbe(quiet, 1, '1-1', false);
@@ -196,6 +200,7 @@ test('the price probe takes U for one used acquisition and reports every failing
     [q.set, q.catalog, q.finances_price, q.live, q.degraded],
     [null, null, { price: 5 }, undefined, undefined],
   );
+  assert.equal(q.price_service, 'brickowl');
   assert.equal(q.condition_logic.chosen_for_price, 'N');
 });
 

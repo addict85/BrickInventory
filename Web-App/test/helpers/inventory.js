@@ -292,7 +292,7 @@ async function patternCollection(db, uid) {
     await holdsSet(db, uid, nr, 1, { price, condition, addedAt: '2026-06-01T10:00:00Z' });
     await db.run(
       `INSERT INTO price_cache (set_number, condition, currency_code, min_price, avg_price, max_price, qty_avg_price, total_quantity, fetched_at)
-                  VALUES ($1,$2,'EUR',$3,$4,$5,$4,12,NOW()) ON CONFLICT (set_number, condition, currency_code) DO UPDATE SET avg_price = $4, qty_avg_price = $4`,
+                  VALUES ($1,$2,'EUR',$3,$4,$5,$4,12,NOW()) ON CONFLICT (set_number, condition, currency_code, source) DO UPDATE SET avg_price = $4, qty_avg_price = $4`,
       [nr, condition, market * 0.85, market, market * 1.2],
     );
     for (let tag = 60; tag >= 0; tag -= 3)

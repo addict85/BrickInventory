@@ -1,6 +1,7 @@
 Button | Zurück
 Button | Weitere Aktionen für Millennium Falcon
 heading | Millennium Falcon
+Button | Preisvergleich
 Button | action: Bild vergrössern | Millennium Falcon
 Jahr 2017
 Minifiguren 7
@@ -19,4 +20,4 @@ CHF 800
 CHF 780
 01.08.2026
 01.10.2026
-Button | Preisvergleich
+Button | action: Website öffnen | Marktpreise von BrickLink

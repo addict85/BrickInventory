@@ -146,7 +146,7 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
   await db.run('UPDATE sets SET storage_id = $2 WHERE user_id = $1', [owner, storage]);
   await db.run(
     `INSERT INTO price_cache (set_number, condition, currency_code, min_price, avg_price, max_price, qty_avg_price, total_quantity, fetched_at)
-     VALUES ($1, 'N', 'EUR', 700, 812.5, 900, 812.5, 3, NOW()) ON CONFLICT (set_number, condition, currency_code) DO UPDATE SET avg_price = 812.5`,
+     VALUES ($1, 'N', 'EUR', 700, 812.5, 900, 812.5, 3, NOW()) ON CONFLICT (set_number, condition, currency_code, source) DO UPDATE SET avg_price = 812.5`,
     [SET],
   );
   await db.run(

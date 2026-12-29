@@ -19,6 +19,7 @@ import ch.brickinventoryapp.model.domain.OverviewSectionsView
 import ch.brickinventoryapp.model.domain.PartsValuationView
 import ch.brickinventoryapp.model.domain.PeriodOverview
 import ch.brickinventoryapp.model.domain.PriceRangeView
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.model.domain.ProfitView
 import ch.brickinventoryapp.model.domain.SectionSumView
 import ch.brickinventoryapp.model.domain.SumsView
@@ -47,6 +48,8 @@ import java.time.Instant
  *   A                            in FinanceRows.profit() the two one-sided sums swapped → red, the same test
  *   history-replaces-all-periods adoptOne() writes only the new row → red „a period replaces only itself“
  *   overview-row-cards-swapped   in OverviewRows.overview() cost basis and P&L swapped → red „every field …“
+ *   B                            in OverviewRows.overview() the service left out of the row → red „every field …“
+ *                                and „a service this app does not know stays unnamed“
  *   flag getters constant        pitest: ValuationSetRow.noPrice/mixed, CardsRow.costPartial/valuePartial,
  *                                ChartRow.monthly/enoughHistory, TickRow.monthly return a constant → red
  *                                „every flag keeps the side it was stored with“ (KILLED, SURVIVED before)
@@ -152,7 +155,8 @@ class FinanceRowsTest {
                 yTicks = listOf(ValueTickView(m(13), 0.0), ValueTickView(m(14), 1.0)),
                 referenceLine = ValueTickView(m(15), 0.06),
                 change = ChartChangeView(9.64, Instant.parse("2026-09-04T00:00:00Z"), m(16), m(17))
-            )
+            ),
+            priceService = PriceService.BRICKOWL
         )
     )
 
@@ -171,6 +175,14 @@ class FinanceRowsTest {
      * Counter-check (01.12.2026): the fallback `?: Money.fromText(z.totalValue)` in FinanceRows removed →
      * red here (null instead of 1.50), seen red.
      */
+    /** Otherwise the stored amounts would be shown under BrickLink's name after a restart. */
+    @Test
+    fun `a service this app does not know stays unnamed`() {
+        val period = overview("week", 1)
+        val unknown = period.copy(overview = period.overview.copy(priceService = null))
+        assertEquals(unknown, round(Slots.OVERVIEW, unknown))
+    }
+
     /** The other side of every flag above: a flag that is written only when set must also come back unset. */
     @Test
     fun `every flag keeps the side it was stored with`() {

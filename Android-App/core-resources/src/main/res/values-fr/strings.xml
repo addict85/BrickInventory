@@ -980,8 +980,8 @@
     <string name="pdfexp_server_error">Le serveur n’a pas pu créer le PDF. Réessaie plus tard.</string>
     <string name="pdfexp_http_error">Le serveur n’a pas pu fournir le PDF. Réessaie plus tard. (Code %1$d)</string>
 
-    <string name="price_from_other_condition_new">Prix d’achat repris du prix du marché « neuf » — BrickLink n’a pas de prix pour « occasion ».</string>
-    <string name="price_from_other_condition_used">Prix d’achat repris du prix du marché « occasion » — BrickLink n’a pas de prix pour « neuf ».</string>
+    <string name="price_from_other_condition_new">Prix d’achat repris du prix du marché « neuf » — le service de prix n’a pas de prix pour « occasion ».</string>
+    <string name="price_from_other_condition_used">Prix d’achat repris du prix du marché « occasion » — le service de prix n’a pas de prix pour « neuf ».</string>
 
     <!-- Watchlist -->
     <string name="nav_wanted">Liste de souhaits</string>
@@ -1010,7 +1010,7 @@
     <string name="alerts_empty">Pas encore d’alerte de prix. Crées-en une ci-dessous ou dans la vue détaillée d’un set.</string>
     <string name="alerts_armed">Active</string>
     <string name="alerts_waiting">Attend les prix du marché</string>
-    <string name="alerts_no_access">Sans accès BrickLink, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher. L’administrateur saisit l’accès dans la web app.</string>
+    <string name="alerts_no_access">Sans accès au service de prix, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher. L’administrateur saisit l’accès dans la web app.</string>
     <string name="alerts_fired">Déclenchée</string>
     <string name="alerts_last">dernière %1$s</string>
     <string name="alerts_bad_value">Le prix limite doit être supérieur à 0.</string>
@@ -1242,7 +1242,8 @@
     <string name="finance_stat_purchase_hint">Au prix d’achat enregistré</string>
     <string name="finance_stat_value">Valeur marchande</string>
     <string name="finance_stat_value_basis">Valeur marchande (éléments évalués)</string>
-    <string name="finance_stat_value_hint">Au prix moyen BrickLink</string>
+    <string name="finance_stat_value_hint">Au prix moyen du marché</string>
+    <string name="price_source">Prix du marché de %1$s</string>
     <string name="finance_stat_value_of">Valeur marchande totale : %1$s</string>
     <string name="finance_stat_pnl">Gain / perte</string>
     <string name="finance_stat_pnl_needs">Nécessite les prix d’achat et du marché</string>
@@ -1501,12 +1502,12 @@
     </plurals>
     <string name="source_code">Code source (AGPL-3.0)</string>
     <string name="about_updates_yourself">Cette version (%1$s) est distribuée sans store et n’annonce pas les mises à jour, même de sécurité. Regarde de temps en temps sous « Releases » du code source s’il en existe une plus récente, ou confie cela à un outil comme Obtainium.</string>
-    <string name="about_data_sources">Données des sets, pièces et prix : Rebrickable, Brickset et BrickLink, via ton serveur. BrickInventory utilise leurs interfaces, sans être soutenu ni certifié par ces fournisseurs.</string>
+    <string name="about_data_sources">Données des sets, pièces et prix : Rebrickable, Brickset, BrickLink et Brick Owl, via ton serveur. BrickInventory utilise leurs interfaces, sans être soutenu ni certifié par ces fournisseurs.</string>
     <string name="about_trademark">LEGO® est une marque du Groupe LEGO, qui ne parraine, n’autorise ni n’approuve cette app.</string>
     <string name="about_contact">Questions sur BrickInventory : %1$s</string>
     <string name="privacy_title">Confidentialité</string>
-    <string name="privacy_text">L’app communique avec :\n• ton propre serveur, qui enregistre tout ce que tu saisis ;\n• les services Google Play pour le scan des codes-barres et les clés d’accès ; la reconnaissance de texte (ML Kit) fonctionne sur l’appareil, et l’app a désactivé son canal de statistiques d’utilisation vers Google ;\n• le serveur d’une collection partagée, quand tu ouvres un partage : uniquement avec ton accès invité, et l’app garde les données partagées seulement en mémoire ;\n• d’autres sites web (BrickLink, notices) uniquement quand tu touches un lien, dans le navigateur.\nPas de suivi, pas de publicité, pas d’analyse.</string>
-    <string name="privacy_text_no_store">L’app communique avec :\n• ton propre serveur, qui enregistre tout ce que tu saisis ;\n• le serveur d’une collection partagée, quand tu ouvres un partage : uniquement avec ton accès invité, et l’app garde les données partagées seulement en mémoire ;\n• d’autres sites web (BrickLink, notices) uniquement quand tu touches un lien, dans le navigateur.\nCette version ne contient aucun service Google : l’app lit elle-même les codes-barres sur l’appareil, ne reconnaît pas les numéros imprimés, et les clés d’accès demandent Android 14 ou plus récent.\nPas de suivi, pas de publicité, pas d’analyse.</string>
+    <string name="privacy_text">L’app communique avec :\n• ton propre serveur, qui enregistre tout ce que tu saisis ;\n• les services Google Play pour le scan des codes-barres et les clés d’accès ; la reconnaissance de texte (ML Kit) fonctionne sur l’appareil, et l’app a désactivé son canal de statistiques d’utilisation vers Google ;\n• le serveur d’une collection partagée, quand tu ouvres un partage : uniquement avec ton accès invité, et l’app garde les données partagées seulement en mémoire ;\n• d’autres sites web (BrickLink, Brick Owl, notices) uniquement quand tu touches un lien, dans le navigateur.\nPas de suivi, pas de publicité, pas d’analyse.</string>
+    <string name="privacy_text_no_store">L’app communique avec :\n• ton propre serveur, qui enregistre tout ce que tu saisis ;\n• le serveur d’une collection partagée, quand tu ouvres un partage : uniquement avec ton accès invité, et l’app garde les données partagées seulement en mémoire ;\n• d’autres sites web (BrickLink, Brick Owl, notices) uniquement quand tu touches un lien, dans le navigateur.\nCette version ne contient aucun service Google : l’app lit elle-même les codes-barres sur l’appareil, ne reconnaît pas les numéros imprimés, et les clés d’accès demandent Android 14 ou plus récent.\nPas de suivi, pas de publicité, pas d’analyse.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d set sur %2$d</item>
         <item quantity="many">%1$d sets sur %2$d</item>
@@ -1828,6 +1829,7 @@
         <item quantity="other">%1$d jours</item>
     </plurals>
     <string name="cd_page_open">Ouvrir la page</string>
+    <string name="cd_website_open">Ouvrir le site web</string>
     <string name="cd_csv_choose_file">Choisir un fichier</string>
     <string name="cd_suggestion_take">Reprendre ce set</string>
     <string name="cd_instruction_open">Ouvrir la notice</string>

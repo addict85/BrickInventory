@@ -1,0 +1,14 @@
+Counter-check B of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: a colour Brick Owl does not know is priced as the part without one
+Red: a part without a known colour has no price
+
+diff --git a/Web-App/src/catalog/bricklink/boMapping.ts b/Web-App/src/catalog/bricklink/boMapping.ts
+--- a/Web-App/src/catalog/bricklink/boMapping.ts
++++ b/Web-App/src/catalog/bricklink/boMapping.ts
+@@ -63,5 +63,5 @@
+   const boid = await k.boMapping.boidOf(kind, number);
+   if (!boid || !blColor) return boid;
+   const color = await k.boMapping.boColorOf(blColor);
+-  return color === null ? null : `${boid}-${color}`;
++  return `${boid}-${color ?? 38}`;
+ }

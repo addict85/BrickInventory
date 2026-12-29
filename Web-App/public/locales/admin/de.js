@@ -5,14 +5,14 @@ export default {
   'settings.all_cache.cleared': 'Zwischenspeicher geleert',
   'settings.cache_prices.confirm_title': 'Gespeicherte Preise löschen?',
   'settings.cache_prices.confirm_text':
-    'Löscht {p} gespeicherte Marktpreise. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Die Preise holt der Server beim nächsten Abruf neu von BrickLink; das verbraucht Tageskontingent. Rückgängig machen lässt es sich nicht.',
+    'Löscht {p} gespeicherte Marktpreise. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Die Preise holt der Server beim nächsten Abruf neu vom Preisdienst; bei BrickLink verbraucht das Tageskontingent. Rückgängig machen lässt es sich nicht.',
   'settings.cache_prices.confirm_text_without_number':
-    'Löscht alle gespeicherten Marktpreise. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Die Preise holt der Server beim nächsten Abruf neu von BrickLink; das verbraucht Tageskontingent. Rückgängig machen lässt es sich nicht.',
+    'Löscht alle gespeicherten Marktpreise. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Die Preise holt der Server beim nächsten Abruf neu vom Preisdienst; bei BrickLink verbraucht das Tageskontingent. Rückgängig machen lässt es sich nicht.',
   'settings.all_cache.confirm_title': 'Zwischenspeicher ganz leeren?',
   'settings.all_cache.confirm_text':
-    'Löscht {p} gespeicherte Preise, {s} Baulisten und {c} Katalog-Einträge. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Danach holt der Server alles neu von Rebrickable und BrickLink — das dauert eine Weile und verbraucht Tageskontingent. Rückgängig machen lässt es sich nicht.',
+    'Löscht {p} gespeicherte Preise, {s} Baulisten und {c} Katalog-Einträge. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Danach holt der Server alles neu von Rebrickable und vom Preisdienst — das dauert eine Weile und verbraucht Tageskontingent. Rückgängig machen lässt es sich nicht.',
   'settings.all_cache.confirm_text_without_number':
-    'Löscht alle gespeicherten Preise, Baulisten und Katalog-Einträge. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Danach holt der Server alles neu von Rebrickable und BrickLink — das dauert eine Weile und verbraucht Tageskontingent. Rückgängig machen lässt es sich nicht.',
+    'Löscht alle gespeicherten Preise, Baulisten und Katalog-Einträge. Deine Sammlung, die Kaufpreise und der Preisverlauf bleiben. Danach holt der Server alles neu von Rebrickable und vom Preisdienst — das dauert eine Weile und verbraucht Tageskontingent. Rückgängig machen lässt es sich nicht.',
   'monitor.danger_zone': 'Zwischenspeicher leeren',
   'settings.access_check': 'Gespeicherten Zugang prüfen',
   'settings.access_running': 'Zugang wird geprüft…',
@@ -146,6 +146,12 @@ export default {
   'settings.job.h12': '12 Stunden',
   'settings.brickset_hint': 'Anleitungen, Ersatzquelle für Set-Infos',
   'settings.brickset_link': 'brickset.com → Tools → API Key anfordern',
+  'settings.brickowl_link': 'brickowl.com → API-Schlüssel anzeigen',
+  'settings.brickowl_hint':
+    'Marktpreise als Alternative zu BrickLink. Sobald ein Schlüssel gespeichert ist, lädt der Server einmal am Tag alle Preise und merkt sich die Brick-Owl-Nummern neben denen von BrickLink. Welcher Dienst gilt, wählst du unter «Zeitpläne und Preise».',
+  'settings.price_service': 'Preisdienst',
+  'settings.price_service_hint':
+    'Von hier kommen die Marktpreise für alle Konten. Jeder Dienst behält seine eigenen Preise und seinen eigenen Verlauf, du kannst jederzeit wechseln. Die BrickLink-Nummern für Wanted-Listen bleiben in jedem Fall.',
   'settings.rebrickable_hint': 'Set-Infos, Teile & Bilder',
   'settings.cfg_hint': 'API-Keys und Einstellungen als JSON exportieren/importieren.',
   'settings.cfg_export': 'Konfiguration exportieren',

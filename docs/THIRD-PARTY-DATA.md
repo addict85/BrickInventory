@@ -5,7 +5,7 @@ terms are. **This page is not legal advice.** The terms of each provider are the
 the links below lead to them, and an operator who runs a server for others reads them
 before doing so.
 
-**What was checked:** the terms of Rebrickable, BrickLink's API and Brickset were compared with the code on
+**What was checked:** the terms of Rebrickable, BrickLink's API, Brickset and Brick Owl were compared with the code on
 29 Dec 2026, from the texts the maintainer copied from the providers' pages. **Not verified:** LEGO's own terms, whether
 the links below still work, and every "assessment" below, which is the project's own view.
 
@@ -18,7 +18,8 @@ API keys are entered by an admin in the web app (Server administration) and stor
 | Service | What the app fetches | Key | Code | Can be switched off |
 | --- | --- | --- | --- | --- |
 | Rebrickable | Catalog (sets, parts, colors, minifigures) via API v3; catalog CSV dumps; set and part images | API key (admin) | `clients/rebrickable*.ts`, `clients/imageCdn.ts` | no key: catalog features stay empty |
-| BrickLink | Price guide (market prices), item data, images | OAuth consumer key and token (admin) | `clients/bricklink.ts` | no key: no market prices |
+| BrickLink | Price guide (market prices), item data, images | OAuth consumer key and token (admin) | `clients/bricklink.ts` | no key: no market prices from it |
+| Brick Owl | Daily price file, number and colour lists, single number look-ups | API key (admin) | `clients/brickowl.ts` | no key: nothing is asked |
 | Brickset | Set details, barcode lookup, instruction links (first source) | API key (admin) | `clients/brickset.ts` | no key: no Brickset fallback |
 | lego.com | Gift card balance; instruction PDFs hosted by LEGO | none | `clients/legoBalance.ts`, `src/vouchers/balanceLookup.ts`, `src/instructions/` | **`LEGO_COM_REQUESTS=0`**, set in `.env.example` for new installations; the balance also by the administrator, off by default |
 | brickinstructions.com | Page images of scanned instructions, assembled into a PDF when no other source has one | none | `src/instructions/instructions.ts` | administrator switch, off by default |
@@ -56,6 +57,21 @@ barcode scanning and passkeys); it shows the data the server fetched.
   24 hours, and storing it only for a reasonable period. The price cache holds 24 hours by default (12 hours to 7 days
   can be chosen), and the price history is kept for three years. The question to BrickLink is open
   ([OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)); until there is an answer, each operator decides whether to enter BrickLink credentials.
+
+## Brick Owl
+
+- API documentation: <https://www.brickowl.com/api_docs>; key: <https://www.brickowl.com/user/api_keys>; site terms
+  linked at the foot of <https://www.brickowl.com/>.
+- **What the app does:** once a key is entered, the server loads the price file of sets, gear, minifigures and parts once
+  a day (`catalog/price_history_bulk`, six downloads a day allowed) and the number lists once a week. Numbers missing
+  there are looked up one by one, at most 200 an hour. No price is asked for per item, and no image is taken.
+- **What is stored:** the current file in pounds (`bo_prices`), Brick Owl's numbers beside BrickLink's (`bl_mapping`), and
+  a price history of the user's own items. The terms name no limit on storing and the documentation offers the file for
+  download; a history over years is **not mentioned** there.
+- **One key per installation:** each operator enters their own; users of the server never see it. The terms do not
+  say whether several users of one server may see the prices (**not verified** with Brick Owl). They exclude marketplaces.
+- **Attribution in the app:** the terms ask for a link to Brick Owl wherever its data appears. Finances, set, part and
+  minifigure details, the wanted list and shared collections name the service with a link.
 
 ## Brickset
 

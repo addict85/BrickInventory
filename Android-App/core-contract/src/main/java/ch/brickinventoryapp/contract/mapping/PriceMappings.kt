@@ -13,6 +13,7 @@ import ch.brickinventoryapp.model.domain.CurrentPriceView
 import ch.brickinventoryapp.model.domain.PriceHistoryPointView
 import ch.brickinventoryapp.model.domain.PriceHistoryView
 import ch.brickinventoryapp.model.domain.PricePerStateView
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.model.domain.SetPriceView
 import ch.brickinventoryapp.model.domain.StateValuationView
 import ch.brickinventoryapp.model.domain.WantedItemPricesView
@@ -37,6 +38,7 @@ public fun PriceHistoryResponse.asView(): PriceHistoryView = PriceHistoryView(
     chart = chart.asView(),
     pnlPercent = pnlPercent,
     purchasePrice = purchasePrice.asMoney(),
+    priceService = PriceService.from(priceService),
 )
 
 public fun PriceHistoryPoint.asView(): PriceHistoryPointView = PriceHistoryPointView(

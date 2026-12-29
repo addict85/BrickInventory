@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../readPort';
+import { currentPrices, marketPriceSql } from '../readPort';
 
 /** Which price histories the curve reads: sets by number, parts by BrickLink number and
  * color, figures by number and whether the price is an estimate. */
@@ -35,7 +35,7 @@ export interface MonthSeries extends HistorySeries {
 }
 
 /** The three histories: what an item's row must match, and the keys asked for. Each has a unique index of
- * exactly these columns, condition, currency and the UTC day (idx_*_price_history_day), so an item's first
+ * exactly these columns, condition, currency, service and the UTC day (idx_*_price_history_source_day), so an item's first
  * day of a window is one step into it. */
 const HISTORIES = [
   {
@@ -65,14 +65,14 @@ const IN_WINDOW = `r.recorded_at >= ${START} AND ${UTC_DAY} >= ((${START}) AT TI
 
 /** The held items `k` with their rows `h` in price_curves (migration 0314). */
 const CURVES = `(${HISTORIES.map(h => h.keys).join(' UNION ALL ')}) k
-  JOIN price_curves h ON h.kind = k.kind AND h.number = k.number AND h.color_id = k.color
+  JOIN ${currentPrices('price_curves')} h ON h.kind = k.kind AND h.number = k.number AND h.color_id = k.color
                      AND h.estimated = k.estimated AND h.currency_code = $1`;
 const ITEM = 'k.kind, k.number, k.color, k.estimated';
 
 /** The histories' rows of the item `k` in condition `h.condition`; two of the three branches never run. */
 const historyRows = (columns: string, more: string) =>
   HISTORIES.map(
-    ({ table, match }) => `(SELECT ${columns} FROM ${table} r
+    ({ table, match }) => `(SELECT ${columns} FROM ${currentPrices(table)} r
        WHERE ${match} AND r.condition = h.condition AND r.currency_code = $1 AND ${PRICE} IS NOT NULL ${more})`,
   ).join(' UNION ALL ');
 

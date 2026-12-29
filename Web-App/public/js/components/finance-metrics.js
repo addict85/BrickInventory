@@ -6,6 +6,7 @@ import { html } from '../core/escaping.js';
 import { ico, byId, setHtml } from '../generic/dom.js';
 import { fmtDate, fmtMoney, fmtN } from '../generic/format.js';
 import { loggedInAccount } from '../core/state.js';
+import { priceSource } from './price-source.js';
 
 /** @typedef {import('../../../frontend-types/api').ApiSuccess<'GET', '/v2/finance/overview'>} Overview */
 
@@ -37,10 +38,12 @@ function showValueCard(o) {
   if (c.total_market_value > 0) {
     byId('fin-value').textContent = fmtN(c.total_market_value, o.currency);
     const missing = o.positions.without_market_price;
-    byId('fin-value-sub').textContent =
+    const hint =
       missing > 0
         ? `${tText('finance.stat.value_hint')} · ${tText('finance.stat.value_without', { n: missing })}`
         : tText('finance.stat.value_hint');
+    const source = priceSource(o.price_service);
+    setHtml(byId('fin-value-sub'), source ? html`${hint}<br>${source}` : html`${hint}`);
     return;
   }
   const missing = o.positions.without_market_price;
@@ -82,7 +85,7 @@ function showPaidCard(o) {
     foreign > 0 ? tText('finance.foreign_currency_n', { n: foreign }) : tText('finance.stat.paid_hint');
 }
 
-/** Without BrickLink access no market price ever comes: say so under the value card, and how to change
+/** Without access to the price service no market price ever comes: say so under the value card, and how to change
  * it — admins enter the access, everyone else asks one. @param {boolean} withoutAccess */
 export function showAccessHint(withoutAccess) {
   const el = byId('fin-access-hint');
@@ -92,7 +95,7 @@ export function showAccessHint(withoutAccess) {
   setHtml(
     el,
     loggedInAccount?.isAdmin
-      ? html`${tText('finance.no_access')}<br><button type="button" class="btn btn-secondary btn-sm space-top-05 access-enter" data-click="openBricklinkSettings">${tText('finance.no_access_enter')}</button>`
+      ? html`${tText('finance.no_access')}<br><button type="button" class="btn btn-secondary btn-sm space-top-05 access-enter" data-click="openPriceServiceSettings">${tText('finance.no_access_enter')}</button>`
       : html`${tText('finance.no_access')} ${tText('finance.no_access_ask')}`,
   );
 }

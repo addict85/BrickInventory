@@ -9,7 +9,7 @@ takes the word from this table; the glossary of the code (English identifiers) i
 
 | Term | Deutsch | English | Français | Italiano | Meaning |
 |---|---|---|---|---|---|
-| Market price | Marktpreis | market price | prix du marché | prezzo di mercato | Price of **one piece** on BrickLink (new or used). With more than one copy it is labelled “per piece”. |
+| Market price | Marktpreis | market price | prix du marché | prezzo di mercato | Price of **one piece** at the chosen price service, BrickLink or Brick Owl (new or used). With more than one copy it is labelled “per piece”. |
 | Market value | Marktwert | market value | valeur marchande | valore di mercato | **Sum** of the market prices over all copies (finances, collection, widget). Never “value” alone. |
 | Purchase price | Kaufpreis | purchase price | prix d’achat | prezzo d’acquisto | What a copy cost; one line per purchase. |
 | Profit / loss (P/L) | Gewinn / Verlust, kurz G/V | profit / loss, P/L | gain / perte, G/P | guadagno / perdita, G/P | Market price minus purchase price; the short form only in narrow columns, with a tooltip and legend. |

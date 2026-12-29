@@ -11,7 +11,7 @@ without `METRICS_TOKEN` only from the same machine without a proxy, with a token
 |---|---|---|---|
 | `http_requests_total` | counter | `method`, `route`, `status` | HTTP responses per route pattern (never the raw path) |
 | `http_request_duration_seconds` | histogram | `method`, `route` | time to the last byte |
-| `external_requests_total` | counter | `host`, `outcome` | requests to Rebrickable, BrickLink, Brickset, ECB …; a foreign host is called `other` |
+| `external_requests_total` | counter | `host`, `outcome` | requests to Rebrickable, BrickLink, Brick Owl, Brickset, ECB …; a foreign host is called `other` |
 | `external_request_duration_seconds` | histogram | `host` | time to the response header |
 | `jobs_runs_total` | counter | `type`, `result` | finished job runs |
 | `job_duration_seconds` | histogram | `type`, `result` | duration of a job run |

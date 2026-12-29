@@ -1,0 +1,15 @@
+Counter-check D of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: an empty price file deletes the prices of its kind
+Red: an empty file keeps the prices
+
+diff --git a/Web-App/src/finances/brickowlSync.ts b/Web-App/src/finances/brickowlSync.ts
+--- a/Web-App/src/finances/brickowlSync.ts
++++ b/Web-App/src/finances/brickowlSync.ts
+@@ -39,7 +39,6 @@
+     rows += block.length;
+   }
+   // An empty answer must not delete the prices of a whole kind.
+-  if (!rows) throw new Error(`Brick Owl price file ${file} holds no prices`);
+   await k.boPrices.dropOlderBoPrices(file, at);
+   return rows;
+ }

@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../readPort';
+import { currentPrices, marketPriceSql } from '../readPort';
 
 export function dailyPricesForSet(db: DbInterface, setNumber: string, currency: string, condition: string) {
   return db.all<{
@@ -12,7 +12,7 @@ export function dailyPricesForSet(db: DbInterface, setNumber: string, currency: 
     `SELECT DISTINCT ON (to_char(recorded_at, 'YYYY-MM-DD'))
             qty_avg_price, avg_price, min_price, max_price,
             to_char(recorded_at, 'YYYY-MM-DD') AS recorded_at
-       FROM price_history
+       FROM ${currentPrices('price_history')} h
       WHERE set_number = $1 AND currency_code = $2 AND condition = $3
       ORDER BY to_char(recorded_at, 'YYYY-MM-DD') ASC, recorded_at DESC`,
     [setNumber, currency, condition],
@@ -29,7 +29,7 @@ export function cachePricesForSet(db: DbInterface, setNumber: string, currency: 
     fetched_at: Date;
   }>(
     `SELECT condition, avg_price, qty_avg_price, min_price, max_price, fetched_at
-       FROM price_cache
+       FROM ${currentPrices('price_cache')} c
       WHERE set_number=$1 AND currency_code=$2 AND condition IN ('N','U') AND ${marketPriceSql()} IS NOT NULL`,
     [setNumber, currency],
   );
@@ -61,7 +61,7 @@ export function manualSeries(
   return db.all<{ avg_price: number | null; qty_avg_price: number | null; recorded_at: string }>(
     `SELECT DISTINCT ON (to_char(recorded_at, 'YYYY-MM-DD'))
             avg_price, qty_avg_price, to_char(recorded_at, 'YYYY-MM-DD') AS recorded_at
-       FROM ${PRICE_TABLES[kind].history}
+       FROM ${currentPrices(PRICE_TABLES[kind].history)} h
       WHERE ${keySql} AND currency_code = $${keyVals.length + 1} AND condition = $${keyVals.length + 2}
       ORDER BY to_char(recorded_at, 'YYYY-MM-DD') ASC, recorded_at DESC`,
     [...keyVals, currency, cond],
@@ -76,7 +76,7 @@ export function cachePricesAfterKey(
   currency: string,
 ) {
   return db.all<{ condition: string; avg_price: number | null; qty_avg_price: number | null }>(
-    `SELECT condition, avg_price, qty_avg_price FROM ${PRICE_TABLES[kind].cache}
+    `SELECT condition, avg_price, qty_avg_price FROM ${currentPrices(PRICE_TABLES[kind].cache)} c
       WHERE ${keySql} AND currency_code = $${keyVals.length + 1} AND ${marketPriceSql()} IS NOT NULL
       ORDER BY fetched_at DESC`,
     [...keyVals, currency],

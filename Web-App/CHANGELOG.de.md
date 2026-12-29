@@ -23,7 +23,20 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-## [2.3.2] - 2026-12-29
+## [2.4.0] - 2026-12-29
+
+Migrationen 0323–0324. Für Betreiber: Während der Minuten des Updates kann die alte Fassung keine neuen Marktpreise
+speichern; der nächste Preislauf holt sie. Zurück auf eine ältere Fassung geht es danach nur mit der Sicherung
+([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.de.md#preisdienst)).
+
+### Neu
+
+- Brick Owl als zweite Quelle für Marktpreise. Unter *Server-Verwaltung → Zeitpläne und Preise* wählst du den Dienst,
+  BrickLink oder Brick Owl; der Schlüssel für Brick Owl kommt in einen eigenen Abschnitt. Jeder Dienst behält seine
+  eigenen Preise und seinen eigenen Verlauf, du kannst jederzeit wechseln.
+- Die Nummern beider Dienste liegen für Sets, Teile, Minifiguren und Farben nebeneinander, egal welcher Dienst gewählt
+  ist; fehlende Brick-Owl-Nummern holt der Server nach. Wanted-Listen verwenden weiterhin die BrickLink-Nummern.
+- Wo Marktpreise stehen, nennt die Seite den Dienst, von dem sie kommen, mit Link.
 
 ### Geändert
 
@@ -423,8 +436,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.3.2...HEAD
-[2.3.2]: https://github.com/addict85/BrickInventory/compare/v2.3.1...v2.3.2
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/addict85/BrickInventory/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/addict85/BrickInventory/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/addict85/BrickInventory/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0

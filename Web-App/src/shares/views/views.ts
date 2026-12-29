@@ -235,5 +235,14 @@ export async function guestHistory(k: SharesContext, g: Guest, setNumber: string
   const now = (v: { avg_price: number | null; qty_avg_price: number | null } | null) =>
     v ? { avg_price: v.avg_price, qty_avg_price: v.qty_avg_price } : null;
   const current = { N: now(h.current.N), U: now(h.current.U) };
-  return { set_number: setNumber, current, currency: h.currency, history_new, history_used, by_condition, chart };
+  return {
+    set_number: setNumber,
+    price_service: h.price_service,
+    current,
+    currency: h.currency,
+    history_new,
+    history_used,
+    by_condition,
+    chart,
+  };
 }

@@ -59,5 +59,5 @@ The menu names differ between versions. The certificate carries the name that `s
 ## 5. App and providers
 
 - Uninstall the Android app; its data on the phone goes with it.
-- Delete the API keys at Rebrickable, BrickLink and Brickset if nothing else uses them.
+- Delete the API keys at Rebrickable, BrickLink, Brick Owl and Brickset if nothing else uses them.
 - If a router forwards port 80 or 443 to the server, remove the rule, and the DNS entry with it.

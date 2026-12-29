@@ -7,11 +7,11 @@ Die App spricht mit:
 • deinem eigenen Server, der alles speichert, was du erfasst;
 • den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;
 • dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;
-• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.
+• anderen Websites (BrickLink, Brick Owl, Anleitungen) nur auf Tipp, im Browser.
 Kein Tracking, keine Werbung, keine Auswertung.
 Button | Quellcode (AGPL-3.0)
 Button | Open-Source-Lizenzen
-Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.
+Set-, Teile- und Preisdaten: Rebrickable, Brickset, BrickLink und Brick Owl, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.
 The term 'BrickLink' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.
 LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert oder empfiehlt.
 Fragen zu BrickInventory: brickinventoryapp@gmail.com

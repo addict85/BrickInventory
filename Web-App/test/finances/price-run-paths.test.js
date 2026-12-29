@@ -63,7 +63,7 @@ function context(o = {}) {
     },
     settings: {
       globalValue: async () => (o.noKey ? '' : 'consumer'),
-      globalSetting: async () => 24,
+      globalSetting: async (/** @type {string} */ key) => (key === 'price_service' ? 'bricklink' : 24),
       userValue: async () => 'CHF',
     },
     bricklink: {
@@ -324,7 +324,7 @@ test('prices from stock: fallback, known empty, pending, and stale rows reported
     ['2-1|N', { avg_price: '0', fetched_at: new Date(NOW - HOUR) }],
   ]);
   const pre = {
-    catalog: new Map([['9-1', { is_gear: true, bl_type: 'NONE', fetched_at: new Date(NOW) }]]),
+    withoutPrice: new Set(['9-1']),
     cache: rows,
   };
   const fb = prices.setPriceFromCachedRows('1-1', 'U', ttl, NOW, pre, note);

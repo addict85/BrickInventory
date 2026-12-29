@@ -4,10 +4,14 @@ import { rbColorsTable, type BlKind } from '../readPort';
 /** NULLIF(bl, rb) is THE one spelling for "no differing number";
  * a second form would mean two statements for the same thing. */
 
+/** A row without `fetched_at` only knows Brick Owl's number (repository/boMapping.ts): BrickLink's was not looked
+ * up yet, so the row counts as missing here. */
+const LOOKED_UP = '(fetched_at IS NOT NULL OR bl_id IS NOT NULL)';
+
 /** Only verified sources write shared data, and an existing value stays:
  * only an empty row ("looked up") is filled. */
 const ONLY_FILL_EMPTY = `ON CONFLICT (type, rb_id) DO UPDATE SET bl_id = EXCLUDED.bl_id, fetched_at = NOW()
-     WHERE bl_mapping.bl_id IS NULL AND EXCLUDED.bl_id IS NOT NULL`;
+     WHERE bl_mapping.bl_id IS NULL AND (EXCLUDED.bl_id IS NOT NULL OR bl_mapping.fetched_at IS NULL)`;
 
 export async function writeBlNumber(db: DbInterface, kind: BlKind, rbId: string, blId: string): Promise<void> {
   await db.run(`INSERT INTO bl_mapping (type, rb_id, bl_id) VALUES ($1,$2,NULLIF($3,$2)) ${ONLY_FILL_EMPTY}`, [
@@ -76,7 +80,7 @@ export async function effectiveNumber(
 ): Promise<string | null> {
   if (accounts.length) return (await effectiveNumbers(db, kind, [rbId], accounts))[0]?.nr ?? null;
   const row = await db.get<{ nr: string }>(
-    'SELECT COALESCE(bl_id, rb_id) AS nr FROM bl_mapping WHERE type=$1 AND rb_id=$2',
+    `SELECT COALESCE(bl_id, rb_id) AS nr FROM bl_mapping WHERE type=$1 AND rb_id=$2 AND ${LOOKED_UP}`,
     [kind, rbId],
   );
   return row?.nr || null;
@@ -86,14 +90,14 @@ export function effectiveNumbers(db: DbInterface, kind: BlKind, rbIds: string[],
   if (!accounts.length)
     return db.all<{ rb_id: string; nr: string }>(
       `SELECT rb_id, COALESCE(bl_id, rb_id) AS nr FROM bl_mapping
-      WHERE type=$1 AND rb_id = ANY($2)`,
+      WHERE type=$1 AND rb_id = ANY($2) AND ${LOOKED_UP}`,
       [kind, rbIds],
     );
   return db.all<{ rb_id: string; nr: string }>(
     `SELECT q.rb_id, COALESCE(${OWN_FIRST}, g.bl_id, q.rb_id) AS nr
        FROM unnest($2::text[]) AS q(rb_id)
        LEFT JOIN bl_mapping g ON g.type = $1 AND g.rb_id = q.rb_id
-      WHERE g.rb_id IS NOT NULL OR ${OWN_FIRST} IS NOT NULL`,
+      WHERE g.fetched_at IS NOT NULL OR g.bl_id IS NOT NULL OR ${OWN_FIRST} IS NOT NULL`,
     [kind, rbIds, accounts],
   );
 }

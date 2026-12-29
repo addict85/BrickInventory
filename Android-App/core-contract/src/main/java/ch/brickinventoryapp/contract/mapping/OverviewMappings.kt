@@ -13,6 +13,7 @@ import ch.brickinventoryapp.model.domain.OverviewExcludedView
 import ch.brickinventoryapp.model.domain.OverviewPositionsView
 import ch.brickinventoryapp.model.domain.OverviewSectionsView
 import ch.brickinventoryapp.model.domain.PriceRangeView
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.model.domain.SectionSumView
 import ch.brickinventoryapp.model.domain.TimeTickView
 import ch.brickinventoryapp.model.domain.ValueTickView
@@ -57,6 +58,7 @@ public fun FinanceOverviewResponse.asView(): FinanceOverviewView = FinanceOvervi
     priceRange = priceRange?.let { PriceRangeView(it.min.asMoneyRequired(), it.avg.asMoneyRequired(), it.max.asMoneyRequired()) },
     chart = chart.asView(),
     dayChange = dayChange?.let { DayChangeView(it.amount.asMoneyRequired(), it.percent) },
+    priceService = PriceService.from(priceService),
 )
 
 public fun OverviewSection.asView(): SectionSumView = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())

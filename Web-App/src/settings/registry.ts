@@ -36,6 +36,7 @@ const global = <T>(fallback: T, parser: Parser<T>): GlobalEntry<T> => ({
 /** Global keys whose readers need more than the stored text. Validation stays in GLOBAL_RULES,
  * because the contract publishes those rules in the OpenAPI document. */
 const TYPED_GLOBAL = {
+  price_service: global<'bricklink' | 'brickowl'>('bricklink', oneOf(['bricklink', 'brickowl'])),
   price_cache_ttl: global(24, positive),
   price_job_interval_minutes: global(60, positive),
   api_limit_rebrickable: global(25_000, positive),

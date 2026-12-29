@@ -7,18 +7,18 @@ import { failDomain, notFound } from '../../src/infra/errorTexts';
 
 export type SetsDeps = Pick<
   Services,
-  'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'setChanges' | 'setMissing' | 'settings'
+  'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'setChanges' | 'setMissing' | 'finances'
 >;
 
-/** The same implementation as /api/finance/price-history (src/finances/priceHistory.ts). Without BrickLink
- * access a price alert can never fire: the detail explains that instead of showing its fields. */
+/** The same implementation as /api/finance/price-history (src/finances/priceHistory.ts). Without access to the
+ * price service a price alert can never fire: the detail explains that instead of showing its fields. */
 async function setPriceHistory(d: SetsDeps, req: ContractRequest<'GET /api/v2/sets/:setNumber/price-history'>) {
   const sn = req.pathArgs.setNumber;
   const [history, access] = await Promise.all([
     d.setPrices.setPriceHistory(req.apiUser.user_id, viewOf(req), sn),
-    d.settings.globalValue('bricklink_consumer_key'),
+    d.finances.priceServiceAccess(),
   ]);
-  return { set_number: sn, ...history, bricklink_access: !!access };
+  return { set_number: sn, ...history, bricklink_access: access.access };
 }
 
 export async function postSets(d: SetsDeps, req: ContractRequest<'POST /api/v2/sets'>) {

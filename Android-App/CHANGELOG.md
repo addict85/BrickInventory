@@ -10,6 +10,11 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [2026.12.29.2] - 2026-12-29
 
+### Added
+
+- With a server from version 2.4.0 on, market prices can also come from Brick Owl; the server's administrator chooses
+  the service in the web app. Finances and the detail pages name the service the prices come from, with a link.
+
 ### Changed
 
 - Settings → Privacy shows the notice BrickLink prescribes for users of its API, and an address for questions.

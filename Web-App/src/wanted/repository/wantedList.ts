@@ -13,7 +13,7 @@ import {
 
 export type Kind = 'part' | 'fig' | 'set';
 
-/** Mappings to BrickLink numbers; `bl_id IS NULL` means "noted as identical".
+/** Mappings to BrickLink numbers; a looked-up row without `bl_id` means "noted as identical".
  * The account's own ones come first (`own`), so that they take precedence. */
 export function mappings(db: DbInterface, blNumbers: string[], uid: number | null = null) {
   return db.all<{ type: Kind; rb_id: string; bl_id: string | null; own: boolean }>(
@@ -21,7 +21,7 @@ export function mappings(db: DbInterface, blNumbers: string[], uid: number | nul
       WHERE user_id = $2 AND bl_id = ANY($1)
      UNION ALL
      SELECT type, rb_id, bl_id, false FROM ${blMappingTable()} bl_mapping
-      WHERE (bl_id = ANY($1) OR (bl_id IS NULL AND rb_id = ANY($1)))
+      WHERE (bl_id = ANY($1) OR (bl_id IS NULL AND fetched_at IS NOT NULL AND rb_id = ANY($1)))
      ORDER BY own DESC`,
     [blNumbers, uid],
   );

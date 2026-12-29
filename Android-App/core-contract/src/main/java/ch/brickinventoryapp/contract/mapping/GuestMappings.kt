@@ -13,6 +13,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.PriceHistoryView
 import ch.brickinventoryapp.model.domain.PricePerStateView
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.StateValuationView
@@ -73,6 +74,7 @@ private fun history(
     historyUsed: List<PriceHistoryPoint>,
     byCondition: PricePerStateView,
     chart: PriceChartData,
+    priceService: String,
 ) = PriceHistoryView(
     currency = CurrencyCode(currency),
     historyNew = historyPoints(historyNew),
@@ -82,6 +84,7 @@ private fun history(
     // The detail's P&L and purchase line read the first condition held, as the owner's history does.
     pnlPercent = (byCondition.new ?: byCondition.used)?.pnlPct,
     purchasePrice = (byCondition.new ?: byCondition.used)?.purchasePrice,
+    priceService = PriceService.from(priceService),
 )
 
 public fun GuestPriceHistoryResponse.asView(): PriceHistoryView = history(
@@ -93,6 +96,7 @@ public fun GuestPriceHistoryResponse.asView(): PriceHistoryView = history(
         byCondition.u?.let { state(it.marketPrice, it.purchasePrice, it.pnlPercent) },
     ),
     chart,
+    priceService,
 )
 
 public fun GuestAcquisition.asView(index: Int): PurchaseView = PurchaseView(
@@ -131,4 +135,5 @@ public fun GuestWantedDetailResponse.historyView(): PriceHistoryView = history(
         byCondition.u?.let { state(it.marketPrice, it.purchasePrice, it.pnlPercent) },
     ),
     chart,
+    priceService,
 )

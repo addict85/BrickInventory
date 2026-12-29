@@ -2,6 +2,7 @@
  * buildSources() per access; the rest is here as an export. */
 import type { ClientsAccess } from '../../clients/access';
 import { createBricklink } from '../../clients/bricklink';
+import { createBrickowl } from '../../clients/brickowl';
 import { createBrickset } from '../../clients/brickset';
 import { downloadFile, createRebrickable } from '../../clients/rebrickable';
 import { revocationListFetch } from '../../clients/googleAttestation';
@@ -19,6 +20,7 @@ export { RebrickableLocked, RebrickableThrottled } from '../../clients/rebrickab
 export { RbSet, RbSetMinifig, rbPage } from '../../clients/responses';
 export { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../clients/imageCdn';
 export { ALLOWED_BALANCE_HOSTS, type LegoFetch } from '../../clients/legoBalance';
+export { BO_PRICE_FILES, type BoPriceFile } from '../../clients/brickowl';
 export type { Fetch, Rate } from '../../clients/ecb';
 export type { RbSetPart } from '../../clients/rebrickable';
 export type { ClientsAccess } from '../../clients/access';
@@ -57,6 +59,7 @@ export function buildSources(
   return {
     ...rb,
     ...bl,
+    ...createBrickowl(clients),
     fromRetryQueue: bs.fromRetryQueue,
     getSetByBarcode: bs.getSetByBarcode,
     getSetByEan: bs.getSetByEan,

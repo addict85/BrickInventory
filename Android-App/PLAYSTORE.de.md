@@ -82,7 +82,7 @@ automatisieren:
   - **Google Play-Dienste** für Barcode-Scan und Texterkennung (ML Kit, Modelle
     nachgeladen, Erkennung auf dem Gerät) und Passkeys (Credential Manager); den
     Kanal von ML Kit für Nutzungsstatistiken an Google nimmt die App heraus;
-  - fremde Websites (BrickLink, Hersteller-Anleitungen) nur auf Tipp, im Browser.
+  - fremde Websites (BrickLink, Brick Owl, Hersteller-Anleitungen) nur auf Tipp, im Browser.
   Bilder laden nie direkt von einem CDN, sondern über den Proxy deines Servers.
 - **Inhaltsbewertung** (Fragebogen).
 - **Zielgruppe**.

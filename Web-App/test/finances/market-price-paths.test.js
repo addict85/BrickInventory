@@ -45,7 +45,7 @@ function context(o = {}) {
     },
     settings: {
       userValue: async () => 'CHF',
-      globalSetting: async () => 24,
+      globalSetting: async (/** @type {string} */ key) => (key === 'price_service' ? 'bricklink' : 24),
       globalValue: async () => '',
       userDefaultCondition: async () => 'N',
     },

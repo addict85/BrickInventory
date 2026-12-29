@@ -14,6 +14,7 @@
  *      names what is lost, then asks”
  *   E  checkSettingsSource() shows the result without the reason → red: “checking a source shows the
  *      reason of a refusal”
+ *   F  savePriceService() without setting the choice back → red: “Brick Owl: the key saves alone …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -145,6 +146,33 @@ test('checking a source shows the reason of a refusal', async () => {
     const box = d.getElementById('check-brickset');
     assert.ok(await waitFor(() => box.classList.contains('source-error')), box.className);
     assert.equal(box.textContent, 'Brickset lehnt den Schlüssel ab');
+  } finally {
+    w.close();
+  }
+});
+
+test('Brick Owl: the key saves alone, and a refused choice of the service springs back', async () => {
+  const {
+    w,
+    d,
+    calls,
+    waitFor: wait,
+  } = await settings({
+    '/v2/settings': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) =>
+      req.method === 'POST' && String(req.body).includes('price_service')
+        ? { $status: 400, success: false, error: 'Für Brick Owl fehlt der API-Schlüssel.', code: 'invalid' }
+        : { success: true },
+  });
+  try {
+    const choice = d.getElementById('mon-price-service');
+    assert.equal(choice.value, 'bricklink', 'an installation without a choice uses BrickLink');
+    choice.value = 'brickowl';
+    choice.dispatchEvent(new w.Event('change', { bubbles: true }));
+    assert.ok(await wait(() => choice.value === 'bricklink'), 'the refused choice stayed');
+    d.getElementById('bo-key').value = 'geheim';
+    d.getElementById('btn-sav-bo').click();
+    assert.ok(await wait(() => status(d, 'btn-sav-bo') === 'Gespeichert ✓'), status(d, 'btn-sav-bo'));
+    assert.deepEqual(posts(calls, '/v2/settings'), [{ price_service: 'brickowl' }, { brickowl_api_key: 'geheim' }]);
   } finally {
     w.close();
   }

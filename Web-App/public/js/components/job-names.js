@@ -19,6 +19,7 @@ const KIND_NAMES = {
   images_reload: () => tText('monitor.kind.images_new_load'),
   followup: () => tText('monitor.kind.follow_up'),
   csv_sync: () => tText('monitor.kind.csv_sync'),
+  brickowl: () => tText('monitor.kind.brickowl'),
   prices: () => tText('monitor.kind.prices'),
   price_refresh: () => tText('monitor.kind.prices_reload'),
   image_followup: () => tText('monitor.kind.image_follow_up'),

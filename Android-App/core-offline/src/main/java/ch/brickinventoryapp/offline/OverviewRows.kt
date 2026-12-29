@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.domain.OverviewPositionsView
 import ch.brickinventoryapp.model.domain.OverviewSectionsView
 import ch.brickinventoryapp.model.domain.PeriodOverview
 import ch.brickinventoryapp.model.domain.PriceRangeView
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.model.domain.SectionSumView
 import ch.brickinventoryapp.model.domain.TimeTickView
 import ch.brickinventoryapp.model.domain.ValueTickView
@@ -35,6 +36,8 @@ internal data class OverviewRow(
     val sections: List<Long>,
     val priceRange: List<Long>? = null,
     val chart: ChartRow,
+    /** Empty in a row from before the choice of a service: BrickLink. */
+    val priceService: String = "",
 )
 
 @Serializable
@@ -97,7 +100,9 @@ internal object OverviewRows {
             listOf(o.excluded.withoutMarketPriceCost.tenThousandths, o.excluded.withoutPurchasePriceValue.tenThousandths),
             listOf(sec.sets, sec.parts, sec.figs).flatMap { listOf(it.purchase.tenThousandths, it.value.tenThousandths) },
             o.priceRange?.let { listOf(it.min.tenThousandths, it.avg.tenThousandths, it.max.tenThousandths) },
-            chart(o.chart)
+            chart(o.chart),
+            // One this app does not know stays unnamed after a restart too.
+            o.priceService?.identifier ?: "?"
         )
     }
 
@@ -134,7 +139,8 @@ internal object OverviewRows {
                 OverviewExcludedView(Money(row.excluded[0]), Money(row.excluded[1])),
                 OverviewSectionsView(SectionSumView(s[0], s[1]), SectionSumView(s[2], s[3]), SectionSumView(s[4], s[5])),
                 row.priceRange?.let { PriceRangeView(Money(it[0]), Money(it[1]), Money(it[2])) },
-                chart(row.chart)
+                chart(row.chart),
+                priceService = PriceService.from(row.priceService)
             )
         )
     }

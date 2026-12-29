@@ -43,6 +43,7 @@ public data class PriceHistoryView(
     val chart: PriceChartView = PriceChartView(),
     val pnlPercent: Double? = null,
     val purchasePrice: Money? = null,
+    val priceService: PriceService? = PriceService.BRICKLINK,
 )
 
 public data class PriceHistoryPointView(

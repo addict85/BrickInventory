@@ -117,7 +117,7 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
       await db.run(
         `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, qty_avg_price, fetched_at)
          VALUES ('10300-1', 'N', 'EUR', 260, 260, NOW())
-         ON CONFLICT (set_number, condition, currency_code) DO UPDATE SET avg_price = 260, qty_avg_price = 260, fetched_at = NOW()`,
+         ON CONFLICT (set_number, condition, currency_code, source) DO UPDATE SET avg_price = 260, qty_avg_price = 260, fetched_at = NOW()`,
       );
       for (const [days, price] of [
         [90, 210],

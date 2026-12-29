@@ -24,7 +24,7 @@ appears, the previous minor version with security fixes (details in
 GitHub releases are no longer updated.
 
 **In scope:** everything in this repository. **Out of scope:** vulnerabilities in third-party services
-(Rebrickable, BrickLink, Brickset, LEGO), attacks that require full access to the server or an
+(Rebrickable, BrickLink, Brick Owl, Brickset, LEGO), attacks that require full access to the server or an
 unlocked device, and findings of automated scanners without a demonstrated impact.
 
 The threat model, the protective measures and the residual risks carried on purpose are in

@@ -1,13 +1,16 @@
-/** The PRICE LAYER of the finance part: BrickLink, price cache, daily quota
+/** The PRICE LAYER of the finance part: price service, price cache, daily quota
  * and BL numbers. A file of its own because valuation and profit calculation stand
  * on it, not the other way round. */
 
 import type { CachedSetPriceRow } from '../repository/priceCache';
-import { type CatalogEntry, hasPrice, marketPriceFrom, withoutBricklinkPrice } from '../../catalog';
+import { type CatalogEntry, hasPrice, marketPriceFrom } from '../../catalog';
 import { asIds } from '../../household';
 import { reportError } from '../../infra/error';
 import { DomainError, failDomain } from '../../infra/errorTexts';
 import { withVersion } from '../../contract/setNumber';
+import { activePriceSource } from '../priceService';
+import type { PriceSource } from '../priceSource/source';
+import type { PriceLeader, PriceService } from '../rows';
 import { effectiveCondition } from './condition';
 import type { FinancesContext } from '../context';
 import { log } from '../../infra/log';
@@ -62,14 +65,6 @@ export function cacheUsable(row: PriceRow, ttlHours: number, now: number) {
   return ageH < Math.min(ZERO_PRICE_TTL_HOURS, ttlHours);
 }
 
-export interface PriceLeader {
-  min_price?: unknown;
-  avg_price?: unknown;
-  max_price?: unknown;
-  qty_avg_price?: unknown;
-  total_quantity?: unknown;
-}
-
 /** Cache first, then (only with a price) history point. @returns the numbers read */
 export async function savePrice(
   k: FinancesContext,
@@ -77,6 +72,7 @@ export async function savePrice(
   condition: string,
   currency: string,
   g: PriceLeader | null | undefined,
+  service: PriceService,
 ) {
   const min = parseFloat(String(g?.min_price ?? 0)) || 0;
   const avg = parseFloat(String(g?.avg_price ?? 0)) || 0;
@@ -90,11 +86,11 @@ export async function savePrice(
   // Cache and history together: a cache without its history point would hold back
   // the next fetch, and nobody would fill the gap in the history any more.
   await k.transact(async t => {
-    await t.priceCache.rememberSetPrice(setNumber, condition, currency, price);
+    await t.priceCache.rememberSetPrice(setNumber, condition, currency, price, service);
     // The same rule as the job's daily snapshot: a history with two
     // recording rules would have gaps.
     if (hasPrice({ avg_price: avg, qty_avg_price: qavg }))
-      await t.priceCache.rememberSetHistory(setNumber, condition, currency, price);
+      await t.priceCache.rememberSetHistory(setNumber, condition, currency, price, service);
   });
   return price;
 }
@@ -107,7 +103,7 @@ export interface PriceData {
   from_cache: boolean;
   condition_used?: string;
   is_fallback?: true;
-  /** Freshly checked, but BrickLink knows no price. */
+  /** Freshly checked, but the price service knows no price. */
   no_price?: true;
   bl_unknown?: true;
   /** Not in the cache: the job "preise_nachladen" fetches it. */
@@ -134,20 +130,21 @@ const fromRow = (row: CacheRow, extra: Partial<PriceData> = {}): PriceData => ({
 });
 
 /** What distinguishes set, part and figure; all three share the flow. */
-export interface PriceSource {
+export interface CachedQuestion {
   name: string;
+  source: PriceSource;
   read(condition: string): Promise<CacheRow | null | undefined> | CacheRow | null | undefined;
   ask(condition: string): Promise<PriceLeader | null | undefined>;
   remember(condition: string, g: PriceLeader | null | undefined): Promise<CacheRow>;
 }
 
 /** null: the fetch failed; whether that is an error is decided by the flow. */
-async function fetchCached(q: PriceSource, condition: string): Promise<CacheRow | null> {
+async function fetchCached(q: CachedQuestion, condition: string): Promise<CacheRow | null> {
   try {
     return await q.remember(condition, await q.ask(condition));
   } catch (e) {
     // Exception: fetchPriceWithFallback turns null into the fallback or a domain error.
-    reportError(`price-fetch:${q.name} ${condition}`, e);
+    if (!q.source.waits(e)) reportError(`price-fetch:${q.name} ${condition}`, e);
     return null;
   }
 }
@@ -156,7 +153,7 @@ async function fetchCached(q: PriceSource, condition: string): Promise<CacheRow 
  * cache, that is an error, so that the wishlist shows "not loaded" instead of "none". */
 export async function fetchPriceWithFallback(
   k: FinancesContext,
-  q: PriceSource,
+  q: CachedQuestion,
   condition: string,
   ttl: number,
 ): Promise<PriceData> {
@@ -166,7 +163,7 @@ export async function fetchPriceWithFallback(
   const knownEmpty = cacheUsable(row, ttl, k.clock.now());
   let pd: CacheRow | null = null;
   if (!knownEmpty) {
-    if (!(await k.externalSources.quotaFree('bricklink')).allowed) failDomain('too_many', 'bricklink_daily_limit');
+    if (!(await q.source.quotaFree(k))) failDomain('too_many', 'bricklink_daily_limit');
     pd = await fetchCached(q, condition);
     if (hasPrice(pd)) return fromRow(pd!, { from_cache: false, condition_used: condition });
   }
@@ -176,7 +173,7 @@ export async function fetchPriceWithFallback(
 /** The price of the other condition, as a marked fallback, when the asked one has none. */
 async function otherCondition(
   k: FinancesContext,
-  q: PriceSource,
+  q: CachedQuestion,
   other: string,
   ttl: number,
   first: { knownEmpty: boolean; pd: CacheRow | null },
@@ -185,7 +182,7 @@ async function otherCondition(
   const zf = await q.read(other);
   if (hasPrice(zf)) return fromRow(zf!, { condition_used: other, is_fallback: true });
   if (knownEmpty && cacheUsable(zf, ttl, k.clock.now())) return { ...WITHOUT_PRICE, from_cache: true, no_price: true };
-  const free = (await k.externalSources.quotaFree('bricklink')).allowed;
+  const free = await q.source.quotaFree(k);
   const pd2 = free ? await fetchCached(q, other) : null;
   if (hasPrice(pd2)) return fromRow(pd2!, { from_cache: false, condition_used: other, is_fallback: true });
   if (knownEmpty || pd || pd2) return { ...WITHOUT_PRICE, from_cache: !pd && !pd2, no_price: true };
@@ -211,25 +208,27 @@ export async function fetchPrice(
   ttl: number,
   pre: { catalog: Map<string, CatalogEntry>; cache: Map<string, CachedSetPriceRow> } | null = null,
 ): Promise<PriceData> {
+  const source = await activePriceSource(k);
   // withVersion() on the preloaded path too: the map comes from catalog_cache,
   // i.e. under the same spelling as the table.
   const catalogRow = pre?.catalog
     ? pre.catalog.get(withVersion(setNumber)) || null
     : await k.bricklink.catalogEntry(setNumber);
-  if (withoutBricklinkPrice(catalogRow, k.clock.now()))
+  if (source.knownWithoutPrice(catalogRow, k.clock.now()))
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };
-  const source: PriceSource = {
+  const question: CachedQuestion = {
     name: `Price ${setNumber}`,
+    source,
     read: c =>
       pre?.cache ? pre.cache.get(`${setNumber}|${c}`) || null : priceFromCache(k, setNumber, c, currency, ttl),
-    ask: c => k.bricklink.priceGuide(setNumber, c, guideType, currency),
+    ask: c => source.setPrice(k, setNumber, guideType, { condition: c, currency }),
     remember: async (c, g) => {
-      const p = await savePrice(k, setNumber, c, currency, g);
+      const p = await savePrice(k, setNumber, c, currency, g, source.id);
       log.info(`  Price ${setNumber} cond=${c}: avg=${p.avg} qty_avg=${p.qavg}`);
       return { min_price: p.min, avg_price: p.avg, max_price: p.max, qty_avg_price: p.qavg };
     },
   };
-  return fetchPriceWithFallback(k, source, condition, ttl);
+  return fetchPriceWithFallback(k, question, condition, ttl);
 }
 
 /** Called with every cache row a value was read from: `stale` asks for a refetch. */
@@ -238,7 +237,7 @@ export type RowSeen = (row: CacheRow, stale: boolean) => void;
 const olderThan = (row: CacheRow, ttlHours: number, now: number) =>
   !row.fetched_at || now - new Date(row.fetched_at).getTime() >= ttlHours * 3600000;
 
-/** Only the cache, so a list never waits for BrickLink. A price counts until replaced (the TTL only marks
+/** Only the cache, so a list never waits for the price service. A price counts until replaced (the TTL only marks
  * it due), or totals would drift during the day. The other condition is the fallback. */
 export function priceFromCachedRows(
   read: (condition: 'N' | 'U') => CacheRow | null | undefined,
@@ -266,15 +265,10 @@ export function setPriceFromCachedRows(
   condition: 'N' | 'U',
   ttlHours: number,
   now: number,
-  pre: { catalog: Map<string, unknown>; cache: Map<string, CacheRow> },
+  pre: { withoutPrice: ReadonlySet<string>; cache: Map<string, CacheRow> },
   seen?: RowSeen,
 ): PriceData {
-  if (
-    withoutBricklinkPrice(
-      (pre.catalog.get(withVersion(setNumber)) as Parameters<typeof withoutBricklinkPrice>[0]) ?? null,
-      now,
-    )
-  )
+  if (pre.withoutPrice.has(withVersion(setNumber)))
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };
   return priceFromCachedRows(c => pre.cache.get(`${setNumber}|${c}`), condition, ttlHours, now, seen);
 }

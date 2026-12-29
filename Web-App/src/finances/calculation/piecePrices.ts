@@ -1,12 +1,13 @@
-/** Prices of parts and minifigures: BrickLink numbers and colours resolved, the price guide
+/** Prices of parts and minifigures: BrickLink numbers and colours resolved, the price service
  * asked, the result kept with its history. Apart from set prices, which only read the cache. */
 import type { CachedPriceRow } from '../repository/priceCache';
 import { hasPrice } from '../../catalog';
 import { logAndContinue } from '../../infra/error';
 import { failDomain } from '../../infra/errorTexts';
-import { attempt } from '../../infra/result';
 import type { FinancesContext } from '../context';
-import { type PriceData, type PriceLeader, type PriceSource, fetchPriceWithFallback, numberFrom } from './prices';
+import type { PriceLeader } from '../rows';
+import { activePriceSource } from '../priceService';
+import { type PriceData, type CachedQuestion, fetchPriceWithFallback, numberFrom } from './prices';
 import {
   blColorResolver,
   loadBlNumbersBefore,
@@ -46,7 +47,7 @@ export async function preloadPartPrices(
   return stock;
 }
 
-/** Like preloadPartPrices, for figures — only real BrickLink prices. */
+/** Like preloadPartPrices, for figures — only real prices. */
 export async function preloadMinifigPrices(
   k: FinancesContext,
   minifigs: string[],
@@ -57,25 +58,6 @@ export async function preloadMinifigPrices(
   const rows = await k.priceCache.minifigsPricesLatest([...new Set(minifigs)], currency);
   for (const row of rows) stock.set(`${row.fig_number}|${row.condition}`, row);
   return stock;
-}
-
-/** Sales first, otherwise offers: for parts in rare colors "no sale
- * in six months" is the normal case. */
-async function queryPriceGuide(
-  k: FinancesContext,
-  path: string,
-  condition: string,
-  currency: string,
-  extra: Record<string, string> = {},
-) {
-  const qp = { guide_type: 'sold', new_or_used: condition, currency_code: currency, vat: 'N', ...extra };
-  const g = await k.externalSources.sources.bricklinkRequest('GET', path, qp);
-  if (hasPrice(g)) return g;
-  const previous = await attempt(
-    'prices:old',
-    k.externalSources.sources.bricklinkRequest('GET', path, { ...qp, guide_type: 'stock' }),
-  );
-  return previous.ok && hasPrice(previous.value) ? previous.value : g;
 }
 
 type Writer = (avg: number, qavg: number) => Promise<unknown>;
@@ -109,23 +91,25 @@ export async function fetchPartPrice(
   if (color === null) failDomain('not_found', 'no_bricklink_price');
   const number = await resolveBlPartNumber(k, partNumber, account);
   const f = Number(color) || 0;
+  const source = await activePriceSource(k);
   const cache = k.priceCache;
-  const source: PriceSource = {
+  const question: CachedQuestion = {
     name: `Part price ${partNumber}${number !== partNumber ? ` (bl ${number})` : ''} color ${color} (rb color ${rbColorId})`,
+    source,
     read: c => (stock ? (stock.get(`${number}|${f}|${c}`) ?? null) : cache.partPriceFresh(number, f, c, currency, ttl)),
-    ask: c => queryPriceGuide(k, `/items/part/${number}/price`, c, currency, color ? { color_id: String(color) } : {}),
+    ask: c => source.partPrice(k, number, f, { condition: c, currency }),
     remember: (c, g) =>
       rememberWithHistory(
         g,
         'prices:write part history',
-        (avg, qavg) => cache.rememberPartPrice(number, f, c, currency, avg, qavg),
-        (avg, qavg) => cache.rememberPartHistory(number, f, c, currency, avg, qavg),
+        (avg, qavg) => cache.rememberPartPrice(number, f, c, currency, avg, qavg, source.id),
+        (avg, qavg) => cache.rememberPartHistory(number, f, c, currency, avg, qavg, source.id),
       ),
   };
-  return fetchPriceWithFallback(k, source, condition, ttl);
+  return fetchPriceWithFallback(k, question, condition, ttl);
 }
 
-/** Like fetchPartPrice; only real BrickLink prices are read, no estimates.
+/** Like fetchPartPrice; only real prices are read, no estimates.
  * @param stock from preloadMinifigPrices; if a key is missing, there is no fresh entry. */
 export async function fetchMinifigPrice(
   k: FinancesContext,
@@ -136,18 +120,20 @@ export async function fetchMinifigPrice(
   stock: Map<string, CachedPriceRow> | null = null,
 ): Promise<PriceData> {
   const cache = k.priceCache;
-  const source: PriceSource = {
+  const source = await activePriceSource(k);
+  const question: CachedQuestion = {
     name: `Minifig price ${figNumber}`,
+    source,
     read: c =>
       stock ? (stock.get(`${figNumber}|${c}`) ?? null) : cache.minifigPriceFresh(figNumber, c, currency, ttl),
-    ask: c => queryPriceGuide(k, `/items/minifig/${figNumber}/price`, c, currency),
+    ask: c => source.figurePrice(k, figNumber, { condition: c, currency }),
     remember: (c, g) =>
       rememberWithHistory(
         g,
         'prices:write minifig history',
-        (avg, qavg) => cache.rememberMinifigPrice(figNumber, c, currency, avg, qavg),
-        (avg, qavg) => cache.rememberMinifigHistory(figNumber, c, currency, avg, qavg),
+        (avg, qavg) => cache.rememberMinifigPrice(figNumber, c, currency, avg, qavg, source.id),
+        (avg, qavg) => cache.rememberMinifigHistory(figNumber, c, currency, avg, qavg, source.id),
       ),
   };
-  return fetchPriceWithFallback(k, source, condition, ttl);
+  return fetchPriceWithFallback(k, question, condition, ttl);
 }

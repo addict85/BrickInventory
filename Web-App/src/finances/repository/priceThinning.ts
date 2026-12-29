@@ -1,11 +1,11 @@
 import type { DbInterface } from '../../../db/database';
 import { marketPriceSql } from '../readPort';
 
-/** The histories, and what makes two rows of one belong to the same item (idx_*_price_history_day). */
+/** The histories, and what makes two rows of one belong to the same item (idx_*_price_history_source_day). */
 const HISTORIES = {
-  set: { table: 'price_history', item: ['set_number', 'condition', 'currency_code'] },
-  part: { table: 'part_price_history', item: ['part_number', 'color_id', 'condition', 'currency_code'] },
-  fig: { table: 'minifig_price_history', item: ['fig_number', 'condition', 'currency_code', 'estimated'] },
+  set: { table: 'price_history', item: ['set_number', 'condition', 'currency_code', 'source'] },
+  part: { table: 'part_price_history', item: ['part_number', 'color_id', 'condition', 'currency_code', 'source'] },
+  fig: { table: 'minifig_price_history', item: ['fig_number', 'condition', 'currency_code', 'source', 'estimated'] },
 } as const;
 export type HistoryKind = keyof typeof HISTORIES;
 export const HISTORY_KINDS = Object.keys(HISTORIES) as HistoryKind[];

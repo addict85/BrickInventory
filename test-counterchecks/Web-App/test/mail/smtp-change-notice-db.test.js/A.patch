@@ -5,8 +5,8 @@ Red: the hint travels through the previous mail server
 diff --git a/Web-App/src/management/setup/saveSettings.ts b/Web-App/src/management/setup/saveSettings.ts
 --- a/Web-App/src/management/setup/saveSettings.ts
 +++ b/Web-App/src/management/setup/saveSettings.ts
-@@ -106,6 +106,6 @@
-   await k.settings.notifyGlobalChange();
+@@ -125,6 +125,6 @@
+   await followPriceService(k, changed);
    // A first mail server alone replaces nobody's way to be told.
    if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
 -    k.account.notifyAdminsInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);

@@ -59,5 +59,5 @@ Die Menünamen unterscheiden sich je nach Fassung. Das Zertifikat trägt den Nam
 ## 5. App und Anbieter
 
 - Android-App deinstallieren; ihre Daten auf dem Telefon gehen mit.
-- API-Schlüssel bei Rebrickable, BrickLink und Brickset löschen, wenn nichts anderes sie braucht.
+- API-Schlüssel bei Rebrickable, BrickLink, Brick Owl und Brickset löschen, wenn nichts anderes sie braucht.
 - Leitet ein Router Port 80 oder 443 auf den Server weiter, die Regel entfernen, dazu den DNS-Eintrag.

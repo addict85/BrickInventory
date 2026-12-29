@@ -51,6 +51,7 @@ import ch.brickinventoryapp.ui.util.openExtern
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
 import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
+import ch.brickinventoryapp.uiinventory.ui.PriceSourceLine
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.launch
 
@@ -407,6 +408,7 @@ private fun WantedItemMarket(
                 Spacer(Modifier.height(Spacing.small))
                 PriceLoadsRow()
             }
+            detail.history?.let { PriceSourceLine(it.priceService) }
             PartialLoadFailed(detail.fetch, { actions.loadWantedItemDetail(wantedItem.setNumber) })
         }
     }

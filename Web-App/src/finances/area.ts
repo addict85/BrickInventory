@@ -10,6 +10,8 @@ import * as gainLossService from './calculation/profitLoss';
 import * as prices from './calculation/prices';
 import * as priceRunService from './priceRun';
 import * as priceRule from './priceRule';
+import { brickowlKeyChanged } from './brickowlSync';
+import { askActiveSetPrice, priceServiceAccess } from './priceService';
 import { financesJobKinds } from './jobs';
 import * as exchangeRatesService from './exchangeRates';
 import { createPriceAlerts } from './alerts';
@@ -63,6 +65,9 @@ function createFinancesCore(deps: FinancesDependencies, inspect?: Inspect<Financ
       fetchPriceForSet: bound(k)(priceRunService.fetchPriceForSet),
       ...bindAll(k, priceRule),
       ...bindAll(k, exchangeRatesService, ['scheduleRateFetch']),
+      brickowlKeyChanged: bound(k)(brickowlKeyChanged),
+      priceServiceAccess: bound(k)(priceServiceAccess),
+      askActiveSetPrice: bound(k)(askActiveSetPrice),
       jobKinds: () => financesJobKinds(k),
     }),
     inspect,

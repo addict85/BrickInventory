@@ -1277,6 +1277,7 @@ fun testFinanceOverviewResponse(
     success: Boolean = false,
     asOf: String = "",
     currency: CurrencyCode = CurrencyCode.NONE,
+    priceService: String = "",
     pricesOldestAt: String? = null,
     cards: OverviewCards = testOverviewCards(),
     positions: OverviewPositions = testOverviewPositions(),
@@ -1290,6 +1291,7 @@ fun testFinanceOverviewResponse(
     success = success,
     asOf = asOf,
     currency = currency,
+    priceService = priceService,
     pricesOldestAt = pricesOldestAt,
     cards = cards,
     positions = positions,
@@ -1625,6 +1627,7 @@ fun testGuestFinanceOverviewResponse(
     success: Boolean = false,
     asOf: String = "",
     currency: String = "",
+    priceService: String = "",
     pricesOldestAt: String? = null,
     cards: GuestFinanceOverviewResponseCards = testGuestFinanceOverviewResponseCards(),
     positions: OverviewPositions = testOverviewPositions(),
@@ -1638,6 +1641,7 @@ fun testGuestFinanceOverviewResponse(
     success = success,
     asOf = asOf,
     currency = currency,
+    priceService = priceService,
     pricesOldestAt = pricesOldestAt,
     cards = cards,
     positions = positions,
@@ -2175,6 +2179,7 @@ fun testGuestPartsStatsResponseStats(
 
 fun testGuestPriceHistoryResponse(
     success: Boolean = false,
+    priceService: String = "",
     setNumber: String = "",
     current: GuestPriceHistoryResponseCurrent? = null,
     currency: String = "",
@@ -2184,6 +2189,7 @@ fun testGuestPriceHistoryResponse(
     chart: PriceChartData = testPriceChartData(),
 ): GuestPriceHistoryResponse = GuestPriceHistoryResponse(
     success = success,
+    priceService = priceService,
     setNumber = setNumber,
     current = current,
     currency = currency,
@@ -2633,6 +2639,7 @@ fun testGuestWanted(
 
 fun testGuestWantedDetailResponse(
     success: Boolean = false,
+    priceService: String = "",
     setNumber: String = "",
     current: GuestWantedDetailResponseCurrent? = null,
     currency: String = "",
@@ -2644,6 +2651,7 @@ fun testGuestWantedDetailResponse(
     catalog: GuestCatalogFacts? = null,
 ): GuestWantedDetailResponse = GuestWantedDetailResponse(
     success = success,
+    priceService = priceService,
     setNumber = setNumber,
     current = current,
     currency = currency,
@@ -4365,6 +4373,7 @@ fun testPriceHistoryResponse(
     condition: String? = null,
     current: PriceHistoryResponseCurrent? = null,
     success: Boolean = false,
+    priceService: String = "",
     setNumber: String = "",
     bricklinkAccess: Boolean = false,
     currency: CurrencyCode = CurrencyCode.NONE,
@@ -4379,6 +4388,7 @@ fun testPriceHistoryResponse(
     condition = condition,
     current = current,
     success = success,
+    priceService = priceService,
     setNumber = setNumber,
     bricklinkAccess = bricklinkAccess,
     currency = currency,

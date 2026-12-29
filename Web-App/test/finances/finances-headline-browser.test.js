@@ -1,6 +1,6 @@
 /**
  * Finances show one market value: the headline card carries everything with a market price
- * ("zum mittleren BrickLink-Preis"), the P&L card and the chart header say which part is
+ * ("zum mittleren Marktpreis"), the P&L card and the chart header say which part is
  * comparable, and below the tables a single table compares only that part — no second "Total"
  * repeating the sets table's sum; its label counts the purchases without a price. On a phone a
  * price missing for lack of BrickLink access reads "kein Marktpreis", like the status symbol: nothing
@@ -58,7 +58,7 @@ test('finances: one headline value, like-for-like totals', { timeout: 240_000 },
   await t.test('one headline market value', async () => {
     assert.equal(await text('fin-value-title'), 'Marktwert');
     assert.match(await text('fin-value'), /420\.00/, 'one headline market value');
-    assert.match(await text('fin-value-sub'), /mittleren BrickLink-Preis.*1 Position ohne Marktpreis/);
+    assert.match(await text('fin-value-sub'), /mittleren Marktpreis.*1 Position ohne Marktpreis/);
   });
 
   await t.test('the P&L names the comparable part', async () => {

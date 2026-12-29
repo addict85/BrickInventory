@@ -25,6 +25,7 @@ import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.ui.PnlBadge
+import ch.brickinventoryapp.uiinventory.ui.PriceSourceLine
 import java.time.Instant
 
 /*
@@ -38,23 +39,26 @@ import java.time.Instant
 public fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
     val c = o.cards
     val missing = o.positions.withoutMarketPrice
-    CardPair({ modifier ->
-        StatCard(
-            modifier,
-            stringResource(if (c.valuePartial) R.string.finance_stat_value_basis else R.string.finance_stat_value),
-            when {
-                c.marketValue.tenThousandths > 0 -> fmtValue(c.marketValue)
-                missing > 0 -> pluralStringResource(R.plurals.finance_price_missing, missing, missing)
-                else -> DASH
-            },
-            when {
-                !(c.marketValue.tenThousandths > 0) -> null
-                c.valuePartial -> stringResource(R.string.finance_stat_value_of, fmtValue(c.totalMarketValue))
-                else -> stringResource(R.string.finance_stat_value_hint)
-            },
-            highlighted = true
-        )
-    }) { modifier -> PnlCard(modifier, o, fmtValue) }
+    Column {
+        CardPair({ modifier ->
+            StatCard(
+                modifier,
+                stringResource(if (c.valuePartial) R.string.finance_stat_value_basis else R.string.finance_stat_value),
+                when {
+                    c.marketValue.tenThousandths > 0 -> fmtValue(c.marketValue)
+                    missing > 0 -> pluralStringResource(R.plurals.finance_price_missing, missing, missing)
+                    else -> DASH
+                },
+                when {
+                    !(c.marketValue.tenThousandths > 0) -> null
+                    c.valuePartial -> stringResource(R.string.finance_stat_value_of, fmtValue(c.totalMarketValue))
+                    else -> stringResource(R.string.finance_stat_value_hint)
+                },
+                highlighted = true
+            )
+        }) { modifier -> PnlCard(modifier, o, fmtValue) }
+        if (c.marketValue.tenThousandths > 0) PriceSourceLine(o.priceService)
+    }
 }
 
 /** Two cards of one height side by side; at a large font below each other, where half the width broke the amounts. */

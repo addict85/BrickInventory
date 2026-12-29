@@ -48,7 +48,7 @@ test('finance table and currencies', {
         [uid],
       );
       await db.run(`INSERT INTO price_cache (set_number, condition, currency_code, min_price, avg_price, max_price, qty_avg_price, total_quantity, fetched_at)
-                  VALUES ('10497-1', 'N', 'EUR', 80, 90, 100, 90, 5, NOW()) ON CONFLICT (set_number, condition, currency_code) DO UPDATE SET avg_price = 90`);
+                  VALUES ('10497-1', 'N', 'EUR', 80, 90, 100, 90, 5, NOW()) ON CONFLICT (set_number, condition, currency_code, source) DO UPDATE SET avg_price = 90`);
       // Only for the sub-account: the set detail should name the owner.
       await catalogSet(db, '75313-1', { name: 'AT-AT', year: 2021, theme: 'Star Wars', pieces: 6785 });
       await holdsSet(db, kid, '75313-1', 1, { price: 700 });
@@ -122,7 +122,7 @@ test('finance table and currencies', {
       return tr.querySelector('td.price-cell').textContent.replace(/\\s+/g, ' ').trim(); })()`);
     assert.match(cell, /99,99\sARS.*nicht umgerechnet/);
     assert.equal(await b.evaluate(text('#fin-value-title')), 'Marktwert');
-    assert.match(await b.evaluate(text('#fin-value-sub')), /^Zum mittleren BrickLink-Preis/);
+    assert.match(await b.evaluate(text('#fin-value-sub')), /^Zum mittleren Marktpreis/);
     assert.match(await b.evaluate(text('#fin-pnl-sub')), /Vergleichbar: \d+ von \d+ Positionen/);
     // Missing values look the same: dash with screen reader text, nowhere “Preis fehlt” as visible text.
     const visible = await b.evaluate(`[...document.querySelectorAll('#fin-tbl td')].filter(td => {

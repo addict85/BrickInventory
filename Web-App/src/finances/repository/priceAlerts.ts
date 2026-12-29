@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import { cursorBatches } from '../../../db/cursor';
-import { marketPriceSql } from '../readPort';
+import { currentPrices, marketPriceSql } from '../readPort';
 import type { Columns, Tables } from '../../../db/rows';
 import { rbSetsTable, setCatalogTable } from '../../catalog/readPort';
 import { usersTable } from '../../account/readPort';
@@ -162,7 +162,7 @@ export async function allActiveAlerts(db: DbInterface, setNumbers: string[]) {
        FROM price_alerts a
        JOIN ${usersTable()} u ON u.id = a.user_id
        LEFT JOIN ${userSettingsTable()} us ON us.user_id = a.user_id AND us.key = 'language'
-       LEFT JOIN price_cache pc ON pc.set_number = a.set_number AND pc.condition = a.condition
+       LEFT JOIN ${currentPrices('price_cache')} pc ON pc.set_number = a.set_number AND pc.condition = a.condition
                                AND pc.currency_code = a.currency_code
        LEFT JOIN ${rbSetsTable()} rb ON rb.set_num = a.set_number
       WHERE a.set_number = ANY($1)

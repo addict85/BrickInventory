@@ -62,9 +62,9 @@ export function buildSetsStorageRouter(
   router.endpoint('GET /api/v2/alerts', async req => {
     const [alerts, access] = await Promise.all([
       d.priceAlerts.allAlerts(req.apiUser.user_id),
-      d.settings.globalValue('bricklink_consumer_key'),
+      d.finances.priceServiceAccess(),
     ]);
-    return { alerts, bricklink_access: !!access };
+    return { alerts, bricklink_access: access.access };
   });
 
   router.endpoint('POST /api/v2/alerts/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {

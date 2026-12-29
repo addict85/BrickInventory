@@ -50,6 +50,7 @@ import ch.brickinventoryapp.uiinventory.ui.LocationField
 import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
 import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
+import ch.brickinventoryapp.uiinventory.ui.PriceSourceLine
 import ch.brickinventoryapp.uiinventory.ui.SectionCard
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
@@ -428,6 +429,7 @@ private fun LazyListScope.manualMarketSection(manualDetailState: ManualItemDetai
                 Spacer(Modifier.height(Spacing.small))
                 PriceChart(it, currency)
             }
+            if (history != null) PriceSourceLine(history.priceService)
         }
     }
 }

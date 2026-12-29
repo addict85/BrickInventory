@@ -1,0 +1,15 @@
+Counter-check B of Web-App/test/management/price-service-choice-db.test.js
+Breaks: a new Brick Owl key waits for the next hourly run
+Red: a new key starts the load
+
+diff --git a/Web-App/src/management/setup/saveSettings.ts b/Web-App/src/management/setup/saveSettings.ts
+--- a/Web-App/src/management/setup/saveSettings.ts
++++ b/Web-App/src/management/setup/saveSettings.ts
+@@ -91,7 +91,6 @@
+ /** What a changed price service or key sets going. */
+ async function followPriceService(k: ManagementContext, changed: string[]): Promise<void> {
+   // Brick Owl's data takes minutes to load: started with the key, not with the first look at a price.
+-  if (changed.includes('brickowl_api_key')) await k.finances.brickowlKeyChanged();
+   if (changed.includes('price_service')) await runPriceJobNow(k);
+ }
+ 

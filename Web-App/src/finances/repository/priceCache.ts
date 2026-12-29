@@ -1,5 +1,6 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../readPort';
+import { currentPrices, marketPriceSql } from '../readPort';
+import type { PriceService } from '../rows';
 import type { Tables } from '../../../db/rows';
 
 const PRICE_CACHE_COLS = 'set_number, condition, min_price, avg_price, max_price, qty_avg_price, fetched_at';
@@ -23,7 +24,7 @@ export interface CachedPriceRow {
 }
 
 export async function deleteAllSetPrices(db: DbInterface): Promise<void> {
-  await db.run('DELETE FROM price_cache');
+  await db.run('DELETE FROM price_cache WHERE source = price_source()');
 }
 
 export function setPriceFresh(
@@ -34,7 +35,7 @@ export function setPriceFresh(
   ttlHours: number,
 ) {
   return db.get<CachedSetPriceRow>(
-    `SELECT ${PRICE_CACHE_COLS} FROM price_cache
+    `SELECT ${PRICE_CACHE_COLS} FROM ${currentPrices('price_cache')} c
       WHERE set_number = $1 AND condition = $2 AND currency_code = $3
         AND fetched_at > NOW() - make_interval(hours => $4)`,
     [setNumber, condition, currency, ttlHours],
@@ -44,7 +45,7 @@ export function setPriceFresh(
 /** Every row, however old: an aged price still counts until the refetch replaces it. */
 export function setPricesLatest(db: DbInterface, setNumbers: string[], currency: string) {
   return db.all<CachedSetPriceRow>(
-    `SELECT ${PRICE_CACHE_COLS} FROM price_cache WHERE set_number = ANY($1) AND currency_code = $2`,
+    `SELECT ${PRICE_CACHE_COLS} FROM ${currentPrices('price_cache')} c WHERE set_number = ANY($1) AND currency_code = $2`,
     [setNumbers, currency],
   );
 }
@@ -58,11 +59,18 @@ export interface SetPrice {
 }
 
 /** Also an answer without a price: it holds back the next fetch. */
-export function rememberSetPrice(db: DbInterface, setNumber: string, condition: string, currency: string, p: SetPrice) {
+export function rememberSetPrice(
+  db: DbInterface,
+  setNumber: string,
+  condition: string,
+  currency: string,
+  p: SetPrice,
+  service: PriceService,
+) {
   return db.run(
-    `INSERT INTO price_cache (set_number,condition,currency_code,min_price,avg_price,max_price,qty_avg_price,total_quantity,fetched_at)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOW()) ON CONFLICT (set_number,condition,currency_code) DO UPDATE SET min_price=$4,avg_price=$5,max_price=$6,qty_avg_price=$7,total_quantity=$8,fetched_at=NOW()`,
-    [setNumber, condition, currency, p.min, p.avg, p.max, p.qavg, p.qty],
+    `INSERT INTO price_cache (set_number,condition,currency_code,min_price,avg_price,max_price,qty_avg_price,total_quantity,source,fetched_at)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW()) ON CONFLICT (set_number,condition,currency_code,source) DO UPDATE SET min_price=$4,avg_price=$5,max_price=$6,qty_avg_price=$7,total_quantity=$8,fetched_at=NOW()`,
+    [setNumber, condition, currency, p.min, p.avg, p.max, p.qavg, p.qty, service],
   );
 }
 
@@ -72,10 +80,11 @@ export function rememberSetHistory(
   condition: string,
   currency: string,
   p: SetPrice,
+  service: PriceService,
 ) {
   return db.run(
-    'INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
-    [setNumber, condition, currency, p.avg, p.qavg, p.min, p.max],
+    'INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price, source) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',
+    [setNumber, condition, currency, p.avg, p.qavg, p.min, p.max, service],
   );
 }
 
@@ -83,7 +92,7 @@ export function rememberSetHistory(
 export function partsPricesLatest(db: DbInterface, numbers: string[], colors: number[], currency: string) {
   return db.all<CachedPriceRow & { part_number: string; color_id: number }>(
     `SELECT c.part_number, c.color_id, c.condition, c.avg_price, c.qty_avg_price, c.fetched_at
-       FROM part_price_cache c
+       FROM ${currentPrices('part_price_cache')} c
        JOIN unnest($1::text[], $2::int[]) AS k(nr, color)
          ON c.part_number = k.nr AND c.color_id = k.color
       WHERE c.currency_code = $3`,
@@ -94,7 +103,7 @@ export function partsPricesLatest(db: DbInterface, numbers: string[], colors: nu
 /** Only real ones, no estimated ones; no age filter (setPricesLatest). */
 export function minifigsPricesLatest(db: DbInterface, minifigs: string[], currency: string) {
   return db.all<CachedPriceRow & { fig_number: string }>(
-    `SELECT fig_number, condition, avg_price, qty_avg_price, fetched_at FROM minifig_price_cache
+    `SELECT fig_number, condition, avg_price, qty_avg_price, fetched_at FROM ${currentPrices('minifig_price_cache')} c
       WHERE fig_number = ANY($1) AND currency_code = $2 AND NOT estimated`,
     [minifigs, currency],
   );
@@ -109,7 +118,7 @@ export function partPriceFresh(
   ttlHours: number,
 ) {
   return db.get<CachedPriceRow>(
-    `SELECT avg_price, qty_avg_price, fetched_at FROM part_price_cache WHERE part_number=$1 AND color_id=$2 AND condition=$3 AND currency_code=$4 AND fetched_at > NOW() - make_interval(hours => $5)`,
+    `SELECT avg_price, qty_avg_price, fetched_at FROM ${currentPrices('part_price_cache')} c WHERE part_number=$1 AND color_id=$2 AND condition=$3 AND currency_code=$4 AND fetched_at > NOW() - make_interval(hours => $5)`,
     [blPartNumber, blColorId, condition, currency, ttlHours],
   );
 }
@@ -122,7 +131,7 @@ export function minifigPriceFresh(
   ttlHours: number,
 ) {
   return db.get<CachedPriceRow>(
-    `SELECT avg_price, qty_avg_price, fetched_at FROM minifig_price_cache WHERE fig_number=$1 AND condition=$2 AND currency_code=$3 AND NOT estimated AND fetched_at > NOW() - make_interval(hours => $4)`,
+    `SELECT avg_price, qty_avg_price, fetched_at FROM ${currentPrices('minifig_price_cache')} c WHERE fig_number=$1 AND condition=$2 AND currency_code=$3 AND NOT estimated AND fetched_at > NOW() - make_interval(hours => $4)`,
     [figNumber, condition, currency, ttlHours],
   );
 }
@@ -135,12 +144,13 @@ export function rememberPartPrice(
   currency: string,
   avg: number,
   qavg: number,
+  service: PriceService,
 ) {
   return db.run(
-    `INSERT INTO part_price_cache (part_number, color_id, condition, currency_code, avg_price, qty_avg_price, fetched_at)
-        VALUES ($1,$2,$3,$4,$5,$6,NOW()) ON CONFLICT (part_number,color_id,condition,currency_code)
+    `INSERT INTO part_price_cache (part_number, color_id, condition, currency_code, avg_price, qty_avg_price, source, fetched_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,NOW()) ON CONFLICT (part_number,color_id,condition,currency_code,source)
         DO UPDATE SET avg_price=$5, qty_avg_price=$6, fetched_at=NOW()`,
-    [blPartNumber, blColorId, condition, currency, avg, qavg],
+    [blPartNumber, blColorId, condition, currency, avg, qavg, service],
   );
 }
 
@@ -152,15 +162,16 @@ export function rememberPartHistory(
   currency: string,
   avg: number,
   qavg: number,
+  service: PriceService,
 ) {
   return db.run(
-    `INSERT INTO part_price_history (part_number, color_id, condition, currency_code, avg_price, qty_avg_price)
-           VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
-    [blPartNumber, blColorId, condition, currency, avg, qavg],
+    `INSERT INTO part_price_history (part_number, color_id, condition, currency_code, avg_price, qty_avg_price, source)
+           VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+    [blPartNumber, blColorId, condition, currency, avg, qavg, service],
   );
 }
 
-/** A real BrickLink price replaces an earlier estimate. */
+/** A real price replaces an earlier estimate. */
 export function rememberMinifigPrice(
   db: DbInterface,
   figNumber: string,
@@ -168,12 +179,13 @@ export function rememberMinifigPrice(
   currency: string,
   avg: number,
   qavg: number,
+  service: PriceService,
 ) {
   return db.run(
-    `INSERT INTO minifig_price_cache (fig_number, condition, currency_code, avg_price, qty_avg_price)
-        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (fig_number,condition,currency_code)
+    `INSERT INTO minifig_price_cache (fig_number, condition, currency_code, avg_price, qty_avg_price, source)
+        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (fig_number,condition,currency_code,source)
         DO UPDATE SET avg_price=$4, qty_avg_price=$5, fetched_at=NOW(), estimated=FALSE, coverage=NULL`,
-    [figNumber, condition, currency, avg, qavg],
+    [figNumber, condition, currency, avg, qavg, service],
   );
 }
 
@@ -184,11 +196,12 @@ export function rememberMinifigHistory(
   currency: string,
   avg: number,
   qavg: number,
+  service: PriceService,
 ) {
   return db.run(
-    `INSERT INTO minifig_price_history (fig_number, condition, currency_code, avg_price, qty_avg_price)
-           VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
-    [figNumber, condition, currency, avg, qavg],
+    `INSERT INTO minifig_price_history (fig_number, condition, currency_code, avg_price, qty_avg_price, source)
+           VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+    [figNumber, condition, currency, avg, qavg, service],
   );
 }
 
@@ -198,7 +211,7 @@ type MarketPrice = { market_price: NonNullable<Tables['price_cache']['avg_price'
 /** The requested condition wins if it has a price. */
 export function marketPriceFromCache(dbh: DbInterface, setNumber: string, currency: string, condition: string) {
   return dbh.get<MarketPrice>(
-    `SELECT ${marketPriceSql()} AS market_price FROM price_cache
+    `SELECT ${marketPriceSql()} AS market_price FROM ${currentPrices('price_cache')} c
      WHERE set_number=$1 AND currency_code=$2 AND condition IN ('N','U') AND ${marketPriceSql()} IS NOT NULL
      ORDER BY (condition = $3) DESC LIMIT 1`,
     [setNumber, currency, condition],
@@ -208,7 +221,7 @@ export function marketPriceFromCache(dbh: DbInterface, setNumber: string, curren
 /** Fallback if the cache is empty (CSV import without quota). */
 export function marketPriceFromHistory(dbh: DbInterface, setNumber: string, currency: string, condition: string) {
   return dbh.get<MarketPrice>(
-    `SELECT ${marketPriceSql()} AS market_price FROM price_history
+    `SELECT ${marketPriceSql()} AS market_price FROM ${currentPrices('price_history')} h
         WHERE set_number=$1 AND currency_code=$2 AND condition IN ('N','U') AND ${marketPriceSql()} IS NOT NULL
         ORDER BY (condition = $3) DESC, recorded_at DESC LIMIT 1`,
     [setNumber, currency, condition],

@@ -132,7 +132,7 @@ function imageKind(b: Buffer): string {
   return b.slice(0, 5).toString().toLowerCase().startsWith('<') ? 'HTML/XML instead of an image' : 'unknown';
 }
 
-/** With `live` also BrickLink's response. */
+/** With `live` also what the chosen price service answers now. */
 export async function priceProbe(k: ManagementContext, uid: number, setNumber: string, live: boolean) {
   const degradations = new Degradations();
   const [setRow, acqs, cacheRows, histRows, currRow, ttlHours] = await Promise.all([
@@ -171,6 +171,7 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
   out.currency = await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY);
   // "BrickLink does not know the set": if it is set, fetchPrice silently delivers 0.
   const catalog = await k.bricklink.catalogEntry(setNumber);
+  out.price_service = (await k.finances.priceServiceAccess()).service;
   out.catalog = catalog ? { ...catalog, applies_as_unknown: withoutBricklinkPrice(catalog, k.clock.now()) } : null;
   // Exactly the call that finances makes.
   try {
@@ -185,7 +186,7 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
     out.live = liveValues;
     for (const cond of ['N', 'U']) {
       try {
-        const g = await k.bricklink.priceGuide(setNumber, cond, 'sold', cur);
+        const g = await k.finances.askActiveSetPrice(setNumber, cond, cur);
         liveValues[cond] = {
           avg_price: g?.avg_price,
           qty_avg_price: g?.qty_avg_price,

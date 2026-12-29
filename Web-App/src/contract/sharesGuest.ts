@@ -79,6 +79,8 @@ export const GuestPriceNow = z.looseObject({ avg_price: z.number().nullable(), q
 /** The set's price history in the owner's currency; the purchase point only with purchase prices. */
 export const GuestPriceHistoryResponse = z.looseObject({
   success: z.literal(true),
+  /** As in the owner's history: the guest reads whose prices these are. */
+  ...added({ price_service: z.enum(['bricklink', 'brickowl']) }),
   /** The newest market price per condition, as the owner's history sends it. */
   ...added({
     set_number: z.string(),

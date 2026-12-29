@@ -67,7 +67,7 @@ test('the main account sees market price and history of a sub-account set', { co
   await db.run(
     `INSERT INTO price_cache (set_number,condition,currency_code,min_price,avg_price,max_price,qty_avg_price,total_quantity,fetched_at)
                 VALUES ($1,'U','CHF',15,22.50,30,23,4,NOW())
-                ON CONFLICT (set_number,condition,currency_code) DO UPDATE SET avg_price=22.50, fetched_at=NOW()`,
+                ON CONFLICT (set_number,condition,currency_code,source) DO UPDATE SET avg_price=22.50, fetched_at=NOW()`,
     [SET],
   );
   await db.run(

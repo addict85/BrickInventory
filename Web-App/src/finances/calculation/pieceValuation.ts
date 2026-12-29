@@ -115,12 +115,21 @@ type FigSources = {
   isMissing: Item[];
 };
 
-/** A figure's price in one condition: BrickLink's from the cache, without a BL number the
+/** The number a real price of the figure stands under: BrickLink's, or its own when the price service (Brick Owl)
+ * knows that one. null: only the estimate is left. */
+function pricedNumber(fig: repo.ManualMinifig, stock: FigSources['stock']): string | null {
+  if (fig.bl_fig_number) return String(fig.bl_fig_number);
+  const own = fig.fig_number;
+  return hasPrice(stock.get(`${own}|N`)) || hasPrice(stock.get(`${own}|U`)) ? own : null;
+}
+
+/** A figure's price in one condition: a real one from the cache, else the
  * estimate from its parts (the job computes it); what is missing is reported for the job. */
 function figPrice(fig: repo.ManualMinifig, cond: ConditionState, q: FigSources): MinifigPrice {
-  if (fig.bl_fig_number) {
-    const p = priceFromCachedRows(c => q.stock.get(`${fig.bl_fig_number}|${c}`), cond, q.ttl, q.now, q.seen);
-    if (p.pending) q.isMissing.push({ kind: 'minifig', number: fig.bl_fig_number, condition: cond });
+  const number = pricedNumber(fig, q.stock);
+  if (number) {
+    const p = priceFromCachedRows(c => q.stock.get(`${number}|${c}`), cond, q.ttl, q.now, q.seen);
+    if (p.pending) q.isMissing.push({ kind: 'minifig', number, condition: cond });
     return p;
   }
   const s = q.estimates.get(`${fig.fig_number}|${cond}`);
@@ -172,11 +181,10 @@ export async function traceMinifigs(k: FinancesContext, viewerId: number, idsCho
     };
 
   const acqByFig = await loadManualAcquisitions(k, uids, 'fig', currency);
-  const withBl = manualFigs.filter(f => f.bl_fig_number);
   const [figStock, estimates] = await Promise.all([
     preloadMinifigPrices(
       k,
-      withBl.map(f => String(f.bl_fig_number)),
+      manualFigs.map(f => String(f.bl_fig_number || f.fig_number)),
       currency,
     ),
     k.marketPrices.estimatedMinifigsPrices(
@@ -198,17 +206,18 @@ export async function traceMinifigs(k: FinancesContext, viewerId: number, idsCho
     );
     const { split, ...value } = valueManual(key, acqs, priceMap, fig.quantity || 1);
     const seen = tracker.take();
+    const number = pricedNumber(fig, figStock);
     if (seen.due)
       for (const b of split)
         isMissing.push(
-          fig.bl_fig_number
-            ? { kind: 'minifig', number: fig.bl_fig_number, condition: b.condition }
+          number
+            ? { kind: 'minifig', number, condition: b.condition }
             : { kind: 'estimate', number: key, condition: b.condition },
         );
     traces.push({
       split,
-      history: fig.bl_fig_number
-        ? { kind: 'fig', number: fig.bl_fig_number, color: 0, estimated: false }
+      history: number
+        ? { kind: 'fig', number, color: 0, estimated: false }
         : { kind: 'fig', number: key, color: 0, estimated: true },
       pricedAt: seen.oldest,
     });

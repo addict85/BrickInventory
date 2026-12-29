@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.dataapi.share.SharePage
@@ -127,7 +128,8 @@ class GuestAreasTest {
         compose.onNodeWithTag("guest-finances").assertExists()
         compose.onNodeWithText(guest.text(R.string.finance_stat_value)).assertExists()
         assertEquals(1, server.calls.count { it == "overview month" })
-        compose.onNodeWithText(guest.text(R.string.chart_period_year)).performClick()
+        rows().performScrollToNode(hasText(guest.text(R.string.chart_period_year)))
+        compose.onNodeWithText(guest.text(R.string.chart_period_year)).performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue("period not asked: ${server.calls}", "overview year" in server.calls)
         rows().performScrollToNode(hasText("Geteiltes Set", substring = true))

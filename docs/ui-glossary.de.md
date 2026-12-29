@@ -9,7 +9,7 @@ nimmt das Wort aus dieser Tabelle; das Glossar des Codes (englische Bezeichner) 
 
 | Begriff | Deutsch | English | Français | Italiano | Bedeutung |
 |---|---|---|---|---|---|
-| Marktpreis | Marktpreis | market price | prix du marché | prezzo di mercato | Preis **eines Stücks** auf BrickLink (Neu oder Gebraucht). Steht bei mehr als einem Exemplar mit „je Stück“. |
+| Marktpreis | Marktpreis | market price | prix du marché | prezzo di mercato | Preis **eines Stücks** beim gewählten Preisdienst, BrickLink oder Brick Owl (Neu oder Gebraucht). Steht bei mehr als einem Exemplar mit „je Stück“. |
 | Marktwert | Marktwert | market value | valeur marchande | valore di mercato | **Summe** der Marktpreise über alle Exemplare (Finanzen, Sammlung, Widget). Nie „Wert“ allein. |
 | Kaufpreis | Kaufpreis | purchase price | prix d’achat | prezzo d’acquisto | Was ein Exemplar gekostet hat; je Kauf eine Zeile. |
 | Gewinn / Verlust (G/V) | Gewinn / Verlust, kurz G/V | profit / loss, P/L | gain / perte, G/P | guadagno / perdita, G/P | Marktpreis minus Kaufpreis; die Kurzform nur in engen Spalten, mit Tooltip und Legende. |

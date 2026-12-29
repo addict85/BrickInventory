@@ -944,8 +944,8 @@
     <string name="pdfexp_http_error">Der Server konnte das PDF nicht liefern. Bitte später nochmals versuchen. (Code %1$d)</string>
 
 
-    <string name="price_from_other_condition_new">Kaufpreis aus dem Marktpreis «Neuware» übernommen – für «Gebraucht» führt BrickLink keinen Preis.</string>
-    <string name="price_from_other_condition_used">Kaufpreis aus dem Marktpreis «Gebraucht» übernommen – für «Neuware» führt BrickLink keinen Preis.</string>
+    <string name="price_from_other_condition_new">Kaufpreis aus dem Marktpreis «Neuware» übernommen – für «Gebraucht» führt der Preisdienst keinen Preis.</string>
+    <string name="price_from_other_condition_used">Kaufpreis aus dem Marktpreis «Gebraucht» übernommen – für «Neuware» führt der Preisdienst keinen Preis.</string>
 
 
     <!-- Watchlist -->
@@ -975,7 +975,7 @@
     <string name="alerts_empty">Noch kein Preisalarm gesetzt. Lege unten einen an oder in der Detailansicht eines Sets.</string>
     <string name="alerts_armed">Aktiv</string>
     <string name="alerts_waiting">Wartet auf Marktpreise</string>
-    <string name="alerts_no_access">Ohne BrickLink-Zugang kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen. Den Zugang trägt der Administrator in der Web-App ein.</string>
+    <string name="alerts_no_access">Ohne Zugang zum Preisdienst kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen. Den Zugang trägt der Administrator in der Web-App ein.</string>
     <string name="alerts_fired">Ausgelöst</string>
     <string name="alerts_last">zuletzt %1$s</string>
     <string name="alerts_bad_value">Der Grenzpreis muss grösser als 0 sein.</string>
@@ -1205,7 +1205,8 @@
     <string name="finance_stat_purchase_hint">Zum erfassten Kaufpreis</string>
     <string name="finance_stat_value">Marktwert</string>
     <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
-    <string name="finance_stat_value_hint">Zum mittleren BrickLink-Preis</string>
+    <string name="finance_stat_value_hint">Zum mittleren Marktpreis</string>
+    <string name="price_source">Marktpreise von %1$s</string>
     <string name="finance_stat_value_of">Gesamter Marktwert: %1$s</string>
     <string name="finance_stat_pnl">Gewinn / Verlust</string>
     <string name="finance_stat_pnl_needs">Braucht Kauf- und Marktpreise</string>
@@ -1444,12 +1445,12 @@
     </plurals>
     <string name="source_code">Quellcode (AGPL-3.0)</string>
     <string name="about_updates_yourself">Diese Fassung (%1$s) kommt ohne Store und meldet keine Aktualisierungen, auch keine Sicherheitsupdates. Schau ab und zu beim Quellcode unter «Releases» nach einer neueren, oder überlass das einem Werkzeug wie Obtainium.</string>
-    <string name="about_data_sources">Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.</string>
+    <string name="about_data_sources">Set-, Teile- und Preisdaten: Rebrickable, Brickset, BrickLink und Brick Owl, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.</string>
     <string name="about_trademark">LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert oder empfiehlt.</string>
     <string name="about_contact">Fragen zu BrickInventory: %1$s</string>
     <string name="privacy_title">Datenschutz</string>
-    <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
-    <string name="privacy_text_no_store">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nDiese Fassung enthält keine Google-Dienste: Barcodes liest die App selbst auf dem Gerät, aufgedruckte Nummern erkennt sie nicht, und Passkeys gehen erst ab Android 14.\nKein Tracking, keine Werbung, keine Auswertung.</string>
+    <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Brick Owl, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
+    <string name="privacy_text_no_store">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Brick Owl, Anleitungen) nur auf Tipp, im Browser.\nDiese Fassung enthält keine Google-Dienste: Barcodes liest die App selbst auf dem Gerät, aufgedruckte Nummern erkennt sie nicht, und Passkeys gehen erst ab Android 14.\nKein Tracking, keine Werbung, keine Auswertung.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d von %2$d Set</item>
         <item quantity="other">%1$d von %2$d Sets</item>
@@ -1760,6 +1761,7 @@
         <item quantity="other">%1$d Tage</item>
     </plurals>
     <string name="cd_page_open">Seite öffnen</string>
+    <string name="cd_website_open">Website öffnen</string>
     <string name="cd_csv_choose_file">Datei wählen</string>
     <string name="cd_suggestion_take">Dieses Set übernehmen</string>
     <string name="cd_instruction_open">Anleitung öffnen</string>

@@ -239,6 +239,7 @@ export const SECRET_KEYS = new Set([
   'bricklink_token',
   'bricklink_token_secret',
   'brickset_api_key',
+  'brickowl_api_key',
   'rebrickable_api_key',
   'smtp_pass',
 ]);

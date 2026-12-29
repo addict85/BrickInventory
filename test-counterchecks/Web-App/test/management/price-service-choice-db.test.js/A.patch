@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/management/price-service-choice-db.test.js
+Breaks: Brick Owl can be chosen without a key
+Red: without a key the choice is refused
+
+diff --git a/Web-App/src/management/setup/saveSettings.ts b/Web-App/src/management/setup/saveSettings.ts
+--- a/Web-App/src/management/setup/saveSettings.ts
++++ b/Web-App/src/management/setup/saveSettings.ts
+@@ -85,7 +85,7 @@
+     (await k.settings.globalSetting('price_service')) !== 'brickowl' &&
+     !(e.brickowl_api_key ?? (await k.settings.globalValue('brickowl_api_key')))
+   )
+-    failDomain('invalid', 'price_service_needs_key');
++    void failDomain;
+ }
+ 
+ /** What a changed price service or key sets going. */
