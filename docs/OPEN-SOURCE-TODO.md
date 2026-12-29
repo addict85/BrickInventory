@@ -25,7 +25,7 @@ legal judgement. State of 27 Dec 2026; tick them off in a pull request that edit
 
 - [ ] **OpenSSF Best Practices badge:** register at <https://www.bestpractices.dev/>, answer the questionnaire, add
       the badge line to README.md.
-- [ ] **Data provider terms:** read the current terms of Rebrickable, BrickLink, Brickset and UPCitemdb and check the
+- [ ] **Data provider terms:** read the current terms of Rebrickable, BrickLink and Brickset and check the
       attribution in the interface (web: "More" page and login footer, keys `footer.data_sources` /
       `footer.trademark`; Android: `about_data_sources` / `about_trademark`). Then replace the "Unverified" note in
       [THIRD-PARTY-DATA.md](THIRD-PARTY-DATA.md).

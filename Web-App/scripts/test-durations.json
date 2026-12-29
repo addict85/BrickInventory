@@ -80,7 +80,6 @@
  "test/catalog/rb-hint-compact-browser.test.js": 2.9,
  "test/catalog/rebrickable-banner-views-ui.test.js": 2.1,
  "test/catalog/set-content-paths.test.js": 0.4,
- "test/catalog/set-number-corpus.test.js": 0.2,
  "test/catalog/set-number-rebrickable-db.test.js": 23.8,
  "test/catalog/theme-name-complete-ui.test.js": 1.2,
  "test/clients/clients-access-db.test.js": 1.1,

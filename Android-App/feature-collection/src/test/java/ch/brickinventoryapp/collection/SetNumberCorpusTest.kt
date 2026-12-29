@@ -3,48 +3,23 @@ package ch.brickinventoryapp.collection
 import ch.brickinventoryapp.collection.ui.screens.setNumberCandidates
 import org.json.JSONObject
 import org.junit.Test
-import java.io.File
 
 /**
- * The SHARED corpus: the web app and the Android app must read the same set number.
+ * Which number in a recognized text is the set number? The cases with their reasons stand in
+ * `set-number-corpus.json` (test resources), so that a new one needs no code. The minimum counts at the
+ * end keep the loop from passing over an empty or one-sided file.
  *
- * ── Why a shared file ─────────────────────────────────────────────
- *
- * The same question — "which number in this text is the set number?" — is
- * answered twice: here in Kotlin for text recognition (offline, in the
- * camera loop) and in `Web-App/src/catalog/productTitle.ts` for dealer titles. A
- * shared call is not possible; a shared TEST CORPUS is.
- *
- * MEASURED, before it existed:
- *
- *   Rule                                       Server   App
- *   filter out a quantity statement ("3696 Pcs")  yes    NO
- *   reset a year number                            yes    NO
- *   order by digit count                           NO     yes
- *   three-digit set numbers (375, 928)             NO     NO
- *
- * The two versions answered the same question differently, and no
- * check said anything about it.
- *
- * ── Why nothing is listed here ─────────────────────────────────────
- *
- * The cases live in shared/set-number-corpus.json, along with the reasoning for each case.
- * A new case is entered ONCE and from then on checks both apps.
- * The counter-check on the other side is Web-App/test/catalog/set-number-corpus.test.js.
- *
- * Self-proof via minimum counts: if the reading in went wrong, the
- * loop would be empty and the test green, without having checked anything.
+ * Counter-check: QUANTITY_WORD no longer sorts out → red "every case of the corpus …" (a part count wins).
  */
 class SetNumberCorpusTest {
 
-    /** Path relative to the module directory `Android-App/app`. */
     private val corpus by lazy {
-        JSONObject(File("../../shared/set-number-corpus.json").readText())
+        JSONObject(checkNotNull(javaClass.getResource("/set-number-corpus.json")).readText())
             .getJSONArray("cases")
     }
 
     @Test
-    fun `every case of the common corpus delivers the same first candidate`() {
+    fun `every case of the corpus delivers its first candidate`() {
         var withExpectation = 0
         var withoutCandidate = 0
         var threeDigit = 0
@@ -71,8 +46,7 @@ class SetNumberCorpusTest {
         // corpus could degrade into nothing but misses and still be green.
         assert(withExpectation >= 10) { "only $withExpectation cases with an expected number" }
         assert(withoutCandidate >= 2) { "only $withoutCandidate cases that must deliver nothing at all" }
-        // Self-proof 3: the occasion for this round — three-digit legacy sets — is
-        // covered. If support drops out again, it turns red.
+        // Self-proof 3: three-digit legacy sets are covered.
         assert(threeDigit >= 2) { "only $threeDigit three-digit set numbers in the corpus" }
     }
 }

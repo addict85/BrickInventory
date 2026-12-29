@@ -20,8 +20,8 @@ export const ALLOWED_DOWNLOAD_HOSTS = [
   'bdpinstructions.s3.amazonaws.com',
 ];
 
-/** JSON and page fetches: Rebrickable, instruction images, EAN search. */
-export const ALLOWED_API_HOSTS = ['rebrickable.com', 'lego.brickinstructions.com', 'api.upcitemdb.com'];
+/** JSON and page fetches: Rebrickable, instruction images. */
+export const ALLOWED_API_HOSTS = ['rebrickable.com', 'lego.brickinstructions.com'];
 
 /** The Rebrickable key only goes there: the other hosts of the list above do not need it,
  * and a response with `next` pointing to one of them would otherwise get it too. */

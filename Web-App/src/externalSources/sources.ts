@@ -4,7 +4,6 @@ import type { ClientsAccess } from '../../clients/access';
 import { createBricklink } from '../../clients/bricklink';
 import { createBrickset } from '../../clients/brickset';
 import { downloadFile, createRebrickable } from '../../clients/rebrickable';
-import { productTitle } from '../../clients/upcitemdb';
 import { revocationListFetch } from '../../clients/googleAttestation';
 import { loadCatalogCsv } from '../../clients/rebrickableCsv';
 import { openImage, fetchImage, IMAGE_HEADERS, type ImageFetch } from '../../clients/imageCdn';
@@ -64,7 +63,6 @@ export function buildSources(
     setDetails: bs.setDetails,
     checkBricksetAccess: bs.checkBricksetAccess,
     brickset: bs,
-    productTitle,
     loadCatalogCsv,
     /** Without a key; here so that a test replaces it per set of services (testSources). */
     legoFetch: gatedLegoFetch,

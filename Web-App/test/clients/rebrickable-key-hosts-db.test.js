@@ -4,9 +4,9 @@
  *
  * Counter-checks (measured on 08.11.2026):
  *   A  the check of `next` removed in fetchSetParts AND httpsGetRobust again with
- *      ALLOWED_API_HOSTS → red: “next on api.upcitemdb.com …” (fetch with key seen)
+ *      ALLOWED_API_HOSTS → red: “next on lego.brickinstructions.com …” (fetch with key seen)
  *   B  only the host choice in httpsGetRobust back to ALLOWED_API_HOSTS (next check stays)
- *      → red: “requests with a key only go to rebrickable.com; without a key the EAN search stays allowed” (the next check alone does not catch this path)
+ *      → red: “requests with a key only go to rebrickable.com; without a key the instruction images stay allowed” (the next check alone does not catch this path)
  *   C  in jobRows() the check of `next` removed AND jobGet() with ALLOWED_API_HOSTS → red: “a background
  *      run follows no next to another host”
  *   D  only the next check removed (host choice stays) → STAYS GREEN: the host choice alone
@@ -68,7 +68,7 @@ test('the Rebrickable key stays with rebrickable.com', { concurrency: 1 }, async
   const { httpsGetRobust } = _req('clients/rebrickable.js').createRebrickable(clientsAccess());
   const withKey = () => fetches.filter(a => Object.keys(a.head).some(k => k.toLowerCase() === 'authorization'));
 
-  await t.test('next on api.upcitemdb.com is not followed', async () => {
+  await t.test('next on lego.brickinstructions.com is not followed', async () => {
     fetches.length = 0;
     responseFor = url =>
       url.includes('/lego/sets/')
@@ -76,7 +76,7 @@ test('the Rebrickable key stays with rebrickable.com', { concurrency: 1 }, async
             status: 200,
             body: JSON.stringify({
               results: [{ part: { part_num: 'x' }, color: { id: 1 }, quantity: 1 }],
-              next: 'https://api.upcitemdb.com/prod/x',
+              next: 'https://lego.brickinstructions.com/x',
             }),
           }
         : { status: 200, body: '{}' };
@@ -131,17 +131,17 @@ test('the Rebrickable key stays with rebrickable.com', { concurrency: 1 }, async
   });
 
   await t.test(
-    'requests with a key only go to rebrickable.com; without a key the EAN search stays allowed',
+    'requests with a key only go to rebrickable.com; without a key the instruction images stay allowed',
     async () => {
       fetches.length = 0;
       responseFor = () => ({ status: 200, body: '{}' });
-      await httpsGetRobust('https://api.upcitemdb.com/prod/trial/lookup?upc=1', {}, 3000);
-      assert.equal(fetches.length, 1, 'the EAN search without a key must keep working');
+      await httpsGetRobust('https://lego.brickinstructions.com/instructions/60000/60391/001.jpg', {}, 3000);
+      assert.equal(fetches.length, 1, 'the instruction images without a key must keep working');
       fetches.length = 0;
-      await httpsGetRobust('https://api.upcitemdb.com/prod/x', { Authorization: 'key geheim-123' }, 3000).catch(
+      await httpsGetRobust('https://lego.brickinstructions.com/x', { Authorization: 'key geheim-123' }, 3000).catch(
         () => /** @type {null} */ (null),
       );
-      assert.deepEqual(withKey(), [], 'a fetch with a key went to upcitemdb');
+      assert.deepEqual(withKey(), [], 'a fetch with a key went to brickinstructions.com');
     },
   );
 });

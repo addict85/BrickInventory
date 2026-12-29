@@ -5,7 +5,7 @@
 This folder holds no programs but **shared truths** in two forms:
 
 * **Test corpora** — inputs with the result that the web app *and* the
-  Android app must deliver (`set-number-corpus.json`).
+  Android app must deliver (`pairing-compare-code.json`).
 * **Sources from which both sides are GENERATED** — values that both must carry
   but need in different languages (`design-tokens.json`).
 
@@ -16,37 +16,15 @@ happened.
 
 ## Why this directory exists
 
-Some rules cannot be shared. `setNumberCandidates()` runs in Kotlin
-in the camera loop, without a network; the same function `setNumberCandidates()` runs
-in TypeScript on the server (`Web-App/src/catalog/productTitle.ts`). The same idea, two languages — and exactly there
-things have drifted apart several times in this project without a test turning red.
-
-Measured on the set number recognition before the corpus existed:
-
-| Rule | Server (then `utils/produkttitel.ts`) | App |
-|---|---|---|
-| Sort out a quantity (“3696 Pcs”) | yes | **no** |
-| Rank a year number lower | yes | **no** |
-| Order by number of digits (5, 4, 6, 7) | **no** | yes |
-| Three-digit set numbers (375, 928) | **no** | **no** |
-
-Both versions answered the same question differently, and both
-missed old three-digit sets completely.
+Some rules cannot be shared as code: the server computes the comparison code of a pairing in TypeScript, the app
+in Kotlin (`pairing-compare-code.json`). The same rule in two languages drifts apart without a test turning red,
+because each side only checks itself.
 
 ## How a corpus is used
 
-`set-number-corpus.json` contains under `cases` a list of `text`, `expected`
-(the FIRST candidate, or `null` for “none at all”) and `why`. Two checks read
-the same file:
-
-* `Web-App/test/catalog/set-number-corpus.test.js`
-* `Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetNumberCorpusTest.kt`
-
-A new case is entered **once** and from then on checks both apps. If
-one version drifts away, exactly one side turns red — and the `why` shows what it
-was about. A case that can only apply on one side does not belong here: it
-would be the proof that the apps answer differently.
-
+A corpus lists cases: an input and the result both sides must deliver. The suites of both apps read the same
+file. A new case is entered **once** and from then on checks both apps; if one version drifts away, exactly one
+side turns red. A case that can only apply on one side does not belong here.
 
 ## `design-tokens.json` — the colours both must carry identically
 

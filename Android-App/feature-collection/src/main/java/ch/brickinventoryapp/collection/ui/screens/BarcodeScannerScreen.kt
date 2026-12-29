@@ -287,8 +287,8 @@ private fun LightButton(on: Boolean, onToggle: () -> Unit) {
  */
 
 /**
- * Words that mark a number as a quantity — word-for-word the same as QUANTITY_WORD in
- * `productTitle.ts`. `(?iu)`, because IGNORE_CASE without `u` only knows ASCII.
+ * Words that mark the number before them as a quantity. The German forms include the dative plural
+ * ("1250 Steinen"). `(?iu)`, because IGNORE_CASE without `u` only knows ASCII.
  */
 private val QUANTITY_WORD = Regex(
     "(?iu)^\\s*(?:x\\s*)?(?:pcs?|pieces?|piece|teil(?:e|en)?|stück(?:e|en)?|" +
@@ -296,15 +296,14 @@ private val QUANTITY_WORD = Regex(
 )
 
 /**
- * Digit counts in descending quality. Unknown lengths land after them.
- * Must match `QUALITY` in `Web-App/src/catalog/productTitle.ts`.
+ * Digit counts in descending quality: five digits are today's sets, three the oldest ones.
+ * Unknown lengths land after them.
  */
 internal val QUALITY = listOf(5, 4, 6, 7, 3)
 
 /**
  * Three to seven digits, optionally with a leading `#` and a variant suffix. At the
- * top rather than in the function, because it runs every 700 ms in the camera loop. Word-for-word
- * the same as `pattern` in `productTitle.ts`.
+ * top rather than in the function, because it runs every 700 ms in the camera loop.
  */
 private val SET_NUMBER_PATTERN = Regex("(#\\s*)?\\b(\\d{3,7})(-\\d{1,2})?\\b")
 

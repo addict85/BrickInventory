@@ -56,7 +56,7 @@ never imports a higher one.
 | `src/infra/` | Technology without domain knowledge: config, errors, logging, fetch (the only way out), clock, metrics |
 | `src/i18n/` | Error, mail and PDF texts in de/en/fr/it (data only) |
 | `db/` | Pool, transactions with account proof, migrations runner, `migrations/`, `base.sql` |
-| `clients/` | Adapters to the outside: Rebrickable, BrickLink, Brickset, lego.com, ECB, UPCitemdb, Google attestation. Reached only through `src/externalSources` |
+| `clients/` | Adapters to the outside: Rebrickable, BrickLink, Brickset, lego.com, ECB, Google attestation. Reached only through `src/externalSources` |
 | `public/`, `views/` | Browser UI sources (JS modules, CSS, locales; HTML fragments); built by esbuild into `dist/public/` ([frontend.md](../Web-App/docs/frontend.md)) |
 | `postgres/` | Database roles and grants (`app-role.sh`, `app-role.sql`) |
 | `scripts/` | `ops/` (operator scripts: secrets, CA, backup, image check), `checks/` (own lint rules), `generate/` (contract, schema snapshot), `test-run.js` |

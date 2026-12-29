@@ -56,8 +56,7 @@ function context(o = {}) {
         if (sql.includes('set_aliases')) return o.aliases?.[p[0]] ? { set_number: o.aliases[p[0]] } : undefined;
         if (sql.includes('barcode_sets')) return o.remembered?.[p[0]];
         if (sql.includes('cc.set_number')) {
-          const hit = p[0].find((/** @type {string} */ n) => o.cache?.[n] !== undefined);
-          return hit ? { set_number: hit, name: o.cache[hit] } : undefined;
+          return o.cache?.[p[0]] !== undefined ? { set_number: p[0], name: o.cache[p[0]] } : undefined;
         }
         throw new Error(`unexpected query ${sql.slice(0, 60)}`);
       },
@@ -84,7 +83,6 @@ function context(o = {}) {
         fetchSet: async (/** @type {string} */ sn) => answer(o.fetchSet?.[sn]) ?? null,
         getSetByEan: async () => answer(o.bsEan) ?? null,
         getSetByBarcode: async () => o.bsItem ?? null,
-        productTitle: async () => o.title ?? null,
       },
     },
   };
@@ -236,18 +234,6 @@ test('an EAN only Brickset knows keeps Brickset’s year, theme and pieces', asy
     },
   });
   assert.equal(await findSetByBarcode(failing, '5702010000042'), null);
-});
-
-test('a retailer title: a candidate the catalog knows, else the first one as a guess', async () => {
-  const known = context({ title: 'LEGO Icons 10294 Titanic, 9090 Teile', cache: { '10294-1': 'Titanic' } });
-  const k = await findSetByBarcode(known, '5702010000059');
-  assert.deepEqual(
-    [k.set_number, k.name, k.source, k.uncertain],
-    ['10294-1', 'LEGO Icons 10294 Titanic, 9090 Teile', 'upcitemdb', true],
-  );
-  const unknown = await findSetByBarcode(context({ title: 'LEGO 42115 Lamborghini' }), '5702010000066');
-  assert.deepEqual([unknown.set_number, unknown.source], ['42115-1', 'upcitemdb']);
-  assert.equal(await findSetByBarcode(context({ title: 'LEGO bucket of bricks' }), '5702010000073'), null);
 });
 
 test('a slow lookup ends at the budget; a second scan joins the running one', async () => {

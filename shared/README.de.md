@@ -5,7 +5,7 @@
 Hier liegen keine Programme, sondern **gemeinsame Wahrheiten** in zwei Formen:
 
 * **Prüfkorpora** — Eingaben mit dem Ergebnis, das die Web-App *und* die
-  Android-App liefern müssen (`set-number-corpus.json`).
+  Android-App liefern müssen (`pairing-compare-code.json`).
 * **Quellen, aus denen beide Seiten ERZEUGT werden** — Werte, die beide führen
   müssen, aber in verschiedenen Sprachen brauchen (`design-tokens.json`).
 
@@ -16,37 +16,15 @@ Auseinanderlaufen ist immer schon eines.
 
 ## Warum es dieses Verzeichnis gibt
 
-Manche Regeln lassen sich nicht teilen. `setNumberCandidates()` läuft in Kotlin
-in der Kameraschleife, ohne Netz; dieselbe Funktion `setNumberCandidates()` läuft
-in TypeScript auf dem Server (`Web-App/src/catalog/productTitle.ts`). Derselbe Gedanke, zwei Sprachen — und genau dort ist in diesem
-Projekt schon mehrfach etwas auseinandergelaufen, ohne dass ein Test rot wurde.
-
-Gemessen an der Setnummer-Erkennung, bevor es den Korpus gab:
-
-| Regel | Server (damals `utils/produkttitel.ts`) | App |
-|---|---|---|
-| Mengenangabe („3696 Pcs") aussortieren | ja | **nein** |
-| Jahreszahl zurückstufen | ja | **nein** |
-| nach Stellenzahl ordnen (5, 4, 6, 7) | **nein** | ja |
-| dreistellige Setnummern (375, 928) | **nein** | **nein** |
-
-Beide Fassungen beantworteten dieselbe Frage unterschiedlich, und beide
-verfehlten alte dreistellige Sets vollständig.
+Manche Regeln lassen sich nicht als Code teilen: Den Vergleichscode einer Kopplung rechnet der Server in
+TypeScript, die App in Kotlin (`pairing-compare-code.json`). Dieselbe Regel in zwei Sprachen läuft auseinander,
+ohne dass ein Test rot wird, weil jede Seite nur sich selbst prüft.
 
 ## Wie ein Korpus benutzt wird
 
-`set-number-corpus.json` enthält unter `cases` eine Liste aus `text`, `expected`
-(der ERSTE Kandidat, oder `null` für „gar keiner") und `why`. Zwei Prüfungen lesen
-dieselbe Datei:
-
-* `Web-App/test/catalog/set-number-corpus.test.js`
-* `Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetNumberCorpusTest.kt`
-
-Ein neuer Fall wird **einmal** eingetragen und prüft ab sofort beide Apps. Läuft
-eine Fassung weg, wird genau eine Seite rot — und man sieht am `why`, worum es
-ging. Ein Fall, der nur auf einer Seite gelten kann, gehört nicht hierher: Er
-wäre der Beweis, dass die Apps unterschiedlich antworten.
-
+Ein Korpus listet Fälle: eine Eingabe und das Ergebnis, das beide Seiten liefern müssen. Die Tests beider Apps
+lesen dieselbe Datei. Ein neuer Fall wird **einmal** eingetragen und prüft ab sofort beide Apps; läuft eine
+Fassung weg, wird genau eine Seite rot. Ein Fall, der nur auf einer Seite gelten kann, gehört nicht hierher.
 
 ## `design-tokens.json` — die Farben, die beide gleich führen müssen
 

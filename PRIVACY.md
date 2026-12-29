@@ -2,7 +2,7 @@
 
 *[English version below](#privacy-policy--brickinventory).*
 
-Stand: 27. Dezember 2026
+Stand: 29. Dezember 2026
 
 ## Verantwortlich und Kontakt
 
@@ -63,7 +63,6 @@ erfährt der jeweilige Dienst die IP-Adresse deines Servers, nicht die deines Ge
 | `brickset.com`, `images.brickset.com` | Setdaten, Bauanleitungen, Bilder | Setnummern, gescannte Barcodes; der Brickset-API-Schlüssel des Betreibers (kein Brickset-Benutzerkonto) |
 | `www.lego.com` | Guthaben von LEGO-Gutscheinen | **Gutscheinnummer und PIN** des abgefragten Gutscheins, das gewählte Land; nur wenn du das Guthaben abfragst. Der Server meldet sich dafür als Gast an, nicht mit einem LEGO-Konto. |
 | `lego.com`, `www.lego.com`, `assets.lego.com`, `lego.brickinstructions.com`, `bdpinstructions.s3.amazonaws.com` | Bauanleitungen (PDF und Vorschaubilder) | Setnummern |
-| `api.upcitemdb.com` | Produktname zu einem gescannten Barcode | der **gescannte Barcode** (EAN/UPC), nur wenn Rebrickable und Brickset ihn nicht kennen |
 | `www.ecb.europa.eu` | Wechselkurse | nichts ausser der Abfrage selbst |
 | `android.googleapis.com` | Sperrliste der Android-Geräteschlüssel (Key Attestation) | nichts ausser der Abfrage selbst |
 | Mailserver des Betreibers (SMTP) | Bestätigungs- und Hinweis-Mails | Empfängeradresse, Benutzername und Inhalt der Mail |
@@ -128,7 +127,7 @@ der oben genannten Adresse.
 
 # Privacy Policy – BrickInventory
 
-Last updated: 27 December 2026
+Last updated: 29 December 2026
 
 ## Controller and contact
 
@@ -187,7 +186,6 @@ your server's IP address, not your device's.
 | `brickset.com`, `images.brickset.com` | set data, building instructions, images | set numbers, scanned barcodes; the operator's Brickset API key (no Brickset user account) |
 | `www.lego.com` | balance of LEGO gift cards | **card number and PIN** of the card queried and the chosen country; only when you check the balance. The server signs in as a guest, not with a LEGO account. |
 | `lego.com`, `www.lego.com`, `assets.lego.com`, `lego.brickinstructions.com`, `bdpinstructions.s3.amazonaws.com` | building instructions (PDF and previews) | set numbers |
-| `api.upcitemdb.com` | product name for a scanned barcode | the **scanned barcode** (EAN/UPC), only if Rebrickable and Brickset do not know it |
 | `www.ecb.europa.eu` | exchange rates | nothing beyond the request itself |
 | `android.googleapis.com` | revocation list of Android device keys (key attestation) | nothing beyond the request itself |
 | the operator's mail server (SMTP) | confirmation and notice mails | recipient address, username and the mail's content |

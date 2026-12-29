@@ -1,5 +1,5 @@
 {
-  "note": "Shared test corpus for the set number recognition, see shared/README.md. Every case must hold in BOTH versions: Web-App/src/catalog/productTitle.ts setNumberCandidates() and the Android app's setNumberCandidates(). 'expected' is the FIRST candidate; null means no candidate at all.",
+  "note": "Test corpus for the set number recognition of the camera (setNumberCandidates()). 'expected' is the FIRST candidate; null means no candidate at all.",
   "cases": [
     {
       "text": "LEGO City 2023 Feuerwehrstation 60320",
