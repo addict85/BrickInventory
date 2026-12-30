@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/finances/price-service-switch-db.test.js
+Breaks: the service of the older prices is not named
+Red: the set keeps its history
+
+diff --git a/Web-App/src/finances/priceHistory.ts b/Web-App/src/finances/priceHistory.ts
+--- a/Web-App/src/finances/priceHistory.ts
++++ b/Web-App/src/finances/priceHistory.ts
+@@ -35,7 +35,7 @@ async function publishedSeries<P extends { chosen?: boolean }>(k: FinancesContex
+   const bare = ({ chosen: _, ...point }: P) => point;
+   return {
+     price_service: service,
+-    older_price_service: older ? otherPriceService(service) : undefined,
++    older_price_service: undefined,
+     history_new: historyNew.map(bare),
+     history_used: historyUsed.map(bare),
+   };

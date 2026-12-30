@@ -5,7 +5,7 @@ import { asIds, type Viewer } from '../household';
 import { buildChart } from './chartData';
 import { marketPriceFrom } from '../catalog';
 import { developmentPercent } from './setValue';
-import { activePriceService } from './priceService';
+import { activePriceService, otherPriceService } from './priceService';
 import type { FinancesContext } from './context';
 import type { ItemKey } from './readModel';
 import { HISTORY_KINDS } from './repository/priceThinning';
@@ -23,6 +23,22 @@ export interface PricePoint {
   max_price: number | null;
   recorded_at: string;
   is_purchase_price?: boolean;
+  /** From the price service in use; false before a switch. Internal, publishedSeries() leaves it out. */
+  chosen?: boolean;
+}
+
+/** Two series as the clients get them, with the name of the other service where one still holds its prices: both
+ * services ask to be named wherever their data appears. */
+async function publishedSeries<P extends { chosen?: boolean }>(k: FinancesContext, historyNew: P[], historyUsed: P[]) {
+  const service = await activePriceService(k);
+  const older = [...historyNew, ...historyUsed].some(p => p.chosen === false);
+  const bare = ({ chosen: _, ...point }: P) => point;
+  return {
+    price_service: service,
+    older_price_service: older ? otherPriceService(service) : undefined,
+    history_new: historyNew.map(bare),
+    history_used: historyUsed.map(bare),
+  };
 }
 
 /** DISTINCT ON per day: several fetches on the same day would otherwise yield points
@@ -46,7 +62,7 @@ interface StateComparison {
 
 /** @param uid Scope: in the household the set often belongs to a sub-account; with
  *   the bare viewer ID the query would not find it. */
-type HistoryPoint = Awaited<ReturnType<typeof seriesFor>>[number];
+type HistoryPoint = PricePoint;
 
 /** The purchase as the first point, unless the series already starts earlier. */
 function withPurchasePoint(target: HistoryPoint[], day: string, purchasePrice: number): void {
@@ -117,9 +133,10 @@ export async function priceHistorySet(
     withPurchasePoint(condition === 'U' ? historyUsed : historyNew, set.added_day, purchasePrice);
 
   // Against the CURRENT price in the inventory's condition, not against the
-  // higher one in each case; without a purchase price against the oldest market price.
+  // higher one in each case; without a purchase price against the oldest market price of the same service:
+  // the difference between two markets is no gain.
   const own = condition === 'U' ? historyUsed : historyNew;
-  const firstMarket = own.find(p => !p.is_purchase_price);
+  const firstMarket = own.find(p => !p.is_purchase_price && p.chosen);
   const firstHistPrice = marketPriceFrom(firstMarket) ?? 0;
   const baselinePrice = hasCost ? purchasePrice : firstHistPrice;
   const baselineHas = hasCost || firstHistPrice > 0;
@@ -134,11 +151,9 @@ export async function priceHistorySet(
 
   return {
     currency,
-    price_service: await activePriceService(k),
+    ...(await publishedSeries(k, historyNew, historyUsed)),
     condition,
     by_condition: byCondition,
-    history_new: historyNew,
-    history_used: historyUsed,
     current,
     pnl_pct: pnlPct,
     pnl_percent: pnlPct == null ? null : Number(pnlPct),
@@ -203,10 +218,8 @@ async function manualPriceHistory(
   const states = statesForHistory(Object.keys(by_condition), ['N', 'U']);
   return {
     currency,
-    price_service: await activePriceService(k),
+    ...(await publishedSeries(k, historyNew, historyUsed)),
     by_condition,
-    history_new: historyNew,
-    history_used: historyUsed,
     chart: buildChart(states.map(c => ({ name: c, rows: c === 'U' ? historyUsed : historyNew }))),
   };
 }

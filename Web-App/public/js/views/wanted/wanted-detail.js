@@ -100,7 +100,7 @@ async function openWantedDetail(arg) {
 
 /** The market rows (from the cache only) and the chart of the history.
  * @param {string} arg @param {WantedRow} w
- * @param {{ success?: boolean, networkError?: boolean, current?: unknown, price_service?: string } & Partial<Parameters<typeof priceChartSVG>[0]>} ph */
+ * @param {{ success?: boolean, networkError?: boolean, current?: unknown, price_service?: string, older_price_service?: 'bricklink' | 'brickowl' } & Partial<Parameters<typeof priceChartSVG>[0]>} ph */
 function showHistory(arg, w, ph) {
   if (wantedDetailState.detail !== arg) return;
   if (w.market_price != null && ph?.success)
@@ -110,6 +110,7 @@ function showHistory(arg, w, ph) {
           /** @type {import('../../../../frontend-types/contract').CurrentByCondition} */ (ph.current),
         ),
         price_service: ph.price_service,
+        older_price_service: ph.older_price_service,
       },
       'mk-m-market-rows',
     );

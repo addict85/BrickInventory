@@ -847,6 +847,7 @@ export type FinanceOverviewResponse = {
   as_of: string;
   currency: string;
   price_service?: 'bricklink' | 'brickowl';
+  older_price_service?: 'bricklink' | 'brickowl';
   prices_oldest_at: string | null;
   cards: OverviewCards;
   positions: OverviewPositions;
@@ -1068,6 +1069,7 @@ export type GuestFinanceOverviewResponse = {
   as_of: string;
   currency: string;
   price_service?: 'bricklink' | 'brickowl';
+  older_price_service?: 'bricklink' | 'brickowl';
   prices_oldest_at: string | null;
   cards: {
     cost_basis: number | null;
@@ -1358,6 +1360,7 @@ export type GuestPartsStatsResponse = {
 export type GuestPriceHistoryResponse = {
   success: true;
   price_service?: 'bricklink' | 'brickowl';
+  older_price_service?: 'bricklink' | 'brickowl';
   set_number?: string;
   current?: {
     N: GuestPriceNow | null;
@@ -1609,6 +1612,7 @@ export type GuestWanted = {
 export type GuestWantedDetailResponse = {
   success: true;
   price_service?: 'bricklink' | 'brickowl';
+  older_price_service?: 'bricklink' | 'brickowl';
   set_number?: string;
   current?: {
     N: GuestPriceNow | null;
@@ -2785,6 +2789,7 @@ export type PriceHistoryResponse = {
   };
   success: boolean;
   price_service?: 'bricklink' | 'brickowl';
+  older_price_service?: 'bricklink' | 'brickowl';
   set_number?: string;
   bricklink_access?: boolean;
   currency: string;

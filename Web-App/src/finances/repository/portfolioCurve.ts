@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { currentPrices, marketPriceSql } from '../readPort';
+import { FROM_CHOSEN, marketPriceSql } from '../readPort';
 
 /** Which price histories the curve reads: sets by number, parts by BrickLink number and
  * color, figures by number and whether the price is an estimate. */
@@ -18,13 +18,15 @@ export interface Points {
   prices: number[];
 }
 
-/** One item in one condition: its points in the window, and the first price the window holds. */
+/** One item in one condition at one price service: its points in the window, and the first price it holds. */
 export interface HistorySeries extends Points {
   kind: 'set' | 'part' | 'fig';
   number: string;
   color: number;
   estimated: boolean;
   condition: 'N' | 'U';
+  /** From the price service in use; the other one's rows are what was recorded before a switch. */
+  chosen: boolean;
   first_day: string;
   first_price: number;
 }
@@ -53,7 +55,7 @@ const HISTORIES = [
     keys: `SELECT DISTINCT 'fig'::text AS kind, nr AS number, 0 AS color, est AS estimated
              FROM unnest($5::text[], $6::bool[]) AS n(nr, est)`,
     table: 'minifig_price_history',
-    match: `k.kind = 'fig' AND r.fig_number = k.number AND r.estimated = k.estimated`,
+    match: `k.kind = 'fig' AND r.fig_number = k.number AND r.estimated = h.estimated`,
   },
 ] as const;
 
@@ -63,17 +65,18 @@ const UTC_DAY = `(r.recorded_at AT TIME ZONE 'UTC')::date`;
 const START = 'NOW() - make_interval(days => $7)';
 const IN_WINDOW = `r.recorded_at >= ${START} AND ${UTC_DAY} >= ((${START}) AT TIME ZONE 'UTC')::date`;
 
-/** The held items `k` with their rows `h` in price_curves (migration 0314). */
+/** The held items `k` with their rows `h` in price_curves (migration 0314), one per price service. Where one service
+ * knows a figure's price the other may only have an estimate from its parts, so before a switch either counts. */
 const CURVES = `(${HISTORIES.map(h => h.keys).join(' UNION ALL ')}) k
-  JOIN ${currentPrices('price_curves')} h ON h.kind = k.kind AND h.number = k.number AND h.color_id = k.color
-                     AND h.estimated = k.estimated AND h.currency_code = $1`;
-const ITEM = 'k.kind, k.number, k.color, k.estimated';
+  JOIN price_curves h ON h.kind = k.kind AND h.number = k.number AND h.color_id = k.color
+                     AND (h.estimated = k.estimated OR NOT h.${FROM_CHOSEN}) AND h.currency_code = $1`;
+const ITEM = `k.kind, k.number, k.color, k.estimated, h.condition, h.${FROM_CHOSEN} AS chosen`;
 
-/** The histories' rows of the item `k` in condition `h.condition`; two of the three branches never run. */
+/** The histories' rows behind the row `h` of the item `k`; two of the three branches never run. */
 const historyRows = (columns: string, more: string) =>
   HISTORIES.map(
-    ({ table, match }) => `(SELECT ${columns} FROM ${currentPrices(table)} r
-       WHERE ${match} AND r.condition = h.condition AND r.currency_code = $1 AND ${PRICE} IS NOT NULL ${more})`,
+    ({ table, match }) => `(SELECT ${columns} FROM ${table} r
+       WHERE ${match} AND r.source = h.source AND r.condition = h.condition AND r.currency_code = $1 AND ${PRICE} IS NOT NULL ${more})`,
   ).join(' UNION ALL ');
 
 /** The points of a pair of columns from `start` on; width_bucket counts those before it. */
@@ -97,7 +100,7 @@ export async function monthSeries(
       ? '(SELECT h.first_at AS at, h.first_price AS price)'
       : `(${historyRows(`r.recorded_at AS at, (${PRICE})::float8 AS price`, `AND ${IN_WINDOW} ORDER BY ${UTC_DAY} LIMIT 1`)})`;
   return db.all<MonthSeries>(
-    `SELECT ${ITEM}, h.condition, to_char(f.at, 'YYYY-MM-DD') AS first_day, f.price AS first_price,
+    `SELECT ${ITEM}, to_char(f.at, 'YYYY-MM-DD') AS first_day, f.price AS first_price,
             ${month.days} AS days, ${month.prices} AS prices,
             json_build_object('days', ${recent.days}, 'prices', ${recent.prices}) AS recent
        FROM ${CURVES} CROSS JOIN LATERAL ${first} f`,
@@ -110,7 +113,7 @@ export function daySeries(db: DbInterface, currency: string, keys: CurveKeys, da
   const { days: at, prices } = pointsFrom('recent', START);
   return db.all<HistorySeries>(
     `SELECT s.*, s.days->>0 AS first_day, (s.prices->>0)::float8 AS first_price
-       FROM (SELECT ${ITEM}, h.condition, ${at} AS days, ${prices} AS prices FROM ${CURVES}) s
+       FROM (SELECT ${ITEM}, ${at} AS days, ${prices} AS prices FROM ${CURVES}) s
       WHERE s.days->>0 IS NOT NULL`,
     paramsOf(currency, keys, days),
   );
@@ -120,7 +123,7 @@ export function daySeries(db: DbInterface, currency: string, keys: CurveKeys, da
 export function wholeSeries(db: DbInterface, currency: string, keys: CurveKeys, days: number | null) {
   return db.all<HistorySeries>(
     `SELECT s.*, s.days->>0 AS first_day, (s.prices->>0)::float8 AS first_price
-       FROM (SELECT ${ITEM}, h.condition, p.* FROM ${CURVES}
+       FROM (SELECT ${ITEM}, p.* FROM ${CURVES}
               CROSS JOIN LATERAL (
                 SELECT json_agg(x.at::date ORDER BY x.at) AS days, json_agg(x.price ORDER BY x.at) AS prices
                   FROM (${historyRows(`r.recorded_at AS at, (${PRICE})::float8 AS price`, days === null ? '' : `AND ${IN_WINDOW}`)}) x

@@ -195,7 +195,8 @@ test('response fields are required where the server always delivers them: option
     // +11 free, +29 nullable: FinanceOverviewResponse.pieces (only with `pieces=1`), the finance table's rows.
     // +4 each: next_cursor of the four valuation and P&L lists, sent only for a keyset page.
     // +2 free: price_service of the price history and the overview, added() for the released app.
-    finances: { free: 78, nullable: 171 },
+    // +2 free: older_price_service of both, sent only while the history still holds the other service's prices.
+    finances: { free: 80, nullable: 171 },
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
     // +4 free, +11 nullable: the parts row (Part) moved here from the parts route, with category_label.
     shared: { free: 40, nullable: 62 },
@@ -256,7 +257,8 @@ test('response fields are required where the server always delivers them: option
     // +1 each: the guest parts row's category_label.
     // +1 free: GuestShare.request_proof_origin, sent only to a bound app session.
     // +3 free: price_service of the guest's history, wanted detail and overview, added() for the released app.
-    shares: { free: 78, nullable: 223 },
+    // +3 free: older_price_service beside them.
+    shares: { free: 81, nullable: 223 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

@@ -5,12 +5,12 @@ Red: a switch shows only the chosen service's price
 diff --git a/Web-App/src/finances/readPort.ts b/Web-App/src/finances/readPort.ts
 --- a/Web-App/src/finances/readPort.ts
 +++ b/Web-App/src/finances/readPort.ts
-@@ -12,7 +12,7 @@
- /** The rows of a price table that belong to the price service in use (migration 0323). Every read goes through it:
-  * without it a set would show BrickLink's and Brick Owl's price side by side. The subquery asks for the service
-  * once per statement, not once per row. */
--export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table} WHERE source = (SELECT price_source()))`;
+@@ -15,7 +15,7 @@ export const FROM_CHOSEN = 'source = (SELECT price_source())';
+ /** The rows of a price table that belong to the price service in use (migration 0323). Every read of a price goes
+  * through it: without it a set would show BrickLink's and Brick Owl's price side by side. Only a history over time
+  * (priceHistory.ts, portfolioCurve.ts) reads both, so that it does not start anew with a switch. */
+-export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table} WHERE ${FROM_CHOSEN})`;
 +export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table})`;
- type PriceTable =
-   | 'price_cache'
-   | 'part_price_cache'
+ type PriceTable = 'price_cache' | 'part_price_cache' | 'minifig_price_cache' | 'price_history';
+ 
+ /** The set price cache (src/finances): set_number, condition, currency_code, the prices, fetched_at. */

@@ -122,11 +122,12 @@ a mapped type would lose.
   own calculation.
 - **Price history:** one row per item, condition, currency, price service and UTC day (the unique index
   `idx_*_price_history_source_day` serves every read). Statements read prices through `currentPrices()`
-  (`src/finances/readPort.ts`), which leaves only the chosen service's rows; BrickLink answers per item, Brick Owl from
+  (`src/finances/readPort.ts`), which leaves only the chosen service's rows; a history over time (dialogs, value curve) reads both services, so it goes
+  on after a switch, while a gain and the change of the day compare within one service; BrickLink answers per item, Brick Owl from
   its daily file in `bo_prices` (`src/finances/brickowlSync.ts`). Both sit behind one interface, `src/finances/priceSource/source.ts`; only `src/finances/priceService.ts` knows which services exist and which one is chosen. The daily cleanup (`src/finances/priceHistory.ts`) thins everything older than 90 days to one
   price a week. The last price of a month and the first one of an item always stay: the value curve reads the former,
   an item without a purchase price is measured against the latter. What a curve needs of each history (first price,
-  last price per month, the last 35 days) stands ready in `price_curves`, one row per item; triggers on the
+  last price per month, the last 35 days) stands ready in `price_curves`, one row per item and service; triggers on the
   histories keep it (migration 0314), so no code writes it.
 - **Settings:** `src/settings/registry.ts` holds per key the area, default and rule; readers
   use `settings.globalSetting(key)` instead of their own defaults.

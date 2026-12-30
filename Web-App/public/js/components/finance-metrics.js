@@ -42,7 +42,7 @@ function showValueCard(o) {
       missing > 0
         ? `${tText('finance.stat.value_hint')} · ${tText('finance.stat.value_without', { n: missing })}`
         : tText('finance.stat.value_hint');
-    const source = priceSource(o.price_service);
+    const source = priceSource(o.price_service, o.older_price_service);
     setHtml(byId('fin-value-sub'), source ? html`${hint}<br>${source}` : html`${hint}`);
     return;
   }

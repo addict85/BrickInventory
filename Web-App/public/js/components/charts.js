@@ -29,13 +29,13 @@ import { viewState } from '../core/view-state.js';
 /**
  * Market price and development per condition. The server only delivers conditions with an acquisition; reloaded after every save,
  * a new row thus appears by itself.
- * @param {{ by_condition?: import('../../../frontend-types/contract').PriceByCondition, price_service?: string }} ph
+ * @param {{ by_condition?: import('../../../frontend-types/contract').PriceByCondition, price_service?: string, older_price_service?: 'bricklink' | 'brickowl' }} ph
  */
 export function renderMarketRows(ph, targetId = 'm-market-rows') {
   const el = byId(targetId);
   if (!el) return;
   const priced = [ph?.by_condition?.N, ph?.by_condition?.U].some(d => d?.market_price != null);
-  const source = priced ? priceSource(ph.price_service) : null;
+  const source = priced || ph?.older_price_service ? priceSource(ph.price_service, ph.older_price_service) : null;
   const LABEL = { N: t('common.condition_new'), U: t('common.condition_used') };
   /** @type {('N' | 'U')[]} */
   const STATES = ['N', 'U'];

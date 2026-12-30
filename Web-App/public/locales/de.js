@@ -1608,6 +1608,7 @@ window.I18N_DE = {
   'finance.sum_without_purchase': 'Summe ({n} ohne Kaufpreis)',
   'finance.no_access': 'Ohne Zugang zum Preisdienst gibt es keine Marktpreise.',
   'price.source': 'Marktpreise von',
+  'price.source_older': 'ältere Preise von',
   'finance.no_access_enter': 'Zugang eintragen',
   'finance.no_access_ask': 'Bitte den Administrator fragen.',
   'detail.pieces_catalog': 'Teile laut Katalog',

@@ -23645,6 +23645,13 @@
               "brickowl"
             ]
           },
+          "older_price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
+          },
           "prices_oldest_at": {
             "type": [
               "string",
@@ -24805,6 +24812,13 @@
             "type": "string"
           },
           "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
+          },
+          "older_price_service": {
             "type": "string",
             "enum": [
               "bricklink",
@@ -26293,6 +26307,13 @@
               "brickowl"
             ]
           },
+          "older_price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
+          },
           "set_number": {
             "type": "string"
           },
@@ -27654,6 +27675,13 @@
             "const": true
           },
           "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
+          },
+          "older_price_service": {
             "type": "string",
             "enum": [
               "bricklink",
@@ -33298,6 +33326,13 @@
             "type": "boolean"
           },
           "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
+          },
+          "older_price_service": {
             "type": "string",
             "enum": [
               "bricklink",

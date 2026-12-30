@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/finances/price-service-switch-db.test.js
+Breaks: positions without a price today are in the curve
+Red: an item without a price at the new service
+
+diff --git a/Web-App/src/finances/overview.ts b/Web-App/src/finances/overview.ts
+--- a/Web-App/src/finances/overview.ts
++++ b/Web-App/src/finances/overview.ts
+@@ -21,7 +21,7 @@ function basisOf(positions: Position[]) {
+   const valued = positions.filter(p => p.purchase_price != null && p.purchase_price >= 0 && p.current_price > 0);
+   return valued.length
+     ? { valued: true, rows: valued }
+-    : { valued: false, rows: positions.filter(p => p.current_price > 0) };
++    : { valued: false, rows: positions };
+ }
+ 
+ function cardsOf(basis: ReturnType<typeof basisOf>, totals: { purchase: string; grand_total: string }) {

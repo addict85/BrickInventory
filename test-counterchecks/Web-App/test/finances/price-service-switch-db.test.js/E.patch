@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/finances/price-service-switch-db.test.js
+Breaks: the change of the day compares two services
+Red: the change of the day within one service
+
+diff --git a/Web-App/src/finances/portfolio/curve.ts b/Web-App/src/finances/portfolio/curve.ts
+--- a/Web-App/src/finances/portfolio/curve.ts
++++ b/Web-App/src/finances/portfolio/curve.ts
+@@ -127,7 +127,7 @@ export async function valueCurve(
+     const points = valueOver(positions, rows, sameDay, end);
+     const own = read.filter(r => r.chosen);
+     const mixed = own.length < read.length;
+-    const daily = mixed ? valueOver(positions, own, sameDay, end) : points;
++    const daily = points;
+     return { points, resolution: 'day' as const, daily, mixed };
+   };
+   if (period === 'week' || period === 'month')

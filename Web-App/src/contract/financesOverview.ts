@@ -135,6 +135,8 @@ export const FinanceOverviewResponse = z.looseObject({
   currency: z.string(),
   /** Whose market prices these are; the clients name it with a link, as Brick Owl's terms ask. */
   ...added({ price_service: z.enum(['bricklink', 'brickowl']) }),
+  /** The other service, while prices recorded before a switch are still in the history; named the same way. */
+  older_price_service: z.enum(['bricklink', 'brickowl']).optional(),
   prices_oldest_at: time.nullable(),
   cards: OverviewCards,
   positions: OverviewPositions,

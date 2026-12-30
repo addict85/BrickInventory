@@ -137,6 +137,7 @@ export async function guestOverview(k: SharesContext, g: Guest, q: Query<'GET /a
     as_of: o.as_of,
     currency: o.currency,
     price_service: o.price_service,
+    older_price_service: o.older_price_service,
     prices_oldest_at: o.prices_oldest_at,
     cards: {
       cost_basis: p ? c.cost_basis : null,
