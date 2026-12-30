@@ -8,6 +8,8 @@ hat ihre eigene Liste: [`Web-App/CHANGELOG.de.md`](../Web-App/CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [2026.12.30.1] - 2026-12-30
+
 ### Neu
 
 - Die Seite *Jobs* zeigt auch die heutigen Aufrufe bei Brick Owl und den Job, der die Brick-Owl-IDs nachlädt.
@@ -75,6 +77,7 @@ neue Anmeldung, melde dich einmal neu an; noch nicht gesendete Änderungen bleib
 - Eine Abmeldung im ungünstigen Moment beendet nicht mehr gleich die nächste Anmeldung; die Zahl falscher
   App-PIN-Eingaben übersteht das Beenden der App.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.30.1...HEAD
+[2026.12.30.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...android-v2026.12.30.1
 [2026.12.29.2]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...android-v2026.12.29.2
 [2026.12.29.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.27.1...android-v2026.12.29.1

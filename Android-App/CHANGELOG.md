@@ -8,6 +8,8 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [Unreleased]
 
+## [2026.12.30.1] - 2026-12-30
+
 ### Added
 
 - The *Jobs* page shows Brick Owl's calls of the day and the job that loads Brick Owl's IDs, and lets administrators
@@ -72,6 +74,7 @@ update, sign in once more; changes not yet sent stay on the device.
 - Signing out at an unlucky moment no longer ends the next sign-in right away; the count of wrong app PIN tries survives
   the app being killed.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.30.1...HEAD
+[2026.12.30.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...android-v2026.12.30.1
 [2026.12.29.2]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...android-v2026.12.29.2
 [2026.12.29.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.27.1...android-v2026.12.29.1
