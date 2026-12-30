@@ -373,7 +373,7 @@ class FormsAndMarginsTest {
                     0L
                 ),
                 vm,
-                CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
+                CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, {})
             )
         }
         // The one title stands in the bar (VerwaltungGraph); the content does not repeat it.

@@ -45,6 +45,8 @@ public data class QuotasView(
     val bricklink: QuotaView = QuotaView(),
     val rebrickable: QuotaView = QuotaView(),
     val brickset: QuotaView = QuotaView(),
+    /** Null from a server that does not count Brick Owl's calls yet. */
+    val brickowl: QuotaView? = null,
 )
 
 public data class QuotaView(
@@ -57,4 +59,6 @@ public data class ApiLimitsView(
     val rebrickable: Int = 0,
     val bricklink: Int = 0,
     val brickset: Int = 0,
+    /** Null from a server without this limit; it refuses the field, so it is not sent there either. */
+    val brickowl: Int? = null,
 )

@@ -10,6 +10,8 @@
  *   E  LOOKED_UP always true → red: “a number only Brick Owl named is still looked up at BrickLink”
  *   F  the missing rate no longer an error → red: “a missing exchange rate leaves the price as it was”
  *   G  NumberNotLookedUp no longer told apart in fetchAndCachePrice() → red: “a set newer than the lists …”
+ *   H  the check of the used-up quota left out of syncBrickowl() → red: “a used-up quota waits for the next day”
+ *   I  KEPT_FOR_LISTS 0 → red: “look-ups leave calls for the price files”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -49,6 +51,7 @@ test('Brick Owl beside BrickLink', { concurrency: 1 }, async t => {
   t.after(() => db.pool.end().catch(() => {}));
   const { setGlobalSetting } = _req('src/settings/settings.js');
   const { syncBrickowl, brickowlKeyChanged } = _req('src/finances/brickowlSync.js');
+  const { lookUpBrickowlIds } = _req('src/finances/brickowlIds.js');
   const { fetchPrice } = _req('src/finances/calculation/prices.js');
   const { fetchAndCachePrice } = _req('src/finances/priceRun.js');
   const { fetchPartPrice } = _req('src/finances/calculation/piecePrices.js');
@@ -166,6 +169,7 @@ test('Brick Owl beside BrickLink', { concurrency: 1 }, async t => {
     assert.equal(await fetchAndCachePrice('40806-1', 'N', 'sold', 'CHF'), 'skipped');
     stub.calls.length = 0;
     await syncBrickowl(JOB);
+    await lookUpBrickowlIds(JOB);
     const { bo_id } = await db.get(`SELECT bo_id FROM bl_mapping WHERE type = 'set' AND rb_id = '40806-1'`);
     assert.equal(bo_id, '510');
     // Lists and files are fresh: Brick Owl is asked for the missing number only.
@@ -187,5 +191,30 @@ test('Brick Owl beside BrickLink', { concurrency: 1 }, async t => {
     await brickowlKeyChanged();
     await assert.rejects(syncBrickowl(JOB), /holds no prices/);
     assert.equal((await db.get(`SELECT count(*)::int AS n FROM bo_prices WHERE file = 'set'`)).n, 1);
+  });
+
+  await t.test('look-ups leave calls for the price files', async () => {
+    await db.run(`INSERT INTO bl_mapping (type, rb_id) VALUES ('set', '77777-1') ON CONFLICT DO NOTHING`);
+    const used = (await db.get(`SELECT count FROM api_calls WHERE api = 'brickowl' AND account_id = 0`)).count;
+    assert.ok(used > 0, 'the calls so far were counted');
+    // Enough for the lists and files of a day, so nothing may be spent on a single number.
+    await setGlobalSetting('api_limit_brickowl', String(used + 20));
+    const before = stub.calls.length;
+    await lookUpBrickowlIds(JOB);
+    assert.equal(stub.calls.length, before);
+    await setGlobalSetting('api_limit_brickowl', '5000');
+    await lookUpBrickowlIds(JOB);
+    assert.ok(stub.calls.at(-1)?.path.includes('id_lookup'), 'with room the number is looked up');
+  });
+
+  await t.test('a used-up quota waits for the next day', async () => {
+    await db.run(`UPDATE run_state SET value = (value::jsonb #- '{loaded,set}')::text WHERE key = 'brickowl_stand'`);
+    await brickowlKeyChanged();
+    await setGlobalSetting('api_limit_brickowl', '1');
+    const before = stub.calls.length;
+    await syncBrickowl(JOB);
+    assert.equal(stub.calls.length, before);
+    const { value } = await db.get(`SELECT value FROM run_state WHERE key = 'brickowl_stand'`);
+    assert.deepEqual(JSON.parse(value).tried, {}, 'nothing counts as tried');
   });
 });

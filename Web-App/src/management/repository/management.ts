@@ -128,6 +128,11 @@ export function mappedParts(db: DbInterface): Promise<number> {
   return count(db, CATALOG_COUNTS.mappedParts);
 }
 
+export async function brickowlNumbers(db: DbInterface): Promise<{ total: number; found: number; open: number }> {
+  const row = await db.get<{ total: number; found: number; open: number }>(CATALOG_COUNTS.brickowlNumbers);
+  return row ?? { total: 0, found: 0, open: 0 };
+}
+
 export function bricklinkParts(db: DbInterface): Promise<number> {
   return count(db, 'SELECT sys_held_bricklink_part_count() AS c');
 }

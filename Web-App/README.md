@@ -134,7 +134,7 @@ If over one hour at least 300 requests all arrive with the same
 client address, the app reports in the log `[sicherheit] Seit … Minuten
 kommen alle … Anfragen … mit derselben Client-Adresse` (since … minutes all … requests come with the same client address) — usually exactly this case
 (for instance `none` entered although a proxy is in front). Administrators see
-the same hint under **Background work**. Whoever has already signed in from a device
+the same hint under **Jobs**. Whoever has already signed in from a device
 is not locked out by failed attempts of strangers via the same address.
 
 <a id="eigener-proxy"></a>
@@ -248,7 +248,7 @@ postgres psql -U brickinventory -c "ALTER USER brickinventory PASSWORD
 answers requests, `jobs` (`ROLE: jobs`) works through the background work
 — prices, instructions, images, PDF, imports, catalogue sync, clean-up.
 All of it is stored as a job in the table `jobs`, the schedules too;
-“Monitoring → Background work” shows them including errors and lets you
+“Administration → Jobs” shows them including errors and lets you
 cancel, retry or bring them forward. Without `ROLE` (or with `ROLE=both`)
 one process would take over both; in production the start refuses that, because the same
 process would answer requests and hold the jobs and system roles of the database. Whoever
@@ -280,7 +280,7 @@ job runs and queue (`jobs_runs_total`, `job_duration_seconds`,
 
 The log is one JSON line per message (`time`, `level`, `message`,
 `pid`, `rid`, `context`) on stdout/stderr, in addition in `app_logs` for
-“Monitoring → Log”. `rid` is the identifier of the request: Caddy sets
+“Jobs → View logs”. `rid` is the identifier of the request: Caddy sets
 `X-Request-Id`, the app takes it over (otherwise its own), sends it back in every
 response and names it in error responses as `request_id`. A
 line break in a message becomes `⏎`: one message stays one entry.

@@ -57,6 +57,7 @@ public fun RateLimits.asView(): QuotasView = QuotasView(
     bricklink = bricklink.asView(),
     rebrickable = rebrickable.asView(),
     brickset = brickset.asView(),
+    brickowl = brickowl?.asView(),
 )
 
 public fun RateLimit.asView(): QuotaView = QuotaView(
@@ -69,4 +70,6 @@ public fun ApiLimits.asView(): ApiLimitsView = ApiLimitsView(
     rebrickable = rebrickable,
     bricklink = bricklink,
     brickset = brickset,
+    // An older server leaves the field out, which arrives as 0; a real limit starts at 1.
+    brickowl = brickowl.takeIf { it > 0 },
 )

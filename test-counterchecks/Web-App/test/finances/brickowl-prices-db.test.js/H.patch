@@ -1,0 +1,16 @@
+Counter-check H of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: a used-up daily limit no longer ends the load quietly
+Red: a used-up quota waits for the next day
+
+diff --git a/Web-App/src/finances/brickowlSync.ts b/Web-App/src/finances/brickowlSync.ts
+--- a/Web-App/src/finances/brickowlSync.ts
++++ b/Web-App/src/finances/brickowlSync.ts
+@@ -68,7 +68,7 @@
+ export async function syncBrickowl(k: FinancesContext, job: JobContext): Promise<void> {
+   if (!(await k.settings.globalValue('brickowl_api_key'))) return;
+   // Used up is no error: nothing is marked as tried, so the first run of the next day fetches what is due.
+-  if ((await k.externalSources.quotaStatus('brickowl')).remaining <= 0) {
++  if ((await k.externalSources.quotaStatus('brickowl')).remaining < -1) {
+     log.info('[brickowl] daily limit reached, continuing tomorrow');
+     return;
+   }

@@ -75,6 +75,7 @@ export const access = (db: Database) => ({
     stalePrices: asSystem(db, 'management', management.stalePrices),
     pricesInCache: asSystem(db, 'management', management.pricesInCache),
     thumbnailImageMisses: asSystem(db, 'management', management.thumbnailImageMisses),
+    brickowlNumbers: asSystem(db, 'management', management.brickowlNumbers),
     mappedParts: asSystem(db, 'management', management.mappedParts),
     // The price probe only sees the admin's own inventory: under row security.
     ...bindAll(db, management, ['sampleAcquisitions', 'sampleSet']),

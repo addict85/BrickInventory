@@ -46,6 +46,7 @@ export const GLOBAL_RULES = {
   api_limit_rebrickable: integer(1, 100_000, 'daily_limit_area'),
   api_limit_bricklink: integer(1, 100_000, 'daily_limit_area'),
   api_limit_brickset: integer(1, 100_000, 'daily_limit_area'),
+  api_limit_brickowl: integer(1, 100_000, 'daily_limit_area'),
   registration_enabled: YES_NO_VALUE,
   smtp_secure: YES_NO_VALUE,
   einrichtung_erledigt: YES_NO_VALUE,

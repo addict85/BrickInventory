@@ -153,33 +153,19 @@ async function loadRateLimitStats() {
   if (!d.success || !d.rate_limits) return;
   const fmt = (/** @type {import('../../../../frontend-types/contract').RateLimit | null | undefined} */ rl) =>
     rl ? `${rl.count.toLocaleString(locale())} / ${rl.limit.toLocaleString(locale())}` : '—';
-  for (const service of /** @type {const} */ (['bricklink', 'rebrickable', 'brickset'])) {
+  for (const service of /** @type {const} */ (['bricklink', 'rebrickable', 'brickset', 'brickowl'])) {
     const rl = d.rate_limits[service];
     if (byId('rl-' + service)) byId('rl-' + service).textContent = fmt(rl);
     const bar = byId('rl-' + service + '-bar');
     if (bar) bar.style.width = rl?.limit ? Math.min(100, (100 * rl.count) / rl.limit) + '%' : '0';
   }
 }
-/** How old the newest backup is, in days; a week and more says so, none at all names the script.
- * Both are drawn as a warning. @param {string | null | undefined} at @param {number} [now] */
-function backupAge(at, now = Date.now()) {
-  if (!at) return tText('monitor.backup_none');
-  const days = Math.max(0, Math.floor((now - Date.parse(at)) / 86_400_000));
-  const age = days === 0 ? tText('monitor.backup_today') : tText('monitor.backup_days', { n: days });
-  return days >= 7 ? tText('monitor.backup_stale', { age }) : age;
-}
-
 async function loadCacheStats() {
   const d = await api('GET', '/v2/admin/cache-stats');
   if (!d.success) return;
   if (byId('cs-prices')) byId('cs-prices').textContent = String(d.prices || 0);
   if (byId('cs-subsets')) byId('cs-subsets').textContent = String(d.subsets || 0);
   if (byId('cs-catalog')) byId('cs-catalog').textContent = String(d.catalog || 0);
-  if (byId('cs-backup')) {
-    byId('cs-backup').textContent = backupAge(d.last_backup_at);
-    const fresh = d.last_backup_at && Date.now() - Date.parse(d.last_backup_at) < 7 * 86_400_000;
-    byId('mon-backup').classList.toggle('warn-note', !fresh);
-  }
   // After a read error this shows 0; the hint says that it is not a real 0.
   if (d.degraded?.length) toast(tText('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
 }
@@ -203,17 +189,18 @@ async function loadApiLimits() {
   byId('lim-rb').value = String(d.limits.rebrickable);
   byId('lim-bl').value = String(d.limits.bricklink);
   byId('lim-bs').value = String(d.limits.brickset);
+  byId('lim-bo').value = String(d.limits.brickowl);
 }
 
 /**
  * All fields empty says "removed", not "saved", which sounded as if a key remained.
- * @param {Record<string, string>} values @param {'bricklink'|'rebrickable'|'brickset'} service @param {string} limitId @param {string} button
+ * @param {Record<string, string>} values @param {'bricklink'|'rebrickable'|'brickset'|'brickowl'} service @param {string} limitId @param {string} button
  */
 async function saveApiCredential(values, service, limitId, button) {
   const d = await withAdminStepUp(proof => api('POST', '/v2/settings', { ...values, ...proof }));
   if (!d) return;
   if (!d.success) {
-    showError(null);
+    showError(d);
     return;
   }
   await api('PUT', '/v2/admin/api-limits', { [service]: parseInt(byId(limitId).value, 10) });
@@ -233,6 +220,8 @@ byId('btn-sav-bl').onclick = () =>
     'lim-bl',
     'btn-sav-bl',
   );
+byId('btn-sav-bo').onclick = () =>
+  saveApiCredential({ brickowl_api_key: byId('bo-key').value }, 'brickowl', 'lim-bo', 'btn-sav-bo');
 byId('btn-sav-rb').onclick = () =>
   saveApiCredential({ rebrickable_api_key: byId('rb-key').value }, 'rebrickable', 'lim-rb', 'btn-sav-rb');
 byId('btn-sav-bs').onclick = () =>

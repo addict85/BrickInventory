@@ -64,7 +64,8 @@ barcode scanning and passkeys); it shows the data the server fetched.
   linked at the foot of <https://www.brickowl.com/>.
 - **What the app does:** once a key is entered, the server loads the price file of sets, gear, minifigures and parts once
   a day (`catalog/price_history_bulk`, six downloads a day allowed) and the number lists once a week. Numbers missing
-  there are looked up one by one, at most 200 an hour. No price is asked for per item, and no image is taken.
+  there are looked up one by one, at most 200 an hour. All calls count towards a daily limit the administrator sets
+  (5000 by default); the look-ups stop before it, so the next lists and price files still fit. No price is asked for per item, and no image is taken.
 - **What is stored:** the current file in pounds (`bo_prices`), Brick Owl's numbers beside BrickLink's (`bl_mapping`), and
   a price history of the user's own items. The terms name no limit on storing and the documentation offers the file for
   download; a history over years is **not mentioned** there.

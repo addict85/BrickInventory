@@ -34,7 +34,7 @@ async function settingsOneLocation(_t, a) {
   await b.evaluate(`document.querySelector('#monitor-content .mon-plan ~ a').click(); true`);
   await until(
     `document.getElementById('tab-settings').classList.contains('active') && document.getElementById('settings-background').classList.contains('settings-active')`,
-    'Einstellungen › Hintergrundarbeiten',
+    'Einstellungen › Jobs',
   );
   await until(`document.querySelectorAll('#settings-schedules .job-sched-input').length > 0`, 'Zeitpläne als Felder');
   await b.evaluate(`(() => { const s = document.getElementById('mon-cache-ttl'); s.value = '168';

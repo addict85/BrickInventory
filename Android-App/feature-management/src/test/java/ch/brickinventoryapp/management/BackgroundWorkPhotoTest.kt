@@ -67,7 +67,7 @@ class BackgroundWorkPhotoTest {
         val api = world.t.api
         val vm = MonitoringViewModel(testManagementRepository(api), testAccountRepository(api), world.t.messages, SavedStateHandle())
         runBlocking { vm.loadBackground() }
-        val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
+        val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, {})
         val background = vm.background.value
         studio.show("background-work", dark = dark, device = device, wait = false) {
             // Wi-Fi allowed, the others not: both switch positions in the image.

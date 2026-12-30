@@ -3,6 +3,7 @@ import { jobKind, type JobKindRegistration } from '../jobQueue';
 import { PricesReload } from './priceItems';
 import { reloadPrices } from './reloadPrices';
 import { runPriceRefresh } from './priceRun';
+import { lookUpBrickowlIds } from './brickowlIds';
 import { syncBrickowl } from './brickowlSync';
 import { rateJob } from './exchangeRates';
 import type { FinancesContext } from './context';
@@ -14,6 +15,7 @@ declare module '../jobQueue/jobs' {
     exchange_rates: typeof EMPTY;
     prices: typeof EMPTY;
     brickowl: typeof EMPTY;
+    brickowl_ids: typeof EMPTY;
   }
 }
 
@@ -33,9 +35,16 @@ export function financesJobKinds(k: FinancesContext): JobKindRegistration[] {
       payload: EMPTY,
       run: (_n, l) => syncBrickowl(k, l),
       exclusive: true,
-      // Hourly because it looks up new numbers; what is new once a day is loaded once a day.
+      // Hourly only to ask what is due: a file that failed gets its second try on the same day.
       schedule: { minutes: { preset: 60 } },
       forgetWhenDone: true,
+    }),
+    jobKind({
+      kind: 'brickowl_ids',
+      payload: EMPTY,
+      run: (_n, l) => lookUpBrickowlIds(k, l),
+      exclusive: true,
+      schedule: { minutes: { preset: 60 } },
     }),
     jobKind({
       kind: 'price_refresh',

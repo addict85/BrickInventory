@@ -24,11 +24,14 @@ export interface Tile {
 const TILES: Record<string, { kind: JobKind; label: string; total: number }> = {
   csvImport: { kind: 'csv_sync', label: 'CSV-Import (Rebrickable)', total: 8 },
   instrQueue: { kind: 'instructions', label: 'Anleitungen herunterladen', total: 0 },
+  boIds: { kind: 'brickowl_ids', label: 'Brick-Owl-IDs nachladen', total: 0 },
   priceJob: { kind: 'prices', label: 'Preise aktualisieren', total: 0 },
   imgDl: { kind: 'image_followup', label: '📥 Bild-Download (CDN)', total: 0 },
 };
 const WITHOUT_JOB: Record<string, Tile> = {
   blIds: { label: 'BrickLink IDs nachladen', status: 'idle', progress: 0, total: 0, sub_parts: [] },
+  // Its state comes from TILES; named here too so that it stands beside BrickLink's.
+  boIds: { label: 'Brick-Owl-IDs nachladen', status: 'idle', progress: 0, total: 0, sub_parts: [] },
   pdfJobs: { label: '📄 PDF-Jobs', status: 'idle', progress: 0, total: 0, sub_parts: [] },
   bricksetRetry: { label: '🔄 Brickset Retry Queue', status: 'done', progress: 0, total: 0, sub_parts: [] },
 };

@@ -53,8 +53,9 @@
     <div class="sform">
       <div class="ibox space-bottom-4"><a href="https://www.brickowl.com/user/api_keys" target="_blank" rel="noopener noreferrer"><span data-i18n="settings.brickowl_link">brickowl.com → API-Schlüssel anzeigen</span></a><br><span class="text-1" data-i18n="settings.brickowl_hint">Marktpreise als Alternative zu BrickLink. Sobald ein Schlüssel gespeichert ist, lädt der Server einmal am Tag alle Preise und merkt sich die Brick-Owl-Nummern neben denen von BrickLink. Welcher Dienst gilt, wählst du unter «Zeitpläne und Preise».</span></div>
       <div class="fg"><label for="bo-key">Brick Owl API Key</label><div class="secret-field"><input type="password" id="bo-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="bo-key" aria-pressed="false" aria-controls="bo-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+      <div class="fg"><label for="lim-bo"><span data-i18n="settings.max_calls">Max. Aufrufe pro Tag</span> <span class="text-small" data-i18n="settings.default_n" data-i18n-vars='{"n":"5000"}'>(Standard: 5000)</span></label><input class="max-160" inputmode="numeric" type="number" id="lim-bo" min="1" max="100000" value="5000" /></div>
       <div class="row items-center gap-8 flex-wrap">
-        <button class="btn btn-primary btn-save" id="btn-sav-bo" data-click="saveBrickowlKey" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+        <button class="btn btn-primary btn-save" id="btn-sav-bo" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
         <button class="btn btn-secondary" type="button" data-click="checkSettingsSource" data-arg="brickowl" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
       </div>
       <div class="source-status" id="check-brickowl" role="status"></div>
@@ -151,7 +152,7 @@
 
   <div class="ssec full" id="settings-background">
     <h2 class="stit" data-i18n="settings.background_title" data-ico="clock">Zeitpläne und Preise</h2>
-    <p class="hint-paragraph space-bottom-075" data-i18n="settings.background_hint">Wie lange Preise gelten und wann die Dienste laufen. Jede Änderung gilt sofort; beobachten lässt sich alles unter «Hintergrundarbeiten».</p>
+    <p class="hint-paragraph space-bottom-075" data-i18n="settings.background_hint">Wie lange Preise gelten und wann die Dienste laufen. Jede Änderung gilt sofort; beobachten lässt sich alles unter «Jobs».</p>
     <div class="sform">
       <div class="fg"><label for="mon-price-service" data-i18n="settings.price_service">Preisdienst</label>
         <select id="mon-price-service" data-change="savePriceService" aria-describedby="mon-price-service-hint">

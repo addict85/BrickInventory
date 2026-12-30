@@ -113,6 +113,14 @@
                     ],
                     "minimum": 1,
                     "maximum": 100000
+                  },
+                  "brickowl": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000
                   }
                 },
                 "additionalProperties": false
@@ -14091,6 +14099,14 @@
                       "null"
                     ]
                   },
+                  "api_limit_brickowl": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
                   "registration_enabled": {
                     "type": [
                       "string",
@@ -21262,6 +21278,11 @@
             "maximum": 9007199254740991
           },
           "brickset": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "brickowl": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -33953,6 +33974,9 @@
             "$ref": "#/components/schemas/RateLimit"
           },
           "brickset": {
+            "$ref": "#/components/schemas/RateLimit"
+          },
+          "brickowl": {
             "$ref": "#/components/schemas/RateLimit"
           }
         },

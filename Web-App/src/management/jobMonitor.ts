@@ -45,6 +45,23 @@ function blIdsTile(previous: Tile, mapped: number, total: number): Tile | null {
   };
 }
 
+/** Done means every number was asked for: Brick Owl does not know all of them, so found and total stay apart. */
+function boIdsTile(previous: Tile, n: { total: number; found: number; open: number }): Tile | null {
+  if (n.total <= 0) return null;
+  const counts = { progress: n.total - n.open, total: n.total };
+  if (previous.status === 'error') return { ...previous, ...counts };
+  return {
+    ...previous,
+    ...counts,
+    status: previous.status === 'running' ? 'running' : n.open > 0 ? 'idle' : 'done',
+    sub: `${n.found} / ${n.total} gemappt`,
+    sub_parts: [
+      part('part_mapped', { n: n.found, total: n.total }),
+      ...(n.open > 0 ? [part('pending', { n: n.open })] : []),
+    ],
+  };
+}
+
 /** Counted once: open, done and failed from the same query. */
 async function instructionJobs(k: ManagementContext, degradations: Degradations) {
   const row = await degradations.orElse('instructions', k.jobQueue.countKind('instructions'), null);
@@ -265,16 +282,19 @@ async function schedules(
 export async function jobMonitor(k: ManagementContext) {
   const jobs: Tiles = await tiles(k); // from run_state: the job process writes, reading happens here
   const degradations = new Degradations();
-  const [instructions, mapped, blTotal, rbParts, rbInventory, lastSync] = await Promise.all([
+  const [instructions, mapped, blTotal, boNumbers, rbParts, rbInventory, lastSync] = await Promise.all([
     instructionJobs(k, degradations),
     count(degradations, k.management.mappedParts(), 'bl_mapping'),
     count(degradations, k.management.bricklinkParts(), 'bl_mapping'),
+    degradations.orElse('bl_mapping', k.management.brickowlNumbers(), { total: 0, found: 0, open: 0 }),
     count(degradations, k.management.rbParts(), 'catalog'),
     count(degradations, k.management.rbInventoryParts(), 'catalog'),
     k.jobState.readState('rb_csv_last_sync'),
   ]);
   const blIds = blIdsTile(jobs.blIds ?? {}, mapped, blTotal);
   if (blIds) jobs.blIds = blIds;
+  const boIds = boIdsTile(jobs.boIds ?? {}, boNumbers);
+  if (boIds) jobs.boIds = boIds;
   const instruction = instructionsTile(jobs.instrQueue ?? {}, instructions);
   if (instruction) jobs.instrQueue = instruction;
   [jobs.bricksetRetry, jobs.imgDl] = await Promise.all([bricksetTile(k, degradations), imageTile(k, degradations)]);

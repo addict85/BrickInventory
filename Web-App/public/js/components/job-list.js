@@ -1,4 +1,4 @@
-// The job queue under "Hintergrundarbeiten": counts per kind, the running and waiting jobs with
+// The job queue under "Jobs": counts per kind, the running and waiting jobs with
 // their error, and the actions on them (cancel, run now, empty a kind).
 import { genuine, registerActions } from '../core/registry.js';
 import { html, joinHtml } from '../core/escaping.js';

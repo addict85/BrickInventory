@@ -236,7 +236,8 @@ test('response fields are required where the server always delivers them: option
     // +1 nullable: CacheStatsResponse.last_backup_at, null before the first backup.sh run.
     // +1 nullable: RequestBindingResponse.required_from, null while request signing is off.
     // +1 free: RequestBindingResponse.unattested_families, missing from servers before it.
-    management: { free: 42, nullable: 60 },
+    // +2 free: Brick Owl's quota and limit, missing from servers before them.
+    management: { free: 44, nullable: 60 },
     // The guest's projections: catalog names, years and prices are null where unknown, purchase
     // prices where the owner hides them; free guest_token, sent to the app alone, and the two
     // conditions of a price history, present only with an acquisition in them. +2 free, +6 nullable:

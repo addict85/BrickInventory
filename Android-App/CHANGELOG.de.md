@@ -8,6 +8,15 @@ hat ihre eigene Liste: [`Web-App/CHANGELOG.de.md`](../Web-App/CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Neu
+
+- Die Seite *Jobs* zeigt auch die heutigen Aufrufe bei Brick Owl und den Job, der die Brick-Owl-IDs nachlädt.
+  Administratoren können die Tagesgrenze ändern, sofern der Server die Aufrufe zählt.
+
+### Geändert
+
+- Die Seite *Hintergrundarbeiten* heisst jetzt *Jobs*.
+
 ## [2026.12.29.2] - 2026-12-29
 
 ### Neu

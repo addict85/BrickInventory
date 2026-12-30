@@ -1,0 +1,16 @@
+Counter-check I of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: look-ups may spend the calls the price files need
+Red: look-ups leave calls for the price files
+
+diff --git a/Web-App/src/finances/brickowlIds.ts b/Web-App/src/finances/brickowlIds.ts
+--- a/Web-App/src/finances/brickowlIds.ts
++++ b/Web-App/src/finances/brickowlIds.ts
+@@ -11,7 +11,7 @@
+ const LOOKUP_AGAIN_DAYS = 7;
+ /** Calls the look-ups leave over: one round of price files and number lists with its second try. Without them a day
+  * of many new numbers would cost the prices of the whole collection. */
+-const KEPT_FOR_LISTS = 25;
++const KEPT_FOR_LISTS = 0;
+ /** The most calls one number can take (lookUp). */
+ const CALLS_PER_NUMBER = 2;
+ 

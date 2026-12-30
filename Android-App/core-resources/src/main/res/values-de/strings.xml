@@ -493,14 +493,14 @@
     <string name="nav_group_prices">Preise und Gutscheine</string>
     <string name="nav_group_manage">Bestand und Werkzeuge</string>
     <string name="nav_group_server">Verwaltung</string>
-    <string name="nav_monitoring">Hintergrundarbeiten</string>
+    <string name="nav_monitoring">Jobs</string>
     <string name="main_barcode_add_partslist">Zur Bauliste hinzufügen?</string>
     <string name="main_barcode_add_set">Set hinzufügen</string>
     <string name="main_barcode_unsure">Nicht sicher erkannt – bitte Bild und Namen prüfen</string>
     <string name="main_barcode_year">Jahr</string>
     <string name="main_barcode_pieces">Teile</string>
     <string name="main_barcode_figs">Minifiguren</string>
-    <string name="main_menu_monitoring">Hintergrundarbeiten</string>
+    <string name="main_menu_monitoring">Jobs</string>
     <string name="main_menu_logout">Abmelden</string>
     <string name="logout_confirm_title">Abmelden?</string>
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
@@ -1256,6 +1256,8 @@
     <string name="kind_exchange_rates">Wechselkurse (EZB)</string>
     <string name="kind_instruction">Anleitung laden</string>
     <string name="kind_brickset">Brickset: erneuter Versuch</string>
+    <string name="kind_brickowl">Preise und Nummern von Brick Owl laden</string>
+    <string name="kind_brickowl_ids">Brick-Owl-IDs nachladen</string>
     <string name="kind_image_demand">Katalogbilder laden</string>
     <string name="kind_images_new_load">Fehlende Bilder neu laden</string>
     <string name="kind_follow_up">Nachlauf beim Start</string>
@@ -1264,7 +1266,7 @@
     <string name="kind_image_follow_up">Bilder herunterladen</string>
     <string name="kind_clean_up">Aufräumen (stündlich)</string>
     <string name="kind_clean_up_daily">Aufräumen (täglich)</string>
-    <string name="background_no_process">Hintergrundarbeiten werden zurzeit nicht erledigt: Auf dem Server läuft der Hintergrunddienst nicht. Bitte ihn dort starten (Dienst «jobs»).</string>
+    <string name="background_no_process">Jobs werden zurzeit nicht erledigt: Auf dem Server läuft der Hintergrunddienst nicht. Bitte ihn dort starten (Dienst «jobs»).</string>
     <string name="background_pause">%1$s pausiert bis %2$s: %3$s</string>
     <string name="background_empty">Keine offenen oder gescheiterten Aufträge</string>
     <string name="background_open">offen</string>
@@ -1575,6 +1577,7 @@
     <!-- Management texts sent as codes by the server (TextPart, Web-App/src/contract/management.ts). -->
     <string name="mgmt_tile_csvImport">CSV-Import (Rebrickable)</string>
     <string name="mgmt_tile_blIds">BrickLink-IDs nachladen</string>
+    <string name="mgmt_tile_boIds">Brick-Owl-IDs nachladen</string>
     <string name="mgmt_tile_instrQueue">Anleitungen herunterladen</string>
     <string name="mgmt_tile_priceJob">Preise aktualisieren</string>
     <string name="mgmt_tile_imgDl">Bild-Download (CDN)</string>

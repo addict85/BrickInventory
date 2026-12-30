@@ -26,7 +26,7 @@ async function logWindow(_t, a) {
   const { b, until, db } = a;
   await db.run(`INSERT INTO app_logs (level, message) VALUES ('error', $1)`, [LOG_MARKUP]);
   await b.evaluate(`document.querySelector('.ntab[data-tab="monitor"]').click(); true`);
-  await until(`!!document.querySelector('[data-click="openLogViewer"]')`, 'Hintergrundarbeiten');
+  await until(`!!document.querySelector('[data-click="openLogViewer"]')`, 'Jobs');
   // A separate window like window.open(), but in the frame of the same page: with its own
   // Trusted Types policies (logviewer.js creates “app” itself) and reachable for axe.
   await b.evaluate(`window.open = () => { const f = document.createElement('iframe'); f.id = 'lv-rahmen';

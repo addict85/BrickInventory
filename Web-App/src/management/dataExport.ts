@@ -151,6 +151,7 @@ const GLOBAL_IMPORT = [
   'api_limit_rebrickable',
   'api_limit_bricklink',
   'api_limit_brickset',
+  'api_limit_brickowl',
   'registration_enabled',
   'default_price_condition',
   'voucher_country',

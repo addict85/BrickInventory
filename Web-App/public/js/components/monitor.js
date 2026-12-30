@@ -118,6 +118,7 @@ export async function loadSchedules() {
 const JOB_SYMBOL = /** @type {Record<string, string>} */ ({
   csvImport: 'import',
   blIds: 'link',
+  boIds: 'link',
   instrQueue: 'file',
   brickset: 'refresh',
   priceJob: 'finances',

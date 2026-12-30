@@ -57,8 +57,8 @@ export async function checkSource(
   }
 }
 
-/** scripts/ops/backup.sh writes this file into the data folder after a complete backup; the admin sees from it
- * how old the newest backup is, a missing one included. */
+/** scripts/ops/backup.sh writes this file into the data folder after a complete backup; whoever monitors
+ * the server reads from /admin/cache-stats how old the newest backup is, a missing one included. */
 const BACKUP_MARKER = path.join(DATA_DIR, '.last-backup');
 
 /** @returns ISO time of the last complete backup, null without a readable marker */
@@ -71,7 +71,7 @@ export async function lastBackupAt(file = BACKUP_MARKER): Promise<string | null>
 export async function cacheStats(k: ManagementContext) {
   const noQuota = { count: 0, limit: 0, remaining: 0 };
   const degradations = new Degradations();
-  const [stats, stale, rlBL, rlRB, rlBS] = await Promise.all([
+  const [stats, stale, rlBL, rlRB, rlBS, rlBO] = await Promise.all([
     degradations.orElse(
       'cache',
       Promise.all([k.bricklink.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
@@ -81,11 +81,12 @@ export async function cacheStats(k: ManagementContext) {
     degradations.orElse('quota-bricklink', k.externalSources.quotaStatus('bricklink'), noQuota),
     degradations.orElse('quota-rebrickable', k.externalSources.quotaStatus('rebrickable'), noQuota),
     degradations.orElse('quota-brickset', k.externalSources.quotaStatus('brickset'), noQuota),
+    degradations.orElse('quota-brickowl', k.externalSources.quotaStatus('brickowl'), noQuota),
   ]);
   return {
     ...stats,
     price_stale: stale,
-    rate_limits: { bricklink: rlBL, rebrickable: rlRB, brickset: rlBS },
+    rate_limits: { bricklink: rlBL, rebrickable: rlRB, brickset: rlBS, brickowl: rlBO },
     db_pool: k.db.getPoolStats(),
     last_backup_at: await lastBackupAt(),
     ...degradations.detail(),

@@ -6,6 +6,7 @@
  * Counter-checks (19.12.2026, each alone, then reverted):
  *   A  imagesInProgress() without the reset of an orphaned counter → red “an orphaned image counter …”
  *   B  pdfJobStatus() counts a broken job file as finished → red “PDF jobs …”
+ *   C  boIdsTile() “done” only when every number was found → red “Brick Owl's numbers …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -56,6 +57,7 @@ function context(
     management: {
       mappedParts: n('mapped'),
       bricklinkParts: n('blTotal'),
+      brickowlNumbers: async () => c.boNumbers ?? { total: 0, found: 0, open: 0 },
       rbParts: n('rbParts'),
       rbInventoryParts: n('rbInventory'),
       partImagesOpen: n('partsOpen'),
@@ -104,6 +106,20 @@ test('a finished run: all parts mapped, instructions done, Brickset sets due, im
   assert.equal(r.schedules.csvImport.time, '03:30');
   assert.deepEqual(r.schedules.priceJob, { type: 'interval', minutes: 30 });
   assert.equal(r.degraded, undefined);
+});
+
+test("Brick Owl's numbers: done once all were asked for, found or not; an error stays readable", async () => {
+  const tile = async (/** @type {any} */ boNumbers, /** @type {any[]} */ lastPerKind = []) =>
+    (await jobMonitor(context({ boNumbers, lastPerKind }))).jobs.boIds;
+  const done = await tile({ total: 10, found: 8, open: 0 });
+  assert.deepEqual([done.status, done.sub_parts], ['done', [{ code: 'part_mapped', values: { n: 8, total: 10 } }]]);
+  const open = await tile({ total: 10, found: 7, open: 2 });
+  assert.deepEqual([open.status, open.progress, codes(open.sub_parts)], ['idle', 8, ['part_mapped', 'pending']]);
+  const failed = [{ type: 'brickowl_ids', status: 'error', error_message: 'Brick Owl 403' }];
+  const error = await tile({ total: 10, found: 7, open: 2 }, failed);
+  assert.deepEqual([error.status, error.sub_parts], ['error', [{ code: 'text', values: { text: 'Brick Owl 403' } }]]);
+  const names = Object.keys((await jobMonitor(context())).jobs);
+  assert.equal(names.indexOf('boIds'), names.indexOf('blIds') + 1, 'beside BrickLink');
 });
 
 test('a running mapping and open instructions; Brickset waits for tomorrow', async () => {

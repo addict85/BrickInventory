@@ -62,7 +62,7 @@ test('jump bars', { concurrency: 1, timeout: 420_000 }, async t => {
     for (const dark of [false, true])
       for (const [viewName, hash, bar] of [
         ['Konto', '#/konto', '#tab-profile .account-nav'],
-        ['Hintergrundarbeiten', '#/hintergrund', '#tab-monitor .account-nav'],
+        ['Jobs', '#/hintergrund', '#tab-monitor .account-nav'],
         ['Einstellungen', '#/verwaltung/benutzer', '#global-settings-grid > .settings-nav'],
       ].filter(([viewName]) => !(phone && viewName === 'Konto')))
         await t.test(`${width} px ${dark ? 'dark' : 'light'}: jump bar ${viewName} scrolls with the page`, async () => {
@@ -91,7 +91,7 @@ test('jump bars', { concurrency: 1, timeout: 420_000 }, async t => {
           assert.equal(m.position, 'static', 'Bar sticks instead of scrolling with the page');
           assert.ok(m.upper < m.want - 1, `Bar lies over the text: top ${m.upper} px, main bars end at ${m.want} px`);
           assert.equal(m.pageWider, false, 'Page wider than the window');
-          if (viewName !== 'Hintergrundarbeiten') return;
+          if (viewName !== 'Jobs') return;
           // A jump to the very top: the heading is in view and not below the main bars.
           await b.evaluate(`document.querySelector('${bar} a[data-arg="mon-t-quotas"]').click(); true`);
           await settle(400);

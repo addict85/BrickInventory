@@ -100,7 +100,7 @@ CREATE TABLE api_calls (
   api text NOT NULL,
   account_id integer NOT NULL DEFAULT 0,
   count integer NOT NULL DEFAULT 0,
-  CONSTRAINT api_calls_api_check CHECK ((api = ANY (ARRAY['bricklink'::text, 'rebrickable'::text, 'brickset'::text]))),
+  CONSTRAINT api_calls_api_check CHECK ((api = ANY (ARRAY['bricklink'::text, 'rebrickable'::text, 'brickset'::text, 'brickowl'::text]))),
   CONSTRAINT api_calls_count_check CHECK ((count >= 0)),
   CONSTRAINT api_calls_pkey PRIMARY KEY (day, api, account_id)
 );

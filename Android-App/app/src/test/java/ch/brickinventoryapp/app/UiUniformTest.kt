@@ -249,7 +249,7 @@ class UiUniformTest {
         val api = world.t.api
         val vm = MonitoringViewModel(testManagementRepository(api), testAccountRepository(api), world.t.messages, SavedStateHandle())
         runBlocking { vm.loadBackground() }
-        val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
+        val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, {})
         val background = vm.background.value
         show {
             MonitoringScreen(

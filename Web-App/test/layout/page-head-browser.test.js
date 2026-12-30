@@ -57,7 +57,7 @@ test('page heads', { concurrency: 1, timeout: 280_000 }, async t => {
     await b.evaluate(klick('.ntab[data-tab="monitor"]'));
     await until(
       `!!document.querySelector('#tab-monitor > .ph') && !!document.querySelector('#tab-settings > .ph')`,
-      'Hintergrundarbeiten',
+      'Jobs',
     );
     for (const [path, tab] of [
       ['katalog', 'catalog'],

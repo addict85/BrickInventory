@@ -518,8 +518,8 @@ Installationsordner sichert (rsync, NAS-Schnappschuss), schliesst `keys/` und
 „Sicherung“); `BACKUP_KEY_TARGET` legt ihn bei jedem Lauf an einen anderen Ort.
 
 Nach einer vollständigen Sicherung schreibt das Skript die Zeit nach
-`data/.last-backup`; die Verwaltung (Hintergrundarbeiten → Zwischenspeicher)
-zeigt daraus „Letzte Sicherung: vor N Tagen“ und mahnt ab einer Woche.
+`data/.last-backup`. `GET /api/v2/admin/cache-stats` liefert sie als `last_backup_at` für die eigene
+Überwachung; die Seiten der App zeigen sie nicht.
 
 <a id="backup-vollstaendig"></a>
 Das Skript bricht ab, statt unvollständig zu sichern: Ist unter `data/` etwas
@@ -753,7 +753,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   gesendete Änderungen bleiben auf dem Gerät und gehen danach hinaus. Ebenso enden Gastsitzungen von Freigaben
   in der App ohne Geräteschlüssel. Wer älteren Apps Zeit geben will, setzt vor dem Update einen späteren Tag,
   zum Beispiel `REQUEST_PROOF_REQUIRED_FROM=2027-02-01`.
-  Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
+  Die Verwaltung zeigt unter „Jobs“, wie viele Zugänge noch ungebunden sind. Mit
   `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Betrieb startet nur mit `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Schutz abschalten](#schutz-aus)), mit einem eigenen
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter und enden
   zudem nach `WEB_TOKEN_MAX_DAYS` (Vorgabe 30 Tage, bisher `TOKEN_MAX_DAYS`); ein bestehender

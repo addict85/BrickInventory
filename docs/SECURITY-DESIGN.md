@@ -604,7 +604,7 @@ sets both the same way.
     an unbound access receives `401 request_proof_required` with the hint to update the app
     and pair it again. `off` switches this off; operation then starts only with
     `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED` (`startBans()`, `protection-off`). How many living accesses are still unbound and from
-    when they end is shown by the administration under “Background work”
+    when they end is shown by the administration under “Jobs”
     (`GET /api/v2/admin/request-binding`). With a day set: a family
     without a key whose ten-minute window has passed receives 401 `request_proof_required` at every request and at the
     exchange and must sign in again — also one created after the day

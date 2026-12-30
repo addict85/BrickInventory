@@ -8,6 +8,7 @@
  *   C  the key sent as a query parameter → red: “the key stands in the header only”
  *   D  the status check of the price file removed → red: “a refused price file names the status”
  *   E  the full block not emptied after it was handed on → red: “a large price file comes in blocks”
+ *   F  the count() in options() removed → red: “every request counts, a used-up quota asks nothing”
  *
  * No prerequisites.
  */
@@ -44,6 +45,18 @@ test('without a key nothing is asked; a refused one names the status', async t =
   await assert.rejects(createBrickowl(clientsAccess()).checkBrickowlAccess(), /not configured/);
   assert.equal(stub.calls.length, 0);
   await assert.rejects(createBrickowl(access()).checkBrickowlAccess(), { status: 403 });
+});
+
+test('every request counts, a used-up quota asks nothing', async t => {
+  const stub = await httpsStub(t, (_c, res) => reply(res, 200, { boids: [] }));
+  const open = access();
+  await createBrickowl(open).brickowlIds('Gear', 'set_number');
+  await createBrickowl(open).brickowlLookup('Set', 'set_number', '1-1');
+  assert.deepEqual(open.seen.counted, ['brickowl', 'brickowl']);
+  const usedUp = clientsAccess({ keys: { brickowl_api_key: 'bo-secret' }, allowed: false });
+  await assert.rejects(createBrickowl(usedUp).brickowlIds('Gear', 'set_number'), /daily limit reached/);
+  await assert.rejects(all(createBrickowl(usedUp).brickowlPrices('set')), /daily limit reached/);
+  assert.equal(stub.calls.length, 2);
 });
 
 test('number lists, colours and a single look-up', async t => {

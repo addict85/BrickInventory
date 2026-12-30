@@ -191,7 +191,7 @@ find "$TARGET" \( -name 'data_*.tar.gz' -o -name 'data_*.tar.gz.age' \) -mtime "
 if [ -d "$DATA" ]; then
   date -u +%Y-%m-%dT%H:%M:%SZ > "$DATA/.last-backup.part" && chmod 644 "$DATA/.last-backup.part" \
     && mv "$DATA/.last-backup.part" "$DATA/.last-backup" \
-    || echo "[backup] Note: $DATA/.last-backup not written; the admin page then shows no backup." >&2
+    || echo "[backup] Note: $DATA/.last-backup not written; last_backup_at then stays as it was." >&2
 fi
 
 echo "[backup] done:"

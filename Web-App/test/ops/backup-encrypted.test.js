@@ -192,7 +192,7 @@ test('unencrypted only with BACKUP_PLAINTEXT=yes', t => {
   );
 });
 
-test('a complete backup leaves its time for the admin page, a refused one does not', async t => {
+test('a complete backup leaves its time for the monitoring, a refused one does not', async t => {
   const a = setup(t);
   const marker = path.join(a.work, 'data', '.last-backup');
   assert.notEqual(a.lauf('backup.sh', [a.target]).status, 0, 'without recipients the backup is refused');

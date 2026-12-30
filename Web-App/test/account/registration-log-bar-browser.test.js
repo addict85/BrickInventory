@@ -54,7 +54,7 @@ test('theme, log window, bottom bar and registration', { timeout: 300_000 }, asy
     for (const dark of [false, true]) {
       await b.evaluate(`document.documentElement.toggleAttribute('data-dark', ${dark});
         document.querySelector('.ntab[data-tab="monitor"]').click(); true`);
-      await until(`!!document.querySelector('[data-click="openLogViewer"]')`, 'Hintergrundarbeiten');
+      await until(`!!document.querySelector('[data-click="openLogViewer"]')`, 'Jobs');
       await b.evaluate(`window.open = () => { const f = document.createElement('iframe'); f.id = 'lv-rahmen';
         f.title = 'Protokoll'; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:2147483647';
         document.body.append(f); return f.contentWindow; };

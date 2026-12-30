@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringUiState
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.domain.ApiLimitsView
 import ch.brickinventoryapp.model.domain.CacheMetricsView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.resources.R
@@ -36,7 +37,7 @@ public class CacheEvents(
     public val design: (Design) -> Unit,
     public val cacheDuration: (Int) -> Unit,
     public val cacheClear: (Boolean) -> Unit,
-    public val limits: (rebrickable: Int, bricklink: Int, brickset: Int) -> Unit,
+    public val limits: (ApiLimitsView) -> Unit,
     /** Fetch numbers and settings again after a failure. */
     public val retry: () -> Unit = {},
 )

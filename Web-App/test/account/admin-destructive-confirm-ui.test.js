@@ -1,5 +1,5 @@
 /**
- * The administrator's destructive steps in "Hintergrundarbeiten" ask first: emptying a job kind names
+ * The administrator's destructive steps in "Jobs" ask first: emptying a job kind names
  * how many waiting jobs go (the regular scheduled run stays), removing a Brickset queue entry names the
  * set. Cancel sends nothing; a refusal shows the server's reason, not a generic "error while deleting".
  * Real bundle in jsdom.
