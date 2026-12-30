@@ -1,15 +1,14 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "npm run mutation (web-ci-nightly.yml): mutants in finances, parts and sets, killed by their test folders. The TAP runner runs each test file with node; per-test coverage picks the files that reach a mutant. One worker: the files share the test database. Below 80 % the run is red.",
+  "_comment": "npm run mutation (web-ci-nightly.yml): mutants in finances, parts and sets, killed by their test folders. The TAP runner runs each test file with node; per-test coverage picks the files that reach a mutant. One worker: the files share the test database. The browser files are left out inside each pattern: the runner takes a leading '!' for a pattern of its own and would run them after all. Below 80 % the run is red.",
   "packageManager": "npm",
   "mutate": ["src/finances/**/*.ts", "src/parts/**/*.ts", "src/sets/**/*.ts"],
   "testRunner": "tap",
   "tap": {
     "testFiles": [
-      "test/finances/*.test.js",
-      "test/parts/*.test.js",
-      "test/collection/*.test.js",
-      "!test/**/*-browser.test.js"
+      "test/finances/!(*-browser).test.js",
+      "test/parts/!(*-browser).test.js",
+      "test/collection/!(*-browser).test.js"
     ],
     "nodeArgs": ["--require", "./test/helpers/text-output.js", "-r", "{{hookFile}}", "--test-reporter=tap"],
     "forceBail": true

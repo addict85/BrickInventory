@@ -2,10 +2,10 @@ Counter-check A of Web-App/test/finances/price-curves-db.test.js
 Breaks: a second price of a month is appended instead of replacing the first
 Red: every kind of write
 
-diff --git a/Web-App/db/migrations/0314-price-curves.sql b/Web-App/db/migrations/0314-price-curves.sql
---- a/Web-App/db/migrations/0314-price-curves.sql
-+++ b/Web-App/db/migrations/0314-price-curves.sql
-@@ -98,8 +98,7 @@
+diff --git a/Web-App/db/migrations/0323-price-services.sql b/Web-App/db/migrations/0323-price-services.sql
+--- a/Web-App/db/migrations/0323-price-services.sql
++++ b/Web-App/db/migrations/0323-price-services.sql
+@@ -111,8 +111,7 @@
           SET (month_at, month_price, recent_at, recent_price) = (
                 SELECT c.month_at[:k.kept] || t.at, c.month_price[:k.kept] || t.price,
                        c.recent_at[k.aged + 1:] || t.at, c.recent_price[k.aged + 1:] || t.price
