@@ -55,6 +55,11 @@ speichern; der nächste Preislauf holt sie. Zurück auf eine ältere Fassung geh
 - Barcode-Suche bei UPCitemdb. Eine gescannte Schachtel wird im eigenen Katalog, bei Rebrickable und bei Brickset gesucht;
   einen Code, den keiner davon kennt, meldet die App als nicht gefunden, und du gibst die Set-Nummer selbst ein.
 
+### Sicherheit
+
+- `minimatch`, eine Bibliothek im ZIP-Datenexport, ist auf eine Fassung ohne die Schwachstelle GHSA-p9q2-3w37-w9wr
+  aktualisiert.
+
 ## [2.3.1] - 2026-12-29
 
 ### Behoben

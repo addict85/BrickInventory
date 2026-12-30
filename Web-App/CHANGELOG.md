@@ -54,6 +54,10 @@ next price run fetches them. Going back to an older version afterwards needs the
 - Barcode lookup at UPCitemdb. A scanned box is looked up in your own catalog, at Rebrickable and at Brickset; a code
   none of them knows is reported as not found, and you enter the set number yourself.
 
+### Security
+
+- `minimatch`, a library in the ZIP data export, is updated to a version without the vulnerability GHSA-p9q2-3w37-w9wr.
+
 ## [2.3.1] - 2026-12-29
 
 ### Fixed
