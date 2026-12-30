@@ -185,6 +185,8 @@ export const PriceHistoryResponse = z.looseObject({
   success: z.boolean(),
   /** Whose market prices these are; the clients name it with a link, as Brick Owl's terms ask. */
   ...added({ price_service: z.enum(['bricklink', 'brickowl']) }),
+  /** The other service, while prices recorded before a switch are still in the history; named the same way. */
+  older_price_service: z.enum(['bricklink', 'brickowl']).optional(),
   /** Only for the set. */
   set_number: z.string().optional(),
   /** Only for the set: whether market prices (and so price alerts) can arrive at all. */

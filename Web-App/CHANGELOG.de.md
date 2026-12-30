@@ -23,6 +23,13 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Geändert
+
+- Nach einem Wechsel zwischen BrickLink und Brick Owl geht der Preisverlauf weiter: Die früheren Preise des anderen
+  Dienstes bleiben in den Details von Sets, Teilen und Minifiguren und in der Wertkurve der Finanzen, und beide Dienste
+  werden genannt. Der heutige Preis kommt weiterhin nur vom gewählten Dienst, und Gewinn oder Veränderung seit gestern
+  werden nur innerhalb eines Dienstes berechnet.
+
 ## [2.5.1] - 2026-12-30
 
 2.5.0 gibt es nicht: Das Etikett wurde gesetzt, bevor die Fassung bereit war, und es erschien kein Image dazu.

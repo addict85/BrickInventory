@@ -1,5 +1,8 @@
 import type { DbInterface } from '../../../db/database';
-import { currentPrices, marketPriceSql } from '../readPort';
+import { currentPrices, FROM_CHOSEN, marketPriceSql } from '../readPort';
+
+/** Both services' prices: a switch does not start the history anew. On a day with both, the one in use counts. */
+const NEWEST_PER_DAY = `ORDER BY to_char(recorded_at, 'YYYY-MM-DD') ASC, ${FROM_CHOSEN} DESC, recorded_at DESC`;
 
 export function dailyPricesForSet(db: DbInterface, setNumber: string, currency: string, condition: string) {
   return db.all<{
@@ -8,13 +11,14 @@ export function dailyPricesForSet(db: DbInterface, setNumber: string, currency: 
     min_price: number | null;
     max_price: number | null;
     recorded_at: string;
+    chosen: boolean;
   }>(
     `SELECT DISTINCT ON (to_char(recorded_at, 'YYYY-MM-DD'))
             qty_avg_price, avg_price, min_price, max_price,
-            to_char(recorded_at, 'YYYY-MM-DD') AS recorded_at
-       FROM ${currentPrices('price_history')} h
+            to_char(recorded_at, 'YYYY-MM-DD') AS recorded_at, ${FROM_CHOSEN} AS chosen
+       FROM price_history
       WHERE set_number = $1 AND currency_code = $2 AND condition = $3
-      ORDER BY to_char(recorded_at, 'YYYY-MM-DD') ASC, recorded_at DESC`,
+      ${NEWEST_PER_DAY}`,
     [setNumber, currency, condition],
   );
 }
@@ -58,12 +62,12 @@ export function manualSeries(
   currency: string,
   cond: 'N' | 'U',
 ) {
-  return db.all<{ avg_price: number | null; qty_avg_price: number | null; recorded_at: string }>(
+  return db.all<{ avg_price: number | null; qty_avg_price: number | null; recorded_at: string; chosen: boolean }>(
     `SELECT DISTINCT ON (to_char(recorded_at, 'YYYY-MM-DD'))
-            avg_price, qty_avg_price, to_char(recorded_at, 'YYYY-MM-DD') AS recorded_at
-       FROM ${currentPrices(PRICE_TABLES[kind].history)} h
+            avg_price, qty_avg_price, to_char(recorded_at, 'YYYY-MM-DD') AS recorded_at, ${FROM_CHOSEN} AS chosen
+       FROM ${PRICE_TABLES[kind].history}
       WHERE ${keySql} AND currency_code = $${keyVals.length + 1} AND condition = $${keyVals.length + 2}
-      ORDER BY to_char(recorded_at, 'YYYY-MM-DD') ASC, recorded_at DESC`,
+      ${NEWEST_PER_DAY}`,
     [...keyVals, currency, cond],
   );
 }

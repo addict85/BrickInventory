@@ -72,6 +72,28 @@ function pricesPerBucket(row: HistorySeries, { dates, bucketOf }: Calendar): Flo
   return prices;
 }
 
+/** One series per item and condition from both price services: what the other one recorded before a switch goes on
+ * as history, and on a day with both the one in use counts. Items without a price there today never get here (basisOf()
+ * in overview.ts), so an old price cannot end in a loss that is none. */
+function joined(rows: HistorySeries[]): HistorySeries[] {
+  if (rows.every(r => r.chosen)) return rows;
+  const perItem = new Map<string, HistorySeries[]>();
+  for (const r of rows) {
+    const key = `${itemKey(r)}|${r.condition}`;
+    perItem.set(key, [...(perItem.get(key) ?? []), r]);
+  }
+  return [...perItem.values()].map(parts => {
+    if (parts.length === 1) return parts[0]!;
+    const points = parts
+      .flatMap(r => r.days.map((day, n) => ({ day, price: r.prices[n]!, chosen: r.chosen })))
+      .sort((a, b) => (a.day === b.day ? Number(a.chosen) - Number(b.chosen) : a.day < b.day ? -1 : 1));
+    const first = parts.reduce((a, b) =>
+      b.first_day < a.first_day || (b.first_day === a.first_day && b.chosen) ? b : a,
+    );
+    return { ...first, days: points.map(p => p.day), prices: points.map(p => p.price) };
+  });
+}
+
 /** The value of the positions at every bucket of the series, weighted per condition like the cards; a position
  * without history is flat at today's price. */
 function valueOver(
@@ -88,40 +110,42 @@ function valueOver(
 }
 
 /** The curve of a period, and with it the one by day the change since the day before is read from: a curve by
- * month has no yesterday. Both end at `endValue`, where the cards stand. */
+ * month has no yesterday, and one across a switch of the price service would show the difference between two markets
+ * as a change of the day. Both end at `endValue`, where the cards stand. `mixed`: the other service's prices are in it. */
 export async function valueCurve(
   k: FinancesContext,
   currency: string,
   positions: Position[],
   period: Period,
   endValue: number,
-): Promise<{ points: CurvePoint[]; resolution: 'day' | 'month'; daily: CurvePoint[] }> {
+): Promise<{ points: CurvePoint[]; resolution: 'day' | 'month'; daily: CurvePoint[]; mixed: boolean }> {
   const end = { date: dayOf(k.clock.date()), value: endValue };
-  if (!positions.length) return { points: [], resolution: 'day', daily: [] };
+  if (!positions.length) return { points: [], resolution: 'day', daily: [], mixed: false };
   const keys = keysOf(positions);
-  if (period === 'week' || period === 'month') {
-    const points = valueOver(
-      positions,
-      await k.portfolioCurve.daySeries(currency, keys, WINDOW_DAYS[period]),
-      sameDay,
-      end,
-    );
-    return { points, resolution: 'day', daily: points };
-  }
-  const rows = await k.portfolioCurve.monthSeries(currency, keys, WINDOW_DAYS[period]);
+  const byDay = (read: HistorySeries[]) => {
+    const rows = joined(read);
+    const points = valueOver(positions, rows, sameDay, end);
+    const own = read.filter(r => r.chosen);
+    const mixed = own.length < read.length;
+    const daily = mixed ? valueOver(positions, own, sameDay, end) : points;
+    return { points, resolution: 'day' as const, daily, mixed };
+  };
+  if (period === 'week' || period === 'month')
+    return byDay(await k.portfolioCurve.daySeries(currency, keys, WINDOW_DAYS[period]));
+  const read = await k.portfolioCurve.monthSeries(currency, keys, WINDOW_DAYS[period]);
+  const rows = joined(read);
   if (new Set(daysOf(rows).map(monthOf)).size < 2) {
     // One month only says nothing about a trend: then by day, as in the shorter periods.
-    const whole = await k.portfolioCurve.wholeSeries(currency, keys, WINDOW_DAYS[period]);
-    const points = valueOver(positions, whole, sameDay, end);
-    return { points, resolution: 'day', daily: points };
+    return byDay(await k.portfolioCurve.wholeSeries(currency, keys, WINDOW_DAYS[period]));
   }
-  const recent = rows
-    .filter(r => r.recent.days.length)
+  const recent = read
+    .filter(r => r.chosen && r.recent.days.length)
     .map(r => ({ ...r, ...r.recent, first_day: r.recent.days[0]!, first_price: r.recent.prices[0]! }));
   return {
     points: valueOver(positions, rows, monthOf, end),
     resolution: 'month',
     daily: valueOver(positions, recent, sameDay, end),
+    mixed: read.some(r => !r.chosen),
   };
 }
 

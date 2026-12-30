@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/finances/price-service-switch-db.test.js
+Breaks: the gain is measured against the other service's first price
+Red: a gain within one service
+
+diff --git a/Web-App/src/finances/priceHistory.ts b/Web-App/src/finances/priceHistory.ts
+--- a/Web-App/src/finances/priceHistory.ts
++++ b/Web-App/src/finances/priceHistory.ts
+@@ -136,7 +136,7 @@ export async function priceHistorySet(
+   // higher one in each case; without a purchase price against the oldest market price of the same service:
+   // the difference between two markets is no gain.
+   const own = condition === 'U' ? historyUsed : historyNew;
+-  const firstMarket = own.find(p => !p.is_purchase_price && p.chosen);
++  const firstMarket = own.find(p => !p.is_purchase_price);
+   const firstHistPrice = marketPriceFrom(firstMarket) ?? 0;
+   const baselinePrice = hasCost ? purchasePrice : firstHistPrice;
+   const baselineHas = hasCost || firstHistPrice > 0;

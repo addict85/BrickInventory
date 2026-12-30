@@ -4,7 +4,7 @@ import { profitLossSnapshot, valuationVersion, type Position } from './calculati
 import { valueCurve, type Period } from './portfolio/curve';
 import { niceTicks, timeFraction, timeTicks } from './portfolio/axes';
 import { inTenThousandths, toCents } from '../contract/money';
-import { activePriceService } from './priceService';
+import { activePriceService, otherPriceService } from './priceService';
 import type { FinancesContext } from './context';
 import { Cache } from '../infra/cache';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -198,6 +198,12 @@ function snapshotView(snap: Snapshot, basis: ReturnType<typeof basisOf>, daily: 
   };
 }
 
+/** Whose prices the answer shows: the service in use, and the other one while the curve still holds its prices. */
+async function servicesOf(k: FinancesContext, mixed: boolean) {
+  const service = await activePriceService(k);
+  return { price_service: service, older_price_service: mixed ? otherPriceService(service) : undefined };
+}
+
 /** ONE snapshot per request: cards, counts, price range and chart from the same calculation,
  * so the chart's last point is the market value of the cards and both apps show one picture.
  * `pieces` adds the valued parts and figures the snapshot computed anyway (the web's finance table);
@@ -215,7 +221,7 @@ export async function financeOverview(
     const curve = await valueCurve(k, currency, last.rows, period, cards.market_value);
     return {
       as_of: new Date(k.clock.now()).toISOString(),
-      price_service: await activePriceService(k),
+      ...(await servicesOf(k, curve.mixed)),
       ...last.view,
       chart: chartOf(curve.points, curve.resolution, period, cards.cost_basis),
       pieces: undefined as PieceRows | undefined,
@@ -229,7 +235,7 @@ export async function financeOverview(
   curveBases(k).set(basisKey(viewerId, snap.uids, snap.currency, snap.version), { rows: basis.rows, view });
   return {
     as_of: new Date(k.clock.now()).toISOString(),
-    price_service: await activePriceService(k),
+    ...(await servicesOf(k, curve.mixed)),
     ...view,
     chart: chartOf(curve.points, curve.resolution, period, view.cards.cost_basis),
     pieces: options.pieces

@@ -23,6 +23,13 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Changed
+
+- After a switch between BrickLink and Brick Owl the price history goes on: the prices the other service recorded
+  before stay in the set, part and minifigure details and in the value curve of the finances, and both services are
+  named. Today's price still comes from the chosen service only, and a gain or the change since yesterday is only
+  worked out within one service.
+
 ## [2.5.1] - 2026-12-30
 
 There is no 2.5.0: its tag was set before the version was ready, and no image was published under it.

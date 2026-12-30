@@ -1568,6 +1568,7 @@ window.I18N_FR = {
   'finance.sum_without_purchase': 'Somme ({n} sans prix d’achat)',
   'finance.no_access': 'Sans accès au service de prix, il n’y a pas de prix du marché.',
   'price.source': 'Prix du marché de',
+  'price.source_older': 'prix plus anciens de',
   'finance.no_access_enter': 'Saisir l’accès',
   'finance.no_access_ask': 'Demande à l’administrateur.',
   'detail.pieces_catalog': 'Pièces selon le catalogue',

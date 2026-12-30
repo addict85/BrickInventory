@@ -1587,6 +1587,7 @@ window.I18N_EN = {
   'finance.sum_without_purchase': 'Sum ({n} without purchase price)',
   'finance.no_access': 'Without access to the price service there are no market prices.',
   'price.source': 'Market prices from',
+  'price.source_older': 'older prices from',
   'finance.no_access_enter': 'Enter access',
   'finance.no_access_ask': 'Please ask the administrator.',
   'detail.pieces_catalog': 'Parts per catalogue',

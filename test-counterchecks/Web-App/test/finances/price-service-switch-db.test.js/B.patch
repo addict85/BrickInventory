@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/finances/price-service-switch-db.test.js
+Breaks: on a day with both services the later row counts
+Red: the set keeps its history
+
+diff --git a/Web-App/src/finances/repository/priceHistory.ts b/Web-App/src/finances/repository/priceHistory.ts
+--- a/Web-App/src/finances/repository/priceHistory.ts
++++ b/Web-App/src/finances/repository/priceHistory.ts
+@@ -2,7 +2,7 @@ import type { DbInterface } from '../../../db/database';
+ import { currentPrices, FROM_CHOSEN, marketPriceSql } from '../readPort';
+ 
+ /** Both services' prices: a switch does not start the history anew. On a day with both, the one in use counts. */
+-const NEWEST_PER_DAY = `ORDER BY to_char(recorded_at, 'YYYY-MM-DD') ASC, ${FROM_CHOSEN} DESC, recorded_at DESC`;
++const NEWEST_PER_DAY = `ORDER BY to_char(recorded_at, 'YYYY-MM-DD') ASC, recorded_at DESC`;
+ 
+ export function dailyPricesForSet(db: DbInterface, setNumber: string, currency: string, condition: string) {
+   return db.all<{

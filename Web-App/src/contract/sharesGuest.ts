@@ -81,6 +81,8 @@ export const GuestPriceHistoryResponse = z.looseObject({
   success: z.literal(true),
   /** As in the owner's history: the guest reads whose prices these are. */
   ...added({ price_service: z.enum(['bricklink', 'brickowl']) }),
+  /** The other service, while prices recorded before a switch are still in the history; named the same way. */
+  older_price_service: z.enum(['bricklink', 'brickowl']).optional(),
   /** The newest market price per condition, as the owner's history sends it. */
   ...added({
     set_number: z.string(),

@@ -238,6 +238,7 @@ export async function guestHistory(k: SharesContext, g: Guest, setNumber: string
   return {
     set_number: setNumber,
     price_service: h.price_service,
+    older_price_service: h.older_price_service,
     current,
     currency: h.currency,
     history_new,

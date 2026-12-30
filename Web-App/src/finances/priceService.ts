@@ -12,6 +12,10 @@ const SOURCES: Record<PriceService, PriceSource> = { bricklink: bricklinkPrices,
 export const activePriceService = (k: FinancesContext): Promise<PriceService> =>
   k.settings.globalSetting('price_service');
 
+/** The service not in use, whose name a history needs that still holds its prices. */
+export const otherPriceService = (service: PriceService): PriceService =>
+  service === 'brickowl' ? 'bricklink' : 'brickowl';
+
 export const activePriceSource = async (k: FinancesContext): Promise<PriceSource> =>
   SOURCES[await activePriceService(k)];
 

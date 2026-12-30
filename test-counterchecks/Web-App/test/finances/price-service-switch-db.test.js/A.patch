@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/finances/price-service-switch-db.test.js
+Breaks: the set's history holds only the service in use
+Red: the set keeps its history
+
+diff --git a/Web-App/src/finances/repository/priceHistory.ts b/Web-App/src/finances/repository/priceHistory.ts
+--- a/Web-App/src/finances/repository/priceHistory.ts
++++ b/Web-App/src/finances/repository/priceHistory.ts
+@@ -16,7 +16,7 @@ export function dailyPricesForSet(db: DbInterface, setNumber: string, currency:
+     `SELECT DISTINCT ON (to_char(recorded_at, 'YYYY-MM-DD'))
+             qty_avg_price, avg_price, min_price, max_price,
+             to_char(recorded_at, 'YYYY-MM-DD') AS recorded_at, ${FROM_CHOSEN} AS chosen
+-       FROM price_history
++       FROM ${currentPrices('price_history')} h
+       WHERE set_number = $1 AND currency_code = $2 AND condition = $3
+       ${NEWEST_PER_DAY}`,
+     [setNumber, currency, condition],

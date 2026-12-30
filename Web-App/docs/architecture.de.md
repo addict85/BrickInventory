@@ -120,12 +120,13 @@ ein abgebildeter Typ verlöre.
   eigenen Rechnung.
 - **Preisverlauf:** eine Zeile je Artikel, Zustand, Währung, Preisdienst und UTC-Tag (der eindeutige Index
   `idx_*_price_history_source_day` bedient jede Abfrage). Gelesen werden Preise über `currentPrices()`
-  (`src/finances/readPort.ts`), das nur die Zeilen des gewählten Dienstes übrig lässt; BrickLink antwortet je Artikel,
+  (`src/finances/readPort.ts`), das nur die Zeilen des gewählten Dienstes übrig lässt; ein Verlauf über die Zeit (Dialoge, Wertkurve) liest beide Dienste
+  und geht darum nach einem Wechsel weiter, während Gewinn und Tagesänderung innerhalb eines Dienstes vergleichen; BrickLink antwortet je Artikel,
   Brick Owl aus seiner Tagesdatei in `bo_prices` (`src/finances/brickowlSync.ts`). Beide stehen hinter einer Schnittstelle, `src/finances/priceSource/source.ts`; nur `src/finances/priceService.ts` weiss, welche Dienste es gibt und welcher gewählt ist. Die tägliche Bereinigung (`src/finances/priceHistory.ts`) dünnt
   alles, was älter als 90 Tage ist, auf einen Preis pro Woche aus. Der letzte Preis eines Monats und der erste eines
   Artikels bleiben immer: Den einen liest die Wertkurve, am anderen misst sich ein Artikel ohne Kaufpreis. Was eine
   Kurve von jedem Verlauf braucht (erster Preis, letzter Preis je Monat, die letzten 35 Tage), steht in `price_curves`
-  bereit, eine Zeile je Artikel; Trigger auf den Verläufen halten es nach (Migration 0314), kein Code schreibt es.
+  bereit, eine Zeile je Artikel und Dienst; Trigger auf den Verläufen halten es nach (Migration 0314), kein Code schreibt es.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
   nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
 

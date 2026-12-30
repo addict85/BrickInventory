@@ -9,18 +9,14 @@ export function marketPriceSql(t = ''): string {
   return `(CASE WHEN ${p}avg_price > 0 THEN ${p}avg_price WHEN ${p}qty_avg_price > 0 THEN ${p}qty_avg_price END)`;
 }
 
-/** The rows of a price table that belong to the price service in use (migration 0323). Every read goes through it:
- * without it a set would show BrickLink's and Brick Owl's price side by side. The subquery asks for the service
- * once per statement, not once per row. */
-export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table} WHERE source = (SELECT price_source()))`;
-type PriceTable =
-  | 'price_cache'
-  | 'part_price_cache'
-  | 'minifig_price_cache'
-  | 'price_history'
-  | 'part_price_history'
-  | 'minifig_price_history'
-  | 'price_curves';
+/** Whether the row's price is the service's in use; asked once per statement, not once per row. */
+export const FROM_CHOSEN = 'source = (SELECT price_source())';
+
+/** The rows of a price table that belong to the price service in use (migration 0323). Every read of a price goes
+ * through it: without it a set would show BrickLink's and Brick Owl's price side by side. Only a history over time
+ * (priceHistory.ts, portfolioCurve.ts) reads both, so that it does not start anew with a switch. */
+export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table} WHERE ${FROM_CHOSEN})`;
+type PriceTable = 'price_cache' | 'part_price_cache' | 'minifig_price_cache' | 'price_history';
 
 /** The set price cache (src/finances): set_number, condition, currency_code, the prices, fetched_at. */
 export const setPriceCache = () =>

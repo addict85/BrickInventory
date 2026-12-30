@@ -1567,6 +1567,7 @@ window.I18N_IT = {
   'finance.sum_without_purchase': 'Somma ({n} senza prezzo d’acquisto)',
   'finance.no_access': 'Senza accesso al servizio dei prezzi non ci sono prezzi di mercato.',
   'price.source': 'Prezzi di mercato di',
+  'price.source_older': 'prezzi precedenti di',
   'finance.no_access_enter': 'Inserisci accesso',
   'finance.no_access_ask': 'Chiedi all’amministratore.',
   'detail.pieces_catalog': 'Pezzi secondo il catalogo',
