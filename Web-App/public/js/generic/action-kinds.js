@@ -102,7 +102,6 @@ export const WRITING_ACTIONS = new Set([
   'saveAppDesign',
   'saveCacheTtl',
   'savePriceService',
-  'saveBrickowlKey',
   'saveSetLocation',
   'saveStandardState',
   'saveDefaultCurrency',

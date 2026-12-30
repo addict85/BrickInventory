@@ -247,12 +247,25 @@ test('the German texts the page loads speak plain language, not jargon', async (
   // BrickLink labels it on its own page, so that the value lands in the right field.
   const JARGON = /\bToken\b|\bHTTP\b|Timeout|Konsole|\bJobs?\b|Job-|\(Code \d|Material You|Verarbeite:/;
   const BRICKLINK_LABELS = new Set(['settings.bl.tv', 'settings.bl.ts']);
+  // “Jobs” is the name of the administrator's page; elsewhere the word stays out.
+  const PAGE_NAME = new Set([
+    'catalog.to_sync',
+    'catalog.empty_hint',
+    'nav.monitoring',
+    'list.server_error_admin',
+    'more.monitor',
+  ]);
   const o = await openUi({}, { language: 'de' });
   try {
     await o.waitFor(() => o.d.documentElement.lang === 'de');
     const texts = Object.entries(o.w.I18N_DE ?? {});
     assert.ok(texts.length > 1000, `only ${texts.length} texts loaded — does the page still load de.js?`);
-    const hits = texts.filter(([k, v]) => !BRICKLINK_LABELS.has(k) && JARGON.test(String(v))).map(([k]) => k);
+    const hits = texts
+      .filter(
+        ([k, v]) =>
+          !BRICKLINK_LABELS.has(k) && JARGON.test(PAGE_NAME.has(k) ? String(v).replace(/\bJobs\b/, '') : String(v)),
+      )
+      .map(([k]) => k);
     assert.deepEqual(hits, []);
     assert.deepEqual(
       [...BRICKLINK_LABELS].filter(k => !JARGON.test(String(o.w.I18N_DE[k]))),

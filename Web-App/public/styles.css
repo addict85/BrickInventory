@@ -481,7 +481,8 @@
        scroll container a sticky head would measure from. On the phone rows become cards (mobile.css). With
        large font the box would leave a few rows between the bars: then the page scrolls alone (min-height in em). */
     @media (min-width:641px) and (min-height:30em){
-      main .tw:has(> .dt > thead){max-height:calc(100dvh - var(--bar-top,7.5rem) - 1.5rem);overflow:auto}
+      /* The job kinds are a short, fixed list: a scroll area of its own would hide its last buttons. */
+      main .tw:has(> .dt:not(.mon-kinds) > thead){max-height:calc(100dvh - var(--bar-top,7.5rem) - 1.5rem);overflow:auto}
       main .tw > .dt > thead th{position:sticky;top:0;z-index:2}
     }
     .fin-search-row{display:flex;margin:0 0 .75rem}
@@ -1411,9 +1412,8 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .mon-role{display:inline-block;font-size:var(--fs-1);font-weight:600;color:var(--txt);border:1px solid var(--bdr);border-radius:999px;padding:0 .5rem;white-space:nowrap}
 p.mon-quiet{margin:0 0 .35rem}
 .mon-warning{color:var(--r700);font-size:var(--fs-2);display:flex;gap:.35rem;align-items:center;margin:0 0 .5rem}
-/* The four services stand in one row; on a phone two by two, where a quarter is too narrow for "0 / 25'000". */
-.mon-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
-@media(max-width:40em){.mon-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The four services stand in one row wherever a quarter holds "0 / 25'000"; in rem, so a large font counts too. */
+.mon-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8rem,25% - .75rem)),1fr));gap:.75rem}
 .mon-tile{min-width:0;border:1px solid var(--bdr);border-radius:8px;padding:.75rem 1rem;background:var(--sur)}
 .mon-tile-l{font-size:var(--fs-2);color:var(--mut);font-weight:600}
 .mon-tile-v{font-size:var(--fs-5);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--txt)}

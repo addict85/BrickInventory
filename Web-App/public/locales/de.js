@@ -1419,7 +1419,7 @@ window.I18N_DE = {
   'gallery.stat.minifigs_one': 'Minifigur',
   'gallery.stat.instructions': 'Anleitungen',
   'gallery.stat.instructions_one': 'Anleitung',
-  'csv.waiting': 'Wartet auf andere Jobs …',
+  'csv.waiting': 'Wartet auf andere Aufträge …',
   'csv.row': 'Zeile {n}',
   'csv.rows_read': '{n} Zeilen gelesen',
   'csv.rows_read_one': '1 Zeile gelesen',

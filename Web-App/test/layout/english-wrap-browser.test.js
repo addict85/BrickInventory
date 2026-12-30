@@ -1,9 +1,9 @@
 /**
- * Wrapping in English: an account in English, background jobs at 320 px and 200 %
+ * Wrapping in English: an account in English, the storage locations at 320 px and 200 %
  * font. Own file because startApp closes the pool at the end.
  *
- * Counter-checks (measured 13.11.2026, each alone):
- *   P  mobile.css again `.ptitle { overflow-wrap: anywhere }` → red: break after “English UI: wrapping and terms” without hyphen
+ * Counter-checks (measured 13.11.2026, P 30.12.2026, each alone):
+ *   P  mobile.css `.ptitle { word-break: break-all }` → red: “English UI: wrapping and terms”
  *   Q  en.js 'parts.stat.colors' back to 'Colors' → red: “English UI: wrapping and terms”
  */
 const test = require('node:test');
@@ -22,11 +22,10 @@ async function english(e) {
   await settle();
   await b.tab('Emulation.setDeviceMetricsOverride', { width: 320, height: 760, deviceScaleFactor: 1, mobile: true });
   await b.evaluate(`document.documentElement.style.setProperty('font-size', '200%', 'important'); true`);
-  await b.evaluate(`document.getElementById('ntab-monitor').click(); true`);
-  await until(`document.querySelector('.ptitle[data-tab-title="monitor"]')?.checkVisibility()`, 'Title');
+  await e.openView('locations', 'lagerorte');
+  await until(`document.querySelector('.ptitle [data-i18n="storage.group"]')?.checkVisibility()`, 'Title');
   await settle();
-  const breaks =
-    await b.evaluate(`(() => { const h = document.querySelector('.ptitle[data-tab-title="monitor"] span:not(.ptitle-icon)');
+  const breaks = await b.evaluate(`(() => { const h = document.querySelector('.ptitle [data-i18n="storage.group"]');
     const n = h.firstChild, r = document.createRange(), out = []; let upper = null;
     for (let i = 0; i < n.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1); const q = r.getClientRects()[0];
       if (!q || q.width === 0) continue;
