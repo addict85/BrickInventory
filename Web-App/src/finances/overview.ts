@@ -4,6 +4,7 @@ import { profitLossSnapshot, valuationVersion, type Position } from './calculati
 import { valueCurve, type Period } from './portfolio/curve';
 import { niceTicks, timeFraction, timeTicks } from './portfolio/axes';
 import { inTenThousandths, toCents } from '../contract/money';
+import { activePriceService } from './priceService';
 import type { FinancesContext } from './context';
 import { Cache } from '../infra/cache';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -214,6 +215,7 @@ export async function financeOverview(
     const curve = await valueCurve(k, currency, last.rows, period, cards.market_value);
     return {
       as_of: new Date(k.clock.now()).toISOString(),
+      price_service: await activePriceService(k),
       ...last.view,
       chart: chartOf(curve.points, curve.resolution, period, cards.cost_basis),
       pieces: undefined as PieceRows | undefined,
@@ -227,6 +229,7 @@ export async function financeOverview(
   curveBases(k).set(basisKey(viewerId, snap.uids, snap.currency, snap.version), { rows: basis.rows, view });
   return {
     as_of: new Date(k.clock.now()).toISOString(),
+    price_service: await activePriceService(k),
     ...view,
     chart: chartOf(curve.points, curve.resolution, period, view.cards.cost_basis),
     pieces: options.pieces

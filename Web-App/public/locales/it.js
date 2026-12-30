@@ -607,9 +607,9 @@ window.I18N_IT = {
   'detail.alert_armed': 'attivo',
   'detail.alert_fired': 'inviato — di nuovo attivo non appena il prezzo torna indietro',
   'detail.alert_no_access':
-    'Senza accesso BrickLink non arrivano prezzi di mercato, quindi un avviso di prezzo non può mai scattare.',
-  'detail.alert_unavailable': 'non disponibile – manca l’accesso BrickLink, espandi per inserirlo',
-  'detail.alert_unavailable_ask': 'non disponibile – manca l’accesso BrickLink, chiedi all’amministratore',
+    'Senza accesso al servizio dei prezzi non arrivano prezzi di mercato, quindi un avviso di prezzo non può mai scattare.',
+  'detail.alert_unavailable': 'non disponibile – manca l’accesso al servizio dei prezzi, espandi per inserirlo',
+  'detail.alert_unavailable_ask': 'non disponibile – manca l’accesso al servizio dei prezzi, chiedi all’amministratore',
   'detail.storage_ph': 'ad es. scatola 3',
   'detail.storage_none': 'Nessuna ubicazione',
   'detail.storage_new': '＋ nuova ubicazione …',
@@ -756,6 +756,7 @@ window.I18N_IT = {
   'monitor.kind.csv_sync': 'Catalogo Rebrickable',
   'monitor.kind.prices': 'Aggiorna prezzi',
   'monitor.kind.prices_reload': 'Recupera i prezzi mancanti',
+  'monitor.kind.brickowl': 'Carica prezzi e numeri da Brick Owl',
   'monitor.kind.account_files': 'Rimuovi i file degli account eliminati',
   'monitor.kind.catalog_catch_up': 'Aggiorna il catalogo dei pezzi',
   'monitor.kind.parts_summary': 'Ricostruisci il riepilogo dei pezzi',
@@ -928,7 +929,7 @@ window.I18N_IT = {
   'finance.comparable_hint':
     'Gli elementi confrontabili hanno sia un prezzo d’acquisto sia un prezzo di mercato; solo la loro differenza è un guadagno o una perdita.',
   'finance.stat.value': 'Valore di mercato',
-  'finance.stat.value_hint': 'Al prezzo medio di BrickLink',
+  'finance.stat.value_hint': 'Al prezzo medio di mercato',
   'finance.not_converted': 'non convertito',
   'finance.basis.computed': 'Valutati: {n} elementi su {of} (con prezzo d’acquisto e di mercato).',
   'finance.basis.without_market': '{n} elementi senza prezzo di mercato non inclusi (prezzo d’acquisto {amount})',
@@ -974,7 +975,8 @@ window.I18N_IT = {
   'finance.not_loaded': 'Prezzi non ancora caricati',
   'finance.not_loaded_text': 'I prezzi vengono caricati non appena questa scheda è aperta.',
   'finance.price_status': 'Stato dei prezzi',
-  'finance.price_none': 'Nessun prezzo di mercato noto — BrickLink non riporta né vendite né offerte per questo stato',
+  'finance.price_none':
+    'Nessun prezzo di mercato noto — il servizio dei prezzi non riporta né vendite né offerte per questo stato',
   'finance.price_unknown_bl': 'BrickLink non elenca (ancora) questo set — nuova verifica dopo 7 giorni',
   'finance.price_failed': 'Non è stato possibile caricare il prezzo di mercato',
   'finance.no_market_price': 'nessun prezzo di mercato',
@@ -1197,9 +1199,9 @@ window.I18N_IT = {
   'log.auto': 'Auto',
   'log.stop': 'Ferma',
   'price.from_other_condition_new':
-    'Prezzo d’acquisto ripreso dal prezzo di mercato «nuovo» — BrickLink non ha un prezzo per «usato».',
+    'Prezzo d’acquisto ripreso dal prezzo di mercato «nuovo» — il servizio dei prezzi non ha un prezzo per «usato».',
   'price.from_other_condition_used':
-    'Prezzo d’acquisto ripreso dal prezzo di mercato «usato» — BrickLink non ha un prezzo per «nuovo».',
+    'Prezzo d’acquisto ripreso dal prezzo di mercato «usato» — il servizio dei prezzi non ha un prezzo per «nuovo».',
   'vouchers.number': 'Numero del buono *',
   'menu.account': 'Menu dell’account',
   'vouchers.pin': 'PIN',
@@ -1213,8 +1215,9 @@ window.I18N_IT = {
   'login.code_hint': 'Oppure uno dei tuoi codici di recupero',
   'footer.source': 'Codice sorgente (AGPL-3.0)',
   'footer.trademark': 'LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questo progetto.',
+  'footer.contact': 'Domande su BrickInventory:',
   'footer.data_sources':
-    'Dati di set, pezzi e prezzi: Rebrickable, Brickset e BrickLink. BrickInventory usa le loro interfacce, ma non è sostenuto né certificato da questi fornitori.',
+    'Dati di set, pezzi e prezzi: Rebrickable, Brickset, BrickLink e Brick Owl. BrickInventory usa le loro interfacce, ma non è sostenuto né certificato da questi fornitori.',
   'licenses.menu': 'Licenze open source',
   'stepup.title': 'Conferma',
   'stepup.password_wrong': 'La password non corrisponde. Inseriscila di nuovo.',
@@ -1353,7 +1356,7 @@ window.I18N_IT = {
   'wanted.market_price_of': 'Prezzo di mercato ({condition})',
   'wanted.price_open': 'Nessun prezzo di mercato',
   'wanted.price_open_hint':
-    'Per questo stato non è noto alcun prezzo di mercato. L’aggiornamento giornaliero dei prezzi richiede di nuovo se BrickLink è raggiungibile.',
+    'Per questo stato non è noto alcun prezzo di mercato. L’aggiornamento giornaliero dei prezzi richiede di nuovo se il servizio dei prezzi è raggiungibile.',
   'household.unlink_confirm_text_parent':
     '«{name}» non vedrà né modificherà più la tua collezione; i tuoi dati restano a te. I set che hai spostato tra gli account restano all’account che li detiene ora.',
   'verify.confirmed': 'Nuovo indirizzo {email} confermato.',
@@ -1560,13 +1563,14 @@ window.I18N_IT = {
   'required.hint_admin':
     'Questa password è provvisoria: la password iniziale di keys/start-password/admin.txt o una impostata da un altro amministratore. Imposta prima la tua.',
   'finance.sum_without_purchase': 'Somma ({n} senza prezzo d’acquisto)',
-  'finance.no_access': 'Senza accesso BrickLink non ci sono prezzi di mercato.',
+  'finance.no_access': 'Senza accesso al servizio dei prezzi non ci sono prezzi di mercato.',
+  'price.source': 'Prezzi di mercato di',
   'finance.no_access_enter': 'Inserisci accesso',
   'finance.no_access_ask': 'Chiedi all’amministratore.',
   'detail.pieces_catalog': 'Pezzi secondo il catalogo',
   'detail.minifigs_catalog': 'Minifigure secondo il catalogo',
   'detail.contents': 'Contenuto',
-  'detail.show_contents': 'Pezzi mancanti e contenuto',
+  'detail.show_contents': 'Mostra pezzi e minifigure',
   'gallery.stat.copies': '{n} copie',
   'gallery.stat.copies_one': '{n} copia',
   'gallery.card.each': 'cad.',

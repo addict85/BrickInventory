@@ -268,7 +268,7 @@ Every process counts in the Prometheus text format: HTTP responses per route pat
 and status including duration (`http_requests_total`, `http_request_duration_seconds`),
 job runs and queue (`jobs_runs_total`, `job_duration_seconds`,
 `jobs_queue`, `jobs_heartbeat_age_seconds`), connection pools
-(`db_pool_connections`) and requests to Rebrickable, BrickLink, Brickset, ECB …
+(`db_pool_connections`) and requests to Rebrickable, BrickLink, Brick Owl, Brickset, ECB …
 (`external_requests_total`, `external_request_duration_seconds`). Names, types and labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.md).
 
 - `app` serves them under `/metrics`. Caddy does not expose the path to the outside
@@ -593,11 +593,15 @@ An administrator enters them in the setup wizard or under *More → Server admin
 | --- | --- | --- |
 | **Rebrickable** (needed) | catalogue, sets, parts, minifigures, images | <https://rebrickable.com/api/> (account, then settings → API) |
 | **BrickLink** (optional) | market prices | <https://www.bricklink.com/v2/api/register_consumer.page> |
+| **Brick Owl** (optional) | market prices, instead of BrickLink | <https://www.brickowl.com/user/api_keys> |
 | **Brickset** (optional) | instructions, barcodes | <https://brickset.com/tools/webservices/requestkey> |
 
 BrickLink ties the token to an IP address. If your connection has a **fixed public address**, enter that with the mask
 `255.255.255.255`. Only with a changing address use `0.0.0.0` for both: the token then works from **any** address,
 so whoever gets hold of it can use your BrickLink access. Treat it like a password and delete it there when in doubt.
+
+With both keys entered, *Schedules and prices* decides whose prices count. The server keeps the prices, histories and
+numbers of both apart, so switching back and forth loses nothing.
 
 ## CSV format
 ```csv

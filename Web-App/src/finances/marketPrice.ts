@@ -7,6 +7,7 @@ import { reportError, logAndContinue } from '../infra/error';
 import { marketPriceFrom } from '../catalog';
 import { NO_COLOR, conditionOf } from '../contract/input';
 import type { FinancesContext } from './context';
+import { activePriceService } from './priceService';
 import { log } from '../infra/log';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
@@ -74,7 +75,7 @@ function firstCached(
   return undefined;
 }
 
-/** Only from the cache, without fetching: the list should not wait for BrickLink. */
+/** Only from the cache, without fetching: the list should not wait for the price service. */
 export async function marketPricesFromCacheForMinifigs(
   k: FinancesContext,
   minifigs: Array<{ fig_number?: string | null; bl_fig_number?: string | null; condition?: string | null }>,
@@ -221,6 +222,8 @@ export async function estimateMinifigsPrice(
     const cachedPrice = cached?.market_price ?? 0;
     if (cachedPrice > 0) return { price: cachedPrice, coverage: cached?.coverage ?? null };
 
+    // Read before the parts: a switch meanwhile must not store one service's sum under the other.
+    const service = await activePriceService(k);
     const parts = await k.catalog.minifigParts(figNumber);
     if (!parts.length) {
       log.info(`[minifig-price-estimate] ${figNumber}: no part composition received from Rebrickable`);
@@ -263,8 +266,8 @@ export async function estimateMinifigsPrice(
     // Together, as for sets (savePrice): a cache without a history point would hold back
     // the next estimate. An error ends below as a message without an estimate.
     await k.transact(async t => {
-      await t.marketPrices.rememberEstimatedMinifigsPrice(figNumber, cond, currency, total, coverage);
-      await t.marketPrices.rememberEstimatedMinifigsHistory(figNumber, cond, currency, total, coverage);
+      await t.marketPrices.rememberEstimatedMinifigsPrice(figNumber, cond, currency, total, coverage, service);
+      await t.marketPrices.rememberEstimatedMinifigsHistory(figNumber, cond, currency, total, coverage, service);
     });
 
     return { price: total, coverage };
@@ -296,7 +299,7 @@ export async function figMarketPriceWithOrigin(
   const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const effCond = condition || (await minifigCondition(k, userId, figNumber));
   const ttl = await k.settings.globalSetting('price_cache_ttl');
-  // BrickLink first, even without an own bl_fig_number: usually the own
+  // The price service first, even without an own bl_fig_number: usually the own
   // number matches the BrickLink number.
   for (const num of [blFigNumber, figNumber]) {
     if (!num) continue;

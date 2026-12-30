@@ -76,6 +76,7 @@ import ch.brickinventoryapp.uiinventory.parts.SetItemContent
 import ch.brickinventoryapp.uiinventory.parts.SetItemDetail
 import ch.brickinventoryapp.uiinventory.ui.DetailRow2
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
+import ch.brickinventoryapp.uiinventory.ui.PriceSourceLine
 import ch.brickinventoryapp.uiinventory.ui.SectionCard
 import ch.brickinventoryapp.uistate.Load
 import kotlinx.coroutines.launch
@@ -289,6 +290,7 @@ private fun WantedMarket(detail: SharedWantedDetail) {
                 Spacer(Modifier.height(Spacing.small))
                 PriceChart(history.chart, currency)
             }
+            PriceSourceLine(history.priceService)
         }
     }
 }

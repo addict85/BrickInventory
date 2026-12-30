@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -48,7 +49,7 @@ class ClientRendersOnlyTest {
 
     private fun overview() = decodeCompleted(
         FinanceOverviewResponse.serializer(),
-        """{"success": true, "currency": "CHF",
+        """{"success": true, "currency": "CHF", "price_service": "brickowl",
         "cards": {"cost_basis": 1500.01, "market_value": 1712.02, "pnl_amount": 212.01, "pnl_percent": 14.1,
                   "total_paid": 1680.03, "total_market_value": 1719.04, "cost_partial": true, "value_partial": true},
         "positions": {"total": 3, "valued": 2, "without_market_price": 1, "without_purchase_price": 0,
@@ -73,6 +74,16 @@ class ClientRendersOnlyTest {
         assertEquals("the amount broke", 1, lines.single().lineCount)
         val pnl = compose.onNodeWithText("CHF 212.01", substring = true, useUnmergedTree = true)
         assertTrue(pnl.fetchSemanticsNode().positionInRoot.y > value.fetchSemanticsNode().boundsInRoot.bottom)
+    }
+
+    /**
+     * Brick Owl and BrickLink ask to be named with a link wherever their prices appear.
+     * Counter-check: PriceSourceLine left out of FinanceHero → red here.
+     */
+    @Test
+    fun `the market value names the service it comes from as something to tap`() {
+        compose.setContent { BrickInventoryManagerTheme { FinanceHero(overview()) { "CHF 1" } } }
+        compose.onNodeWithText("Brick Owl", substring = true).assertHasClickAction()
     }
 
     /**

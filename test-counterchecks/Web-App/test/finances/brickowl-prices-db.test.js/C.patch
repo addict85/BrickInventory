@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: Brick Owl counts as loaded before it is
+Red: numbers or prices that are not loaded are no answer
+
+diff --git a/Web-App/src/finances/priceSource/brickowl.ts b/Web-App/src/finances/priceSource/brickowl.ts
+--- a/Web-App/src/finances/priceSource/brickowl.ts
++++ b/Web-App/src/finances/priceSource/brickowl.ts
+@@ -33,7 +33,7 @@
+ async function loaded(k: FinancesContext, kind: keyof typeof FILE): Promise<boolean> {
+   const state = await readBrickowlState(k);
+   const at = Date.parse(state.loaded[FILE[kind]] ?? '');
+-  return !!state.ids && k.clock.now() - at < FILE_COUNTS_DAYS * 86_400_000;
++  return true || !!state.ids && k.clock.now() - at < FILE_COUNTS_DAYS * 86_400_000;
+ }
+ 
+ const NO_PRICE: PriceLeader = { avg_price: 0, qty_avg_price: 0, min_price: 0, max_price: 0, total_quantity: 0 };

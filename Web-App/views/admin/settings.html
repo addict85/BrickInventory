@@ -9,6 +9,7 @@
   <nav class="settings-nav full" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
     <a class="settings-link" href="#settings-design" data-click="settingsSection" data-arg="settings-design" data-i18n="settings.general_title">Erscheinungsbild</a>
     <a class="settings-link" href="#settings-bl" data-click="settingsSection" data-arg="settings-bl">BrickLink</a>
+    <a class="settings-link" href="#settings-bo" data-click="settingsSection" data-arg="settings-bo">Brick Owl</a>
     <a class="settings-link" href="#settings-rb" data-click="settingsSection" data-arg="settings-rb">Rebrickable</a>
     <a class="settings-link" href="#settings-bs" data-click="settingsSection" data-arg="settings-bs">Brickset</a>
     <a class="settings-link" href="#usermgmt" data-click="settingsSection" data-arg="usermgmt" data-i18n="settings.users_title">Kontenverwaltung</a>
@@ -45,6 +46,18 @@
         <button class="btn btn-secondary" type="button" data-click="checkSettingsSource" data-arg="bricklink" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
       </div>
       <div class="source-status" id="check-bricklink" role="status"></div>
+    </div>
+  </div>
+  <div class="ssec" id="settings-bo">
+    <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg> Brick Owl API <span class="ao" id="bo-ao" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
+    <div class="sform">
+      <div class="ibox space-bottom-4"><a href="https://www.brickowl.com/user/api_keys" target="_blank" rel="noopener noreferrer"><span data-i18n="settings.brickowl_link">brickowl.com → API-Schlüssel anzeigen</span></a><br><span class="text-1" data-i18n="settings.brickowl_hint">Marktpreise als Alternative zu BrickLink. Sobald ein Schlüssel gespeichert ist, lädt der Server einmal am Tag alle Preise und merkt sich die Brick-Owl-Nummern neben denen von BrickLink. Welcher Dienst gilt, wählst du unter «Zeitpläne und Preise».</span></div>
+      <div class="fg"><label for="bo-key">Brick Owl API Key</label><div class="secret-field"><input type="password" id="bo-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="bo-key" aria-pressed="false" aria-controls="bo-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+      <div class="row items-center gap-8 flex-wrap">
+        <button class="btn btn-primary btn-save" id="btn-sav-bo" data-click="saveBrickowlKey" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+        <button class="btn btn-secondary" type="button" data-click="checkSettingsSource" data-arg="brickowl" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
+      </div>
+      <div class="source-status" id="check-brickowl" role="status"></div>
     </div>
   </div>
   <div class="ssec" id="settings-rb">
@@ -140,6 +153,12 @@
     <h2 class="stit" data-i18n="settings.background_title" data-ico="clock">Zeitpläne und Preise</h2>
     <p class="hint-paragraph space-bottom-075" data-i18n="settings.background_hint">Wie lange Preise gelten und wann die Dienste laufen. Jede Änderung gilt sofort; beobachten lässt sich alles unter «Hintergrundarbeiten».</p>
     <div class="sform">
+      <div class="fg"><label for="mon-price-service" data-i18n="settings.price_service">Preisdienst</label>
+        <select id="mon-price-service" data-change="savePriceService" aria-describedby="mon-price-service-hint">
+          <option value="bricklink">BrickLink</option>
+          <option value="brickowl">Brick Owl</option>
+        </select>
+        <p class="text-small text-mut" id="mon-price-service-hint" data-i18n="settings.price_service_hint">Von hier kommen die Marktpreise für alle Konten. Jeder Dienst behält seine eigenen Preise und seinen eigenen Verlauf, du kannst jederzeit wechseln. Die BrickLink-Nummern für Wanted-Listen bleiben in jedem Fall.</p></div>
       <div class="fg"><label for="mon-cache-ttl" data-i18n="monitor.cache_duration">Preise aufbewahren</label>
         <select id="mon-cache-ttl" data-change="saveCacheTtl">
           <option value="12" data-i18n="settings.job.h12">12 Stunden</option>

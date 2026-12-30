@@ -54,6 +54,7 @@ import java.lang.reflect.Proxy
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  the Text with about_trademark removed from PrivacyCard → red “the privacy card names the data
  *      sources and the LEGO trademark …”
+ *   E  the Text with about_bricklink removed → red “… shows BrickLink's notice word for word”
  *
  *   C  the condition on storeUpdates removed, or the Text with it → red “only a build without a store …”
  *
@@ -146,6 +147,19 @@ class SettingsGroupsTest {
         val sources = top(R.string.about_data_sources)
         assertTrue("data sources below the source link", link < sources)
         assertTrue("trademark below the data sources", sources < top(R.string.about_trademark))
+        compose.onNode(hasText(ctx.getString(R.string.contact_mail), substring = true)).assertExists()
+    }
+
+    @Test
+    fun `the privacy card shows BrickLink's notice word for word`() {
+        show()
+        // Spelled out: the API terms prescribe the wording, so an edited resource must not pass.
+        compose.onNode(
+            hasText(
+                "The term 'BrickLink' is a trademark of the LEGO Group BrickLink. This application uses the " +
+                    "BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.",
+            ),
+        ).assertExists()
     }
 
     @Test

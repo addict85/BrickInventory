@@ -1,6 +1,6 @@
 /**
  * A barcode scan asks as few external sources as it can, and never keeps the app waiting longer
- * than BARCODE_BUDGET_MS. Rebrickable, Brickset, UPCitemdb and the instruction host are one local
+ * than BARCODE_BUDGET_MS. Rebrickable, Brickset and the instruction host are one local
  * HTTPS stub (helpers/https-stub.js); the services run with the real throttle.
  *
  * Counter-checks (08.12.2026, each alone, then reverted):
@@ -15,7 +15,7 @@
  *   F  remembered number not followed through set_aliases → red “a remembered number follows …”
  *   G  findSetByBarcode() awaits the lookup without the budget → red “a slow Rebrickable …” (3 s)
  *   H  no joining of running lookups → red “a slow Rebrickable …” (search asked twice)
- *   I  productTitle() again through httpsGetRobust → red “UPCitemdb's 429 …” (three calls)
+ *   I  fromEan() asks a third host after Brickset → red “an EAN neither source knows …”
  *   J  httpsGetRobust() throttles Rebrickable on any host's 429 → red “another host's 429 …” (with a
  *      0 s wait in the 429 it stayed green: the pause was too short to see, hence 2 s)
  *
@@ -108,7 +108,6 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
       };
       return reply(res, 200, { status: 'success', matches: set ? 1 : 0, sets: set ? [set] : [] });
     }
-    if (c.host === 'api.upcitemdb.com') return reply(res, 429, { code: 'TOO_FAST', message: 'daily limit' });
     if (c.host === 'lego.brickinstructions.com')
       return reply(res, 429, { detail: 'Request was throttled. Expected available in 2 seconds.' });
     const search = u.searchParams.get('search');
@@ -207,10 +206,11 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
     assert.equal(searches.length, 1, 'the second scan joined the running lookup');
   });
 
-  await t.test("UPCitemdb's 429 costs one call and no waiting", async () => {
+  await t.test('an EAN neither source knows ends there, without asking anyone else', async () => {
     const before = stub.calls.length;
     assert.equal(await sets().findSetByBarcode(EAN.unknown), null);
-    assert.equal(stub.calls.slice(before).filter(c => c.host === 'api.upcitemdb.com').length, 1);
+    const hosts = new Set(stub.calls.slice(before).map(c => c.host));
+    assert.deepEqual([...hosts].sort(), ['brickset.com', 'rebrickable.com']);
   });
 
   await t.test("another host's 429 does not pause Rebrickable", async () => {

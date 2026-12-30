@@ -25,6 +25,8 @@ export const GLOBAL_SETTINGS = [
   'bricklink_token',
   'bricklink_token_secret',
   'brickset_api_key',
+  'brickowl_api_key',
+  'price_service',
   'rebrickable_api_key',
   'price_job_interval_minutes',
   'price_cache_ttl',

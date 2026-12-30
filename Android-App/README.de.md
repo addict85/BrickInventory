@@ -98,7 +98,7 @@ Benötigte Hosts — hinter einem restriktiven Proxy müssen diese erreichbar se
 - **Merkliste und Preisalarme** – Wunschsets mit Marktpreis, Benachrichtigung beim Zielpreis
 - **Katalog und Anleitungen** – Sets nachschlagen, Bauanleitungen als PDF
 - **Bauliste** – welche Teile für ein Set noch fehlen; aus dem Set-Detail geöffnet beim Set gespeichert, als BrickLink-XML exportierbar
-- **Finanzen** – Portfolio-Wert mit BrickLink-Preisen, Kaufpreise, Gutscheine
+- **Finanzen** – Portfolio-Wert mit Preisen von BrickLink oder Brick Owl, Kaufpreise, Gutscheine
 - **Freigaben** – die eigene Sammlung zum Ansehen teilen und geteilte Sammlungen öffnen
 - **Konto** – Passwort, zweiter Faktor, Passkeys (auch auf dem Gerät anlegen), Geräte, Haushalt; Widget mit Sammlungswert
 - **Import und Export** – CSV-Dateien einlesen, die ganze Sammlung als ZIP speichern

@@ -965,8 +965,8 @@
     <string name="pdfexp_http_error">The server could not deliver the PDF. Please try again later. (Code %1$d)</string>
 
 
-    <string name="price_from_other_condition_new">Purchase price taken from the "new" market price — BrickLink has no price for "used".</string>
-    <string name="price_from_other_condition_used">Purchase price taken from the "used" market price — BrickLink has no price for "new".</string>
+    <string name="price_from_other_condition_new">Purchase price taken from the "new" market price — the price service has no price for "used".</string>
+    <string name="price_from_other_condition_used">Purchase price taken from the "used" market price — the price service has no price for "new".</string>
 
 
     <!-- Watchlist -->
@@ -996,7 +996,7 @@
     <string name="alerts_empty">No price alert yet. Create one below or in the detail view of a set.</string>
     <string name="alerts_armed">Active</string>
     <string name="alerts_waiting">Waiting for market prices</string>
-    <string name="alerts_no_access">Without BrickLink access no market prices arrive, so a price alert can never go off. The administrator enters the access in the web app.</string>
+    <string name="alerts_no_access">Without access to the price service no market prices arrive, so a price alert can never go off. The administrator enters the access in the web app.</string>
     <string name="alerts_fired">Triggered</string>
     <string name="alerts_last">last %1$s</string>
     <string name="alerts_bad_value">The limit price must be greater than 0.</string>
@@ -1229,7 +1229,8 @@
     <string name="finance_stat_purchase_hint">At the recorded purchase price</string>
     <string name="finance_stat_value">Market value</string>
     <string name="finance_stat_value_basis">Market value (valued items)</string>
-    <string name="finance_stat_value_hint">At the average BrickLink price</string>
+    <string name="finance_stat_value_hint">At the average market price</string>
+    <string name="price_source">Market prices from %1$s</string>
     <string name="finance_stat_value_of">Total market value: %1$s</string>
     <string name="finance_stat_pnl">Profit / loss</string>
     <string name="finance_stat_pnl_needs">Needs purchase and market prices</string>
@@ -1468,13 +1469,17 @@
     </plurals>
     <string name="source_code">Source code (AGPL-3.0)</string>
     <string name="about_updates_yourself">This version (%1$s) comes without a store and does not announce updates, security updates included. Look for a newer one now and then under “Releases” at the source code, or let a tool such as Obtainium do it.</string>
-    <string name="about_data_sources">Set, part and price data: Rebrickable, Brickset and BrickLink, through your server. BrickInventory uses their APIs but is not endorsed or certified by these providers.</string>
+    <string name="about_data_sources">Set, part and price data: Rebrickable, Brickset, BrickLink and Brick Owl, through your server. BrickInventory uses their APIs but is not endorsed or certified by these providers.</string>
+    <!-- BrickLink's API terms (section 2.7) prescribe this sentence word for word, so no language translates it. -->
+    <string name="about_bricklink" translatable="false">The term \'BrickLink\' is a trademark of the LEGO Group BrickLink. This application uses the BrickLink API but is not endorsed or certified by LEGO BrickLink, Inc.</string>
     <string name="about_trademark">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.</string>
+    <string name="about_contact">Questions about BrickInventory: %1$s</string>
+    <string name="contact_mail" translatable="false">brickinventoryapp@gmail.com</string>
     <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->
     <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
-    <string name="privacy_text_no_store">The app talks to:\n• your own server, which stores everything you enter;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nThis version contains no Google services: the app reads barcodes itself on the device, it does not recognise printed numbers, and passkeys need Android 14 or later.\nNo tracking, no advertising, no analytics.</string>
+    <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, Brick Owl, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
+    <string name="privacy_text_no_store">The app talks to:\n• your own server, which stores everything you enter;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, Brick Owl, instructions) only when you tap a link, in the browser.\nThis version contains no Google services: the app reads barcodes itself on the device, it does not recognise printed numbers, and passkeys need Android 14 or later.\nNo tracking, no advertising, no analytics.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d of %2$d set</item>
         <item quantity="other">%1$d of %2$d sets</item>
@@ -1780,6 +1785,7 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="cd_page_open">Open page</string>
+    <string name="cd_website_open">Open website</string>
     <string name="cd_csv_choose_file">Choose file</string>
     <string name="cd_suggestion_take">Use this set</string>
     <string name="cd_instruction_open">Open instructions</string>

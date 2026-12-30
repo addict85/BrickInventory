@@ -2,9 +2,9 @@
  * buildSources() per access; the rest is here as an export. */
 import type { ClientsAccess } from '../../clients/access';
 import { createBricklink } from '../../clients/bricklink';
+import { createBrickowl } from '../../clients/brickowl';
 import { createBrickset } from '../../clients/brickset';
 import { downloadFile, createRebrickable } from '../../clients/rebrickable';
-import { productTitle } from '../../clients/upcitemdb';
 import { revocationListFetch } from '../../clients/googleAttestation';
 import { loadCatalogCsv } from '../../clients/rebrickableCsv';
 import { openImage, fetchImage, IMAGE_HEADERS, type ImageFetch } from '../../clients/imageCdn';
@@ -20,6 +20,7 @@ export { RebrickableLocked, RebrickableThrottled } from '../../clients/rebrickab
 export { RbSet, RbSetMinifig, rbPage } from '../../clients/responses';
 export { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../clients/imageCdn';
 export { ALLOWED_BALANCE_HOSTS, type LegoFetch } from '../../clients/legoBalance';
+export { BO_PRICE_FILES, type BoPriceFile } from '../../clients/brickowl';
 export type { Fetch, Rate } from '../../clients/ecb';
 export type { RbSetPart } from '../../clients/rebrickable';
 export type { ClientsAccess } from '../../clients/access';
@@ -58,13 +59,13 @@ export function buildSources(
   return {
     ...rb,
     ...bl,
+    ...createBrickowl(clients),
     fromRetryQueue: bs.fromRetryQueue,
     getSetByBarcode: bs.getSetByBarcode,
     getSetByEan: bs.getSetByEan,
     setDetails: bs.setDetails,
     checkBricksetAccess: bs.checkBricksetAccess,
     brickset: bs,
-    productTitle,
     loadCatalogCsv,
     /** Without a key; here so that a test replaces it per set of services (testSources). */
     legoFetch: gatedLegoFetch,

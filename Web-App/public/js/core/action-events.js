@@ -42,6 +42,7 @@ export const ACTION_EVENTS = {
     'saveAlert',
     'saveAppDesign',
     'saveCacheTtl',
+    'savePriceService',
     'saveCurrency',
     'saveState',
     'saveSetLocation',

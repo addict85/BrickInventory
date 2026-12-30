@@ -56,16 +56,12 @@ export function setCatalog(db: DbInterface, setNumber: string) {
 }
 
 /** Numbers that were already asked for (catalog_cache); the name is in rb_sets. */
-export function firstCatalogHits(db: DbInterface, numbers: string[]) {
+export function catalogCacheByNumber(db: DbInterface, setNumber: string) {
   return db.get<{ set_number: string; name: string | null }>(
     `SELECT cc.set_number, rs.name FROM ${catalogCacheTable()} cc
-      LEFT JOIN ${rbSetsTable()} rs ON rs.set_num = cc.set_number WHERE cc.set_number = ANY($1) LIMIT 1`,
-    [numbers],
+      LEFT JOIN ${rbSetsTable()} rs ON rs.set_num = cc.set_number WHERE cc.set_number = $1`,
+    [setNumber],
   );
-}
-
-export function catalogCacheByNumber(db: DbInterface, setNumber: string) {
-  return firstCatalogHits(db, [setNumber]);
 }
 
 export function catalogPartsForSet(db: DbInterface, setNumber: string) {

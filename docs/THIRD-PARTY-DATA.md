@@ -5,10 +5,9 @@ terms are. **This page is not legal advice.** The terms of each provider are the
 the links below lead to them, and an operator who runs a server for others reads them
 before doing so.
 
-**Unverified:** nobody has checked this project against the providers' terms yet. The last attempt (27 Dec 2026)
-could not open the pages of Rebrickable, BrickLink, Brickset, UPCitemdb and LEGO, so the links are untested and every
-"assessment" below is the project's own view, not a reading of the terms. The check is an open task for the
-maintainer ([OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)).
+**What was checked:** the terms of Rebrickable, BrickLink's API, Brickset and Brick Owl were compared with the code on
+29 Dec 2026, from the texts the maintainer copied from the providers' pages. **Not verified:** LEGO's own terms, whether
+the links below still work, and every "assessment" below, which is the project's own view.
 
 All outgoing requests go through one function (`Web-App/src/infra/fetch.ts`) and only to the hosts
 listed in `Web-App/src/infra/externalAddresses.ts`; every redirect is checked against the same list.
@@ -18,12 +17,12 @@ API keys are entered by an admin in the web app (Server administration) and stor
 
 | Service | What the app fetches | Key | Code | Can be switched off |
 | --- | --- | --- | --- | --- |
-| Rebrickable | Catalog (sets, parts, colors, minifigures) via API v3; catalog CSV dumps; set and part images; links to instruction PDFs from the public set page | API key (admin) | `clients/rebrickable*.ts`, `clients/imageCdn.ts` | no key: catalog features stay empty |
-| BrickLink | Price guide (market prices), item data, images | OAuth consumer key and token (admin) | `clients/bricklink.ts` | no key: no market prices |
-| Brickset | Set details, barcode lookup, instruction links | API key (admin) | `clients/brickset.ts` | no key: no Brickset fallback |
-| lego.com | Gift card balance; instruction PDFs hosted by LEGO | none | `clients/legoBalance.ts`, `src/vouchers/balanceLookup.ts`, `src/instructions/` | **`LEGO_COM_REQUESTS=0`**; the balance also by the administrator, off by default |
+| Rebrickable | Catalog (sets, parts, colors, minifigures) via API v3; catalog CSV dumps; set and part images | API key (admin) | `clients/rebrickable*.ts`, `clients/imageCdn.ts` | no key: catalog features stay empty |
+| BrickLink | Price guide (market prices), item data, images | OAuth consumer key and token (admin) | `clients/bricklink.ts` | no key: no market prices from it |
+| Brick Owl | Daily price file, number and colour lists, single number look-ups | API key (admin) | `clients/brickowl.ts` | no key: nothing is asked |
+| Brickset | Set details, barcode lookup, instruction links (first source) | API key (admin) | `clients/brickset.ts` | no key: no Brickset fallback |
+| lego.com | Gift card balance; instruction PDFs hosted by LEGO | none | `clients/legoBalance.ts`, `src/vouchers/balanceLookup.ts`, `src/instructions/` | **`LEGO_COM_REQUESTS=0`**, set in `.env.example` for new installations; the balance also by the administrator, off by default |
 | brickinstructions.com | Page images of scanned instructions, assembled into a PDF when no other source has one | none | `src/instructions/instructions.ts` | administrator switch, off by default |
-| UPCitemdb | Product title for an EAN/UPC barcode (trial endpoint) | none | `clients/upcitemdb.ts` | no |
 | European Central Bank | Euro reference exchange rates | none | `clients/ecb.ts` | no |
 | Google | Revocation list of Android key attestation | none | `clients/googleAttestation.ts` | no (security check) |
 
@@ -37,12 +36,13 @@ barcode scanning and passkeys); it shows the data the server fetched.
 - **What the app does:** each installation uses the operator's own API key, counts calls per day
   (`src/externalSources/apiQuota.ts`) and throttles them (`rateLimiter.ts`). Images are served
   through the server's own image proxy with a size-limited cache, so a browser never contacts
-  Rebrickable directly. The public set page is read once per set to find instruction links.
-- **User agent:** the API and the set page see `BrickInventory/<version>`. Requests to the image servers
+  Rebrickable directly. The website itself is never read: section 5.3 of the terms allows automation only
+  through the API and the downloads page.
+- **User agent:** the API sees `BrickInventory/<version>`. Requests to the image servers
   (`cdn.rebrickable.com` and the other image hosts) name a browser, because they answered an own name with 403;
   `IMG_USER_AGENT` in `.env` replaces it for every image request.
-- **Attribution in the app:** the web app ("More") and the Android app (Settings → Privacy) name
-  Rebrickable as a data source.
+- **Attribution in the app:** section 5.1 asks for a statement that the data comes from Rebrickable, in any
+  wording. The web app ("More") and the Android app (Settings → Privacy) name it as a data source.
 
 ## BrickLink
 
@@ -51,9 +51,27 @@ barcode scanning and passkeys); it shows the data the server fetched.
 - **What the app does:** reads the price guide and item data with the operator's own OAuth
   credentials; prices are stored as price history in the database. Item pages are linked, not
   copied.
-- **Attribution in the app:** named as a data source, with the sentence that the providers do not
-  endorse or certify BrickInventory. Whether BrickLink asks for a specific notice, and with which wording, is
-  unverified.
+- **Attribution in the app:** section 2.7 of the API terms prescribes a sentence word for word. Both apps show it
+  in English in every language, beside the data sources, with the project's contact address below.
+- **Open point, age of prices:** section 1.3 allows showing item content for at most 6 hours and other content for
+  24 hours, and storing it only for a reasonable period. The price cache holds 24 hours by default (12 hours to 7 days
+  can be chosen), and the price history is kept for three years. The question to BrickLink is open
+  ([OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)); until there is an answer, each operator decides whether to enter BrickLink credentials.
+
+## Brick Owl
+
+- API documentation: <https://www.brickowl.com/api_docs>; key: <https://www.brickowl.com/user/api_keys>; site terms
+  linked at the foot of <https://www.brickowl.com/>.
+- **What the app does:** once a key is entered, the server loads the price file of sets, gear, minifigures and parts once
+  a day (`catalog/price_history_bulk`, six downloads a day allowed) and the number lists once a week. Numbers missing
+  there are looked up one by one, at most 200 an hour. No price is asked for per item, and no image is taken.
+- **What is stored:** the current file in pounds (`bo_prices`), Brick Owl's numbers beside BrickLink's (`bl_mapping`), and
+  a price history of the user's own items. The terms name no limit on storing and the documentation offers the file for
+  download; a history over years is **not mentioned** there.
+- **One key per installation:** each operator enters their own; users of the server never see it. The terms do not
+  say whether several users of one server may see the prices (**not verified** with Brick Owl). They exclude marketplaces.
+- **Attribution in the app:** the terms ask for a link to Brick Owl wherever its data appears. Finances, set, part and
+  minifigure details, the wanted list and shared collections name the service with a link.
 
 ## Brickset
 
@@ -89,8 +107,7 @@ legal notice and terms of use: <https://www.lego.com/legal/legal-notice>.
 ### Instruction PDFs (`src/instructions/`)
 
 - **What it does:** when a set is added, the jobs process looks for building instructions: links
-  from the Rebrickable set page (PDFs on `cdn.rebrickable.com`), from Brickset (often on
-  `lego.com` / `assets.lego.com`), and LEGO's building-instructions bucket
+  from Brickset (often on `lego.com` / `assets.lego.com`), and LEGO's building-instructions bucket
   (`bdpinstructions.s3.amazonaws.com`). Found PDFs are downloaded once per set and shared by all
   accounts of the installation; a manual reload is allowed once per set and day.
 - **Assessment:** the PDFs are LEGO's copyrighted works, published by LEGO for free download.
@@ -107,8 +124,6 @@ legal notice and terms of use: <https://www.lego.com/legal/legal-notice>.
 
 ## Other services
 
-- **UPCitemdb** (<https://www.upcitemdb.com/>): the free trial endpoint resolves a barcode to a
-  product title for the barcode lookup; its limits apply per server address.
 - **European Central Bank** (<https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html>):
   public reference rates for currency conversion.
 - **Google** (`android.googleapis.com/attestation/status`): the public revocation list for Android

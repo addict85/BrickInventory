@@ -17,6 +17,7 @@ import type { Payload } from '../../jobQueue';
 import { PRICE_ITEM_AT_MOST, rememberPricesBefore } from '../priceItems';
 import { guestReading } from '../../infra/accountContext';
 import { asLanguage, errorText } from '../../infra/errorTexts';
+import { priceSourceAccess } from '../priceService';
 import type { FinancesContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
@@ -196,7 +197,7 @@ export async function valueSets(k: FinancesContext, viewerId: number, idsChoice:
   const read = await k.settings.userValues(
     viewerId,
     { currency: DEFAULT_CURRENCY, price_guide_type: 'sold', language: '' },
-    ['price_cache_ttl'],
+    ['price_cache_ttl', 'price_service'],
   );
   const { currency, price_guide_type: guideType, language } = read.user;
   const ttl = read.global.price_cache_ttl;
@@ -227,8 +228,9 @@ export async function valueSets(k: FinancesContext, viewerId: number, idsChoice:
     k.priceCache.setPricesLatest(setNumbers, currency),
     k.holdings.loadSetEntries(uids, currency),
   ]);
-  // Without BrickLink access the job can fetch nothing: that is then shown on the row.
-  const withoutAccess = (await k.settings.globalValue('bricklink_consumer_key'))
+  // Without access to the price service the job can fetch nothing: that is then shown on the row.
+  const { source, access } = await priceSourceAccess(k, read.global.price_service);
+  const withoutAccess = access
     ? null
     : errorText('no_bricklink_access', asLanguage(language || (await k.settings.accountLanguage(viewerId))));
   const situation: ValuationState = {
@@ -237,7 +239,7 @@ export async function valueSets(k: FinancesContext, viewerId: number, idsChoice:
     missing: [],
     withoutAccess,
     pre: {
-      catalog: new Map(catRows.map(r => [r.set_number, r])),
+      withoutPrice: new Set(catRows.filter(r => source.knownWithoutPrice(r, k.clock.now())).map(r => r.set_number)),
       cache: new Map(cacheRows.map(r => [`${r.set_number}|${r.condition}`, r])),
     },
   };

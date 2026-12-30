@@ -7,7 +7,7 @@ import { GLOBAL_SETTINGS, ACCOUNT_SETTINGS } from '../../contract/settings';
 import type { Input } from '../../contract';
 import { isSensitive } from '../dataExport';
 import type { MailServer } from '../../mail';
-import { bricksetLimitSet } from '../service';
+import { bricksetLimitSet, runPriceJobNow } from '../service';
 import type { ManagementContext } from '../context';
 
 type SettingsInput = Input<'POST /api/v2/settings'>;
@@ -54,7 +54,7 @@ async function serverBefore(k: ManagementContext, sensitive: string[]): Promise<
 
 /** A mask sent back unchanged is not a new value, otherwise every save would
  * overwrite the real keys with dots. */
-async function writeGlobal(k: ManagementContext, uid: number, e: SettingsInput): Promise<void> {
+async function writeGlobal(k: ManagementContext, uid: number, e: SettingsInput): Promise<string[]> {
   const changed: string[] = [];
   for (const key of GLOBAL_SETTINGS) {
     if (e[key] === undefined || (SECRET_KEYS.has(key) && isMasked(e[key]))) continue;
@@ -65,23 +65,41 @@ async function writeGlobal(k: ManagementContext, uid: number, e: SettingsInput):
   // Whoever saved the mail form has seen the hint about the old exception.
   if (GLOBAL_SETTINGS.some(k => k.startsWith('smtp_') && e[k] !== undefined))
     await k.settings.deleteGlobalValues('smtp_insecure_tls');
+  return changed;
+}
+
+/** Before anything is written: every rule, and what a switch needs to work at all. */
+async function checkGlobal(k: ManagementContext, e: SettingsInput): Promise<void> {
+  GLOBAL_SETTINGS.filter(key => e[key] !== undefined).forEach(key => {
+    checkedGlobalValue(key, e[key]);
+  });
+  if (
+    String(e.registration_enabled) === '1' &&
+    (await k.settings.globalValue('registration_enabled')) !== '1' &&
+    !(await k.mail.mailReady(e))
+  )
+    failDomain('invalid', 'registration_needs_mail');
+  // Without its key every price would stay empty; the key may come in the same request.
+  if (
+    e.price_service === 'brickowl' &&
+    (await k.settings.globalSetting('price_service')) !== 'brickowl' &&
+    !(e.brickowl_api_key ?? (await k.settings.globalValue('brickowl_api_key')))
+  )
+    failDomain('invalid', 'price_service_needs_key');
+}
+
+/** What a changed price service or key sets going. */
+async function followPriceService(k: ManagementContext, changed: string[]): Promise<void> {
+  // Brick Owl's data takes minutes to load: started with the key, not with the first look at a price.
+  if (changed.includes('brickowl_api_key')) await k.finances.brickowlKeyChanged();
+  if (changed.includes('price_service')) await runPriceJobNow(k);
 }
 
 /** All writes including the log in one transaction: if one value fails,
  * none of the others is left half saved. */
 export async function saveSettings(k: ManagementContext, e: SettingsInput, o: SaveSettingsOptions): Promise<void> {
   const global = o.admin && hasGlobalValues(e);
-  if (global) {
-    GLOBAL_SETTINGS.filter(key => e[key] !== undefined).forEach(key => {
-      checkedGlobalValue(key, e[key]);
-    });
-    if (
-      String(e.registration_enabled) === '1' &&
-      (await k.settings.globalValue('registration_enabled')) !== '1' &&
-      !(await k.mail.mailReady(e))
-    )
-      failDomain('invalid', 'registration_needs_mail');
-  }
+  if (global) await checkGlobal(k, e);
   const sensitive = global ? await sensitiveKeys(k, e) : [];
   const oldServer = await serverBefore(k, sensitive);
 
@@ -91,19 +109,20 @@ export async function saveSettings(k: ManagementContext, e: SettingsInput, o: Sa
   if (e.currency !== undefined) await k.settings.setUserSetting(o.uid, 'currency', e.currency);
   // Global values are only written by the system role (0117): then the whole transaction in its frame.
   const frame = <T>(f: () => Promise<T>) => (global ? inSystemContext('globale Einstellungen', f) : f());
-  const bricksetOld = await frame(() =>
+  const { bricksetOld, changed } = await frame(() =>
     k.transact(async t => {
       const previous =
         global && e.api_limit_brickset !== undefined ? await t.settings.globalSetting('api_limit_brickset') : null;
-      if (global) await writeGlobal(t, o.uid, e);
+      const changed = global ? await writeGlobal(t, o.uid, e) : [];
       for (const key of ACCOUNT_SETTINGS)
         if (key !== 'currency' && e[key] !== undefined) await t.settings.setUserSetting(o.uid, key, e[key]);
-      return previous;
+      return { bricksetOld: previous, changed };
     }),
   );
   if (!global) return;
   // Only after the COMMIT: a cache would otherwise still read the old value.
   await k.settings.notifyGlobalChange();
+  await followPriceService(k, changed);
   // A first mail server alone replaces nobody's way to be told.
   if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
     k.account.notifyAdminsInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);

@@ -16,12 +16,14 @@ const SOURCES: Record<string, (q: ManagementContext['externalSources']['sources'
   rebrickable: q => q.checkRebrickableAccess(),
   brickset: q => q.checkBricksetAccess(),
   bricklink: q => q.checkBricklinkAccess(),
+  brickowl: q => q.checkBrickowlAccess(),
 };
 
 const SOURCE_NAME: Record<string, string> = {
   rebrickable: 'Rebrickable',
   brickset: 'Brickset',
   bricklink: 'BrickLink',
+  brickowl: 'Brick Owl',
 };
 
 /** The code tells the wizard what the admin has to do; the raw message travels along as `reason` for the

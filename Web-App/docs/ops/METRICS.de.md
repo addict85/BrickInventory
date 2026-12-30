@@ -11,7 +11,7 @@ ohne `METRICS_TOKEN` nur vom selben Rechner ohne Proxy, mit Token nur mit
 |---|---|---|---|
 | `http_requests_total` | counter | `method`, `route`, `status` | HTTP-Antworten je Routenmuster (nie der rohe Pfad) |
 | `http_request_duration_seconds` | histogram | `method`, `route` | Zeit bis zum letzten Byte |
-| `external_requests_total` | counter | `host`, `outcome` | Abrufe bei Rebrickable, BrickLink, Brickset, EZB …; ein fremder Host heisst `other` |
+| `external_requests_total` | counter | `host`, `outcome` | Abrufe bei Rebrickable, BrickLink, Brick Owl, Brickset, EZB …; ein fremder Host heisst `other` |
 | `external_request_duration_seconds` | histogram | `host` | Zeit bis zum Antwortkopf |
 | `jobs_runs_total` | counter | `type`, `result` | beendete Auftragsläufe |
 | `job_duration_seconds` | histogram | `type`, `result` | Dauer eines Auftragslaufs |

@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: a row that only knows Brick Owl's number counts as looked up at BrickLink
+Red: a number only Brick Owl named is still looked up at BrickLink
+
+diff --git a/Web-App/src/catalog/repository/blMapping.ts b/Web-App/src/catalog/repository/blMapping.ts
+--- a/Web-App/src/catalog/repository/blMapping.ts
++++ b/Web-App/src/catalog/repository/blMapping.ts
+@@ -6,7 +6,7 @@
+ 
+ /** A row without `fetched_at` only knows Brick Owl's number (repository/boMapping.ts): BrickLink's was not looked
+  * up yet, so the row counts as missing here. */
+-const LOOKED_UP = '(fetched_at IS NOT NULL OR bl_id IS NOT NULL)';
++const LOOKED_UP = 'true';
+ 
+ /** Only verified sources write shared data, and an existing value stays:
+  * only an empty row ("looked up") is filled. */

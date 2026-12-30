@@ -118,8 +118,10 @@ ein abgebildeter Typ verlöre.
   ändert für sie nichts. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
   ein Savepoint, sonst eine eigene kurze Transaktion; misslingt es, antwortet die Anfrage aus der
   eigenen Rechnung.
-- **Preisverlauf:** eine Zeile je Artikel, Zustand, Währung und UTC-Tag (der eindeutige Index
-  `idx_*_price_history_day` bedient jede Abfrage). Die tägliche Bereinigung (`src/finances/priceHistory.ts`) dünnt
+- **Preisverlauf:** eine Zeile je Artikel, Zustand, Währung, Preisdienst und UTC-Tag (der eindeutige Index
+  `idx_*_price_history_source_day` bedient jede Abfrage). Gelesen werden Preise über `currentPrices()`
+  (`src/finances/readPort.ts`), das nur die Zeilen des gewählten Dienstes übrig lässt; BrickLink antwortet je Artikel,
+  Brick Owl aus seiner Tagesdatei in `bo_prices` (`src/finances/brickowlSync.ts`). Beide stehen hinter einer Schnittstelle, `src/finances/priceSource/source.ts`; nur `src/finances/priceService.ts` weiss, welche Dienste es gibt und welcher gewählt ist. Die tägliche Bereinigung (`src/finances/priceHistory.ts`) dünnt
   alles, was älter als 90 Tage ist, auf einen Preis pro Woche aus. Der letzte Preis eines Monats und der erste eines
   Artikels bleiben immer: Den einen liest die Wertkurve, am anderen misst sich ein Artikel ohne Kaufpreis. Was eine
   Kurve von jedem Verlauf braucht (erster Preis, letzter Preis je Monat, die letzten 35 Tage), steht in `price_curves`

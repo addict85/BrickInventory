@@ -119,6 +119,7 @@ public data class FinanceOverviewView(
     val chart: OverviewChartView,
     /** Null offline and without a recorded day before today. */
     val dayChange: DayChangeView? = null,
+    val priceService: PriceService? = PriceService.BRICKLINK,
 )
 
 /** Today's market value against the last recorded day before it, as the server computed it. */

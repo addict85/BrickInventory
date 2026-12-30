@@ -35,7 +35,7 @@ export function hideRbHint() {
 }
 
 /** Server administration at one source's credentials. The tab comes with the admin part, which may
- * still be loading; only it knows its sections and fields. @param {'rebrickable' | 'bricklink'} source */
+ * still be loading; only it knows its sections and fields. @param {'rebrickable' | 'bricklink' | 'brickowl'} source */
 function openSourceSettings(source) {
   queryOne('.ntab[data-tab="settings"]')?.click();
   viewReady('settings').then(() => jumpTo('sourceSettings', source), reportTo('account'));
@@ -46,7 +46,8 @@ function openRbHint() {
   openSourceSettings('rebrickable');
 }
 
-const openBricklinkSettings = () => openSourceSettings('bricklink');
+const openPriceServiceSettings = () =>
+  openSourceSettings(settingsSnapshot?.price_service === 'brickowl' ? 'brickowl' : 'bricklink');
 
 /** Dismissing applies permanently for this account; the focus goes to the page content instead of nowhere. */
 function dismissRbHint() {
@@ -165,7 +166,7 @@ registerActions({
   setDark,
   jumpToAccount,
   openRbHint,
-  openBricklinkSettings,
+  openPriceServiceSettings,
   dismissRbHint,
 });
 

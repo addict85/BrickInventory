@@ -36,6 +36,7 @@ import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
 import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
 import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
+import ch.brickinventoryapp.uiinventory.ui.PriceSourceLine
 import ch.brickinventoryapp.uiinventory.ui.SectionCard
 import ch.brickinventoryapp.uiinventory.ui.StatChip
 import ch.brickinventoryapp.uiinventory.ui.ValueTiles
@@ -109,6 +110,7 @@ private fun PriceCardContent(
             Spacer(Modifier.height(Spacing.small))
             ErrorHint(fetch.history.message.sentence(), onAgain, fetch.history.kind, fetch.history.action)
         }
+        if (history != null) PriceSourceLine(history.priceService)
     }
 }
 

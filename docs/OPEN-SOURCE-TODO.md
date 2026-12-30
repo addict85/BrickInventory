@@ -25,10 +25,8 @@ legal judgement. State of 27 Dec 2026; tick them off in a pull request that edit
 
 - [ ] **OpenSSF Best Practices badge:** register at <https://www.bestpractices.dev/>, answer the questionnaire, add
       the badge line to README.md.
-- [ ] **Data provider terms:** read the current terms of Rebrickable, BrickLink, Brickset and UPCitemdb and check the
-      attribution in the interface (web: "More" page and login footer, keys `footer.data_sources` /
-      `footer.trademark`; Android: `about_data_sources` / `about_trademark`). Then replace the "Unverified" note in
-      [THIRD-PARTY-DATA.md](THIRD-PARTY-DATA.md).
+- [ ] **BrickLink, age of prices:** ask apisupport@bricklink.com whether prices up to 24 hours old and a price history
+      are allowed ([THIRD-PARTY-DATA.md](THIRD-PARTY-DATA.md), "BrickLink"); then keep, shorten or drop them.
 - [ ] **User agent for images:** ask Rebrickable whether its image server accepts `BrickInventory/<version>` (try it with
       `IMG_USER_AGENT`), then make that the default.
 
@@ -36,5 +34,3 @@ legal judgement. State of 27 Dec 2026; tick them off in a pull request that edit
 
 - [ ] **A second maintainer** (GOVERNANCE.md, "Becoming a maintainer"): today one person holds merge rights and every
       release key. Add them to MAINTAINERS.md and CODEOWNERS, and as a second reviewer of the `release` environment.
-- [ ] **A usability test** (30 minutes per person, [protocol](USABILITY-TEST.md)) and one
-      [TalkBack walk-through](../Android-App/docs/TALKBACK-CHECKLIST.md). Neither has been done yet.

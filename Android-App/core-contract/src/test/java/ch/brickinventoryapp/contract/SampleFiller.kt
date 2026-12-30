@@ -2,6 +2,7 @@ package ch.brickinventoryapp.contract
 
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.Origin
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.model.util.parseInstant
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -148,6 +149,7 @@ object SampleFiller {
 
     /** The value of the server model as the mapping should read it: amount as Money, time as Instant. */
     private fun domainValue(d: Any?, type: Class<*>): Any? = when {
+        d is String && type == PriceService::class.java -> PriceService.from(d)
         d is Double && type == Money::class.java -> Money.from(d)
         d is Double && type == Long::class.javaPrimitiveType -> Money.from(d)?.tenThousandths
         type == Instant::class.java -> parseInstant(d as String?)

@@ -29,7 +29,7 @@ in the code.
 | Importlauf | import run (`run_id`) | One CSV import, can be undone |
 | Merkliste, Merkposten | wanted list, wanted item | Sets an account wants |
 | Kaufpreis | purchase price | What one copy cost |
-| Marktpreis | market price | Price of **one** piece on BrickLink |
+| Marktpreis | market price | Price of **one** piece at the chosen price service |
 | Marktwert | market value | **Sum** of market prices over all copies |
 | Bewertung | valuation | Market value of the stock |
 | Gewinn / Verlust (G/V) | profit / loss (P/L) | Market price minus purchase price |

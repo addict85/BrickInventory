@@ -18,7 +18,7 @@ the commits, not here.
 | Own instructions | `data/uploads/<account>/` |
 | Shared image cache, shared instructions | `data/images/`, `data/instructions/` |
 | Data key | `keys/data-key` (folder `DATA_KEY_DIR`, 0400, read-only for app and jobs), Docker secret `data_key` or `DATA_KEY` |
-| Quota at Rebrickable, Brickset, BrickLink | server keys |
+| Quota at Rebrickable, Brickset, BrickLink, Brick Owl | server keys |
 | Shares: tokens, codes, guest sessions (SHA-256 only), invited addresses, access log | PostgreSQL |
 
 ## Attackers

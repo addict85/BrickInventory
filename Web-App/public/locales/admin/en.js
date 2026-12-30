@@ -5,14 +5,14 @@ export default {
   'settings.all_cache.cleared': 'All caches cleared',
   'settings.cache_prices.confirm_title': 'Clear stored prices?',
   'settings.cache_prices.confirm_text':
-    'Deletes {p} stored market prices. Your collection, purchase prices and price history stay. The server fetches the prices again from BrickLink on the next run, which uses daily quota. This cannot be undone.',
+    'Deletes {p} stored market prices. Your collection, purchase prices and price history stay. The server fetches the prices again from the price service on the next run; with BrickLink that uses daily quota. This cannot be undone.',
   'settings.cache_prices.confirm_text_without_number':
-    'Deletes all stored market prices. Your collection, purchase prices and price history stay. The server fetches the prices again from BrickLink on the next run, which uses daily quota. This cannot be undone.',
+    'Deletes all stored market prices. Your collection, purchase prices and price history stay. The server fetches the prices again from the price service on the next run; with BrickLink that uses daily quota. This cannot be undone.',
   'settings.all_cache.confirm_title': 'Clear all caches?',
   'settings.all_cache.confirm_text':
-    'Deletes {p} stored prices, {s} parts lists and {c} catalogue entries. Your collection, purchase prices and price history stay. Afterwards the server fetches everything again from Rebrickable and BrickLink, which takes a while and uses daily quota. This cannot be undone.',
+    'Deletes {p} stored prices, {s} parts lists and {c} catalogue entries. Your collection, purchase prices and price history stay. Afterwards the server fetches everything again from Rebrickable and the price service, which takes a while and uses daily quota. This cannot be undone.',
   'settings.all_cache.confirm_text_without_number':
-    'Deletes all stored prices, parts lists and catalogue entries. Your collection, purchase prices and price history stay. Afterwards the server fetches everything again from Rebrickable and BrickLink, which takes a while and uses daily quota. This cannot be undone.',
+    'Deletes all stored prices, parts lists and catalogue entries. Your collection, purchase prices and price history stay. Afterwards the server fetches everything again from Rebrickable and the price service, which takes a while and uses daily quota. This cannot be undone.',
   'monitor.danger_zone': 'Clear caches',
   'settings.access_check': 'Check saved access',
   'settings.access_running': 'Checking access…',
@@ -146,6 +146,12 @@ export default {
   'settings.job.h12': '12 hours',
   'settings.brickset_hint': 'Instructions, fallback set info',
   'settings.brickset_link': 'brickset.com → Tools → request API key',
+  'settings.brickowl_link': 'brickowl.com → show API keys',
+  'settings.brickowl_hint':
+    'Market prices as an alternative to BrickLink. Once a key is stored, the server loads all prices once a day and keeps the Brick Owl numbers beside those of BrickLink. You choose the service under “Schedules and prices”.',
+  'settings.price_service': 'Price service',
+  'settings.price_service_hint':
+    'Market prices for all accounts come from here. Each service keeps its own prices and its own history, so you can switch at any time. The BrickLink numbers for wanted lists stay either way.',
   'settings.rebrickable_hint': 'Set info, parts & images',
   'settings.cfg_hint': 'Export/import API keys and settings as JSON.',
   'settings.cfg_export': 'Export configuration',

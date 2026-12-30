@@ -78,7 +78,8 @@ export const rebrickableSets = () => `(SELECT set_num, set_img_url FROM rb_sets)
 /** Counts of the catalog for the administration: shared BrickLink part numbers, Rebrickable's parts
  * and inventory rows. */
 export const CATALOG_COUNTS = {
-  mappedParts: `SELECT COUNT(*)::int AS c FROM bl_mapping WHERE type='part'`,
+  mappedParts: `SELECT COUNT(*)::int AS c FROM bl_mapping WHERE type='part' AND fetched_at IS NOT NULL`,
+  brickowlParts: `SELECT COUNT(*)::int AS c FROM bl_mapping WHERE type='part' AND bo_id IS NOT NULL`,
   rebrickableParts: `SELECT COUNT(*)::int AS c FROM rb_parts`,
   rebrickableInventoryParts: `SELECT COUNT(*)::int AS c FROM rb_inventory_parts`,
 } as const;

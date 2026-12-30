@@ -90,6 +90,8 @@ export interface Tables {
     rb_id: string;
     bl_id: string | null;
     fetched_at: Date | null;
+    bo_id: string | null;
+    bo_checked_at: Date | null;
   };
   bl_mapping_custom: {
     user_id: number;
@@ -97,6 +99,17 @@ export interface Tables {
     rb_id: string;
     bl_id: string;
     updated_at: Date;
+  };
+  bo_prices: {
+    boid: string;
+    condition: string;
+    file: string;
+    avg_price: number;
+    qty_avg_price: number;
+    min_price: number;
+    max_price: number;
+    total_quantity: number;
+    loaded_at: Date;
   };
   catalog_cache: {
     set_number: string;
@@ -272,6 +285,7 @@ export interface Tables {
     fetched_at: Date | null;
     estimated: boolean;
     coverage: number | null;
+    source: string;
   };
   minifig_price_history: {
     id: number;
@@ -283,6 +297,7 @@ export interface Tables {
     recorded_at: Date;
     estimated: boolean;
     coverage: number | null;
+    source: string;
   };
   minifigs: {
     id: number;
@@ -353,6 +368,7 @@ export interface Tables {
     avg_price: number | null;
     qty_avg_price: number | null;
     fetched_at: Date | null;
+    source: string;
   };
   part_price_history: {
     id: number;
@@ -363,6 +379,7 @@ export interface Tables {
     avg_price: number | null;
     qty_avg_price: number | null;
     recorded_at: Date;
+    source: string;
   };
   parts: {
     id: number;
@@ -453,6 +470,7 @@ export interface Tables {
     qty_avg_price: number | null;
     total_quantity: number | null;
     fetched_at: Date | null;
+    source: string;
   };
   price_curves: {
     kind: string;
@@ -467,6 +485,7 @@ export interface Tables {
     month_price: number[];
     recent_at: Date[];
     recent_price: number[];
+    source: string;
   };
   price_history: {
     id: number;
@@ -478,6 +497,7 @@ export interface Tables {
     min_price: number | null;
     max_price: number | null;
     recorded_at: Date | null;
+    source: string;
   };
   qr_login_tokens: {
     token: string;

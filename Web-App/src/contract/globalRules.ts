@@ -38,6 +38,8 @@ export const GLOBAL_RULES = {
   bricklink_token: text(200),
   bricklink_token_secret: text(200),
   brickset_api_key: text(200),
+  brickowl_api_key: text(200),
+  price_service: selection(['bricklink', 'brickowl']),
   rebrickable_api_key: text(200),
   price_job_interval_minutes: integer(5, 10_080),
   price_cache_ttl: selection(['12', '24', '168']),

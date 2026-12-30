@@ -42,7 +42,7 @@ account and storage location, sort; add items one by one or via «Import»
 <td width="50%"><img src="docs/screenshots/05-set-detail.png" alt="Set detail with purchase price, market price, price alert and storage location"></td>
 </tr>
 <tr>
-<td><b>Finances</b> — market value from BrickLink prices, profit or loss,
+<td><b>Finances</b> — market value from BrickLink or Brick Owl prices, profit or loss,
 history by week, month, year; purchase price against market value per set, part and
 minifigure.</td>
 <td><b>Set detail</b> — quantity, storage location, purchase prices per acquisition,
@@ -72,11 +72,11 @@ collection.</td>
 | | |
 | --- | --- |
 | **Collection** | Sets, parts and minifigures — one by one, via CSV, via BrickLink XML or via barcode in the app; storage locations, condition new/used, several acquisitions each with its own purchase price |
-| **Finances** | Portfolio value from BrickLink prices, purchase price against market value, history, price alerts, vouchers |
+| **Finances** | Portfolio value from BrickLink or Brick Owl prices, purchase price against market value, history, price alerts, vouchers |
 | **Wanted list** | Sets and parts you are looking for, import of the BrickLink wanted list |
 | **Catalogue** | Set search via Rebrickable, with a year slider |
 | **Parts list** | All parts of a set, comparison with your own stock, PDF export (under «More»); opened from a set's detail it keeps what this set lacks and creates the BrickLink wanted list from it |
-| **Instructions** | Fetched automatically (Rebrickable, Brickset and further sources), own PDFs and images can be uploaded |
+| **Instructions** | Fetched automatically (Brickset and further sources), own PDFs and images can be uploaded |
 | **Household** | Link accounts: a parent account sees and edits the collections of its directly linked children; a child can have several parent accounts (e.g. both parents) |
 | **Trash** | Deleted items stay restorable for 30 days |
 | **Security** | Second factor (TOTP) with recovery codes, sign-in lock per account with growing wait time, sessions with a fixed maximum lifetime, app tokens that expire; administrator actions on other accounts only with one's own password and logged |
@@ -134,7 +134,7 @@ device, compare the fingerprint that `scripts/ops/setup-ca.sh` prints.
 
 - **API keys, right after the first sign-in:** without them the catalogue, set names, images and market
   prices stay empty. The wizard asks for them: **Rebrickable** (needed:
-  catalogue, sets, parts, images), **BrickLink** (market prices) and **Brickset** (instructions, barcodes).
+  catalogue, sets, parts, images), **BrickLink** or **Brick Owl** (market prices) and **Brickset** (instructions, barcodes).
   Where to get them: [`Web-App/README.md`](Web-App/README.md#setting-up-api-keys).
 - **Public name instead of your own CA:** `BRICK_TLS=acme` (and optionally
   `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` is not needed, the certificate
@@ -340,7 +340,7 @@ Contributions from a fork carry a sign-off according to the Developer Certificat
 ## Trademarks and data sources
 
 LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.
-Set, part and price data come from Rebrickable, Brickset and BrickLink through each operator's own
+Set, part and price data come from Rebrickable, Brickset, BrickLink and Brick Owl through each operator's own
 API keys; BrickInventory is not endorsed or certified by these providers. Terms, attribution and
 what the server fetches from lego.com: [`docs/THIRD-PARTY-DATA.md`](docs/THIRD-PARTY-DATA.md).
 

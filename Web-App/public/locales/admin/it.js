@@ -5,14 +5,14 @@ export default {
   'settings.all_cache.cleared': 'Tutte le cache svuotate',
   'settings.cache_prices.confirm_title': 'Svuotare i prezzi salvati?',
   'settings.cache_prices.confirm_text':
-    'Elimina {p} prezzi di mercato salvati. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Il server recupera di nuovo i prezzi da BrickLink alla prossima esecuzione, consumando quota giornaliera. L’operazione è irreversibile.',
+    'Elimina {p} prezzi di mercato salvati. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Il server recupera di nuovo i prezzi dal servizio dei prezzi alla prossima esecuzione; con BrickLink ciò consuma quota giornaliera. L’operazione è irreversibile.',
   'settings.cache_prices.confirm_text_without_number':
-    'Elimina tutti i prezzi di mercato salvati. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Il server recupera di nuovo i prezzi da BrickLink alla prossima esecuzione, consumando quota giornaliera. L’operazione è irreversibile.',
+    'Elimina tutti i prezzi di mercato salvati. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Il server recupera di nuovo i prezzi dal servizio dei prezzi alla prossima esecuzione; con BrickLink ciò consuma quota giornaliera. L’operazione è irreversibile.',
   'settings.all_cache.confirm_title': 'Svuotare tutte le cache?',
   'settings.all_cache.confirm_text':
-    'Elimina {p} prezzi salvati, {s} liste di pezzi e {c} voci del catalogo. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Poi il server recupera tutto di nuovo da Rebrickable e BrickLink, il che richiede un po’ di tempo e consuma quota giornaliera. L’operazione è irreversibile.',
+    'Elimina {p} prezzi salvati, {s} liste di pezzi e {c} voci del catalogo. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Poi il server recupera tutto di nuovo da Rebrickable e dal servizio dei prezzi, il che richiede un po’ di tempo e consuma quota giornaliera. L’operazione è irreversibile.',
   'settings.all_cache.confirm_text_without_number':
-    'Elimina tutti i prezzi salvati, le liste di pezzi e le voci del catalogo. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Poi il server recupera tutto di nuovo da Rebrickable e BrickLink, il che richiede un po’ di tempo e consuma quota giornaliera. L’operazione è irreversibile.',
+    'Elimina tutti i prezzi salvati, le liste di pezzi e le voci del catalogo. La tua collezione, i prezzi d’acquisto e l’andamento dei prezzi restano. Poi il server recupera tutto di nuovo da Rebrickable e dal servizio dei prezzi, il che richiede un po’ di tempo e consuma quota giornaliera. L’operazione è irreversibile.',
   'monitor.danger_zone': 'Svuota le cache',
   'settings.access_check': 'Verifica gli accessi salvati',
   'settings.access_running': 'Verifica degli accessi…',
@@ -146,6 +146,12 @@ export default {
   'settings.job.h12': '12 ore',
   'settings.brickset_hint': 'Istruzioni, informazioni di riserva sui set',
   'settings.brickset_link': 'brickset.com → Tools → richiedi chiave API',
+  'settings.brickowl_link': 'brickowl.com → mostra le chiavi API',
+  'settings.brickowl_hint':
+    'Prezzi di mercato in alternativa a BrickLink. Appena è salvata una chiave, il server carica tutti i prezzi una volta al giorno e conserva i numeri Brick Owl accanto a quelli di BrickLink. Il servizio si sceglie in «Pianificazioni e prezzi».',
+  'settings.price_service': 'Servizio dei prezzi',
+  'settings.price_service_hint':
+    'Da qui arrivano i prezzi di mercato per tutti gli account. Ogni servizio conserva i propri prezzi e il proprio andamento, puoi cambiare in qualsiasi momento. I numeri BrickLink per le liste dei desideri restano in ogni caso.',
   'settings.rebrickable_hint': 'Informazioni sui set, pezzi e immagini',
   'settings.cfg_hint': 'Esporta/importa chiavi API e impostazioni come JSON.',
   'settings.cfg_export': 'Esporta configurazione',

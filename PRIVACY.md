@@ -2,7 +2,7 @@
 
 *[English version below](#privacy-policy--brickinventory).*
 
-Stand: 27. Dezember 2026
+Stand: 29. Dezember 2026
 
 ## Verantwortlich und Kontakt
 
@@ -58,18 +58,18 @@ erfährt der jeweilige Dienst die IP-Adresse deines Servers, nicht die deines Ge
 | Host | Wofür | Was übertragen wird |
 |---|---|---|
 | `api.bricklink.com` | Preise und Katalogdaten | Set-, Teile- und Figurennummern; die BrickLink-API-Schlüssel des Betreibers (OAuth) |
+| `api.brickowl.com` | Preise und Nummern-Zuordnung, sobald ein Schlüssel eingetragen ist | Setnummern, Teile- und Figurennummern, die in den Listen von Brick Owl fehlen; der Brick-Owl-API-Schlüssel des Betreibers. Die Preise lädt der Server als ganze Liste, nicht je Artikel |
 | `www.bricklink.com`, `img.bricklink.com` | Bilder | Set-, Teile- und Figurennummern (in der Adresse des Bildes) |
 | `rebrickable.com`, `cdn.rebrickable.com` | Katalog (Sets, Teile, Figuren, Farben, Themen), Bilder, Katalog-Downloads | Set-, Teile- und Figurennummern, gescannte Barcodes (Suche); der Rebrickable-API-Schlüssel des Betreibers |
 | `brickset.com`, `images.brickset.com` | Setdaten, Bauanleitungen, Bilder | Setnummern, gescannte Barcodes; der Brickset-API-Schlüssel des Betreibers (kein Brickset-Benutzerkonto) |
 | `www.lego.com` | Guthaben von LEGO-Gutscheinen | **Gutscheinnummer und PIN** des abgefragten Gutscheins, das gewählte Land; nur wenn du das Guthaben abfragst. Der Server meldet sich dafür als Gast an, nicht mit einem LEGO-Konto. |
 | `lego.com`, `www.lego.com`, `assets.lego.com`, `lego.brickinstructions.com`, `bdpinstructions.s3.amazonaws.com` | Bauanleitungen (PDF und Vorschaubilder) | Setnummern |
-| `api.upcitemdb.com` | Produktname zu einem gescannten Barcode | der **gescannte Barcode** (EAN/UPC), nur wenn Rebrickable und Brickset ihn nicht kennen |
 | `www.ecb.europa.eu` | Wechselkurse | nichts ausser der Abfrage selbst |
 | `android.googleapis.com` | Sperrliste der Android-Geräteschlüssel (Key Attestation) | nichts ausser der Abfrage selbst |
 | Mailserver des Betreibers (SMTP) | Bestätigungs- und Hinweis-Mails | Empfängeradresse, Benutzername und Inhalt der Mail |
 
 Die API-Schlüssel trägt der Betreiber ein; ohne Schlüssel unterbleibt die jeweilige Abfrage.
-Links zu BrickLink oder Toppreise in der Oberfläche öffnet dein Browser, nicht der Server.
+Links zu BrickLink, Brick Owl oder Toppreise in der Oberfläche öffnet dein Browser, nicht der Server.
 
 ## Speicherdauer und Löschung
 
@@ -128,7 +128,7 @@ der oben genannten Adresse.
 
 # Privacy Policy – BrickInventory
 
-Last updated: 27 December 2026
+Last updated: 29 December 2026
 
 ## Controller and contact
 
@@ -182,18 +182,18 @@ your server's IP address, not your device's.
 | Host | Purpose | Data sent |
 |---|---|---|
 | `api.bricklink.com` | prices and catalogue data | set, part and minifigure numbers; the operator's BrickLink API keys (OAuth) |
+| `api.brickowl.com` | prices and matching of numbers, once a key is entered | set, part and minifigure numbers missing in Brick Owl's lists; the operator's Brick Owl API key. The server loads the prices as a whole list, not per item |
 | `www.bricklink.com`, `img.bricklink.com` | images | set, part and minifigure numbers (in the image URL) |
 | `rebrickable.com`, `cdn.rebrickable.com` | catalogue (sets, parts, minifigures, colours, themes), images, catalogue downloads | set, part and minifigure numbers, scanned barcodes (search); the operator's Rebrickable API key |
 | `brickset.com`, `images.brickset.com` | set data, building instructions, images | set numbers, scanned barcodes; the operator's Brickset API key (no Brickset user account) |
 | `www.lego.com` | balance of LEGO gift cards | **card number and PIN** of the card queried and the chosen country; only when you check the balance. The server signs in as a guest, not with a LEGO account. |
 | `lego.com`, `www.lego.com`, `assets.lego.com`, `lego.brickinstructions.com`, `bdpinstructions.s3.amazonaws.com` | building instructions (PDF and previews) | set numbers |
-| `api.upcitemdb.com` | product name for a scanned barcode | the **scanned barcode** (EAN/UPC), only if Rebrickable and Brickset do not know it |
 | `www.ecb.europa.eu` | exchange rates | nothing beyond the request itself |
 | `android.googleapis.com` | revocation list of Android device keys (key attestation) | nothing beyond the request itself |
 | the operator's mail server (SMTP) | confirmation and notice mails | recipient address, username and the mail's content |
 
 The operator enters the API keys; without a key the respective lookup does not happen. Links to
-BrickLink or Toppreise in the interface are opened by your browser, not by the server.
+BrickLink, Brick Owl or Toppreise in the interface are opened by your browser, not by the server.
 
 ## Retention and deletion
 

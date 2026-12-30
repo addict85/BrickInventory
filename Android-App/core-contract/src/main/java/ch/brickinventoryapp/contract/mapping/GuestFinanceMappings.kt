@@ -22,6 +22,7 @@ import ch.brickinventoryapp.model.domain.OverviewPositionsView
 import ch.brickinventoryapp.model.domain.OverviewSectionsView
 import ch.brickinventoryapp.model.domain.PartsValuationView
 import ch.brickinventoryapp.model.domain.PriceRangeView
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.model.domain.SectionSumView
 import ch.brickinventoryapp.model.domain.ValuationPurchaseView
 import ch.brickinventoryapp.model.domain.ValuationSetView
@@ -67,6 +68,7 @@ public fun GuestFinanceOverviewResponse.asView(): FinanceOverviewView = FinanceO
     priceRange = priceRange?.let { PriceRangeView(it.min.asMoneyRequired(), it.avg.asMoneyRequired(), it.max.asMoneyRequired()) },
     chart = chart.asView(),
     dayChange = dayChange?.let { DayChangeView(it.amount.asMoneyRequired(), it.percent) },
+    priceService = PriceService.from(priceService),
 )
 
 private fun GuestValuationAcquisition.asView(index: Int) = ValuationPurchaseView(

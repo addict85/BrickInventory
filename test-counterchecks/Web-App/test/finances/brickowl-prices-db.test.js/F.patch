@@ -1,0 +1,15 @@
+Counter-check F of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: a missing exchange rate is stored as no price
+Red: a missing exchange rate leaves the price as it was
+
+diff --git a/Web-App/src/finances/priceSource/brickowl.ts b/Web-App/src/finances/priceSource/brickowl.ts
+--- a/Web-App/src/finances/priceSource/brickowl.ts
++++ b/Web-App/src/finances/priceSource/brickowl.ts
+@@ -54,7 +54,6 @@
+   const row = await k.boPrices.boPriceIn(boid, condition, currency);
+   if (!row) return NO_PRICE;
+   // A zero written now would read as "worthless" for a day; an error leaves the price as it was.
+-  if (row.avg_price === null || row.qty_avg_price === null) throw new Error(`no exchange rate from GBP to ${currency}`);
+   return row;
+ }
+ 

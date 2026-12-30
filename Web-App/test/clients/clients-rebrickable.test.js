@@ -317,26 +317,6 @@ test('BrickLink → Rebrickable: only a proven number', async t => {
   assert.equal(rb.firstBlNumber(null), null);
 });
 
-test('the instruction scrape takes only PDF links of LEGO and Rebrickable, each once', async t => {
-  const stub = await httpsStub(
-    t,
-    byPath({
-      '/sets/10294-1/': [200, fixture('rebrickable-set-page.html'), { 'content-type': 'text/html' }],
-    }),
-  );
-  const k = rb.createRebrickable(clientsAccess());
-  assert.deepEqual(await k.scrapeInstructions('10294'), [
-    {
-      url: 'https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6420974.pdf',
-      description: 'Anleitung 10294-1',
-    },
-    { url: 'https://cdn.rebrickable.com/media/instructions/10294-1-b2.pdf', description: 'Anleitung 10294-1' },
-  ]);
-  assert.deepEqual(await k.scrapeInstructions('fehlt-1'), []);
-  assert.equal(stub.calls[0].headers.authorization, undefined, 'the web page gets no key');
-  assert.equal(stub.calls[0].headers['user-agent'], OWN_NAME);
-});
-
 test('a dropped connection is retried, the third drop is thrown', async t => {
   let n = 0;
   const stub = await httpsStub(t, (_c, res) => (n++ < 1 ? res.socket?.destroy() : reply(res, 200, '{"ok":1}')));

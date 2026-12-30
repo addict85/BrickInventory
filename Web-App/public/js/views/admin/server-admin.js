@@ -19,6 +19,7 @@ import { loadMonitor, loadSchedules, stopMonitor } from '../../components/monito
 import { registerView } from '../../core/view-hooks.js';
 import { frameEmpty } from '../../components/view-frame.js';
 import { loadSmtpSettings, saveRegEnabled, saveSmtp } from './smtp-settings.js';
+import { loadPriceService } from './price-service.js';
 import { loadThirdPartyLookups } from './third-party-lookups.js';
 
 /** The global settings are for administrators. Anyone else who gets here (the dispatcher loads every
@@ -27,7 +28,7 @@ function applyAccess() {
   if (!loggedInAccount) return;
   const admin = !!loggedInAccount.isAdmin;
   for (const id of ['usermgmt', 'global-settings-grid', 'global-settings-label']) byId(id).hidden = !admin;
-  for (const id of ['bl-ao', 'rb-ao', 'bs-ao']) byId(id).hidden = admin;
+  for (const id of ['bl-ao', 'bo-ao', 'rb-ao', 'bs-ao']) byId(id).hidden = admin;
   const note = byId('settings-no-access');
   note.hidden = admin;
   if (admin) note.replaceChildren();
@@ -55,6 +56,7 @@ function applyServerSettings(s) {
       if (d.success) _set('mon-app-theme', d.preset ?? 'classic');
     });
     emit('usersChanged');
+    loadPriceService(s);
     loadSmtpSettings(s);
     loadThirdPartyLookups(s);
   }
@@ -289,6 +291,7 @@ const ONCE_KEY = 'bim_settings_section';
 const SECTION_PATHS = {
   'settings-design': 'erscheinungsbild',
   'settings-bl': 'bricklink',
+  'settings-bo': 'brickowl',
   'settings-rb': 'rebrickable',
   'settings-bs': 'brickset',
   usermgmt: 'benutzer',
@@ -324,10 +327,14 @@ function settingsPath(path) {
   if (id) settingsSection(id);
 }
 
-/** @type {Record<'rebrickable' | 'bricklink', [string, string]>} section and first field */
-const SOURCE_SECTION = { rebrickable: ['settings-rb', 'rb-key'], bricklink: ['settings-bl', 'bl-ck'] };
+/** @type {Record<'rebrickable' | 'bricklink' | 'brickowl', [string, string]>} section and first field */
+const SOURCE_SECTION = {
+  rebrickable: ['settings-rb', 'rb-key'],
+  bricklink: ['settings-bl', 'bl-ck'],
+  brickowl: ['settings-bo', 'bo-key'],
+};
 
-/** A source's credentials, its first field focused: the key banner and the price hints jump here. @param {'rebrickable' | 'bricklink'} source */
+/** A source's credentials, its first field focused: the key banner and the price hints jump here. @param {'rebrickable' | 'bricklink' | 'brickowl'} source */
 function sourceSettings(source) {
   const [section, field] = SOURCE_SECTION[source];
   settingsSection(section);

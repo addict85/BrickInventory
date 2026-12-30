@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: prices of both services are read together
+Red: a switch shows only the chosen service's price
+
+diff --git a/Web-App/src/finances/readPort.ts b/Web-App/src/finances/readPort.ts
+--- a/Web-App/src/finances/readPort.ts
++++ b/Web-App/src/finances/readPort.ts
+@@ -12,7 +12,7 @@
+ /** The rows of a price table that belong to the price service in use (migration 0323). Every read goes through it:
+  * without it a set would show BrickLink's and Brick Owl's price side by side. The subquery asks for the service
+  * once per statement, not once per row. */
+-export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table} WHERE source = (SELECT price_source()))`;
++export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table})`;
+ type PriceTable =
+   | 'price_cache'
+   | 'part_price_cache'

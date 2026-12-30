@@ -142,6 +142,8 @@ const GLOBAL_IMPORT = [
   'bricklink_consumer_secret',
   'bricklink_token',
   'bricklink_token_secret',
+  'brickowl_api_key',
+  'price_service',
   'brickset_api_key',
   'rebrickable_api_key',
   'price_job_interval_minutes',

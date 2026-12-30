@@ -9,13 +9,26 @@ export function marketPriceSql(t = ''): string {
   return `(CASE WHEN ${p}avg_price > 0 THEN ${p}avg_price WHEN ${p}qty_avg_price > 0 THEN ${p}qty_avg_price END)`;
 }
 
+/** The rows of a price table that belong to the price service in use (migration 0323). Every read goes through it:
+ * without it a set would show BrickLink's and Brick Owl's price side by side. The subquery asks for the service
+ * once per statement, not once per row. */
+export const currentPrices = (table: PriceTable) => `(SELECT * FROM ${table} WHERE source = (SELECT price_source()))`;
+type PriceTable =
+  | 'price_cache'
+  | 'part_price_cache'
+  | 'minifig_price_cache'
+  | 'price_history'
+  | 'part_price_history'
+  | 'minifig_price_history'
+  | 'price_curves';
+
 /** The set price cache (src/finances): set_number, condition, currency_code, the prices, fetched_at. */
 export const setPriceCache = () =>
-  `(SELECT set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price, fetched_at FROM price_cache)`;
+  `(SELECT set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price, fetched_at FROM ${currentPrices('price_cache')} c)`;
 
 /** The set price history (src/finances): set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at. */
 export const setPriceHistory = () =>
-  `(SELECT set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at FROM price_history)`;
+  `(SELECT set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at FROM ${currentPrices('price_history')} h)`;
 
 // Tables that statements of higher areas join, as the name only: a subquery with a column list would
 // collide with column grants (users for the runtime role). Renaming or
@@ -24,8 +37,8 @@ export const setPriceHistory = () =>
 /** price_alerts (src/finances). */
 export const priceAlertsTable = () => 'price_alerts';
 
-/** price_cache (src/finances). */
-export const priceCacheTable = () => 'price_cache';
+/** price_cache (src/finances), only the service in use. */
+export const priceCacheTable = () => currentPrices('price_cache');
 
 /** The stored valuation of one viewer and scope (src/finances/calculation/profitLoss.ts, setValuation()) as
  * alias `v`: tile_price, tile_pnl_pct, tile_source, tile_value_total per set. `owner` and `scope` are

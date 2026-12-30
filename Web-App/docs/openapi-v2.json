@@ -14027,6 +14027,22 @@
                       "null"
                     ]
                   },
+                  "brickowl_api_key": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "price_service": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
                   "rebrickable_api_key": {
                     "type": [
                       "string",
@@ -23020,6 +23036,7 @@
           "acquisition_fields",
           "no_bricklink_price",
           "no_bricklink_access",
+          "price_service_needs_key",
           "bricklink_daily_limit",
           "bricklink_credentials_missing",
           "no_file",
@@ -23599,6 +23616,13 @@
           },
           "currency": {
             "type": "string"
+          },
+          "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
           },
           "prices_oldest_at": {
             "type": [
@@ -24758,6 +24782,13 @@
           },
           "currency": {
             "type": "string"
+          },
+          "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
           },
           "prices_oldest_at": {
             "type": [
@@ -26234,6 +26265,13 @@
             "type": "boolean",
             "const": true
           },
+          "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
+          },
           "set_number": {
             "type": "string"
           },
@@ -27593,6 +27631,13 @@
           "success": {
             "type": "boolean",
             "const": true
+          },
+          "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
           },
           "set_number": {
             "type": "string"
@@ -33230,6 +33275,13 @@
           },
           "success": {
             "type": "boolean"
+          },
+          "price_service": {
+            "type": "string",
+            "enum": [
+              "bricklink",
+              "brickowl"
+            ]
           },
           "set_number": {
             "type": "string"

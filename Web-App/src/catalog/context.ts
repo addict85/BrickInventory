@@ -8,6 +8,7 @@ import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { ImagesServices } from '../images';
 import * as blMapping from './repository/blMapping';
+import * as boMapping from './repository/boMapping';
 import * as catalogCache from './repository/catalogCache';
 import * as catalogMaster from './repository/catalogMaster';
 import * as catalogSearch from './repository/catalogSearch';
@@ -38,6 +39,9 @@ const mappingAccess = (db: Database) => ({
       'writeBlColorNumbers',
       'blColorNumbers',
     ]),
+  },
+  boMapping: {
+    ...bindAll(db, boMapping),
   },
   catalogCache: {
     ...bindAll(db, catalogCache),

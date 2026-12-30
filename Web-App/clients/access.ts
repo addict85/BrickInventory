@@ -6,6 +6,7 @@ type ApiName = 'bricklink' | 'rebrickable' | 'brickset';
 export type KeyName =
   | 'rebrickable_api_key'
   | 'brickset_api_key'
+  | 'brickowl_api_key'
   | 'bricklink_consumer_key'
   | 'bricklink_consumer_secret'
   | 'bricklink_token'

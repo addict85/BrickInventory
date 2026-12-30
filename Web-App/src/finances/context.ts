@@ -10,6 +10,7 @@ import * as profitLoss from './repository/profitLoss';
 import * as marketPrices from './repository/marketPrices';
 import * as portfolioCurve from './repository/portfolioCurve';
 import * as priceAlerts from './repository/priceAlerts';
+import * as boPrices from './repository/boPrices';
 import * as priceCache from './repository/priceCache';
 import * as priceRun from './repository/priceRun';
 import * as priceHistory from './repository/priceHistory';
@@ -71,6 +72,9 @@ const holdingAccess = (db: Database, readModel: FinancesReadModelFor) => ({
 const priceAccess = (db: Database) => ({
   priceAlerts: {
     ...bindAll(db, priceAlerts),
+  },
+  boPrices: {
+    ...bindAll(db, boPrices),
   },
   priceCache: {
     ...bindAll(db, priceCache),

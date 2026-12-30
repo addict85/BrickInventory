@@ -5,14 +5,14 @@ export default {
   'settings.all_cache.cleared': 'Tous les caches vidés',
   'settings.cache_prices.confirm_title': 'Vider les prix enregistrés ?',
   'settings.cache_prices.confirm_text':
-    'Supprime {p} prix du marché enregistrés. Ta collection, les prix d’achat et l’historique des prix restent. Le serveur récupère à nouveau les prix chez BrickLink lors du prochain passage, ce qui consomme du quota journalier. Cette action est irréversible.',
+    'Supprime {p} prix du marché enregistrés. Ta collection, les prix d’achat et l’historique des prix restent. Le serveur récupère à nouveau les prix auprès du service de prix lors du prochain passage ; chez BrickLink, cela consomme du quota journalier. Cette action est irréversible.',
   'settings.cache_prices.confirm_text_without_number':
-    'Supprime tous les prix du marché enregistrés. Ta collection, les prix d’achat et l’historique des prix restent. Le serveur récupère à nouveau les prix chez BrickLink lors du prochain passage, ce qui consomme du quota journalier. Cette action est irréversible.',
+    'Supprime tous les prix du marché enregistrés. Ta collection, les prix d’achat et l’historique des prix restent. Le serveur récupère à nouveau les prix auprès du service de prix lors du prochain passage ; chez BrickLink, cela consomme du quota journalier. Cette action est irréversible.',
   'settings.all_cache.confirm_title': 'Vider tous les caches ?',
   'settings.all_cache.confirm_text':
-    'Supprime {p} prix enregistrés, {s} listes de pièces et {c} entrées du catalogue. Ta collection, les prix d’achat et l’historique des prix restent. Ensuite, le serveur récupère tout à nouveau chez Rebrickable et BrickLink, ce qui prend un moment et consomme du quota journalier. Cette action est irréversible.',
+    'Supprime {p} prix enregistrés, {s} listes de pièces et {c} entrées du catalogue. Ta collection, les prix d’achat et l’historique des prix restent. Ensuite, le serveur récupère tout à nouveau auprès de Rebrickable et du service de prix, ce qui prend un moment et consomme du quota journalier. Cette action est irréversible.',
   'settings.all_cache.confirm_text_without_number':
-    'Supprime tous les prix enregistrés, les listes de pièces et les entrées du catalogue. Ta collection, les prix d’achat et l’historique des prix restent. Ensuite, le serveur récupère tout à nouveau chez Rebrickable et BrickLink, ce qui prend un moment et consomme du quota journalier. Cette action est irréversible.',
+    'Supprime tous les prix enregistrés, les listes de pièces et les entrées du catalogue. Ta collection, les prix d’achat et l’historique des prix restent. Ensuite, le serveur récupère tout à nouveau auprès de Rebrickable et du service de prix, ce qui prend un moment et consomme du quota journalier. Cette action est irréversible.',
   'monitor.danger_zone': 'Vider les caches',
   'settings.access_check': 'Vérifier les accès enregistrés',
   'settings.access_running': 'Vérification des accès…',
@@ -146,6 +146,12 @@ export default {
   'settings.job.h12': '12 heures',
   'settings.brickset_hint': 'Notices, informations de set de secours',
   'settings.brickset_link': 'brickset.com → Tools → demander une clé API',
+  'settings.brickowl_link': 'brickowl.com → afficher les clés API',
+  'settings.brickowl_hint':
+    'Prix du marché comme alternative à BrickLink. Dès qu’une clé est enregistrée, le serveur charge tous les prix une fois par jour et conserve les numéros Brick Owl à côté de ceux de BrickLink. Le service se choisit sous « Planifications et prix ».',
+  'settings.price_service': 'Service de prix',
+  'settings.price_service_hint':
+    'Les prix du marché de tous les comptes viennent d’ici. Chaque service garde ses propres prix et son propre historique, tu peux changer à tout moment. Les numéros BrickLink pour les listes de souhaits restent dans tous les cas.',
   'settings.rebrickable_hint': 'Infos de set, pièces et images',
   'settings.cfg_hint': 'Exporter/importer les clés API et les paramètres en JSON.',
   'settings.cfg_export': 'Exporter la configuration',

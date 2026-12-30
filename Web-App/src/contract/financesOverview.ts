@@ -1,6 +1,6 @@
 // The schemas of the finance overview: cards, sections and the value curve.
 import { z } from 'zod';
-import { AccountName, time, whole } from './base';
+import { added, AccountName, time, whole } from './base';
 
 const MONEY = z.number();
 
@@ -133,6 +133,8 @@ export const FinanceOverviewResponse = z.looseObject({
   success: z.boolean(),
   as_of: time,
   currency: z.string(),
+  /** Whose market prices these are; the clients name it with a link, as Brick Owl's terms ask. */
+  ...added({ price_service: z.enum(['bricklink', 'brickowl']) }),
   prices_oldest_at: time.nullable(),
   cards: OverviewCards,
   positions: OverviewPositions,

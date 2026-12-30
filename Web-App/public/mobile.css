@@ -21,6 +21,7 @@
 @media (max-width: 640px) {
 
   /* ─ Skeleton ─ */
+  .price-source a { min-height: 44px; min-width: 44px; }
   main:not(#login-screen) { padding: .75rem 16px 5rem; }         /* 16 px margin; room at the bottom for the thumb */
 
   /* With large text the header grows and wraps instead of shortening names. */

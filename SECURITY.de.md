@@ -24,7 +24,7 @@ ihrer Nachfolgerin, die vorige Minor-Fassung mit Sicherheitskorrekturen (Einzelh
 GitHub-Releases werden nicht mehr aktualisiert.
 
 **Im Rahmen:** alles in diesem Repository. **Nicht im Rahmen:** Lücken in Diensten Dritter
-(Rebrickable, BrickLink, Brickset, LEGO), Angriffe, die vollen Zugriff auf den Server oder ein
+(Rebrickable, BrickLink, Brick Owl, Brickset, LEGO), Angriffe, die vollen Zugriff auf den Server oder ein
 entsperrtes Gerät voraussetzen, und Funde automatischer Scanner ohne nachgewiesene Auswirkung.
 
 Das Bedrohungsmodell, die Schutzmassnahmen und die bewusst getragenen Restrisiken stehen in

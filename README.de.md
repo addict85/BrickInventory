@@ -41,7 +41,7 @@ Konto und Lagerort filtern, sortieren; anlegen einzeln oder über «Importieren�
 <td width="50%"><img src="docs/screenshots/05-set-detail.png" alt="Set-Detail mit Kaufpreis, Marktpreis, Preisalarm und Lagerort"></td>
 </tr>
 <tr>
-<td><b>Finanzen</b> — Marktwert über BrickLink-Preise, Gewinn oder Verlust,
+<td><b>Finanzen</b> — Marktwert über Preise von BrickLink oder Brick Owl, Gewinn oder Verlust,
 Verlauf nach Woche, Monat, Jahr; Kaufpreis gegen Marktwert je Set, Teil und
 Minifigur.</td>
 <td><b>Set-Detail</b> — Anzahl, Lagerort, Kaufpreise je Erfassung,
@@ -71,11 +71,11 @@ abgeleitet.</td>
 | | |
 | --- | --- |
 | **Sammlung** | Sets, Teile und Minifiguren — einzeln, per CSV, per BrickLink-XML oder per Barcode in der App; Lagerorte, Zustand Neu/Gebraucht, mehrere Erfassungen mit eigenem Kaufpreis |
-| **Finanzen** | Portfolio-Wert über BrickLink-Preise, Kaufpreis gegen Marktwert, Verlauf, Preisalarme, Gutscheine |
+| **Finanzen** | Portfolio-Wert über Preise von BrickLink oder Brick Owl, Kaufpreis gegen Marktwert, Verlauf, Preisalarme, Gutscheine |
 | **Merkliste** | gesuchte Sets und Teile, Import der BrickLink-Wanted-Liste |
 | **Katalog** | Set-Suche über Rebrickable, mit Jahres-Regler |
 | **Bauliste** | alle Teile eines Sets, Abgleich mit dem eigenen Bestand, PDF-Export (unter «Mehr»); aus der Detailseite eines Sets geöffnet merkt sie sich, was diesem Set fehlt, und erzeugt daraus die BrickLink-Wanted-Liste |
-| **Anleitungen** | automatisch geholt (Rebrickable, Brickset und weitere Quellen), eigene PDFs und Bilder hochladbar |
+| **Anleitungen** | automatisch geholt (Brickset und weitere Quellen), eigene PDFs und Bilder hochladbar |
 | **Haushalt** | Konten verknüpfen: Ein Elternkonto sieht und bearbeitet die Sammlungen seiner direkt verknüpften Kinder; ein Kind kann mehrere Elternkonten haben (z. B. beide Eltern) |
 | **Papierkorb** | Gelöschtes bleibt 30 Tage wiederherstellbar |
 | **Sicherheit** | zweiter Faktor (TOTP) mit Wiederherstellungscodes, Anmeldesperre je Konto mit wachsender Wartezeit, Sitzungen mit fester Höchstdauer, App-Tokens mit Ablauf; Verwalteraktionen an fremden Konten nur mit eigenem Passwort und im Protokoll |
@@ -133,7 +133,7 @@ Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 
 - **API-Schlüssel, gleich nach der ersten Anmeldung:** Ohne sie bleiben Katalog, Setnamen, Bilder und
   Marktpreise leer. Der Assistent fragt danach: **Rebrickable** (nötig: Katalog,
-  Sets, Teile, Bilder), **BrickLink** (Marktpreise) und **Brickset** (Anleitungen, Barcodes). Wo es sie gibt:
+  Sets, Teile, Bilder), **BrickLink** oder **Brick Owl** (Marktpreise) und **Brickset** (Anleitungen, Barcodes). Wo es sie gibt:
   [`Web-App/README.de.md`](Web-App/README.de.md#api-keys-einrichten).
 - **Öffentlicher Name statt eigener CA:** `BRICK_TLS=acme` (und optional
   `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` entfällt, das Zertifikat
@@ -341,7 +341,7 @@ Beiträge aus einem Fork tragen ein Sign-off nach dem Developer Certificate of O
 ## Marken und Datenquellen / Trademarks and data sources
 
 LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.
-Set, part and price data come from Rebrickable, Brickset and BrickLink through each operator's own
+Set, part and price data come from Rebrickable, Brickset, BrickLink and Brick Owl through each operator's own
 API keys; BrickInventory is not endorsed or certified by these providers. Terms, attribution and
 what the server fetches from lego.com: [`docs/THIRD-PARTY-DATA.md`](docs/THIRD-PARTY-DATA.md).
 

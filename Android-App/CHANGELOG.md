@@ -8,6 +8,18 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [Unreleased]
 
+## [2026.12.29.2] - 2026-12-29
+
+### Added
+
+- With a server from version 2.4.0 on, market prices can also come from Brick Owl; the server's administrator chooses
+  the service in the web app. Finances and the detail pages name the service the prices come from, with a link.
+
+### Changed
+
+- Settings → Privacy shows the notice BrickLink prescribes for users of its API, and an address for questions.
+- The start-up profile, which speeds up the first starts after an update, is renewed.
+
 ## [2026.12.29.1] - 2026-12-29
 
 A server from version 2.3.0 on asks every app to sign its requests. If the app wants a new sign-in after the server's
@@ -51,5 +63,6 @@ update, sign in once more; changes not yet sent stay on the device.
 - Signing out at an unlucky moment no longer ends the next sign-in right away; the count of wrong app PIN tries survives
   the app being killed.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...HEAD
+[2026.12.29.2]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...android-v2026.12.29.2
 [2026.12.29.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.27.1...android-v2026.12.29.1

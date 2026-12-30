@@ -31,11 +31,11 @@ export function setPartsCatalog(db: DbInterface, setNumber: string) {
   );
 }
 
-/** A row means "looked up", even with an empty bl_id. */
+/** A row means "looked up", even with an empty bl_id — unless it only knows Brick Owl's number (no fetched_at). */
 export function blMappings(db: DbInterface, partNumbers: string[]) {
   return db.all<{ rb_id: string; bl_id: string | null }>(
     `SELECT rb_id, bl_id FROM ${blMappingTable()} bl_mapping
-     WHERE type = 'part' AND rb_id = ANY($1::text[])`,
+     WHERE type = 'part' AND rb_id = ANY($1::text[]) AND (fetched_at IS NOT NULL OR bl_id IS NOT NULL)`,
     [partNumbers],
   );
 }

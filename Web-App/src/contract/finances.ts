@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   type Route,
+  added,
   AccountName,
   time,
   query,
@@ -182,6 +183,8 @@ export const PriceHistoryResponse = z.looseObject({
   condition: z.string().nullable().optional(),
   current: z.looseObject({ N: PriceNow.nullable(), U: PriceNow.nullable() }).optional(),
   success: z.boolean(),
+  /** Whose market prices these are; the clients name it with a link, as Brick Owl's terms ask. */
+  ...added({ price_service: z.enum(['bricklink', 'brickowl']) }),
   /** Only for the set. */
   set_number: z.string().optional(),
   /** Only for the set: whether market prices (and so price alerts) can arrive at all. */

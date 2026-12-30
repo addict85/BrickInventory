@@ -8,6 +8,19 @@ hat ihre eigene Liste: [`Web-App/CHANGELOG.de.md`](../Web-App/CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [2026.12.29.2] - 2026-12-29
+
+### Neu
+
+- Mit einem Server ab Fassung 2.4.0 können die Marktpreise auch von Brick Owl kommen; den Dienst wählt der Administrator
+  des Servers in der Web-App. Finanzen und Detailseiten nennen den Dienst, von dem die Preise kommen, mit Link.
+
+### Geändert
+
+- Einstellungen → Datenschutz zeigt den Hinweis, den BrickLink für die Nutzung seiner Schnittstelle vorschreibt, und
+  eine Adresse für Fragen.
+- Das Startprofil, das die ersten Starts nach einem Update beschleunigt, ist erneuert.
+
 ## [2026.12.29.1] - 2026-12-29
 
 Ein Server ab Version 2.3.0 verlangt, dass jede App ihre Anfragen signiert. Will die App nach dem Update des Servers eine
@@ -53,5 +66,6 @@ neue Anmeldung, melde dich einmal neu an; noch nicht gesendete Änderungen bleib
 - Eine Abmeldung im ungünstigen Moment beendet nicht mehr gleich die nächste Anmeldung; die Zahl falscher
   App-PIN-Eingaben übersteht das Beenden der App.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...HEAD
+[2026.12.29.2]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...android-v2026.12.29.2
 [2026.12.29.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.27.1...android-v2026.12.29.1

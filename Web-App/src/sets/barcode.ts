@@ -1,9 +1,9 @@
-/** Set for a barcode: remembered answers, own catalog, Rebrickable, Brickset and EAN sources. */
+/** Set for a barcode: remembered answers, own catalog, Rebrickable and Brickset. */
 import type { z } from 'zod';
-import { isGuess, setNumberCandidates } from '../catalog';
+import { isGuess } from '../catalog';
 import { preloadImageLocals, resolveImageLocal } from '../images';
 import { RbSet, RbSetMinifig, rbPage } from '../externalSources';
-import { withVersion, normalizeSetNumber } from '../contract/setNumber';
+import { withVersion } from '../contract/setNumber';
 import * as repo from './repository/setDetail';
 import * as numbersRepo from './repository/setNumbers';
 import { attempt, valueOr } from '../infra/result';
@@ -115,13 +115,6 @@ async function rebrickableFill(k: SetsContext, setNumber: string, known: RbSetRo
   return { rbData, figures: page?.count ?? null };
 }
 
-async function inCatalog(
-  k: SetsContext,
-  ...numbers: string[]
-): Promise<{ set_number: string; name: string | null } | undefined> {
-  return repo.firstCatalogHits(k.db, numbers);
-}
-
 /** A scan waits at most BARCODE_BUDGET_MS for the sources: a 429 anywhere pauses Rebrickable for
  * every caller (rateLimiter.ts), and the app would stand still meanwhile. The lookup goes on and
  * remembers its answer for the next scan; a scan of the same code meanwhile joins it. */
@@ -184,7 +177,7 @@ async function fromEan(k: SetsContext, barcode: string): Promise<BarcodeHits | n
     const r = await fromBrickset(k, bsEan, 'brickset-ean');
     return { ...r, year: r.year || bsEan.year, theme: r.theme || bsEan.theme, pieces: r.pieces || bsEan.pieces };
   }
-  return fromProductTitle(k, ean13);
+  return null;
 }
 
 /** An exact EAN in the external ids wins; otherwise a plausible search hit (recent, with parts). */
@@ -208,19 +201,6 @@ async function rebrickableEan(k: SetsContext, ean13: string, barcode: string): P
   return plausible
     ? barcodeResult(k, plausible.set_num, plausible.name ?? null, 'rebrickable-search', { rb: plausible })
     : null;
-}
-
-/** The title is retailer text: first the candidates the catalog knows; otherwise the first stays as a
- * marked guess. */
-async function fromProductTitle(k: SetsContext, ean13: string): Promise<BarcodeHits | null> {
-  const title = await k.externalSources.sources.productTitle(ean13);
-  if (!title) return null;
-  const candidates = setNumberCandidates(title, k.clock.date().getFullYear());
-  for (const candidate of candidates) {
-    const known = await inCatalog(k, candidate, normalizeSetNumber(candidate));
-    if (known) return barcodeResult(k, known.set_number, title, 'upcitemdb');
-  }
-  return candidates[0] ? barcodeResult(k, normalizeSetNumber(candidates[0]), title, 'upcitemdb') : null;
 }
 
 async function fromItemNumber(k: SetsContext, barcode: string): Promise<BarcodeHits | null> {

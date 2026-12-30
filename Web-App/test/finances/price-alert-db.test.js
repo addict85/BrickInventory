@@ -44,7 +44,7 @@ async function setPrice(price, condition = 'N', currency = 'EUR') {
   await db.run(
     `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, fetched_at)
      VALUES ($1,$2,$3,$4,NOW())
-     ON CONFLICT (set_number, currency_code, condition)
+     ON CONFLICT (set_number, currency_code, condition, source)
        DO UPDATE SET avg_price = $4, fetched_at = NOW()`,
     [SN, condition, currency, price],
   );

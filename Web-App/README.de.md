@@ -269,7 +269,7 @@ Jeder Prozess zählt im Prometheus-Textformat: HTTP-Antworten je Routenmuster
 und Status samt Dauer (`http_requests_total`, `http_request_duration_seconds`),
 Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 `jobs_queue`, `jobs_heartbeat_age_seconds`), Verbindungspools
-(`db_pool_connections`) und Abrufe bei Rebrickable, BrickLink, Brickset, EZB …
+(`db_pool_connections`) und Abrufe bei Rebrickable, BrickLink, Brick Owl, Brickset, EZB …
 (`external_requests_total`, `external_request_duration_seconds`). Namen, Arten und Labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.de.md).
 
 - `app` liefert sie unter `/metrics`. Caddy gibt den Pfad nicht nach aussen
@@ -595,11 +595,15 @@ Ein Verwalter trägt sie im Einrichtungsassistenten oder unter *Mehr → Server-
 | --- | --- | --- |
 | **Rebrickable** (nötig) | Katalog, Sets, Teile, Minifiguren, Bilder | <https://rebrickable.com/api/> (Konto, dann Einstellungen → API) |
 | **BrickLink** (freiwillig) | Marktpreise | <https://www.bricklink.com/v2/api/register_consumer.page> |
+| **Brick Owl** (freiwillig) | Marktpreise, statt BrickLink | <https://www.brickowl.com/user/api_keys> |
 | **Brickset** (freiwillig) | Anleitungen, Barcodes | <https://brickset.com/tools/webservices/requestkey> |
 
 BrickLink bindet den Zugang an eine IP-Adresse. Hat dein Anschluss eine **feste öffentliche Adresse**, trag sie mit der
 Maske `255.255.255.255` ein. Nur bei wechselnder Adresse gehört bei beiden `0.0.0.0` hin: Der Zugang gilt dann von
 **jeder** Adresse, wer ihn hat, kann ihn benutzen. Behandle ihn wie ein Passwort und lösch ihn dort im Zweifel.
+
+Sind beide Schlüssel eingetragen, entscheidet *Zeitpläne und Preise*, wessen Preise gelten. Der Server hält Preise,
+Verläufe und Nummern beider Dienste getrennt, ein Wechsel hin und zurück verliert also nichts.
 
 ## CSV Format
 ```csv

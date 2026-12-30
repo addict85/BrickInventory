@@ -1,0 +1,15 @@
+Counter-check A of Web-App/test/management/settings-secrets-db.test.js
+Breaks: the Brick Owl key is handed out in plain text
+Red: settings never hand out secrets in plain text
+
+diff --git a/Web-App/src/settings/settings.ts b/Web-App/src/settings/settings.ts
+--- a/Web-App/src/settings/settings.ts
++++ b/Web-App/src/settings/settings.ts
+@@ -239,7 +239,6 @@
+   'bricklink_token',
+   'bricklink_token_secret',
+   'brickset_api_key',
+-  'brickowl_api_key',
+   'rebrickable_api_key',
+   'smtp_pass',
+ ]);

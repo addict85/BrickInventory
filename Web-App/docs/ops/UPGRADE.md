@@ -671,6 +671,11 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="preisdienst"></a>
+- **Two price services (2.4.0, migrations 0323 and 0324):** every stored price now names its service. While the update
+  runs, the old web process can read prices but not store new ones; the next price run repeats them. An older version
+  cannot store prices on the new schema either, so the way back is the backup. Nothing changes until an administrator
+  enters a key for Brick Owl and chooses it; own SQL on the price tables needs `source` in its condition.
 <a id="app-zertifikate"></a>
 - **The published app is accepted without a setting (December 2026):** the certificates of the Google
   Play app and of the former GitHub APK are built in; `PASSKEY_ANDROID_CERTIFICATES` now **adds** to them.

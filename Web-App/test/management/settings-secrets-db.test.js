@@ -14,6 +14,9 @@
  * Counter-check (01.12.2026, routes now from the contract): secretMask() returns the value → red
  *   “/api/v2/settings/raw: even an admin may only get bricklink_consumer_secret masked”.
  *
+ * Counter-checks:
+ *   A  `brickowl_api_key` no longer among SECRET_KEYS → red: “settings never hand out secrets in plain text”
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
@@ -34,6 +37,7 @@ const SECRET = {
   bricklink_consumer_secret: 'GEHEIM-bl-cs-4711',
   bricklink_token_secret: 'GEHEIM-bl-ts-4712',
   brickset_api_key: 'GEHEIM-bs-key-4713',
+  brickowl_api_key: 'GEHEIM-bo-key-4716',
   rebrickable_api_key: 'GEHEIM-rb-key-4714',
   smtp_pass: 'GEHEIM-smtp-4715',
 };

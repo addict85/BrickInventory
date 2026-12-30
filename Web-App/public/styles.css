@@ -156,6 +156,8 @@
     /* The full build (with commit) for problem reports; the login page shows only a release number. */
     .more-version,.more-note{grid-column:1/-1;text-align:left;margin-top:0}
     .more-version:empty{display:none}
+    /* The address is a target of its own, not running text: finger size on the phone too. */
+    .more-note a[href]{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
     .more-group{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
                 padding:.35rem;margin:0}
     .more-title{color:var(--mut);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em;
@@ -1049,6 +1051,10 @@ input.search-field{width:220px}
 .step-up-field{margin:0 0 1.25rem;text-align:left}
 .text-1,.btn.text-1{font-size:var(--fs-1)}.text-2,.btn.text-2{font-size:var(--fs-2)}.text-3,.btn.text-3{font-size:var(--fs-3)}
 .text-small{font-size:var(--fs-1);color:var(--mut)}
+/* Whose prices these are: the text's own colour, because the finance hero is not on the page's background; the link
+   is a target of its own, not running text. */
+.price-source{font-size:var(--fs-1);color:inherit}
+.price-source a{display:inline-flex;align-items:center;min-height:24px;color:inherit}
 .text-medium{font-size:var(--fs-2);color:var(--mut)}
 .text-3-mut{font-size:var(--fs-3);color:var(--mut)}
 .color-mut{color:var(--mut)}

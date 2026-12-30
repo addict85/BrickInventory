@@ -36,7 +36,6 @@ test('the barcode search counts its Rebrickable calls', { concurrency: 1 }, asyn
   await setGlobalSetting('rebrickable_api_key', 'rb-key');
   testSources(t, {
     getSetByEan: async () => /** @type {null} */ (null),
-    productTitle: async () => /** @type {null} */ (null),
   });
   const SN = `7${process.pid % 100000}-1`;
   const stub = await httpsStub(t, (c, res) => {

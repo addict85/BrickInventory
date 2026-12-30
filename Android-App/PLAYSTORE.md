@@ -81,7 +81,7 @@ automated:
   - **Google Play services** for barcode scan and text recognition (ML Kit, models
     loaded on demand, recognition on the device) and passkeys (Credential Manager); the app
     removes ML Kit's channel for usage statistics to Google;
-  - foreign websites (BrickLink, manufacturer instructions) only on a tap, in the browser.
+  - foreign websites (BrickLink, Brick Owl, manufacturer instructions) only on a tap, in the browser.
   Images never load directly from a CDN, but via your server's proxy.
 - **Content rating** (questionnaire).
 - **Target audience**.

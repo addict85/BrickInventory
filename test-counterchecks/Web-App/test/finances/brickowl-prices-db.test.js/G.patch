@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/finances/brickowl-prices-db.test.js
+Breaks: one set without a number stops the whole price run
+Red: a set newer than the lists is noted and looked up
+
+diff --git a/Web-App/src/finances/priceRun.ts b/Web-App/src/finances/priceRun.ts
+--- a/Web-App/src/finances/priceRun.ts
++++ b/Web-App/src/finances/priceRun.ts
+@@ -69,7 +69,7 @@
+     g = await source.setPrice(k, setNumber, guideType, { condition, currency });
+   } catch (e) {
+     const waits = source.waits(e);
+-    if (waits) return waits === 'service' ? 'unreachable' : 'skipped';
++    if (waits) return 'unreachable';
+     report(k, `Error ${setNumber} (${condition}): ${errorMessage(e).substring(0, 60)}`);
+     return 'error';
+   }

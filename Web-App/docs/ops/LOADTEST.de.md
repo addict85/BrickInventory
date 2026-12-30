@@ -74,8 +74,9 @@ tiefe Seite) und nach Kaufpreis, Set-Detail und seine Teile, eigene Teile, GuV, 
 Nutzern entfällt dann. Die CI startet ihn in `web-ci.yml` (Job `perf-budget`). Die Werte haben
 Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen.
 
-- **Statistik:** Ohne `ANALYZE` hing die Wertsortierung der Galerie davon ab, ob autovacuum die
-  frisch befüllten Tabellen schon gesehen hatte (500–850 ms statt 50 ms).
+- **Statistik und Aufräumen:** Das Befüllen endet mit `VACUUM (ANALYZE)`. Ohne die Statistik hing die
+  Wertsortierung der Galerie davon ab, ob autovacuum die frisch befüllten Tabellen schon gesehen hatte
+  (500–850 ms statt 50 ms); ohne das Aufräumen arbeitete autovacuum sie während der Messung durch.
 - **Export:** Ein Endpunkt kann in `latency-budget.json` ein eigenes `runs` haben. Der Export ist
   ein Jobstart, und ein Konto darf 20 Jobs in fünf Minuten starten (`JOB_BUDGET`,
   `src/http/apiThrottle.ts`); er misst darum zehn Aufrufe statt zwanzig. Die Bremse bleibt.

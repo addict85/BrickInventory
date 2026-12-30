@@ -55,7 +55,7 @@ function section(n) {
   </tr></tbody></table><p class="fin-footnote" data-k="${n}: Fussnote">Der Marktwert enthält …</p></div>
   <div class="fgrid">
     <div class="fstat"><div class="flbl" data-k="${n}: Kartenkopf">Einstand</div><div class="fval" data-k="${n}: Kennzahl">1.529,98 €</div><div class="fsub" data-k="${n}: Kartenunterzeile">Summe der Kaufpreise</div></div>
-    <div class="fstat hi"><div class="flbl" data-k="${n}: Kopf der Hervorhebung">Marktwert</div><div class="fval" data-k="${n}: Kennzahl der Hervorhebung">1.863,90 €</div><div class="fsub" data-k="${n}: Unterzeile der Hervorhebung">Zum mittleren BrickLink-Preis</div></div>
+    <div class="fstat hi"><div class="flbl" data-k="${n}: Kopf der Hervorhebung">Marktwert</div><div class="fval" data-k="${n}: Kennzahl der Hervorhebung">1.863,90 €</div><div class="fsub" data-k="${n}: Unterzeile der Hervorhebung">Zum mittleren Marktpreis</div></div>
   </div>
   <p class="fin-basis"><strong data-k="${n}: Basiszeile fett">Gerechnet über 4 von 9 Positionen.</strong> <span data-k="${n}: Basiszeile">5 Positionen ohne Marktpreis nicht gerechnet</span></p>
   <div id="gallery"><div class="sgrid"><div class="sc"><div class="scb">
