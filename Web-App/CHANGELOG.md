@@ -23,7 +23,9 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-## [2.5.0] - 2026-12-30
+## [2.5.1] - 2026-12-30
+
+There is no 2.5.0: its tag was set before the version was ready, and no image was published under it.
 
 Migration 0325.
 
@@ -446,8 +448,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.5.0...HEAD
-[2.5.0]: https://github.com/addict85/BrickInventory/compare/v2.4.0...v2.5.0
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.5.1...HEAD
+[2.5.1]: https://github.com/addict85/BrickInventory/compare/v2.4.0...v2.5.1
 [2.4.0]: https://github.com/addict85/BrickInventory/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/addict85/BrickInventory/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/addict85/BrickInventory/compare/v2.2.0...v2.3.0
