@@ -23,7 +23,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-### Geändert
+## [2.5.2] - 2026-12-30
+
+### Behoben
 
 - Nach einem Wechsel zwischen BrickLink und Brick Owl geht der Preisverlauf weiter: Die früheren Preise des anderen
   Dienstes bleiben in den Details von Sets, Teilen und Minifiguren und in der Wertkurve der Finanzen, und beide Dienste
@@ -470,7 +472,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.5.1...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.5.2...HEAD
+[2.5.2]: https://github.com/addict85/BrickInventory/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/addict85/BrickInventory/compare/v2.4.0...v2.5.1
 [2.4.0]: https://github.com/addict85/BrickInventory/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/addict85/BrickInventory/compare/v2.3.0...v2.3.1

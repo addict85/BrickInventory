@@ -23,7 +23,9 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-### Changed
+## [2.5.2] - 2026-12-30
+
+### Fixed
 
 - After a switch between BrickLink and Brick Owl the price history goes on: the prices the other service recorded
   before stay in the set, part and minifigure details and in the value curve of the finances, and both services are
@@ -455,7 +457,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.5.1...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.5.2...HEAD
+[2.5.2]: https://github.com/addict85/BrickInventory/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/addict85/BrickInventory/compare/v2.4.0...v2.5.1
 [2.4.0]: https://github.com/addict85/BrickInventory/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/addict85/BrickInventory/compare/v2.3.0...v2.3.1
