@@ -6,6 +6,8 @@
  *   A  the columns read by position instead of by header name → red: “the price file is read by its header”
  *   B  the `broken`/`readableEnded` checks removed → red: “a price file that breaks off is an error”
  *   C  the key sent as a query parameter → red: “the key stands in the header only”
+ *   D  the status check of the price file removed → red: “a refused price file names the status”
+ *   E  the full block not emptied after it was handed on → red: “a large price file comes in blocks”
  *
  * No prerequisites.
  */
@@ -111,4 +113,22 @@ test('a price file that breaks off is an error', async t => {
     setTimeout(() => res.destroy(), 50);
   });
   await assert.rejects(all(createBrickowl(access()).brickowlPrices('set')));
+});
+
+test('a refused price file names the status', async t => {
+  await httpsStub(t, (_c, res) => reply(res, 429, 'quota'));
+  await assert.rejects(all(createBrickowl(access()).brickowlPrices('part')), { status: 429 });
+});
+
+test('a large price file comes in blocks', async t => {
+  const order = ['boid', ...COLUMNS];
+  const rows = Array.from({ length: 5001 }, (_, i) => line(order, { boid: String(i + 1), current_average_new: 1 }));
+  await httpsStub(t, (_c, res) => reply(res, 200, [order.join(','), ...rows].join('\n')));
+  const blocks = [];
+  for await (const block of createBrickowl(access()).brickowlPrices('part')) blocks.push(block);
+  assert.deepEqual(
+    blocks.map(b => b.length),
+    [5000, 1],
+  );
+  assert.equal(blocks[1]?.[0]?.boid, '5001');
 });
