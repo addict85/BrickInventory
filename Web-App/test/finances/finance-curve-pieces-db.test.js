@@ -10,7 +10,7 @@
  *   B  financeOverview() ignoring `reuseBasis` (always a fresh snapshot) → red: “a period change reads
  *      the last snapshot” (part_acquisitions is read again)
  *   C  the version left out of basisKey() → red: “a moved price values again”
- *   D  a month keeping its first price when a later one is appended (migration 0314) → red: “a bucket's first and
+ *   D  a month keeping its first price when a later one is appended (migration 0323) → red: “a bucket's first and
  *      last price” (the last month shows 115 instead of 120)
  *   E  price_of() taking a row without a price for one → red: same place (they begin and end the curve)
  *   F  pricesPerBucket() taking the first bucket's last price → red: same place (the curve begins at 105)

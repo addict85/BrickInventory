@@ -1,6 +1,6 @@
 /**
- * price_curves holds what the value curve reads of the price histories (migration 0314): the first price, the last
- * one of every month and the last weeks by day. Triggers keep it, so here every kind of write runs, and after each
+ * price_curves holds what the value curve reads of the price histories (migrations 0314 and 0323): the first price,
+ * the last one of every month and the last weeks by day. Triggers keep it, so here every kind of write runs, and after each
  * one the table must say what the history itself says; then the overview's curve and day change over it.
  *
  * Counter-checks (each alone):

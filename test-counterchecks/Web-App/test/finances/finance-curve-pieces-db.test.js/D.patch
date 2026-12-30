@@ -2,10 +2,10 @@ Counter-check D of Web-App/test/finances/finance-curve-pieces-db.test.js
 Breaks: a month stands at its first price
 Red: a bucket's first and last price
 
-diff --git a/Web-App/db/migrations/0314-price-curves.sql b/Web-App/db/migrations/0314-price-curves.sql
---- a/Web-App/db/migrations/0314-price-curves.sql
-+++ b/Web-App/db/migrations/0314-price-curves.sql
-@@ -96,7 +96,7 @@
+diff --git a/Web-App/db/migrations/0323-price-services.sql b/Web-App/db/migrations/0323-price-services.sql
+--- a/Web-App/db/migrations/0323-price-services.sql
++++ b/Web-App/db/migrations/0323-price-services.sql
+@@ -109,7 +109,7 @@
      EXECUTE format($q$
        UPDATE public.price_curves c
           SET (month_at, month_price, recent_at, recent_price) = (

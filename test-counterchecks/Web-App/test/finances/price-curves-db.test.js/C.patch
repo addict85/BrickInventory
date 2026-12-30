@@ -2,12 +2,12 @@ Counter-check C of Web-App/test/finances/price-curves-db.test.js
 Breaks: a deleted row is not looked for among the last weeks
 Red: every kind of write
 
-diff --git a/Web-App/db/migrations/0314-price-curves.sql b/Web-App/db/migrations/0314-price-curves.sql
---- a/Web-App/db/migrations/0314-price-curves.sql
-+++ b/Web-App/db/migrations/0314-price-curves.sql
-@@ -113,7 +113,7 @@
+diff --git a/Web-App/db/migrations/0323-price-services.sql b/Web-App/db/migrations/0323-price-services.sql
+--- a/Web-App/db/migrations/0323-price-services.sql
++++ b/Web-App/db/migrations/0323-price-services.sql
+@@ -126,7 +126,7 @@
                             FROM (SELECT %s, r.recorded_at FROM alt r) t(number, color_id, estimated, condition,
-                                                                         currency_code, at)
+                                                                         currency_code, source, at)
                             JOIN public.price_curves c ON %s
 -                          WHERE t.at = c.first_at OR t.at = ANY (c.month_at || c.recent_at)$q$, item, same_row);
 +                          WHERE t.at = c.first_at OR t.at = ANY (c.month_at)$q$, item, same_row);
