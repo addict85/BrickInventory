@@ -34,6 +34,7 @@ Migration 0325.
 ### Geändert
 
 - Die Seite *Hintergrundarbeiten* heisst jetzt *Jobs*.
+- Die Tabelle der Auftragsarten steht auf dieser Seite immer ganz da, statt in einem niedrigen Fenster für sich zu rollen.
 
 ### Entfernt
 

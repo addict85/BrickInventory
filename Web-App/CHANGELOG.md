@@ -34,6 +34,7 @@ Migration 0325.
 ### Changed
 
 - The page *Background jobs* is now called *Jobs*.
+- The table of job kinds on that page is always shown in full instead of scrolling on its own in a low window.
 
 ### Removed
 
