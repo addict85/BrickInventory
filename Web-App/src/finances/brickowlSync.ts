@@ -1,4 +1,5 @@
-/** Brick Owl's daily data: price files, number lists and single look-ups. Runs as soon as a key exists, whichever
+/** Brick Owl's daily data: price files and number lists; numbers missing there have a job of their own
+ * (brickowlIds.ts). Runs as soon as a key exists, whichever
  * service is chosen: numbers and prices are then complete when the administrator switches. */
 import { BO_PRICE_FILES, type BoPriceFile } from '../externalSources';
 import { checkAbort, type JobContext } from '../jobQueue';
@@ -15,9 +16,6 @@ const FILE_EVERY = 20 * HOUR;
 const RETRY_AFTER = 6 * HOUR;
 /** Brick Owl asks tools to keep the number lists and refresh them "occasionally". */
 const IDS_EVERY = 7 * 24 * HOUR;
-/** Per hourly run; Brick Owl allows 10 000 look-ups a day and 600 requests a minute. */
-const LOOKUPS_PER_RUN = 200;
-const LOOKUP_AGAIN_DAYS = 7;
 
 type Sources = FinancesContext['externalSources']['sources'];
 const due = (at: string | undefined, now: number, every: number) => !(now - Date.parse(at ?? '') < every);
@@ -65,44 +63,15 @@ async function loadIds(k: FinancesContext, signal: AbortSignal): Promise<void> {
   await k.bricklink.boidsListed();
 }
 
-type OpenNumber = Awaited<ReturnType<FinancesContext['bricklink']['withoutBoid']>>[number];
-
-/** The BOIDs of one open number, asked in the order of the lists. */
-async function lookUp(q: Sources, r: OpenNumber, signal: AbortSignal): Promise<string[]> {
-  if (r.type === 'set') {
-    const set = await q.brickowlLookup('Set', 'set_number', r.rb_id, signal);
-    return set.length ? set : q.brickowlLookup('Gear', 'set_number', r.rb_id, signal);
-  }
-  const type = r.type === 'part' ? 'Part' : 'Minifigure';
-  const own = await q.brickowlLookup(type, 'rebrickable_id', r.rb_id, signal);
-  // Not looked up at BrickLink yet: the number may name another part there.
-  const bl = r.bl_id ?? (r.bl_known || r.type === 'fig' ? r.rb_id : null);
-  return own.length || !bl ? own : q.brickowlLookup(type, 'bl_item_no', bl, signal);
-}
-
-/** Numbers that came after the lists: a new set, a figure just added, a part of the last catalog sync. */
-async function lookUpMissing(k: FinancesContext, job: JobContext): Promise<number> {
-  const rows = await k.bricklink.withoutBoid(LOOKUP_AGAIN_DAYS, LOOKUPS_PER_RUN);
-  let found = 0;
-  for (const r of rows) {
-    checkAbort(job);
-    const boids = await lookUp(k.externalSources.sources, r, job.signal);
-    if (!boids.length) {
-      await k.bricklink.boidChecked(r.type, r.rb_id);
-      continue;
-    }
-    found++;
-    const pairs = boids.map(boid => ({ id: r.rb_id, boid }));
-    await k.bricklink.rememberBoIds(r.type, pairs, false);
-  }
-  if (rows.length) log.info(`[brickowl] ${rows.length} missing numbers looked up, ${found} found`);
-  return found;
-}
-
 /** Every step on its own: a refused price file keeps neither the numbers nor the other files from loading. The
  * first error ends the run at its end, so the administrator sees it. */
 export async function syncBrickowl(k: FinancesContext, job: JobContext): Promise<void> {
   if (!(await k.settings.globalValue('brickowl_api_key'))) return;
+  // Used up is no error: nothing is marked as tried, so the first run of the next day fetches what is due.
+  if ((await k.externalSources.quotaStatus('brickowl')).remaining <= 0) {
+    log.info('[brickowl] daily limit reached, continuing tomorrow');
+    return;
+  }
   const state = await readBrickowlState(k);
   const now = k.clock.now();
   const errors: unknown[] = [];
@@ -135,11 +104,7 @@ export async function syncBrickowl(k: FinancesContext, job: JobContext): Promise
       log.info(`[brickowl] ${rows} prices of kind ${file} loaded`);
     });
   }
-  if (state.ids)
-    await step('lookup', true, async () => {
-      news += await lookUpMissing(k, job);
-    });
-  // New prices and numbers of the chosen service shall show now, not with the next hourly run.
+  // New prices of the chosen service shall show now, not with the next hourly run.
   if (news && (await activePriceService(k)) === brickowlPrices.id) await k.jobState.advanceSchedule('prices');
   if (errors.length) throw new Error(`Brick Owl: ${errorMessage(errors[0])}`);
 }

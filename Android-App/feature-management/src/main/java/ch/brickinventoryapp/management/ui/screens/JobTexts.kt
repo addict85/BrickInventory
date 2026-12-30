@@ -25,6 +25,8 @@ internal fun jobKindText(kind: String): Int? = when (kind) {
     "exchange_rates" -> R.string.kind_exchange_rates
     "instructions" -> R.string.kind_instruction
     "brickset" -> R.string.kind_brickset
+    "brickowl" -> R.string.kind_brickowl
+    "brickowl_ids" -> R.string.kind_brickowl_ids
     "image_demand" -> R.string.kind_image_demand
     "images_reload" -> R.string.kind_images_new_load
     "followup" -> R.string.kind_follow_up

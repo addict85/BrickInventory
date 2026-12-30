@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.management.ui.viewmodel
 
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.domain.ApiLimitsView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
@@ -17,8 +18,7 @@ internal class MonitoringSettings(private val page: MonitoringPage) {
     fun saveCacheDuration(hours: Int) = page.saved { setCacheDuration(hours) }
     fun cacheClear(everything: Boolean) =
         page.saved(R.string.monitoring_cache_cleared, failure = R.string.monitoring_cache_clear_failed) { emptyCache(everything) }
-    fun saveLimits(rebrickable: Int, bricklink: Int, brickset: Int) =
-        page.saved(R.string.monitoring_limits_saved) { setLimits(rebrickable, bricklink, brickset) }
+    fun saveLimits(limits: ApiLimitsView) = page.saved(R.string.monitoring_limits_saved) { setLimits(limits) }
 
     /**
      * Cache numbers, API limits, cache duration and default state in one go — one after another,
@@ -46,8 +46,8 @@ internal class MonitoringSettings(private val page: MonitoringPage) {
         return r
     }
 
-    suspend fun setLimits(rebrickable: Int, bricklink: Int, brickset: Int): Outcome<Unit> {
-        val r = admin.setApiLimits(rebrickable, bricklink, brickset)
+    suspend fun setLimits(limits: ApiLimitsView): Outcome<Unit> {
+        val r = admin.setApiLimits(limits)
         if (r is Outcome.Success) page.setting(admin.getApiLimits()) { s, d -> s.copy(apiLimits = d) }
         return r
     }

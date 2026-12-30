@@ -20,6 +20,7 @@ const KIND_NAMES = {
   followup: () => tText('monitor.kind.follow_up'),
   csv_sync: () => tText('monitor.kind.csv_sync'),
   brickowl: () => tText('monitor.kind.brickowl'),
+  brickowl_ids: () => tText('monitor.kind.brickowl_ids'),
   prices: () => tText('monitor.kind.prices'),
   price_refresh: () => tText('monitor.kind.prices_reload'),
   image_followup: () => tText('monitor.kind.image_follow_up'),

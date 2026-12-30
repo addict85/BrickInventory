@@ -527,14 +527,14 @@
     <string name="nav_group_prices">Prezzi e buoni</string>
     <string name="nav_group_manage">Inventario e strumenti</string>
     <string name="nav_group_server">Amministrazione</string>
-    <string name="nav_monitoring">Attività in background</string>
+    <string name="nav_monitoring">Job</string>
     <string name="main_barcode_add_partslist">Aggiungere alla lista di montaggio?</string>
     <string name="main_barcode_add_set">Aggiungi set</string>
     <string name="main_barcode_unsure">Non sicuro — controlla immagine e nome</string>
     <string name="main_barcode_year">Anno</string>
     <string name="main_barcode_pieces">Pezzi</string>
     <string name="main_barcode_figs">Minifigure</string>
-    <string name="main_menu_monitoring">Attività in background</string>
+    <string name="main_menu_monitoring">Job</string>
     <string name="main_menu_logout">Esci</string>
     <string name="logout_confirm_title">Uscire?</string>
     <string name="logout_confirm_text">Verrai disconnesso su questo dispositivo. Per continuare, accedi di nuovo con la tua password.</string>
@@ -1295,6 +1295,8 @@
     <string name="kind_exchange_rates">Tassi di cambio (BCE)</string>
     <string name="kind_instruction">Carica istruzioni</string>
     <string name="kind_brickset">Nuovo tentativo Brickset</string>
+    <string name="kind_brickowl">Carica prezzi e numeri da Brick Owl</string>
+    <string name="kind_brickowl_ids">Carica ID Brick Owl</string>
     <string name="kind_image_demand">Carica immagini del catalogo</string>
     <string name="kind_images_new_load">Ricarica immagini mancanti</string>
     <string name="kind_follow_up">Completamento all’avvio</string>
@@ -1303,7 +1305,7 @@
     <string name="kind_image_follow_up">Scarica immagini</string>
     <string name="kind_clean_up">Pulizia (oraria)</string>
     <string name="kind_clean_up_daily">Pulizia (giornaliera)</string>
-    <string name="background_no_process">Le attività in background non vengono elaborate: il servizio in background non è in esecuzione sul server. Avvialo lì (servizio «jobs»).</string>
+    <string name="background_no_process">I job non vengono elaborati: il servizio in background non è in esecuzione sul server. Avvialo lì (servizio «jobs»).</string>
     <string name="background_pause">%1$s in pausa fino a %2$s: %3$s</string>
     <string name="background_empty">Nessuna attività aperta o non riuscita</string>
     <string name="background_open">aperta</string>
@@ -1630,6 +1632,7 @@
     <!-- Management texts sent as codes by the server (TextPart, Web-App/src/contract/management.ts). -->
     <string name="mgmt_tile_csvImport">Importazione CSV (Rebrickable)</string>
     <string name="mgmt_tile_blIds">Carica ID BrickLink</string>
+    <string name="mgmt_tile_boIds">Carica ID Brick Owl</string>
     <string name="mgmt_tile_instrQueue">Scarica istruzioni</string>
     <string name="mgmt_tile_priceJob">Aggiorna prezzi</string>
     <string name="mgmt_tile_imgDl">Download immagini (CDN)</string>

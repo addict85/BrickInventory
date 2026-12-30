@@ -133,9 +133,14 @@ internal class ManagementRepositoryImpl @Inject constructor(
 
     override suspend fun getApiLimits(): Outcome<ApiLimitsView> = safeCall { api.getApiLimits() }.mapData { it.limits.asView() }
 
-    override suspend fun setApiLimits(rebrickable: Int, brickLink: Int, brickset: Int): Outcome<Unit> = safeCall {
+    override suspend fun setApiLimits(limits: ApiLimitsView): Outcome<Unit> = safeCall {
         api.setApiLimits(
-            mapOf("rebrickable" to rebrickable, "bricklink" to brickLink, "brickset" to brickset)
+            buildMap {
+                put("rebrickable", limits.rebrickable)
+                put("bricklink", limits.bricklink)
+                put("brickset", limits.brickset)
+                limits.brickowl?.let { put("brickowl", it) }
+            }
         )
     }.managed { }
 

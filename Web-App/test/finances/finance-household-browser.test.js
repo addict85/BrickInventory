@@ -184,7 +184,7 @@ async function serverErrorAdmin(_t, a) {
     await b.evaluate(`location.hash = '#/finanzen'; window.__alt = true; location.reload(); true`);
     await until(`!window.__alt && !!document.querySelector('.tab.active .error-state')`, 'Error', 300);
     const m = await b.evaluate(text('.tab.active .error-state'));
-    assert.match(m, /Hintergrundarbeiten → «Protokoll anzeigen»/, m);
+    assert.match(m, /Jobs → «Protokoll anzeigen»/, m);
     assert.doesNotMatch(m, /hilft der Administrator/, 'admin is referred to themselves');
   } finally {
     await b.tab('Page.removeScriptToEvaluateOnNewDocument', { identifier });

@@ -84,7 +84,7 @@ class MonitoringJobsDisplayTest {
             design = {},
             cacheDuration = {},
             cacheClear = {},
-            limits = { _, _, _ -> }
+            limits = {}
         )
         compose.setContent { BrickInventoryManagerTheme { MonitoringScreen(uiState, actions, cache) } }
         compose.waitForIdle()

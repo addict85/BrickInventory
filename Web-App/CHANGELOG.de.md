@@ -23,6 +23,23 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+Migration 0325.
+
+### Neu
+
+- Brick Owl hat jetzt wie die anderen Dienste eine Tagesgrenze: 5000 Aufrufe, änderbar im eigenen Abschnitt der
+  Serververwaltung. Die Seite *Jobs* zeigt, wie viele davon heute verbraucht sind; alle vier Dienste stehen in einer Zeile.
+- *Brick-Owl-IDs nachladen* ist ein eigener Job neben *BrickLink-IDs nachladen*, mit den gefundenen und den offenen Nummern.
+
+### Geändert
+
+- Die Seite *Hintergrundarbeiten* heisst jetzt *Jobs*.
+
+### Entfernt
+
+- Der Hinweis zur letzten Sicherung auf dieser Seite. `backup.sh` hält die Zeit weiterhin fest, und
+  `/api/v2/admin/cache-stats` liefert sie.
+
 ## [2.4.0] - 2026-12-29
 
 Migrationen 0323–0324. Für Betreiber: Während der Minuten des Updates kann die alte Fassung keine neuen Marktpreise

@@ -53,7 +53,7 @@
       "adminOnly": true,
       "items": [
         { "id": "settings", "de": "Server-Verwaltung", "en": "Server administration" },
-        { "id": "monitor", "de": "Hintergrundarbeiten", "en": "Background jobs" }
+        { "id": "monitor", "de": "Jobs", "en": "Jobs" }
       ]
     }
   ],

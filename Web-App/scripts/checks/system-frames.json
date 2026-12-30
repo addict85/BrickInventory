@@ -54,6 +54,7 @@
         "asSystem: management.stalePrices",
         "asSystem: management.pricesInCache",
         "asSystem: management.thumbnailImageMisses",
+        "asSystem: management.brickowlNumbers",
         "asSystem: management.mappedParts"
       ]
     },

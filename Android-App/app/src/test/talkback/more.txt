@@ -15,4 +15,4 @@ Button | action: Seite öffnen | Mit mir geteilt
 Button | action: Seite öffnen | Freigaben
 heading | Verwaltung
 Button | action: Seite öffnen | Server-Verwaltung · Öffnet die Web-App im Browser
-Button | action: Seite öffnen | Hintergrundarbeiten
+Button | action: Seite öffnen | Jobs

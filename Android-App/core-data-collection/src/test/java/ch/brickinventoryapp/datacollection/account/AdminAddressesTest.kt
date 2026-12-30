@@ -49,7 +49,7 @@ class AdminAddressesTest {
             admin.setCacheTtl(12),
             admin.clearCache(true),
             admin.clearCache(false),
-            admin.setApiLimits(100, 200, 300),
+            admin.setApiLimits(ApiLimitsView(100, 200, 300)),
             admin.retryBricksetEntry("75192-1"),
             admin.deleteBricksetEntry("75192-1"),
             admin.redownloadMissingImages(),
@@ -78,14 +78,20 @@ class AdminAddressesTest {
     }
 
     @Test
+    fun `the Brick Owl limit goes out where the server has one`() = runBlocking {
+        assertTrue(admin.setApiLimits(ApiLimitsView(100, 200, 300, 400)) is Outcome.Success)
+        assertEquals("""{"rebrickable":100,"bricklink":200,"brickset":300,"brickowl":400}""", paths.bodyBytes[0])
+    }
+
+    @Test
     fun `the answers become the views`() = runBlocking {
         bodies["/api/v2/admin/cache-ttl"] = """{"success":true,"ttl":"48"}"""
-        bodies["/api/v2/admin/api-limits"] = """{"success":true,"limits":{"rebrickable":5000,"bricklink":4000,"brickset":100}}"""
+        bodies["/api/v2/admin/api-limits"] = """{"success":true,"limits":{"rebrickable":5000,"bricklink":4000,"brickset":100,"brickowl":5000}}"""
         bodies["/api/v2/admin/job-queue/kind/prices/now"] = """{"started":true}"""
         bodies["/api/v2/admin/job-queue/kind/prices"] = """{"removed":3}"""
         bodies["/api/v2/admin/reimport-instructions"] = """{"success":true,"enqueued":17}"""
         assertEquals(Outcome.Success("48"), admin.getCacheTtl())
-        assertEquals(Outcome.Success(ApiLimitsView(5000, 4000, 100)), admin.getApiLimits())
+        assertEquals(Outcome.Success(ApiLimitsView(5000, 4000, 100, 5000)), admin.getApiLimits())
         assertEquals(Outcome.Success(true), admin.startJobKind("prices"))
         assertEquals(Outcome.Success(3), admin.emptyJobKind("prices"))
         assertEquals(Outcome.Success(17), admin.reimportInstructions())

@@ -27,7 +27,7 @@ async function settings(answers) {
     '/v2/admin/api-limits': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) =>
       req.method === 'PUT'
         ? { success: true }
-        : { success: true, limits: { rebrickable: 25000, bricklink: 4000, brickset: 100 } },
+        : { success: true, limits: { rebrickable: 25000, bricklink: 4000, brickset: 100, brickowl: 5000 } },
     ...answers,
   });
   await switchTab(o.w, 'settings');
@@ -173,6 +173,8 @@ test('Brick Owl: the key saves alone, and a refused choice of the service spring
     d.getElementById('btn-sav-bo').click();
     assert.ok(await wait(() => status(d, 'btn-sav-bo') === 'Gespeichert ✓'), status(d, 'btn-sav-bo'));
     assert.deepEqual(posts(calls, '/v2/settings'), [{ price_service: 'brickowl' }, { brickowl_api_key: 'geheim' }]);
+    assert.ok(await wait(() => posts(calls, '/v2/admin/api-limits').length === 1), 'limit sent');
+    assert.deepEqual(posts(calls, '/v2/admin/api-limits')[0], { brickowl: 5000 });
   } finally {
     w.close();
   }

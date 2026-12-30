@@ -14,6 +14,7 @@ public data class ApiLimits(
     @SerialName("rebrickable") val rebrickable: Int,
     @SerialName("bricklink") val bricklink: Int,
     @SerialName("brickset") val brickset: Int,
+    @SerialName("brickowl") val brickowl: Int = 0,
 )
 
 @Serializable
@@ -372,6 +373,7 @@ public data class RateLimits(
     @SerialName("bricklink") val bricklink: RateLimit,
     @SerialName("rebrickable") val rebrickable: RateLimit,
     @SerialName("brickset") val brickset: RateLimit,
+    @SerialName("brickowl") val brickowl: RateLimit? = null,
 )
 
 @Serializable

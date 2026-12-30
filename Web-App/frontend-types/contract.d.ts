@@ -150,6 +150,7 @@ export type ApiLimits = {
   rebrickable: number;
   bricklink: number;
   brickset: number;
+  brickowl?: number;
   [field: string]: unknown;
 };
 export type ApiLimitsResponse = {
@@ -2930,6 +2931,7 @@ export type RateLimits = {
   bricklink: RateLimit;
   rebrickable: RateLimit;
   brickset: RateLimit;
+  brickowl?: RateLimit;
   [field: string]: unknown;
 };
 export type RawSettings = {

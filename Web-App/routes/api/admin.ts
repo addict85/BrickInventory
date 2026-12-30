@@ -127,18 +127,20 @@ async function postAdminDefaultCondition(d: Deps, req: ContractRequest<'POST /ap
 }
 
 async function getAdminApiLimits(d: Deps) {
-  const [rb, bl, bs] = await Promise.all([
+  const [rb, bl, bs, bo] = await Promise.all([
     d.externalSources.quotaLimit('rebrickable'),
     d.externalSources.quotaLimit('bricklink'),
     d.externalSources.quotaLimit('brickset'),
+    d.externalSources.quotaLimit('brickowl'),
   ]);
-  return { limits: { rebrickable: rb, bricklink: bl, brickset: bs } };
+  return { limits: { rebrickable: rb, bricklink: bl, brickset: bs, brickowl: bo } };
 }
 
 async function putAdminApiLimits(d: Deps, req: ContractRequest<'PUT /api/v2/admin/api-limits'>) {
-  const { rebrickable, bricklink, brickset } = req.input;
+  const { rebrickable, bricklink, brickset, brickowl } = req.input;
   if (rebrickable !== undefined) await d.settings.setGlobalValue('api_limit_rebrickable', rebrickable);
   if (bricklink !== undefined) await d.settings.setGlobalValue('api_limit_bricklink', bricklink);
+  if (brickowl !== undefined) await d.settings.setGlobalValue('api_limit_brickowl', brickowl);
   if (brickset !== undefined) {
     const oldLimit = await d.settings.globalSetting('api_limit_brickset');
     await d.settings.setGlobalValue('api_limit_brickset', brickset);

@@ -54,7 +54,7 @@ test('no browser alert', { concurrency: 1, timeout: 280_000 }, async t => {
   await t.test('no browser alert: a blocked pop-up is a toast', async () => {
     await b.evaluate(`window.__alert = 0; window.alert = () => { window.__alert++; }; window.open = () => null; true`);
     await b.evaluate(klick('.ntab[data-tab="monitor"]'));
-    await until(`!!document.querySelector('[data-click="openLogViewer"]')?.checkVisibility()`, 'Hintergrundarbeiten');
+    await until(`!!document.querySelector('[data-click="openLogViewer"]')?.checkVisibility()`, 'Jobs');
     await b.evaluate(klick('[data-click="openLogViewer"]'));
     await until(`!!document.querySelector('#toasts .toast.error')`, 'Meldung statt alert()');
     assert.equal(await b.evaluate('window.__alert'), 0);

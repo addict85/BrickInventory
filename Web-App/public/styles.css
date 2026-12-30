@@ -1411,7 +1411,9 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .mon-role{display:inline-block;font-size:var(--fs-1);font-weight:600;color:var(--txt);border:1px solid var(--bdr);border-radius:999px;padding:0 .5rem;white-space:nowrap}
 p.mon-quiet{margin:0 0 .35rem}
 .mon-warning{color:var(--r700);font-size:var(--fs-2);display:flex;gap:.35rem;align-items:center;margin:0 0 .5rem}
-.mon-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem}
+/* The four services stand in one row; on a phone two by two, where a quarter is too narrow for "0 / 25'000". */
+.mon-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
+@media(max-width:40em){.mon-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mon-tile{min-width:0;border:1px solid var(--bdr);border-radius:8px;padding:.75rem 1rem;background:var(--sur)}
 .mon-tile-l{font-size:var(--fs-2);color:var(--mut);font-weight:600}
 .mon-tile-v{font-size:var(--fs-5);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--txt)}
@@ -1892,9 +1894,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .overline{font-size:var(--fs-1);font-weight:700;color:var(--mut);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.5px}
 .framed-box{border:1px solid var(--bdr);border-radius:8px;padding:.6rem}
 /* Text in --b700, not --b600: classic light reached only 4.24:1 on --b100; --b700 passes 4.5:1 in every theme, light and dark. */
-.warn-note{background:var(--a100);color:var(--a-text)}
-#mon-backup{margin:0 0 .8rem}
-.info-note:not(.warn-note){background:var(--b100);color:var(--b700)}
+.info-note{background:var(--b100);color:var(--b700)}
 .info-note{margin-top:.8rem;padding:.6rem .8rem;border-radius:8px}
 .list-note{text-align:center;padding:1rem}
 .icon-block{width:1em;height:1em;display:block}

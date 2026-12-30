@@ -41,7 +41,7 @@ const PAGES = [
   ['Finanzen', [switchTab('finance')]],
   ['Merkliste', [switchTab('wanted')]],
   ['Katalog', [switchTab('catalog')]],
-  ['Hintergrundarbeiten', [switchTab('monitor')]],
+  ['Jobs', [switchTab('monitor')]],
   [
     'Einstellungen',
     [

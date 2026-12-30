@@ -23,6 +23,23 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+Migration 0325.
+
+### Added
+
+- Brick Owl has a daily limit like the other services, 5000 calls unless you change it in its section of the server
+  administration. The *Jobs* page shows how many of them today has used; all four services stand in one row.
+- *Load Brick Owl IDs* is a job of its own beside *Load BrickLink IDs*, with the numbers found and still open.
+
+### Changed
+
+- The page *Background jobs* is now called *Jobs*.
+
+### Removed
+
+- The note about the last backup on that page. `backup.sh` still records the time, and `/api/v2/admin/cache-stats`
+  still returns it.
+
 ## [2.4.0] - 2026-12-29
 
 Migrations 0323–0324. Operators: during the minutes of the update the old version cannot store new market prices; the

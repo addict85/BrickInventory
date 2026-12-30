@@ -18,7 +18,7 @@ import ch.brickinventoryapp.uistate.Load
 // The management page in its main states; Roborazzi photographs every preview
 // (build-logic, PreviewScreenshotConvention).
 
-private val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
+private val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, {})
 
 @Composable
 private fun Monitoring(mon: MonitoringUiState, background: BackgroundUiState = BackgroundUiState()) = MonitoringScreen(

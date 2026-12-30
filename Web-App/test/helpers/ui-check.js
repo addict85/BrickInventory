@@ -126,7 +126,7 @@ const VIEWS = [
   ['Finanzen', [switchTab('finance')]],
   ['Merkliste', [switchTab('wanted')]],
   ['Katalog', [switchTab('catalog')]],
-  ['Hintergrundarbeiten', [switchTab('monitor')]],
+  ['Jobs', [switchTab('monitor')]],
   ['Mehr', [switchTab('more')]],
   // All sections at once: otherwise they stand alone, the same is measured.
   [

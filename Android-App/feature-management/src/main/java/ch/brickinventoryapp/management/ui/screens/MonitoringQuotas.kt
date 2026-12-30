@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringUiState
+import ch.brickinventoryapp.model.domain.ApiLimitsView
 import ch.brickinventoryapp.model.domain.QuotaView
 import ch.brickinventoryapp.model.domain.QuotasView
 import ch.brickinventoryapp.resources.R
@@ -34,9 +35,11 @@ internal fun QuotaSection(monState: MonitoringUiState, events: CacheEvents) {
     val rbState = rememberSaveable { mutableStateOf("0") }
     val blState = rememberSaveable { mutableStateOf("0") }
     val bsState = rememberSaveable { mutableStateOf("0") }
+    val boState = rememberSaveable { mutableStateOf("0") }
     var rbInput by rbState
     var blInput by blState
     var bsInput by bsState
+    var boInput by boState
 
     // Pre-fill the input fields with the loaded values — but only as long as
     // editing is NOT happening. Saving reloads the limits itself; without
@@ -48,6 +51,7 @@ internal fun QuotaSection(monState: MonitoringUiState, events: CacheEvents) {
             rbInput = al.rebrickable.toString()
             blInput = al.bricklink.toString()
             bsInput = al.brickset.toString()
+            boInput = al.brickowl?.toString().orEmpty()
         }
     }
 
@@ -56,21 +60,33 @@ internal fun QuotaSection(monState: MonitoringUiState, events: CacheEvents) {
         quotas = cacheStats?.rateLimits,
         edit = editingLimits,
         onToggleEdit = { editingLimits = !editingLimits },
-        inputs = LimitInputs(bsState, blState, rbState),
+        inputs = LimitInputs(bsState, blState, boState, rbState),
         onSave = {
             // Reloading the limits lives in the ViewModel.
-            events.limits(rbInput.toIntOrNull() ?: 0, blInput.toIntOrNull() ?: 0, bsInput.toIntOrNull() ?: 0)
+            events.limits(
+                ApiLimitsView(
+                    rebrickable = rbInput.toIntOrNull() ?: 0,
+                    bricklink = blInput.toIntOrNull() ?: 0,
+                    brickset = bsInput.toIntOrNull() ?: 0,
+                    brickowl = apiLimits?.brickowl?.let { boInput.toIntOrNull() ?: 0 },
+                )
+            )
             editingLimits = false
         },
     )
 }
 
-/** The typed limits of Brickset, BrickLink and Rebrickable while editing. */
-private class LimitInputs(val brickset: MutableState<String>, val bricklink: MutableState<String>, val rebrickable: MutableState<String>)
+/** The typed limits of the services while editing. */
+private class LimitInputs(
+    val brickset: MutableState<String>,
+    val bricklink: MutableState<String>,
+    val brickowl: MutableState<String>,
+    val rebrickable: MutableState<String>,
+)
 
 /**
- * The daily quotas of the three services; in edit mode with input fields for
- * the limits.
+ * The daily quotas of the services; in edit mode with input fields for the
+ * limits. Brick Owl only appears where the server counts its calls.
  */
 @Composable
 private fun QuotaCard(
@@ -82,6 +98,7 @@ private fun QuotaCard(
 ) {
     val bsInput = inputs.brickset.value
     val blInput = inputs.bricklink.value
+    val boInput = inputs.brickowl.value
     val rbInput = inputs.rebrickable.value
     AppCard {
         Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -103,6 +120,9 @@ private fun QuotaCard(
             quotas?.let { rl ->
                 RateLimitRow("Brickset",    rl.brickset,    if (edit) bsInput else null) { inputs.brickset.value = it }
                 RateLimitRow("BrickLink",   rl.bricklink,   if (edit) blInput else null) { inputs.bricklink.value = it }
+                rl.brickowl?.let { bo ->
+                    RateLimitRow("Brick Owl", bo, if (edit) boInput else null) { inputs.brickowl.value = it }
+                }
                 RateLimitRow("Rebrickable", rl.rebrickable, if (edit) rbInput else null) { inputs.rebrickable.value = it }
             }
 

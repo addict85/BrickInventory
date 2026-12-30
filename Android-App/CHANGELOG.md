@@ -8,6 +8,15 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [Unreleased]
 
+### Added
+
+- The *Jobs* page shows Brick Owl's calls of the day and the job that loads Brick Owl's IDs, and lets administrators
+  change the daily limit, with a server that counts the calls.
+
+### Changed
+
+- The page *Background jobs* is now called *Jobs*.
+
 ## [2026.12.29.2] - 2026-12-29
 
 ### Added

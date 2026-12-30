@@ -520,8 +520,8 @@ installation folder (rsync, NAS snapshot) excludes `keys/` and
 “Backup”); `BACKUP_KEY_TARGET` puts it in a different place on every run.
 
 After a complete backup the script writes the time to
-`data/.last-backup`; the administration (Background work → Cache)
-shows “Last backup: N days ago” from it and warns from one week on.
+`data/.last-backup`. `GET /api/v2/admin/cache-stats` returns it as `last_backup_at` for your own
+monitoring; the pages of the app do not show it.
 
 <a id="backup-vollstaendig"></a>
 The script aborts instead of backing up incompletely: if something under `data/` is
@@ -752,7 +752,7 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
   signs in once more with a current app (since android-v2026.12.13.1); changes not yet sent stay on the
   device and go out afterwards. The same ends app guest sessions of shares without a device key. To give
   older apps time, set a later day before the update, for example `REQUEST_PROOF_REQUIRED_FROM=2027-02-01`.
-  The administration shows under “Background work” how many accesses are still unbound. With
+  The administration shows under “Jobs” how many accesses are still unbound. With
   `REQUEST_PROOF_REQUIRED_FROM=off` everything stays as before (production starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Switching protection off](#schutz-aus)); with your own
   day, that one applies. API tokens for own scripts (`token-create`) fall under this and additionally
   end after `WEB_TOKEN_MAX_DAYS` (default 30 days, previously `TOKEN_MAX_DAYS`); an existing

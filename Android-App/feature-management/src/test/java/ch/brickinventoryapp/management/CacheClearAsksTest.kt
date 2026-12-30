@@ -55,7 +55,7 @@ class CacheClearAsksTest {
             design = {},
             cacheDuration = {},
             cacheClear = { emptied += it },
-            limits = { _, _, _ -> }
+            limits = {}
         )
         compose.setContent {
             BrickInventoryManagerTheme {

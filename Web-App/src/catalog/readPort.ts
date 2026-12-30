@@ -79,7 +79,10 @@ export const rebrickableSets = () => `(SELECT set_num, set_img_url FROM rb_sets)
  * and inventory rows. */
 export const CATALOG_COUNTS = {
   mappedParts: `SELECT COUNT(*)::int AS c FROM bl_mapping WHERE type='part' AND fetched_at IS NOT NULL`,
-  brickowlParts: `SELECT COUNT(*)::int AS c FROM bl_mapping WHERE type='part' AND bo_id IS NOT NULL`,
+  /** Sets, parts and figures: how many have a BOID, how many were never asked for. */
+  brickowlNumbers: `SELECT COUNT(*)::int AS total, COUNT(bo_id)::int AS found,
+       COUNT(*) FILTER (WHERE bo_id IS NULL AND bo_checked_at IS NULL)::int AS open
+       FROM bl_mapping WHERE type <> 'color'`,
   rebrickableParts: `SELECT COUNT(*)::int AS c FROM rb_parts`,
   rebrickableInventoryParts: `SELECT COUNT(*)::int AS c FROM rb_inventory_parts`,
 } as const;

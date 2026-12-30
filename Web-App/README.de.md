@@ -134,7 +134,7 @@ Kommen über eine Stunde und mindestens 300 Anfragen alle mit derselben
 Client-Adresse an, meldet die App im Protokoll `[sicherheit] Seit … Minuten
 kommen alle … Anfragen … mit derselben Client-Adresse` — meist genau dieser Fall
 (etwa `none` eingetragen, obwohl ein Proxy davor steht). Verwalter sehen
-denselben Hinweis unter **Hintergrundarbeiten**. Wer sich von einem Gerät schon
+denselben Hinweis unter **Jobs**. Wer sich von einem Gerät schon
 angemeldet hat, wird von Fehlversuchen Fremder über dieselbe Adresse nicht
 ausgesperrt.
 
@@ -249,7 +249,7 @@ postgres psql -U brickinventory -c "ALTER USER brickinventory PASSWORD
 beantwortet Anfragen, `jobs` (`ROLE: jobs`) arbeitet die Hintergrundarbeit
 ab — Preise, Anleitungen, Bilder, PDF, Importe, Katalogabgleich, Aufräumen.
 Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
-„Monitoring → Hintergrundarbeiten“ zeigt sie samt Fehlern und lässt sie
+„Verwaltung → Jobs“ zeigt sie samt Fehlern und lässt sie
 abbrechen, wiederholen oder vorziehen. Ohne `ROLE` (oder mit `ROLE=both`)
 übernähme ein Prozess beides; im Betrieb verweigert der Start das, denn derselbe
 Prozess beantwortete Anfragen und hielte Jobs- und Systemrolle der Datenbank. Wer
@@ -281,7 +281,7 @@ Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 
 Das Protokoll ist eine JSON-Zeile je Meldung (`time`, `level`, `message`,
 `pid`, `rid`, `context`) auf stdout/stderr, daneben in `app_logs` für
-„Monitoring → Protokoll“. `rid` ist die Kennung der Anfrage: Caddy setzt
+„Jobs → Protokoll anzeigen“. `rid` ist die Kennung der Anfrage: Caddy setzt
 `X-Request-Id`, die App übernimmt sie (sonst eine eigene), schickt sie in jeder
 Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
 Zeilenumbruch in einer Meldung wird zu `⏎`: Eine Meldung bleibt ein Eintrag.

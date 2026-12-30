@@ -1,7 +1,6 @@
-// Which service the market prices come from, and Brick Owl's key. Both belong together: the server refuses
-// Brick Owl without a key, and starts loading its prices as soon as one is saved.
+// Which service the market prices come from. Brick Owl's key is filled in here too, because the server refuses the
+// choice without one; it is saved with its daily limit like the other services' keys (server-admin.js).
 import { settingsSnapshot } from '../../core/state.js';
-import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { byId } from '../../generic/dom.js';
 import { reportAtField, showError } from '../../generic/messages.js';
@@ -29,12 +28,4 @@ async function savePriceService() {
   if (d) showError(d);
 }
 
-async function saveBrickowlKey() {
-  const key = byId('bo-key').value;
-  const d = await withAdminStepUp(proof => api('POST', '/v2/settings', { brickowl_api_key: key, ...proof }));
-  if (!d) return;
-  if (d.success) reportAtField(byId('btn-sav-bo'), key.trim() ? undefined : tText('settings.access_removed'));
-  else showError(d);
-}
-
-registerActions({ savePriceService, saveBrickowlKey });
+registerActions({ savePriceService });

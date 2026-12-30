@@ -405,7 +405,7 @@ class WrapGuardTest {
             SavedStateHandle()
         )
         runBlocking { vm.loadBackground() }
-        val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
+        val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, {})
         val background = vm.background.value
         check("background work $font", font, device = "w360dp-h891dp-port-xxhdpi") {
             MonitoringScreen(

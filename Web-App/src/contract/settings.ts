@@ -33,6 +33,7 @@ export const GLOBAL_SETTINGS = [
   'api_limit_rebrickable',
   'api_limit_bricklink',
   'api_limit_brickset',
+  'api_limit_brickowl',
   'registration_enabled',
   'smtp_host',
   'smtp_port',

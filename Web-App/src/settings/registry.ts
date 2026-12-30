@@ -42,6 +42,7 @@ const TYPED_GLOBAL = {
   api_limit_rebrickable: global(25_000, positive),
   api_limit_bricklink: global(4000, positive),
   api_limit_brickset: global(100, positive),
+  api_limit_brickowl: global(5000, positive),
   registration_enabled: global(false, switchedOn),
   gift_card_balance_lookup: global(false, switchedOn),
   brickinstructions_scans: global(false, switchedOn),

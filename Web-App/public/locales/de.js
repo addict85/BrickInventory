@@ -41,9 +41,9 @@ window.I18N_DE = {
     'Der Katalog kommt von Rebrickable, und dafür fehlt der Schlüssel. Trag ihn unter Mehr → Server-Verwaltung → Rebrickable ein; der nächste Abgleich füllt dann den Katalog.',
   'catalog.empty_hint_account':
     'Der Katalog füllt sich, sobald der Administrator den Abgleich mit Rebrickable eingerichtet hat.',
-  'catalog.to_sync': 'Zu den Hintergrundarbeiten',
+  'catalog.to_sync': 'Zu den Jobs',
   'catalog.empty_hint':
-    'Der Katalog füllt sich beim Abgleich mit Rebrickable — er läuft nachts und lässt sich unter «Hintergrundarbeiten» von Hand starten.',
+    'Der Katalog füllt sich beim Abgleich mit Rebrickable — er läuft nachts und lässt sich unter «Jobs» von Hand starten.',
   'catalog.result_count': '{count} Sets im Katalog',
   'catalog.result_count_one': '{count} Set im Katalog',
   'catalog.owned': 'Im Besitz',
@@ -85,7 +85,7 @@ window.I18N_DE = {
   'nav.finance': 'Finanzen',
   'nav.partslist': 'Bauliste',
   'nav.more': 'Mehr',
-  'nav.monitoring': 'Hinter­grund­arbeiten',
+  'nav.monitoring': 'Jobs',
 
   // Gallery
   'gallery.search': 'Sets suchen…',
@@ -199,7 +199,7 @@ window.I18N_DE = {
   'list.server_error':
     'Der Server konnte die Daten gerade nicht liefern. Meist klappt es beim nächsten Versuch; sonst hilft der Administrator weiter.',
   'list.server_error_admin':
-    'Der Server konnte die Daten gerade nicht liefern. Meist klappt es beim nächsten Versuch; sonst steht die Ursache unter Hintergrundarbeiten → «Protokoll anzeigen».',
+    'Der Server konnte die Daten gerade nicht liefern. Meist klappt es beim nächsten Versuch; sonst steht die Ursache unter Jobs → «Protokoll anzeigen».',
   'list.details': 'Technische Details',
   'list.more_failed': 'Weitere Einträge konnten nicht geladen werden.',
   'list.again': 'Erneut versuchen',
@@ -733,6 +733,7 @@ window.I18N_DE = {
   'pdf.popup_blocked': 'Popup blockiert — Datei wird heruntergeladen',
   'monitor.job.csvImport': 'CSV-Import (Rebrickable)',
   'monitor.job.blIds': 'BrickLink-IDs nachladen',
+  'monitor.job.boIds': 'Brick-Owl-IDs nachladen',
   'monitor.job.instrQueue': 'Anleitungen herunterladen',
   'monitor.job.priceJob': 'Preise aktualisieren',
   'monitor.job.imgDl': 'Bilder herunterladen (CDN)',
@@ -789,6 +790,7 @@ window.I18N_DE = {
   'monitor.kind.prices': 'Preise aktualisieren',
   'monitor.kind.prices_reload': 'Fehlende Preise holen',
   'monitor.kind.brickowl': 'Preise und Nummern von Brick Owl laden',
+  'monitor.kind.brickowl_ids': 'Brick-Owl-IDs nachladen',
   'monitor.kind.account_files': 'Dateien gelöschter Konten entfernen',
   'monitor.kind.catalog_catch_up': 'Teilekatalog nachziehen',
   'monitor.kind.parts_summary': 'Teilezusammenfassung neu aufbauen',
@@ -1417,7 +1419,7 @@ window.I18N_DE = {
   'gallery.stat.minifigs_one': 'Minifigur',
   'gallery.stat.instructions': 'Anleitungen',
   'gallery.stat.instructions_one': 'Anleitung',
-  'csv.waiting': 'Wartet auf andere Hintergrundarbeiten …',
+  'csv.waiting': 'Wartet auf andere Jobs …',
   'csv.row': 'Zeile {n}',
   'csv.rows_read': '{n} Zeilen gelesen',
   'csv.rows_read_one': '1 Zeile gelesen',
@@ -1545,7 +1547,7 @@ window.I18N_DE = {
   'more.profile': 'Konto & Einstellungen',
   'more.app': 'Android-App',
   'more.settings': 'Server-Verwaltung',
-  'more.monitor': 'Hintergrundarbeiten',
+  'more.monitor': 'Jobs',
   'page.sub.trash': 'Gelöschtes 30 Tage lang zurückholen.',
   'page.sub.comparison': 'Ladenpreise eines Sets bei Schweizer Händlern vergleichen.',
   'data.import_title': 'Daten importieren',

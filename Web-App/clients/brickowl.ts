@@ -85,6 +85,9 @@ export function createBrickowl(client: ClientsAccess) {
   const options = async (maxBytes: number, timeoutMs: number, signal?: AbortSignal) => {
     const key = await client.key('brickowl_api_key');
     if (!key) throw new Error('Brick Owl API key not configured');
+    // Every request asks for its options, so none leaves uncounted; a whole price file counts as one call.
+    const rl = await client.count('brickowl');
+    if (!rl.allowed) throw new Error(`Brick Owl daily limit reached (${rl.limit} calls/day)`);
     return {
       hosts: HOSTS,
       maxBytes,

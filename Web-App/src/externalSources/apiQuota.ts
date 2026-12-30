@@ -4,7 +4,7 @@ import * as repo from './repository/apiQuota';
 import type { ExternalSourcesContext } from './context';
 import { parseGlobal } from '../settings';
 
-export type ApiName = 'bricklink' | 'rebrickable' | 'brickset';
+export type ApiName = 'bricklink' | 'rebrickable' | 'brickset' | 'brickowl';
 
 /** @internal only tests read it */
 export const REBRICKABLE_DEFAULT_DAILY = parseGlobal('api_limit_rebrickable', null);

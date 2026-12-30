@@ -8,6 +8,7 @@ import ch.brickinventoryapp.resources.R
 internal fun tileName(key: String): Int? = when (key) {
     "csvImport" -> R.string.mgmt_tile_csvImport
     "blIds" -> R.string.mgmt_tile_blIds
+    "boIds" -> R.string.mgmt_tile_boIds
     "instrQueue" -> R.string.mgmt_tile_instrQueue
     "priceJob" -> R.string.mgmt_tile_priceJob
     "imgDl" -> R.string.mgmt_tile_imgDl

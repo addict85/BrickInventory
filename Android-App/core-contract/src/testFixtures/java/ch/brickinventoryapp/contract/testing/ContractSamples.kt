@@ -543,10 +543,12 @@ fun testApiLimits(
     rebrickable: Int = 0,
     bricklink: Int = 0,
     brickset: Int = 0,
+    brickowl: Int = 0,
 ): ApiLimits = ApiLimits(
     rebrickable = rebrickable,
     bricklink = bricklink,
     brickset = brickset,
+    brickowl = brickowl,
 )
 
 fun testApiLimitsResponse(
@@ -4647,10 +4649,12 @@ fun testRateLimits(
     bricklink: RateLimit = testRateLimit(),
     rebrickable: RateLimit = testRateLimit(),
     brickset: RateLimit = testRateLimit(),
+    brickowl: RateLimit? = null,
 ): RateLimits = RateLimits(
     bricklink = bricklink,
     rebrickable = rebrickable,
     brickset = brickset,
+    brickowl = brickowl,
 )
 
 fun testRawSettings(

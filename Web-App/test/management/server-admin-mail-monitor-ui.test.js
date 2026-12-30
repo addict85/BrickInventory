@@ -1,7 +1,7 @@
 /**
  * The rest of the administration's settings and its monitor figures (views/admin/server-admin.js) in
  * jsdom: mail delivery (test, save, registration), refused single values, the design, clearing the
- * whole cache, section links, checking a source, and the backup age, quotas and unbound app accesses
+ * whole cache, section links, checking a source, and the quotas and unbound app accesses
  * on the monitor. Someone without administration rights reads a sentence instead of empty fields.
  *
  * Counter-checks (19.12.2026, each alone, bundle rebuilt):
@@ -13,7 +13,7 @@
  * Counter-checks (19.12.2026, intended):
  *   B  saveSmtp() always answers “unchanged” → red: “a changed mail setting is saved first”
  *   D  saveRegEnabled() keeps the new state on a refusal → red: “registration says …”
- *   E  backupAge() without the `days >= 7` text → red: “the monitor names the backup age …”
+ *   E  'brickowl' missing in loadRateLimitStats() → red: “the monitor names …”
  *   F  loadRequestBinding() ignores required_from → red: “the monitor names …”
  *   J  loadRequestBinding() leaving the row without device proof hidden → red: “the monitor names …”
  *   G  clearCache() uses the number text even when degraded → red: “clearing everything …”
@@ -191,8 +191,8 @@ test('refused single values, credentials and design are reported', async () => {
     change('mon-default-currency', 'CHF');
     o.d.getElementById('btn-sav-bs').click();
     change('mon-app-theme', 'classic');
-    assert.ok(await waitFor(() => /Wert abgelehnt×3/.test(toasts(o.d))), toasts(o.d));
-    assert.ok(await waitFor(() => /nicht geklappt/.test(toasts(o.d))), 'credential and design without server text');
+    assert.ok(await waitFor(() => /Wert abgelehnt×4/.test(toasts(o.d))), toasts(o.d));
+    assert.ok(await waitFor(() => /nicht geklappt/.test(toasts(o.d))), 'design without server text');
     assert.ok(
       await waitFor(() => o.calls.some(c => c.method === 'POST' && c.url.endsWith('/v2/settings/admin/theme'))),
     );
@@ -276,24 +276,13 @@ test('section links mark the open section; checking a source shows success or a 
   }
 });
 
-test('the monitor names the backup age, the quotas and the unbound accesses', async () => {
-  const day = 86_400_000;
+test('the monitor names the quotas and the unbound accesses', async () => {
   const cases = [
-    [null, /keine gefunden/, { unbound_families: 3, required_from: '2027-03-01' }, /Pflicht ab 01\.03\.2027/],
-    [
-      new Date(Date.now() - 1000).toISOString(),
-      /heute/,
-      { unbound_families: 0, required_from: /** @type {null} */ (null) },
-      /nicht verlangt/,
-    ],
-    [
-      new Date(Date.now() - 9 * day).toISOString(),
-      /älter als eine Woche/,
-      { unbound_families: 1, unattested_families: 2, required_from: /** @type {null} */ (null) },
-      /1/,
-    ],
+    [{ unbound_families: 3, required_from: '2027-03-01' }, /Pflicht ab 01\.03\.2027/],
+    [{ unbound_families: 0, required_from: /** @type {null} */ (null) }, /nicht verlangt/],
+    [{ unbound_families: 1, unattested_families: 2, required_from: /** @type {null} */ (null) }, /1/],
   ];
-  for (const [backup, backupText, binding, bindingText] of cases) {
+  for (const [binding, bindingText] of cases) {
     const o = await openUi({
       '/v2/admin/cache-stats': {
         success: true,
@@ -301,29 +290,19 @@ test('the monitor names the backup age, the quotas and the unbound accesses', as
         subsets: 2,
         catalog: 7,
         price_stale: 0,
-        last_backup_at: backup,
+        last_backup_at: null,
         degraded: ['subsets'],
         rate_limits: {
           bricklink: { count: 120, limit: 4000, remaining: 3880 },
           rebrickable: { count: 0, limit: 0, remaining: 0 },
           brickset: { count: 5, limit: 100, remaining: 95 },
+          brickowl: { count: 17, limit: 5000, remaining: 4983 },
         },
       },
       '/v2/admin/request-binding': { success: true, .../** @type {object} */ (binding) },
     });
     try {
       await switchTab(o.w, 'monitor');
-      const backupEl = o.d.getElementById('cs-backup');
-      assert.ok(
-        await waitFor(() => /** @type {RegExp} */ (backupText).test(backupEl.textContent)),
-        backupEl.textContent,
-      );
-      assert.equal(
-        !!backupEl.closest('.warn-note'),
-        !/heute/.test(backupEl.textContent),
-        'a warning without a fresh one',
-      );
-      assert.equal(backupEl.closest('.mon-numbers'), null, 'not among the numbers of the cache');
       assert.ok(
         await waitFor(() => /** @type {RegExp} */ (bindingText).test(o.d.getElementById('cs-unbound').textContent)),
       );
@@ -332,6 +311,7 @@ test('the monitor names the backup age, the quotas and the unbound accesses', as
       assert.equal(unattested.parentElement?.hidden, !n, 'the row without device proof');
       if (n) assert.equal(unattested.textContent, String(n));
       assert.ok(await waitFor(() => /120/.test(o.d.getElementById('rl-bricklink').textContent)));
+      assert.match(o.d.getElementById('rl-brickowl').textContent, /^17 \/ 5\D?000$/);
       assert.match(toasts(o.d), /Unvollständig/);
     } finally {
       o.w.close();

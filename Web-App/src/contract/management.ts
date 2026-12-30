@@ -39,6 +39,8 @@ export const ApiLimits = z.looseObject({
   rebrickable: z.number().int(),
   bricklink: z.number().int(),
   brickset: z.number().int(),
+  /** Optional for the app: a server before this quota does not send it, and refuses it when it is set. */
+  brickowl: z.number().int().optional(),
 });
 
 export const ApiLimitsResponse = z.looseObject({
@@ -73,13 +75,16 @@ export const RateLimits = z.looseObject({
   bricklink: RateLimit,
   rebrickable: RateLimit,
   brickset: RateLimit,
+  /** Optional like ApiLimits.brickowl. */
+  brickowl: RateLimit.optional(),
 });
 
 export const DbPool = z.looseObject({ total: whole, idle: whole, waiting: whole, active: whole });
 
 export const CacheStatsResponse = z.looseObject({
   db_pool: DbPool,
-  /** When scripts/ops/backup.sh last finished (its marker in the data folder); null without one. */
+  /** When scripts/ops/backup.sh last finished (its marker in the data folder); null without one. For the operator's
+   * own monitoring; the published app fails without the field. */
   last_backup_at: time.nullable(),
   success: z.boolean(),
   prices: z.number().int(),
@@ -268,6 +273,7 @@ export const routes = {
       rebrickable: GLOBAL_RULES.api_limit_rebrickable.optional(),
       bricklink: GLOBAL_RULES.api_limit_bricklink.optional(),
       brickset: GLOBAL_RULES.api_limit_brickset.optional(),
+      brickowl: GLOBAL_RULES.api_limit_brickowl.optional(),
     }),
     response: GenericAdminResponse,
   },
