@@ -97,7 +97,7 @@ function height(w, el, px) {
   if (!el) return;
   const target = w.asRows ? el.firstElementChild : el;
   if (!(target instanceof HTMLElement)) return;
-  const v = `${Math.max(0, Math.round(px))}px`;
+  const v = `${Math.max(0, Number(px.toFixed(2)))}px`;
   if (target.style.height !== v) target.style.height = v;
   el.hidden = v === '0px';
 }
@@ -121,6 +121,7 @@ export function layout(w) {
     w.rowOf.push(w.rowStart.length - 1);
   }
   w.rowStart.push(w.count);
+  w.tops = null;
 }
 
 /** @param {Win} w */

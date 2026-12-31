@@ -5,7 +5,18 @@
 import { insertHtml } from '../generic/dom.js';
 import { viewState } from '../core/view-state.js';
 import { cappedRows, entriesInBand } from './window-band.js';
-import { columns, cssPx, drawn, measure, offset, rowAt, rowCount, rowFrom, stepped } from './window-rows-geometry.js';
+import {
+  columns,
+  cssPx,
+  drawn,
+  measure,
+  offset,
+  refit,
+  rowAt,
+  rowCount,
+  rowFrom,
+  stepped,
+} from './window-rows-geometry.js';
 import {
   WINDOW_FROM,
   active,
@@ -59,10 +70,12 @@ const MAX_DRAWN = 300;
  *   rowsOf: (i: number) => number, count: number, from: number, to: number, unit: number,
  *   unitFull: number, cols: number, top: HTMLElement | null, bottom: HTMLElement | null, before: number[],
  *   rowOf: number[], rowStart: number[], fullBefore: number[], observer: ResizeObserver | null,
- *   buffered: boolean,
+ *   buffered: boolean, known: number[], tops: number[] | null, estimated: boolean, width: number,
  * }} Win
  * rowOf: the visual row of each entry; rowStart: the first entry of each row (and `count` at the end);
- * fullBefore: full-width rows before each row, so a row's offset is a sum of two products.
+ * fullBefore: full-width rows before each row, which tells whether a row is one.
+ * known: the measured height of each row drawn so far, at container width `width`; tops: the offset of each
+ * row made from them, null when it has to be summed anew; estimated: whether unit comes from a measurement.
  * buffered: whether the band already reaches BUFFER beyond the screen.
  */
 /** @typedef {{ origin: number, lo: number, hi: number, covered: number }} Geometry */
@@ -226,6 +239,7 @@ function plan(w) {
   if (windowsState.printing || !w.container.getClientRects().length) return null;
   if (!active(w)) return { range: w.spec.onRange ? inView(w) : null };
   const c = columns(w);
+  refit(w, c);
   if (c !== w.cols) {
     // Another column count moves every tile: start over from the row holding the entry at the top. The
     // first pass stays at its size: tiles beyond it wait for the buffered pass like rows do.
@@ -285,6 +299,10 @@ export function windowRows(spec) {
     fullBefore: [],
     observer: typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null,
     buffered: false,
+    known: [],
+    tops: null,
+    estimated: false,
+    width: 0,
   };
   countRows(w);
   layout(w);

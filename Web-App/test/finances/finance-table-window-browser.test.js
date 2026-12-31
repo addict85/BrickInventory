@@ -15,6 +15,8 @@
  *   H  afterSort() without scrollIntoView() → red: “sort sorts all rows and shows the first”
  *   G  the scroll listener in windowed-rows.js removed → red: “the end is reachable …”, “Tab walks on past
  *      the drawn rows” (focus left the table) and “on a phone the page scrolls the window”
+ *   I  measure() without `w.known[u] = h` and without `if (w.estimated && w.from > 0) return;` → red: “the list
+ *      stands still after a jump” (the screen changed between several places for ever)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -213,5 +215,28 @@ test('finance table with 2,000 sets draws a window', { concurrency: 1, timeout: 
     assert.ok(m.rows < 200, `rows drawn: ${m.rows}`);
     await size(b, 1280, false, 900);
     await settle();
+  });
+
+  await t.test('the list stands still after a jump, with rows of different heights', async () => {
+    await b.evaluate(`(() => { const sheet = [...document.styleSheets].find(x => x.cssRules.length > 50);
+      sheet.insertRule('[data-fin-kind="sets"] tr[data-win$="1"] td, [data-fin-kind="sets"] tr[data-win$="2"] td, '
+        + '[data-fin-kind="sets"] tr[data-win$="13"] td, [data-fin-kind="sets"] tr[data-win$="17"] td{height:90px}',
+        sheet.cssRules.length); return true; })()`);
+    for (const part of [0.35, 0.5, 0.65, 0.9]) {
+      const m = await b.evaluate(`(async () => {
+        const frames = async n => { for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(r)); };
+        const place = () => { const r = ${ROWS}.find(e => e.getBoundingClientRect().bottom > 200);
+          return r ? r.dataset.win + '@' + Math.round(r.getBoundingClientRect().top) : 'no row'; };
+        scrollTo({ top: 0, behavior: 'instant' }); await frames(10);
+        for (let i = 1; i <= 8; i++) {
+          const body = ${BOX}.querySelector('tbody').getBoundingClientRect();
+          scrollTo({ top: body.top + scrollY + body.height * ${part} * i / 8, behavior: 'instant' }); await frames(2);
+        }
+        await frames(40);
+        const places = new Set(); for (let i = 0; i < 30; i++) { await frames(1); places.add(place()); }
+        return [...places]; })()`);
+      assert.equal(m.length, 1, `the screen changes at ${part}: ${m.join(', ')}`);
+      assert.ok(!m.includes('no row'), `an empty screen at ${part}`);
+    }
   });
 });
