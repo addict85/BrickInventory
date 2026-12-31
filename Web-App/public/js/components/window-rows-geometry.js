@@ -16,10 +16,31 @@ export const rowFrom = (w, i) => (i >= w.count ? rowCount(w) : (w.rowOf[i] ?? 0)
 /** The row after the last of entries [.., i). @param {Win} w @param {number} i */
 export const rowAfter = (w, i) => (i <= 0 ? 0 : (w.rowOf[i - 1] ?? 0) + 1);
 
-/** px from the first row to the top of row u. @param {Win} w @param {number} u */
+/** Whether row u holds one full-width entry. @param {Win} w @param {number} u */
+const isFull = (w, u) => (w.fullBefore[u + 1] ?? 0) > (w.fullBefore[u] ?? 0);
+
+/** px from the first row to the top of row u: measured heights where a row was drawn before, the estimate
+ * for the others. @param {Win} w @param {number} u */
 export function offset(w, u) {
-  const full = w.fullBefore[u] ?? 0;
-  return full * w.unitFull + (u - full) * w.unit;
+  if (!w.tops) {
+    w.tops = [0];
+    for (let r = 0, y = 0; r < rowCount(w); r++) {
+      y += w.known[r] ?? (isFull(w, r) ? w.unitFull : w.unit);
+      w.tops.push(y);
+    }
+  }
+  return w.tops[Math.min(u, w.tops.length - 1)] ?? 0;
+}
+
+/** Forgets the measured heights when the width or the column count changed: the rows wrap anew.
+ * @param {Win} w @param {number} cols */
+export function refit(w, cols) {
+  const width = w.container.clientWidth;
+  if (width === w.width && cols === w.cols) return;
+  w.width = width;
+  w.known = [];
+  w.tops = null;
+  w.estimated = false;
 }
 
 /** The row lying at px from the first row's top. @param {Win} w @param {number} px */
@@ -43,32 +64,54 @@ export function columns(w) {
 /** @param {Element} el @param {'marginTop' | 'marginBottom' | 'rowGap'} prop */
 export const cssPx = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0;
 
-/** Average heights of a tile row and of a full-width row, from what is drawn. @param {Win} w */
-export function measure(w) {
-  const d = drawn(w);
-  const first = d[0];
-  const last = d.at(-1);
-  if (!first || !last) return;
-  // The gap after the last drawn row belongs to it as well (grid gap, or the cards' margin on a phone).
-  const gap = w.asRows ? cssPx(first, 'marginBottom') : cssPx(w.container, 'rowGap');
-  const margins = (/** @type {Element} */ el) => (w.asRows ? 0 : cssPx(el, 'marginTop') + cssPx(el, 'marginBottom'));
-  const r0 = rowFrom(w, w.from);
-  const r1 = rowAfter(w, w.to);
-  const fullRows = (w.fullBefore[r1] ?? 0) - (w.fullBefore[r0] ?? 0);
-  let fullPx = 0;
-  if (fullRows) {
-    const wide = d.filter(el => w.spec.fullWidth?.(Number(el.dataset.win)));
-    for (const el of wide) fullPx += el.getBoundingClientRect().height + margins(el) + gap;
-    if (wide.length) w.unitFull = fullPx / wide.length;
-    fullPx = fullRows * w.unitFull;
+/** Margins and gap that belong to a row beside its box. One element stands for all of its kind: a style read
+ * per tile would cost a frame. @param {Win} w @param {HTMLElement | undefined} el */
+function around(w, el) {
+  if (!el) return 0;
+  const below = cssPx(el, 'marginBottom');
+  return w.asRows ? below : cssPx(el, 'marginTop') + below + cssPx(w.container, 'rowGap');
+}
+
+/** Height of each drawn row as laid out now. @param {Win} w @param {HTMLElement[]} d @returns {Map<number, number>} */
+function rowHeights(w, d) {
+  /** @type {Map<number, { top: number, bottom: number }>} */
+  const boxes = new Map();
+  for (const el of d) {
+    const u = rowFrom(w, Number(el.dataset.win));
+    const { top, bottom } = el.getBoundingClientRect();
+    const box = boxes.get(u);
+    if (box) box.bottom = Math.max(box.bottom, bottom);
+    else boxes.set(u, { top, bottom });
   }
-  const h =
-    last.getBoundingClientRect().bottom +
-    (w.asRows ? 0 : cssPx(last, 'marginBottom')) -
-    (first.getBoundingClientRect().top - (w.asRows ? 0 : cssPx(first, 'marginTop'))) +
-    gap;
-  const rows = r1 - r0 - fullRows;
-  if (h - fullPx > 0 && rows > 0) w.unit = (h - fullPx) / rows;
+  const wide = (/** @type {HTMLElement} */ el) => isFull(w, rowFrom(w, Number(el.dataset.win)));
+  const full = around(w, d.find(wide));
+  const tile = around(
+    w,
+    d.find(el => !wide(el)),
+  );
+  return new Map([...boxes].map(([u, { top, bottom }]) => [u, bottom - top + (isFull(w, u) ? full : tile)]));
+}
+
+/** @param {number[]} list @param {number} fallback */
+const mean = (list, fallback) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : fallback);
+
+/** Keeps the height of every drawn row. A spacer built from the average of the drawn rows moved the page by
+ * hundreds of px whenever other rows were drawn, which drew other rows again: the list trembled for ever.
+ * The estimate for rows never drawn therefore changes only while none of them stands above. @param {Win} w */
+export function measure(w) {
+  const rows = [...rowHeights(w, drawn(w))].filter(([, h]) => h > 0);
+  if (!rows.length) return;
+  for (const [u, h] of rows) {
+    if (w.known[u] === h) continue;
+    w.known[u] = h;
+    w.tops = null;
+  }
+  if (w.estimated && w.from > 0) return;
+  const of = (/** @type {boolean} */ full) => rows.filter(([u]) => isFull(w, u) === full).map(([, h]) => h);
+  w.unit = mean(of(false), w.unit);
+  w.unitFull = mean(of(true), w.unitFull);
+  w.estimated = true;
+  w.tops = null;
 }
 
 /** Rows [u0, u1) cut to `step` entries beyond what is drawn; `more` when a further frame has to follow. A band

@@ -23,6 +23,13 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-31
+
+### Fixed
+
+- Long lists stand still after scrolling. In the finances the page trembled after dragging the scrollbar when the rows
+  of the table differed in height.
+
 ## [2.6.0] - 2026-12-31
 
 ### Added
@@ -479,7 +486,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.6.1...HEAD
+[2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/addict85/BrickInventory/compare/v2.5.2...v2.6.0
 [2.5.2]: https://github.com/addict85/BrickInventory/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/addict85/BrickInventory/compare/v2.4.0...v2.5.1
