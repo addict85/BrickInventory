@@ -10,10 +10,11 @@ import type { FinancesContext } from './context';
 import type { ItemKey } from './readModel';
 import { HISTORY_KINDS } from './repository/priceThinning';
 
-/** Only conditions with an acquisition: otherwise a curve would stand without a reference value.
- * @param fallback What applies if there is NO acquisition AT ALL. */
-function statesForHistory(claimed: string[], fallback: string[]): string[] {
-  return claimed.length ? claimed : fallback;
+/** Only conditions with an acquisition: otherwise a curve would stand without a reference value. Without any
+ * acquisition both, since the item is looked at before buying and either condition may be the one bought.
+ * @param both the wishlist compares new with used, also for a set that was acquired in one condition */
+function statesForHistory(claimed: string[], both = false): string[] {
+  return claimed.length && !both ? claimed : ['N', 'U'];
 }
 
 export interface PricePoint {
@@ -100,11 +101,13 @@ function stateComparisons(
   return byCondition;
 }
 
+/** @param both see statesForHistory() */
 export async function priceHistorySet(
   k: FinancesContext,
   uidChoice: Viewer | number | number[],
   setNumber: string,
   currency: string,
+  both = false,
 ) {
   const uids = asIds(await k.household.scopeFrom(uidChoice));
   const condition = await setState(k, uids, setNumber);
@@ -146,8 +149,12 @@ export async function priceHistorySet(
   // Only conditions with an acquisition, otherwise a percentage against nothing would stand there.
   const byCondition = stateComparisons(await k.holdings.purchaseAverageForSet(uids, setNumber, currency), current);
 
-  const statesForChart = statesForHistory(Object.keys(byCondition), [condition]);
-  const chart = buildChart(statesForChart.map(c => ({ name: c, rows: c === 'U' ? historyUsed : historyNew })));
+  const chart = buildChart(
+    statesForHistory(Object.keys(byCondition), both).map(c => ({
+      name: c,
+      rows: c === 'U' ? historyUsed : historyNew,
+    })),
+  );
 
   return {
     currency,
@@ -215,7 +222,7 @@ async function manualPriceHistory(
     conditionRows(k, kind, keySql, keyVals, uid, currency, acqKey),
   ]);
   // Only conditions with an acquisition are drawn; the raw series stay complete.
-  const states = statesForHistory(Object.keys(by_condition), ['N', 'U']);
+  const states = statesForHistory(Object.keys(by_condition));
   return {
     currency,
     ...(await publishedSeries(k, historyNew, historyUsed)),

@@ -11,6 +11,8 @@ import ch.brickinventoryapp.model.step.KeyNonce
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.model.step.StepResponse
+import kotlinx.coroutines.delay
+import retrofit2.Response
 import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,7 +28,7 @@ internal class StepBindingImpl @Inject constructor(
 
     override suspend fun challenge(action: StepAction): StepResponse {
         val identifier = action.identifier ?: return StepResponse.NotBound
-        return when (val r = safeCall { api.stepChallenge(StepChallengeRequest(identifier)) }) {
+        return when (val r = again { api.stepChallenge(StepChallengeRequest(identifier)) }) {
             is Outcome.Success -> StepResponse.Challenge(r.data.challenge, r.data.message)
             // By its code, not its sentence: StepFlow decides per action whether the lock alone is enough.
             is Outcome.Failure.Server if r.code == ErrorCode.DEVICE_KEY_MISSING ->
@@ -37,11 +39,30 @@ internal class StepBindingImpl @Inject constructor(
 
     override suspend fun release(challenge: String, signature: ByteArray): StepResponse {
         val request = StepApprovalRequest(challenge, Base64.getEncoder().encodeToString(signature))
-        return when (val r = safeCall { api.stepRelease(request) }) {
-            is Outcome.Success -> StepResponse.Free
-            is Outcome.Failure -> StepResponse.Rejected(r.message.ifBlank { null })
+        var repeated = false
+        val r = again({ repeated = true }) { api.stepRelease(request) }
+        return when {
+            r is Outcome.Success -> StepResponse.Free
+            // The first attempt may have arrived and used the challenge up: that says nothing about the signature.
+            repeated && r.code() == ErrorCode.STEP_SIGNATURE_INVALID -> StepResponse.Rejected(null)
+            else -> StepResponse.Rejected((r as? Outcome.Failure)?.message?.ifBlank { null })
         }
     }
+
+    /**
+     * A second attempt after a broken connection or a Keystore that was busy with the prompt just now: the person has
+     * already confirmed, and one lost request would ask for the fingerprint again. Not after a timeout, which has
+     * waited long enough, and never after an answer.
+     */
+    private suspend fun <T> again(onRepeat: () -> Unit = {}, call: suspend () -> Response<T>): Outcome<T> {
+        val first = safeCall(call)
+        if (first !is Outcome.Failure.Network) return first
+        onRepeat()
+        delay(REPEAT_AFTER_MS)
+        return safeCall(call)
+    }
+
+    private fun Outcome<*>.code(): ErrorCode? = (this as? Outcome.Failure)?.code
 
     override suspend fun keyNonce(): KeyNonce = when (val r = safeCall { api.keyNonce() }) {
         is Outcome.Success -> KeyNonce.Nonce(r.data.nonce)
@@ -66,6 +87,7 @@ internal class StepBindingImpl @Inject constructor(
         if (r.code in QUIET_BINDING_CODES) null else r.message.ifBlank { null }
 
     private companion object {
+        const val REPEAT_AFTER_MS = 300L
         val QUIET_BINDING_CODES = setOf(ErrorCode.DEVICE_KEY_DEADLINE, ErrorCode.DEVICE_KEY_EXISTS)
     }
 }

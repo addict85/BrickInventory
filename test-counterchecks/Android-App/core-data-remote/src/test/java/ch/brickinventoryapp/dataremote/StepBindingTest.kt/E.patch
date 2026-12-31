@@ -1,0 +1,16 @@
+Counter-check E of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/StepBindingTest.kt
+Breaks: the server's sentence passes for a key that is too late or already there
+Red: too late or already bound brings no sentence
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
+@@ -84,7 +84,7 @@ internal class StepBindingImpl @Inject constructor(
+      * steps say so themselves (device_key_missing) when they are tried.
+      */
+     private fun bindingMessage(r: Outcome.Failure): String? =
+-        if (r.code in QUIET_BINDING_CODES) null else r.message.ifBlank { null }
++        r.message.ifBlank { null }
+ 
+     private companion object {
+         const val REPEAT_AFTER_MS = 300L

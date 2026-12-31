@@ -173,7 +173,6 @@ export const READING_ACTIONS = new Set([
   'clearPartsFilter',
   'finFilter',
   'finSort',
-  'finShowAll',
   'finSearch',
   'toggleSecret',
   'sharePricesState',

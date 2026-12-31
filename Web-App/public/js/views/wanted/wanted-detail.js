@@ -93,7 +93,7 @@ async function openWantedDetail(arg) {
       });
 
   // The hourly price job fills the history; a fresh wanted item starts with one point.
-  api('GET', `/v2/sets/${encodeURIComponent(set_number)}/price-history`)
+  api('GET', `/v2/sets/${encodeURIComponent(set_number)}/price-history?conditions=all`)
     .then(ph => showHistory(arg, w, ph))
     .catch(reportTo('wanted-detail'));
 }

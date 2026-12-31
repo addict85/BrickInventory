@@ -1003,7 +1003,7 @@
     <string name="step_unlock">Bestätigen</string>
     <string name="step_no_key">Die Gerätesperre lässt sich gerade nicht prüfen. Bitte später erneut versuchen.</string>
     <string name="step_without_attestation">Dieses Gerät kann nicht belegen, dass sein Schlüssel in der Sicherheitshardware liegt. Heikle Schritte (Gutschein-PIN, Verwaltung) gehen darum nur in der Web-App.</string>
-    <string name="step_server_error">Der Server hat die Bestätigung nicht angenommen. Bitte erneut versuchen.</string>
+    <string name="step_server_error">Die Bestätigung hat den Server nicht erreicht. Bitte prüfe die Verbindung und versuche es erneut.</string>
     <string name="app_lock_set_up">Neu installiert ist sie auf 5 Minuten gestellt, wenn das Telefon eine Displaysperre hat. Sie verdeckt die App und fragt nach Fingerabdruck oder Gerätesperre; ändern lässt sie sich jederzeit in den Einstellungen.</string>
     <string name="app_lock_title">App sperren</string>
     <string name="app_lock_hint">Nach so vielen Minuten im Hintergrund fragt die App nach Fingerabdruck oder Gerätesperre. Sie verdeckt nur die Anzeige; die Daten schützt die Displaysperre des Telefons.</string>

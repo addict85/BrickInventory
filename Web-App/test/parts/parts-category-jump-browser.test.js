@@ -11,11 +11,17 @@
  *   C  partsParams() leaving out order=category (only 'color' is the default) → red: “the jump offers …”
  *      (no intercepted page, the list stays empty)
  *
+ * Measured with the filter row:
+ *   D  the width of .list-jump or of the selects in .parts-filter-bar removed → red: “all filters stand on one line”
+ *   E  the German order.color back to 'Nach Farbe gruppiert' → red: “every choice fits its narrow field …”
+ *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { startApp } = require('../helpers/app-browser');
 const { size } = require('../helpers/browser-steps');
 
@@ -47,6 +53,7 @@ const LATE = /** @type {(typeof all)[number]} */ (all[HALF + GROUP]);
 test('parts list ordered by category: jump to a category', { concurrency: 1, timeout: 300_000 }, async t => {
   const app = await startApp(t, {
     name: `pcat_${process.pid}`,
+    allDesigns: true,
     intercept: [
       {
         pattern: '*v2/parts/categories*',
@@ -77,7 +84,11 @@ test('parts list ordered by category: jump to a category', { concurrency: 1, tim
     s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
 
   await t.test('the jump offers the categories', async () => {
-    await until(`!document.getElementById('parts-jump-box').hidden`, 'the jump box');
+    // The box keeps its place from the first frame on: only the filled choice says that the categories are there.
+    await until(
+      `!document.getElementById('parts-jump-box').hidden && document.getElementById('parts-jump').dataset.kind === 'category'`,
+      'the categories of the jump',
+    );
     const offered = await b.evaluate(`({
       label: document.querySelector('#parts-jump-box label').textContent.trim(),
       values: [...document.querySelectorAll('#parts-jump option')].map(o => o.value).filter(Boolean),
@@ -86,6 +97,49 @@ test('parts list ordered by category: jump to a category', { concurrency: 1, tim
     assert.equal(offered.label, 'Springen zu Kategorie');
     assert.deepEqual([...offered.values].sort(), categories.map(c => c.label).sort());
     assert.ok(offered.texts.includes('Steine'), `German names: ${offered.texts.join(', ')}`);
+  });
+
+  await t.test('all filters stand on one line', async () => {
+    // The narrowest page of the designs: Brick caps it, with a household's account choice shown.
+    await b.evaluate(`(() => { document.documentElement.dataset.theme = 'brick';
+      const s = document.getElementById('scope-parts'); s.hidden = false; s.replaceChildren(new Option('Alle Konten')); return true; })()`);
+    await settle();
+    const m = await b.evaluate(`(() => { const box = [...document.querySelectorAll('.parts-filter-bar > *')]
+      .filter(e => e.offsetParent && !e.classList.contains('vh')).map(e => e.getBoundingClientRect());
+      return { n: box.length, lines: new Set(box.map(r => Math.round((r.top + r.bottom) / 2 / 8))).size,
+        search: document.getElementById('parts-search').offsetWidth }; })()`);
+    assert.deepEqual([m.n, m.lines], [7, 1], JSON.stringify(m));
+    assert.ok(m.search >= 144, `search field: ${m.search} px`);
+    await b.evaluate(
+      `document.documentElement.removeAttribute('data-theme'); document.getElementById('scope-parts').hidden = true; true`,
+    );
+  });
+
+  await t.test('every choice fits its narrow field in all languages', async () => {
+    /** @type {[string, RegExp][]} */
+    const fields = [
+      ['parts-spare', /^parts\.filter\.(all|no_spare|spare)$/],
+      ['parts-order', /^parts\.order\.(color|name|qty|category)$/],
+      ['parts-jump', /^parts\.jump_choose(_category)?$/],
+    ];
+    /** @type {string[]} */
+    const cut = [];
+    for (const language of ['de', 'en', 'fr', 'it']) {
+      const file = path.join(__dirname, '..', '..', 'public', 'locales', `${language}.js`);
+      const texts = [...fs.readFileSync(file, 'utf8').matchAll(/'([\w.]+)':\s*'([^']*)'/g)];
+      for (const [id, keys] of fields) {
+        const choices = texts.filter(([, key]) => keys.test(key ?? '')).map(([, , text]) => text);
+        assert.ok(choices.length >= 2, `${language} ${id}: ${choices.length} texts read`);
+        const found =
+          await b.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}), s = getComputedStyle(e);
+          const c = document.createElement('canvas').getContext('2d'); c.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
+          const room = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (s.appearance === 'none' ? 0 : 18);
+          return ${JSON.stringify(choices)}.filter(x => c.measureText(x).width > room + 1)
+            .map(x => x + ' ' + Math.round(c.measureText(x).width) + '/' + Math.round(room)); })()`);
+        cut.push(...found.map((/** @type {string} */ x) => `${language} ${id}: ${x}`));
+      }
+    }
+    assert.deepEqual(cut, []);
   });
 
   await t.test("the jump loads the category's page and shows its first part", async () => {

@@ -43,16 +43,16 @@ function renderShares(shares) {
   }
   setHtml(
     list,
-    html`<ul class="household-list">${shares.map(s => {
+    html`<ul class="share-list">${shares.map(s => {
       const active = s.status === 'active';
       const views = s.views.map(v => tText(`share.view.${v}`)).join(', ');
       const opened = s.last_opened_at
         ? t('shares.last_opened', { date: fmtDate(s.last_opened_at, 'datetime') })
         : t('shares.never_opened');
-      return html`<li class="contents">
-        <span class="household-name"><strong>${s.invitee_name}</strong> · ${s.email}
-          <br><span class="text-mut">${views}${s.views.includes('finances') && s.show_purchase_prices ? html` · ${t('shares.with_prices')}` : html``}</span>
-          <br><span class="text-mut">${t(`shares.status.${s.status}`)} · ${t('shares.created', { date: fmtDate(s.created_at) })} · ${t('shares.expires', { date: fmtDate(s.expires_at) })} · ${opened} · ${t('shares.devices', { n: s.devices })}${s.unbound_devices ? html` · ${t('shares.unbound_devices', { n: s.unbound_devices })}` : html``}</span></span>
+      return html`<li>
+        <div class="share-text"><div><strong>${s.invitee_name}</strong> · ${s.email}</div>
+          <div class="text-mut">${views}${s.views.includes('finances') && s.show_purchase_prices ? html` · ${t('shares.with_prices')}` : html``}</div>
+          <div class="text-mut">${t(`shares.status.${s.status}`)} · ${t('shares.created', { date: fmtDate(s.created_at) })} · ${t('shares.expires', { date: fmtDate(s.expires_at) })} · ${opened} · ${t('shares.devices', { n: s.devices })}${s.unbound_devices ? html` · ${t('shares.unbound_devices', { n: s.unbound_devices })}` : html``}</div></div>
         <span class="household-action">${
           s.status === 'revoked'
             ? html``

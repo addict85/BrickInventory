@@ -52,5 +52,5 @@ export async function guestWantedDetail(k: SharesContext, g: Guest, setNumber: s
     bricklink_url: facts.bricklink_url,
     price_comparison_url: facts.price_comparison_url,
   };
-  return { ...(await guestHistory(k, g, setNumber)), items, catalog };
+  return { ...(await guestHistory(k, g, setNumber, true)), items, catalog };
 }

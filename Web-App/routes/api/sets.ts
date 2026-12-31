@@ -15,7 +15,7 @@ export type SetsDeps = Pick<
 async function setPriceHistory(d: SetsDeps, req: ContractRequest<'GET /api/v2/sets/:setNumber/price-history'>) {
   const sn = req.pathArgs.setNumber;
   const [history, access] = await Promise.all([
-    d.setPrices.setPriceHistory(req.apiUser.user_id, viewOf(req), sn),
+    d.setPrices.setPriceHistory(req.apiUser.user_id, viewOf(req), sn, req.queryArgs.conditions),
     d.finances.priceServiceAccess(),
   ]);
   return { set_number: sn, ...history, bricklink_access: access.access };

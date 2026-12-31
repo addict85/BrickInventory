@@ -12731,6 +12731,16 @@
                 }
               ]
             }
+          },
+          {
+            "name": "conditions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "all",
+              "description": "draws new and used, not only the acquired conditions"
+            }
           }
         ],
         "responses": {

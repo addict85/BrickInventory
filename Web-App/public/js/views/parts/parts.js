@@ -258,6 +258,9 @@ const storedOrder = stored.get(PARTS_ORDER_KEY);
 const rememberedOrder = storedOrder === 'farbe' ? 'color' : storedOrder === 'menge' ? 'quantity' : storedOrder;
 if (rememberedOrder && [...byId('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))
   byId('parts-order').value = rememberedOrder;
+// It stands in the filter bar: its place is kept until the colours arrive, or the search field would shrink then.
+// The categories come from the same request (loadPartsHead).
+byId('parts-jump-box').hidden = !['color', 'category'].includes(byId('parts-order').value);
 byId('parts-order').addEventListener('change', () => {
   stored.set(PARTS_ORDER_KEY, byId('parts-order').value);
   loadPartsData();

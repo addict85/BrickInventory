@@ -8,7 +8,9 @@ import ch.brickinventoryapp.model.step.KeyNonce
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepResponse
 import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,7 +23,7 @@ import java.util.Base64
  * a network error stop the step; only a step without action at the server
  * stays on the device. The signature goes as Base64.
  *
- * Counter-checks (only measurable in CI, locally the Android SDK is missing):
+ * Counter-checks (each alone, as patches in test-counterchecks/):
  *   A  in challenge() every refusal and every network error as NotBound → expected
  *      red “a refusal of the server stops” and “without network no fallback …”;
  *   C  in challenge() a 404 again as NotBound (the former fallback) →
@@ -33,6 +35,9 @@ import java.util.Base64
  *      code → red “a refusal of the server stops”
  *   E  (05.12.2026) bindingMessage() always passes the server's sentence on → red
  *      “too late or already bound brings no sentence”
+ *   F  again() without the second attempt → red “a broken connection gets a second attempt”
+ *   G  again() repeating after an answer too → red “an answer is never asked for twice”
+ *   H  the branch for `repeated` deleted → red “a used-up challenge after a repeat blames no signature”
  */
 class StepBindingTest {
 
@@ -95,6 +100,28 @@ class StepBindingTest {
         assertEquals("""{"challenge":"c1","signature":"${Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))}"}""", body)
         server.enqueue(TestApi.response("""{"success":false,"code":"step_signature_invalid","error":"abgelehnt"}""", 400))
         assertEquals(StepResponse.Rejected("abgelehnt"), binding.release("c2", byteArrayOf(4)))
+    }
+
+    @Test
+    fun `a broken connection gets a second attempt`() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        server.enqueue(TestApi.response("""{"success":true,"action":"voucher","valid_until":"2026-11-09T12:05:00Z"}"""))
+        assertEquals(StepResponse.Free, binding.release("c1", byteArrayOf(1)))
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `an answer is never asked for twice`() = runBlocking {
+        server.enqueue(TestApi.response("", 403))
+        assertEquals(StepResponse.Rejected(null), binding.release("c1", byteArrayOf(1)))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a used-up challenge after a repeat blames no signature`() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        server.enqueue(TestApi.response("""{"success":false,"code":"step_signature_invalid","error":"abgelehnt"}""", 400))
+        assertEquals(StepResponse.Rejected(null), binding.release("c1", byteArrayOf(1)))
     }
 
     @Test

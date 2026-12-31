@@ -302,7 +302,10 @@ export const routes = {
     access: 'login',
     small: true,
     response: PriceHistoryResponse,
-    query: query({ accounts: queryField.accounts }),
+    query: query({
+      accounts: queryField.accounts,
+      conditions: z.literal('all').meta({ description: 'draws new and used, not only the acquired conditions' }),
+    }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/price-history': {
     access: 'login',

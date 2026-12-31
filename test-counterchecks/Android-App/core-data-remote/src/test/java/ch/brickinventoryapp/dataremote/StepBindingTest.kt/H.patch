@@ -1,0 +1,15 @@
+Counter-check H of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/StepBindingTest.kt
+Breaks: a challenge used up by the lost first attempt blames the signature
+Red: a used-up challenge after a repeat blames no signature
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
+@@ -44,7 +44,6 @@ internal class StepBindingImpl @Inject constructor(
+         return when {
+             r is Outcome.Success -> StepResponse.Free
+             // The first attempt may have arrived and used the challenge up: that says nothing about the signature.
+-            repeated && r.code() == ErrorCode.STEP_SIGNATURE_INVALID -> StepResponse.Rejected(null)
+             else -> StepResponse.Rejected((r as? Outcome.Failure)?.message?.ifBlank { null })
+         }
+     }

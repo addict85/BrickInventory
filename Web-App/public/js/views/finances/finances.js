@@ -5,10 +5,11 @@ import { t, tText } from '../../../i18n.js';
 import { colorName } from '../../core/foreign-words.js';
 import { html, joinHtml } from '../../core/escaping.js';
 import { reportHits, ico, byId, queryAll, queryOne, setHtml } from '../../generic/dom.js';
-import { WINDOW_FROM, windowRows } from '../../components/windowed-rows.js';
+import { windowRows } from '../../components/windowed-rows.js';
 import { onSnapshot, showChart, showChartFailure } from '../../components/value-curve.js';
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from '../../components/finance-rows.js';
+import { afterSort } from '../../components/after-sort.js';
 import { viewState } from '../../core/view-state.js';
 import { yieldToMain } from '../../core/main-thread.js';
 import { registerView } from '../../core/view-hooks.js';
@@ -51,7 +52,7 @@ function manualSection(o) {
   if (!o.count) return '';
   const foot = html`<tfoot><tr><td colspan="4" class="fin-footer-l">${sumLabel(o.withoutPrice)}</td>${totalCells(o.purchase, o.value, o.cur)}<td colspan="2"></td></tr></tfoot>`;
   return html`
-    <div class="tw space-top-125" data-fin-kind="${o.kind}" tabindex="0" role="region" aria-label="${o.title}">
+    <div class="tw space-top-125" data-fin-kind="${o.kind}" role="region" aria-label="${o.title}">
       <h2 class="ctitle fin-section">${ico(o.symbol)} ${o.title}</h2>
       <table class="dt dt-fin" aria-label="${o.title}">${PM_COLGROUP}${pmTableHead()}<tbody></tbody>${foot}</table>
     </div>`;
@@ -59,7 +60,7 @@ function manualSection(o) {
 
 /** The sets table, rows drawn by its window. @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur @param {number} withoutPrice */
 function setsTable(purchase, value, cur, withoutPrice) {
-  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tText('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tText('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tText('col.image')}</span></th><th>${tText('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tText('col.name'))}</th><th class="number">${tText('detail.qty')}</th><th>${tText('detail.added')}</th>${priceHeads(true)}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
+  return html`<div class="tw" data-fin-kind="sets" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tText('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tText('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tText('col.image')}</span></th><th>${tText('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tText('col.name'))}</th><th class="number">${tText('detail.qty')}</th><th>${tText('detail.added')}</th>${priceHeads(true)}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
 }
 
 /** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
@@ -131,14 +132,10 @@ function shortHead(long, shortKey) {
 // (components/windowed-rows.js); search, sort and totals still cover everything.
 const financesState = viewState(() => ({
   search: '',
-  /** "Alle anzeigen" was chosen: every row drawn until the next search. */
-  all: false,
   /** @type {{ field: string, ab: boolean }} */
   sort: { field: '', ab: false },
   /** @type {null | { sets: ValuedSet[], parts: import('../../components/finance-rows.js').ManualItem[], figs: import('../../components/finance-rows.js').ManualItem[], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
   loaded: null,
-  /** The tables' windows, one per drawn kind. @type {import('../../components/windowed-rows.js').Windowed[]} */
-  windows: [],
   /** Counts the loads that reached the tables: an older one drops its rows after yielding. */
   run: 0,
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -235,18 +232,12 @@ function kinds(
   };
 }
 
-/** Search in the page (Ctrl+F) only sees drawn rows: one button draws them all. */
-function showAllButton(/** @type {number} */ n) {
-  return html`<div class="fin-more-rows" id="fin-more-rows"><button type="button" class="btn btn-secondary btn-sm" data-click="finShowAll">${tText('finance.show_all', { n })}</button></div>`;
-}
-
 /** Tables from the current state: search and sort; each table draws its rows through a window. */
 function renderFinanceTables() {
   const st = financesState.loaded;
   if (!st) return;
   const v = financeView(st);
   const total = v.sets.length + v.parts.length + v.figs.length;
-  const windowed = !financesState.all && [v.sets, v.parts, v.figs].some(l => l.length >= WINDOW_FROM);
   const noHits =
     financesState.search && !v.sets.length && !v.parts.length && !v.figs.length
       ? html`<p class="text-mut">${tText('common.no_hits', { query: financesState.search })}</p>`
@@ -271,26 +262,17 @@ function renderFinanceTables() {
       value: st.value.figs,
       cur: st.cur,
       withoutPrice: withoutPurchase(st.figs),
-    })}${windowed ? showAllButton(total) : ''}${totalsTable(st.purchase, st.value, st.cur, st.basis, [v.sets.length, v.parts.length, v.figs.length].filter(n => n > 0).length > 1)}`,
+    })}${totalsTable(st.purchase, st.value, st.cur, st.basis, [v.sets.length, v.parts.length, v.figs.length].filter(n => n > 0).length > 1)}`,
   );
   const k = kinds(st, v);
-  financesState.windows = [];
   for (const kind of /** @type {const} */ (['sets', 'parts', 'figs'])) {
     const body = queryOne(`#fin-tbl [data-fin-kind="${kind}"] tbody`);
     if (!body) continue;
-    const w = windowRows({ container: body, estimate: 57, ...k[kind] });
-    if (financesState.all) w.showAll();
-    financesState.windows.push(w);
+    windowRows({ container: body, estimate: 57, ...k[kind] });
   }
   if (financesState.search) reportHits(tText('match.entries', { n: total }));
   // The filter survives the redraw; otherwise the chips would show a selection the table no longer has.
   finFilterApply();
-}
-
-function finShowAll() {
-  financesState.all = true;
-  for (const w of financesState.windows) w.showAll();
-  byId('fin-more-rows')?.remove();
 }
 
 /** @this {HTMLInputElement} */
@@ -299,7 +281,6 @@ function finSearch() {
   clearTimeout(financesState.searchTimer);
   financesState.searchTimer = setTimeout(() => {
     financesState.search = value;
-    financesState.all = false;
     renderFinanceTables();
   }, 200);
 }
@@ -310,7 +291,7 @@ function finSort(field) {
     ab: financesState.sort.field === field ? !financesState.sort.ab : field !== 'name',
   };
   renderFinanceTables();
-  queryOne(`#fin-tbl [data-click="finSort"][data-arg="${field}"]`)?.focus();
+  afterSort(queryOne(`#fin-tbl [data-click="finSort"][data-arg="${field}"]`));
 }
 // Category filter like in the Android app; empty selection means all. Filtering hides rather than
 // re-renders: the totals describe the inventory, not the selection, and should stay put.
@@ -351,7 +332,6 @@ function finFilter(kind) {
 // ── Register handlers with the dispatcher (see js/core/registry.js) ──────────────
 registerActions({
   loadFinance,
-  finShowAll,
   finSearch,
   finSort,
   finFilter,
