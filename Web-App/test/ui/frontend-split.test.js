@@ -13,7 +13,7 @@
  *   D  `import './views/wanted/wanted-xml.js';` statically in main.js → red: same test
  *      (the wanted-list import at startup)
  *   E  (14.12.2026) `import './views/finances/finances.js';` statically in main.js → red: same test
- *      (fin-more-rows at startup)
+ *      (finances-empty at startup)
  *   F  `import './views/catalog/catalog-detail.js';` statically in main.js → red: same test (cat-m-add at startup)
  *   G  (20.12.2026, intended) `import './shares-entry.js';` statically in main.js → red: same test
  *      (the shares page and /extend at startup)
@@ -39,7 +39,7 @@ const ON_DEMAND_ONLY = {
   'views/vouchers/voucher-files.js': '/v2/vouchers/export/pdf-grant',
   'views/partslist/build-list-export.js': '/v2/sets/partslist-pdf/download/',
   'views/wanted/wanted-xml.js': '/v2/wanted-list/import/xml',
-  'views/finances/finances.js': 'fin-more-rows',
+  'views/finances/finances.js': 'finances-empty',
   'components/value-curve.js': 'bim_finance_period',
   'views/catalog/catalog.js': '/v2/catalog/meta',
   'views/catalog/catalog-detail.js': 'cat-m-add',

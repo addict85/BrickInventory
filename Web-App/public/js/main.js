@@ -113,7 +113,7 @@ registerPart(
   'finances',
   () => import('./views/finances/finances.js'),
   ['finance'],
-  ['loadFinance', 'finShowAll', 'finSearch', 'finSort', 'finFilter', 'loadPortfolioChart', 'setChartPeriod'],
+  ['loadFinance', 'finSearch', 'finSort', 'finFilter', 'loadPortfolioChart', 'setChartPeriod'],
 );
 registerPart(
   'catalog',

@@ -23,6 +23,28 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Neu
+
+- Das Preisdiagramm eines Sets auf der Merkliste zeigt den Neu- und den Gebraucht-Preis. Der Preisabruf holt für
+  Merklisten-Sets beide; das kann je Set einen Aufruf mehr vom Tageskontingent des Preisdienstes brauchen. Eine Linie
+  beginnt mit dem ersten abgerufenen Preis. Die Details eigener Sets, Teile und Minifiguren zeichnen weiterhin die
+  erfassten Zustände.
+
+### Geändert
+
+- In den Finanzen und den anderen langen Tabellen scrollt nur noch die Seite. Die Scrollleisten in den Tabellen und der
+  Knopf «Alle anzeigen» sind weg; die Zeilen erscheinen beim Scrollen, die Spaltenköpfe bleiben sichtbar. Nach dem
+  Sortieren steht die Tabelle wieder bei der ersten Zeile.
+- Die Filter der Teile stehen auf einer Zeile, samt dem Sprung zu einer Farbe oder Kategorie. Am Telefon liegt der Sprung
+  hinter dem Filterknopf.
+- Die Einstellung «Preise aufbewahren» heisst jetzt «Gültigkeit Preiscache»: Sie sagt, nach welcher Zeit ein Preis neu
+  abgerufen wird.
+
+### Behoben
+
+- «Deine Freigaben» zeigt Name, Adresse und Rechte als Textzeilen statt in schmalen Spalten.
+- Der Hinweis beim Preisdienst behauptete, jeder Dienst behalte einen eigenen Verlauf; seit 2.5.2 geht der Verlauf weiter.
+
 ## [2.5.2] - 2026-12-30
 
 ### Behoben

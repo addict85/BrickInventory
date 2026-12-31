@@ -23,7 +23,7 @@ import java.util.Base64
  * a network error stop the step; only a step without action at the server
  * stays on the device. The signature goes as Base64.
  *
- * Counter-checks (only measurable in CI, locally the Android SDK is missing):
+ * Counter-checks (each alone, as patches in test-counterchecks/):
  *   A  in challenge() every refusal and every network error as NotBound → expected
  *      red “a refusal of the server stops” and “without network no fallback …”;
  *   C  in challenge() a 404 again as NotBound (the former fallback) →

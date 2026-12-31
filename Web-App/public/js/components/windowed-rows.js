@@ -20,7 +20,6 @@ import {
 } from './window-rows-parts.js';
 import { yieldToMain } from '../core/main-thread.js';
 import { background } from '../generic/error-capture.js';
-export { WINDOW_FROM } from './window-rows-parts.js';
 
 /** Drawn beyond the visible band on each side (px): Tab, arrows and fast scrolling land on rows already there. */
 const BUFFER = 900;
@@ -57,7 +56,7 @@ const MAX_DRAWN = 300;
 /**
  * @typedef {{
  *   spec: WindowSpec, container: HTMLElement, table: HTMLTableElement | null, asRows: boolean,
- *   rowsOf: (i: number) => number, count: number, from: number, to: number, all: boolean, unit: number,
+ *   rowsOf: (i: number) => number, count: number, from: number, to: number, unit: number,
  *   unitFull: number, cols: number, top: HTMLElement | null, bottom: HTMLElement | null, before: number[],
  *   rowOf: number[], rowStart: number[], fullBefore: number[], observer: ResizeObserver | null,
  *   buffered: boolean,
@@ -68,7 +67,7 @@ const MAX_DRAWN = 300;
  */
 /** @typedef {{ origin: number, lo: number, hi: number, covered: number }} Geometry */
 /** @typedef {{ range: [number, number] | null } | { g: Geometry, from: number, to: number, more: boolean }} Plan */
-/** @typedef {{ grow: (count: number) => void, showAll: () => void, connected: () => boolean, scrollToEntry: (i: number) => void, firstInView: () => number }} Windowed */
+/** @typedef {{ grow: (count: number) => void, connected: () => boolean, scrollToEntry: (i: number) => void, firstInView: () => number }} Windowed */
 
 const windowsState = viewState(() => ({
   /** @type {Set<Win>} */
@@ -90,7 +89,7 @@ function schedule() {
 }
 
 if (typeof document !== 'undefined') {
-  // Capture: scroll does not bubble, and the table may scroll in its own box (.tw) instead of the page.
+  // Capture: scroll does not bubble, and the list may stand in a box that scrolls itself.
   document.addEventListener('scroll', schedule, { capture: true, passive: true });
   window.addEventListener('resize', schedule, { passive: true });
   window.addEventListener('beforeprint', () => {
@@ -275,7 +274,6 @@ export function windowRows(spec) {
     count: spec.count,
     from: 0,
     to: 0,
-    all: false,
     unit: spec.estimate ?? 48,
     unitFull: spec.estimateFull ?? 48,
     cols: 1,
@@ -303,7 +301,6 @@ export function windowRows(spec) {
   schedule();
   return {
     grow: n => grow(w, n),
-    showAll: () => showAll(w),
     connected: () => w.container.isConnected,
     scrollToEntry: i => scrollToEntry(w, i),
     firstInView: () => inView(w)[0],
@@ -363,18 +360,6 @@ function grow(w, n) {
   labelTable(w);
   heights(w);
   schedule();
-}
-
-/** Every entry, for good: in-page search finds them all. @param {Win} w */
-function showAll(w) {
-  w.all = true;
-  insert(w, 0, w.from, true);
-  insert(w, w.to, w.count, false);
-  w.from = 0;
-  w.to = w.count;
-  w.top?.remove();
-  w.bottom?.remove();
-  w.top = w.bottom = null;
 }
 
 /**

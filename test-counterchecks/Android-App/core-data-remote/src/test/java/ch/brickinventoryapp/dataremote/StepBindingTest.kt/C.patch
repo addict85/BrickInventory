@@ -1,0 +1,15 @@
+Counter-check C of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/StepBindingTest.kt
+Breaks: a 404 on the challenge counts as "not bound"
+Red: a 404 on the challenge stops
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/StepBindingImpl.kt
+@@ -33,6 +33,7 @@ internal class StepBindingImpl @Inject constructor(
+             // By its code, not its sentence: StepFlow decides per action whether the lock alone is enough.
+             is Outcome.Failure.Server if r.code == ErrorCode.DEVICE_KEY_MISSING ->
+                 StepResponse.NoKey(r.message.ifBlank { null })
++            is Outcome.Failure.Server if r.status == 404 -> StepResponse.NotBound
+             is Outcome.Failure -> StepResponse.Rejected(r.message.ifBlank { null })
+         }
+     }

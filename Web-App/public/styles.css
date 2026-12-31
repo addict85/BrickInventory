@@ -476,14 +476,31 @@
     /* Unsorted columns show that they sort; aria-sort already tells screen readers, so no spoken text. */
     th[aria-sort="none"] .sort-button::after{content:" ↕" / "";font-size:.8em;opacity:.5}
     th.number .sort-button{text-align:right}
-    /* Long tables keep their column heads: the table scrolls in its own box below the page's bars, the
-       head sticks at its top. The box has to scroll both ways, since overflow-x already makes it the
-       scroll container a sticky head would measure from. On the phone rows become cards (mobile.css). With
-       large font the box would leave a few rows between the bars: then the page scrolls alone (min-height in em). */
-    @media (min-width:641px) and (min-height:30em){
-      /* The job kinds are a short, fixed list: a scroll area of its own would hide its last buttons. */
-      main .tw:has(> .dt:not(.mon-kinds) > thead){max-height:calc(100dvh - var(--bar-top,7.5rem) - 1.5rem);overflow:auto}
-      main .tw > .dt > thead th{position:sticky;top:0;z-index:2}
+    /* Long tables keep their column heads below the page's bars while the page scrolls: a scroll box per table
+       caught the mouse wheel between the page and three tables. overflow-x would make .tw the scroll container
+       the head measures from, so only a table that fits its list goes without it; a wider one scrolls sideways
+       and its head leaves with the rows. The list decides, not the window: a theme's page can be narrower.
+       With large font the bars and a sticky head would leave few rows (min-height in em); below 501px the
+       header slides away. */
+    @media (min-width:641px){:is(#fin-tbl,#gallery,#parts-main,#manual-parts-list,#figs-list,#manual-figs-list){container:list / inline-size}}
+    @media (min-width:641px) and (min-height:30em) and (min-height:501px){
+      @container list (min-width:600px){
+        .tw:has(> .dt-fin){overflow:visible}
+        .tw > .dt-fin > thead th{position:sticky;top:var(--bar-top,7.5rem);z-index:2}
+      }
+      @container list (min-width:900px){
+        .tw:has(> .dt:not(.dt-sets) > thead){overflow:visible}
+        .tw > .dt:not(.dt-sets) > thead th{position:sticky;top:var(--bar-top,7.5rem);z-index:2}
+      }
+      /* Fourteen columns, with amounts and a long theme name: they fit from here on with the tighter cells below. */
+      @container list (min-width:1100px){
+        .tw:has(> .dt-sets){overflow:visible}
+        .tw > .dt-sets > thead th{position:sticky;top:var(--bar-top,7.5rem);z-index:2}
+      }
+    }
+    @container list (max-width:1279px){
+      .dt-sets :is(th,td){padding-left:6px;padding-right:6px;font-size:var(--fs-2)}
+      .dt-sets td:is(:nth-child(3),:nth-child(5)){overflow-wrap:anywhere}
     }
     .fin-search-row{display:flex;margin:0 0 .75rem}
     .fin-search-row .search-field{flex:1 1 16rem;max-width:28rem}
@@ -1136,9 +1153,6 @@ input.search-field{width:220px}
 .load-dot{min-height:1px}
 .more-failed{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem 1rem;padding:1rem}
 .more-failed p{margin:0;min-width:0}
-.fin-more-rows{display:flex;justify-content:center;margin:var(--sp-3) 0}
-/* beforeprint has drawn every row by then; the button would only print as a stray label. */
-@media print{.fin-more-rows{display:none}}
 /* Spacers of a windowed list hold the height of rows not drawn; scroll anchoring must pick a real row. */
 /* The full width belongs to the spacer, not to a list of grids: in a single cell it would stretch the tiles
    beside it, which are then measured as the row height, and the list grows without end. */
@@ -1781,9 +1795,15 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .filter-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 .75rem}
 /* Where the screen stands in a long list: it rides along at the bottom while the list scrolls past. */
 .list-position{position:sticky;bottom:1rem;z-index:5;width:max-content;max-width:100%;margin:.5rem 0 0 auto;padding:.25rem .75rem;border:1px solid var(--bdr);border-radius:999px;background:var(--sur);box-shadow:var(--sh1);color:var(--mut);font-size:var(--fs-1);font-variant-numeric:tabular-nums}
-.list-jump{display:flex;align-items:center;gap:.5rem;margin:0 0 .75rem}
-.list-jump label{margin:0}
-.parts-settling :is(#parts-jump-box,#manual-parts-box,#parts-main,#parts-sentinel){display:none}
+/* The parts carry one select more than the other lists: narrower ones keep all of them on one line. */
+@media (min-width:641px){
+  .parts-filter-bar > select:not(.vh){width:9rem}
+  .parts-filter-bar > #parts-spare{width:10rem}
+  .parts-filter-bar > #parts-order{width:11rem}
+  .parts-filter-bar > .list-jump{width:10.5rem;min-width:0;margin:0}
+}
+.list-jump select{width:100%}
+.parts-settling :is(#manual-parts-box,#parts-main,#parts-sentinel){display:none}
 .filter-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 10px;border:1px solid var(--b600);border-radius:999px;background:var(--b50);color:var(--b700);font-size:var(--fs-1)}
 /* minmax(0, …): with large text the columns shrink and the button wraps instead of shifting the page
    sideways (WCAG 1.4.10). */
@@ -1792,6 +1812,11 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 @container main (max-width: 22em){ .household-list{grid-template-columns:minmax(0,1fr)} }
 .household-name{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;padding:.3rem 0;overflow-wrap:anywhere}
 .household-action{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.3rem 0}
+/* A share is three lines of running text: in the name's flex row each text piece became a narrow column. */
+.share-list{list-style:none;padding:0;margin:.4rem 0 0}
+.share-list > li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.5rem;padding:.75rem 0}
+.share-list > li + li{border-top:1px solid var(--bdr)}
+.share-text{flex:1 1 20rem;min-width:0;line-height:1.5;overflow-wrap:anywhere}
 .field-title-small{display:block;font-size:var(--fs-1);color:var(--mut);margin-bottom:3px}
 .source-status{display:flex;align-items:center;gap:6px;font-size:var(--fs-2);min-height:1.2em}
 .source-status.source-ok{color:var(--profit,var(--g700))}

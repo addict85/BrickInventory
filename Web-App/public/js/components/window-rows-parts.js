@@ -6,7 +6,7 @@ import { drawn, offset, rowAfter, rowCount, rowFrom } from './window-rows-geomet
 export const WINDOW_FROM = 150;
 
 /** @param {Win} w */
-export const active = w => !w.all && w.count >= WINDOW_FROM;
+export const active = w => w.count >= WINDOW_FROM;
 
 /** The band of the viewport the element can show: every clipping ancestor narrows it. @param {Element} el */
 export function visibleBand(el) {

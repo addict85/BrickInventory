@@ -212,8 +212,8 @@ export async function guestSetPriceHistory(k: SharesContext, g: Guest, setNumber
 }
 
 /** The history of a set the share shows (held or wanted); the caller has checked that it does. */
-export async function guestHistory(k: SharesContext, g: Guest, setNumber: string) {
-  const h = await k.finances.priceHistorySet([g.owner], setNumber, await ownerCurrency(k, g));
+export async function guestHistory(k: SharesContext, g: Guest, setNumber: string, both = false) {
+  const h = await k.finances.priceHistorySet([g.owner], setNumber, await ownerCurrency(k, g), both);
   const prices = g.showPurchasePrices;
   const keep = <T extends HistoryPoint>(rows: T[]) => (prices ? rows : rows.filter(p => !p.is_purchase_price));
   const history_new = keep(h.history_new);

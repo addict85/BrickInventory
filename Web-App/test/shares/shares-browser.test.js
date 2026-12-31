@@ -22,6 +22,7 @@
  *      form is laid out like the other forms” (border 2px, padding)
  *   H  (15.12.2026) in views/shares/shares.html #shares-form without `sform` → red: the same test (fields
  *      0 px apart)
+ *   J  in public/styles.css .share-text with `display:inline-flex` → red: “a share reads as lines of text”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -30,6 +31,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { startApp, sleep } = require('../helpers/app-browser');
+const { size } = require('../helpers/browser-steps');
 const { catalogSet, holdsSet } = require('../helpers/inventory');
 
 /** @param {string} s */
@@ -91,6 +93,24 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
       `gaps between the fields: ${form.gaps}`,
     );
     assert.equal(form.legend, '600');
+  });
+
+  await t.test('a share reads as lines of text', async () => {
+    await b.evaluate(`location.hash = '#/freigaben'; true`);
+    await until(`document.querySelectorAll('#shares-list li').length === 2`, 'share list');
+    for (const width of [1280, 390]) {
+      await size(b, width, width < 600);
+      await settle();
+      const m = await b.evaluate(`(() => { const li = document.querySelector('#shares-list li');
+        const name = li.querySelector('strong'), text = li.firstElementChild.getBoundingClientRect();
+        const lines = [...li.firstElementChild.children].map(e => e.getBoundingClientRect());
+        return { name: name.getClientRects().length, lines: lines.length,
+          stacked: lines.every((r, i) => !i || r.top >= lines[i - 1].bottom - 1),
+          wide: lines.every(r => r.width >= text.width - 1), sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
+      assert.deepEqual(m, { name: 1, lines: 3, stacked: true, wide: true, sideways: false }, `at ${width}`);
+    }
+    await size(b, 1280, false);
+    await settle();
   });
 
   await t.test('the owner sees why inviting waits for mail, the share in the list, and revokes', async () => {

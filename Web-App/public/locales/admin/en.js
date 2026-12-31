@@ -145,7 +145,7 @@ export default {
     'Market prices as an alternative to BrickLink. Once a key is stored, the server loads all prices once a day and keeps the Brick Owl numbers beside those of BrickLink. You choose the service under “Schedules and prices”.',
   'settings.price_service': 'Price service',
   'settings.price_service_hint':
-    'Market prices for all accounts come from here. Each service keeps its own prices and its own history, so you can switch at any time. The BrickLink numbers for wanted lists stay either way.',
+    'Market prices for all accounts come from here. You can switch at any time: the history goes on with the prices so far. The BrickLink numbers for wanted lists stay either way.',
   'settings.rebrickable_hint': 'Set info, parts & images',
   'settings.cfg_hint': 'Export/import API keys and settings as JSON.',
   'settings.cfg_export': 'Export configuration',
@@ -184,7 +184,7 @@ export default {
   'monitor.logs_btn': 'View logs',
   'monitor.api_calls': 'Quotas today',
   'monitor.cache_status': 'Caches',
-  'monitor.cache_duration': 'Keep prices for',
+  'monitor.cache_duration': 'Price cache validity',
   'monitor.cache_day': '1 day',
   'monitor.cache_week': '1 week',
   'monitor.default_condition': 'Market value with prices for',

@@ -157,7 +157,10 @@ import { rollKind, queryOne, queryAll } from '../../generic/dom.js';
     const nav = queryOne('nav:not(.settings-nav)'),
       banner = document.getElementById('offline-band');
     const navBottom = !!nav && getComputedStyle(nav).position === 'fixed';
-    const bars = (header?.offsetHeight || 0) + (nav && !navBottom ? nav.offsetHeight : 0);
+    // Brick lets both bars scroll away on a wide screen: counted in, column heads would stick below nothing.
+    const held = (/** @type {HTMLElement | null} */ el) =>
+      el && getComputedStyle(el).position !== 'static' ? el.offsetHeight : 0;
+    const bars = held(header) + (navBottom ? 0 : held(nav));
     const band = banner && !banner.hidden ? banner.offsetHeight : 0;
     const top = bars + band;
     const bottom = navBottom ? nav.offsetHeight : 0;

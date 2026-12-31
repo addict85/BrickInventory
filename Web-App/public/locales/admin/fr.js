@@ -145,7 +145,7 @@ export default {
     'Prix du marché comme alternative à BrickLink. Dès qu’une clé est enregistrée, le serveur charge tous les prix une fois par jour et conserve les numéros Brick Owl à côté de ceux de BrickLink. Le service se choisit sous « Planifications et prix ».',
   'settings.price_service': 'Service de prix',
   'settings.price_service_hint':
-    'Les prix du marché de tous les comptes viennent d’ici. Chaque service garde ses propres prix et son propre historique, tu peux changer à tout moment. Les numéros BrickLink pour les listes de souhaits restent dans tous les cas.',
+    'Les prix du marché de tous les comptes viennent d’ici. Tu peux changer à tout moment : l’historique continue avec les prix précédents. Les numéros BrickLink pour les listes de souhaits restent dans tous les cas.',
   'settings.rebrickable_hint': 'Infos de set, pièces et images',
   'settings.cfg_hint': 'Exporter/importer les clés API et les paramètres en JSON.',
   'settings.cfg_export': 'Exporter la configuration',
@@ -184,7 +184,7 @@ export default {
   'monitor.logs_btn': 'Voir les journaux',
   'monitor.api_calls': 'Quotas du jour',
   'monitor.cache_status': 'Caches',
-  'monitor.cache_duration': 'Conserver les prix',
+  'monitor.cache_duration': 'Validité du cache des prix',
   'monitor.cache_day': '1 jour',
   'monitor.cache_week': '1 semaine',
   'monitor.default_condition': 'Valeur marchande avec les prix pour',

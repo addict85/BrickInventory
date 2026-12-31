@@ -84,6 +84,12 @@ export async function startAlertCsvImport(k: SetsContext, uid: number, text: str
   );
 }
 
-export async function setPriceHistory(k: SetsContext, uid: number, viewer: Viewer | number[], sn: string) {
-  return k.finances.priceHistorySet(viewer, sn, await currencyOf(k, uid));
+export async function setPriceHistory(
+  k: SetsContext,
+  uid: number,
+  viewer: Viewer | number[],
+  sn: string,
+  conditions?: 'all',
+) {
+  return k.finances.priceHistorySet(viewer, sn, await currencyOf(k, uid), conditions === 'all');
 }

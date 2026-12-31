@@ -7,6 +7,7 @@ import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { observeLazyImages } from '../../generic/images.js';
 import { reportHits, byId, setHtml, phoneWidth, atPhoneSwitch, elementById, queryOne } from '../../generic/dom.js';
+import { afterSort } from '../../components/after-sort.js';
 import { replaceDrawn, windowRowsInSteps } from '../../components/windowed-rows.js';
 import { addScopeParam, addLocationParam, locationMode, scopeMode } from '../../components/account-filter.js';
 import { householdAccounts } from '../../components/account-locations.js';
@@ -235,7 +236,7 @@ async function sortSets(field) {
   const [first, second] = COLUMNS_SORT[field];
   sel.value = sel.value === first ? second : first;
   await loadGallery({ filterOnly: true });
-  queryOne(`#gallery [data-click="sortSets"][data-arg="${field}"]`)?.focus();
+  afterSort(queryOne(`#gallery [data-click="sortSets"][data-arg="${field}"]`));
 }
 
 // Add set via SSE stream
