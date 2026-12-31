@@ -39,6 +39,7 @@ public fun PriceHistoryResponse.asView(): PriceHistoryView = PriceHistoryView(
     pnlPercent = pnlPercent,
     purchasePrice = purchasePrice.asMoney(),
     priceService = PriceService.from(priceService),
+    olderPriceService = PriceService.older(olderPriceService),
 )
 
 public fun PriceHistoryPoint.asView(): PriceHistoryPointView = PriceHistoryPointView(

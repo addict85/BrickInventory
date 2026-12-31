@@ -59,6 +59,7 @@ public fun FinanceOverviewResponse.asView(): FinanceOverviewView = FinanceOvervi
     chart = chart.asView(),
     dayChange = dayChange?.let { DayChangeView(it.amount.asMoneyRequired(), it.percent) },
     priceService = PriceService.from(priceService),
+    olderPriceService = PriceService.older(olderPriceService),
 )
 
 public fun OverviewSection.asView(): SectionSumView = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())

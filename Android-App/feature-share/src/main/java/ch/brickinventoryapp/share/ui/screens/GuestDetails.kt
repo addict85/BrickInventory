@@ -290,7 +290,7 @@ private fun WantedMarket(detail: SharedWantedDetail) {
                 Spacer(Modifier.height(Spacing.small))
                 PriceChart(history.chart, currency)
             }
-            PriceSourceLine(history.priceService)
+            PriceSourceLine(history.priceService, history.olderPriceService)
         }
     }
 }

@@ -429,7 +429,7 @@ private fun LazyListScope.manualMarketSection(manualDetailState: ManualItemDetai
                 Spacer(Modifier.height(Spacing.small))
                 PriceChart(it, currency)
             }
-            if (history != null) PriceSourceLine(history.priceService)
+            if (history != null) PriceSourceLine(history.priceService, history.olderPriceService)
         }
     }
 }

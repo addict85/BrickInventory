@@ -1207,6 +1207,7 @@
     <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
     <string name="finance_stat_value_hint">Zum mittleren Marktpreis</string>
     <string name="price_source">Marktpreise von %1$s</string>
+    <string name="price_source_older">Ältere Preise von %1$s</string>
     <string name="finance_stat_value_of">Gesamter Marktwert: %1$s</string>
     <string name="finance_stat_pnl">Gewinn / Verlust</string>
     <string name="finance_stat_pnl_needs">Braucht Kauf- und Marktpreise</string>

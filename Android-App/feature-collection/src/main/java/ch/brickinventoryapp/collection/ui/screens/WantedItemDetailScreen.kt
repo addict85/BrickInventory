@@ -408,7 +408,7 @@ private fun WantedItemMarket(
                 Spacer(Modifier.height(Spacing.small))
                 PriceLoadsRow()
             }
-            detail.history?.let { PriceSourceLine(it.priceService) }
+            detail.history?.let { PriceSourceLine(it.priceService, it.olderPriceService) }
             PartialLoadFailed(detail.fetch, { actions.loadWantedItemDetail(wantedItem.setNumber) })
         }
     }

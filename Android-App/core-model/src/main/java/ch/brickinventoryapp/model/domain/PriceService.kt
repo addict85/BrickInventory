@@ -9,6 +9,11 @@ public enum class PriceService(public val identifier: String, public val label: 
     public companion object {
         /** A server that names none knows BrickLink only; a service this app does not know stays unnamed. */
         public fun from(identifier: String): PriceService? =
-            if (identifier.isBlank()) BRICKLINK else entries.find { it.identifier == identifier }
+            if (identifier.isBlank()) BRICKLINK else named(identifier)
+
+        /** Whose prices from before a switch are still in the history; none for a server that names none. */
+        public fun older(identifier: String): PriceService? = named(identifier)
+
+        private fun named(identifier: String) = entries.find { it.identifier == identifier }
     }
 }

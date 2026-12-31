@@ -38,6 +38,8 @@ internal data class OverviewRow(
     val chart: ChartRow,
     /** Empty in a row from before the choice of a service: BrickLink. */
     val priceService: String = "",
+    /** Empty while the history knows one service only, and in a row from before the app knew this. */
+    val olderPriceService: String = "",
 )
 
 @Serializable
@@ -102,7 +104,8 @@ internal object OverviewRows {
             o.priceRange?.let { listOf(it.min.tenThousandths, it.avg.tenThousandths, it.max.tenThousandths) },
             chart(o.chart),
             // One this app does not know stays unnamed after a restart too.
-            o.priceService?.identifier ?: "?"
+            o.priceService?.identifier ?: "?",
+            o.olderPriceService?.identifier.orEmpty()
         )
     }
 
@@ -140,7 +143,8 @@ internal object OverviewRows {
                 OverviewSectionsView(SectionSumView(s[0], s[1]), SectionSumView(s[2], s[3]), SectionSumView(s[4], s[5])),
                 row.priceRange?.let { PriceRangeView(Money(it[0]), Money(it[1]), Money(it[2])) },
                 chart(row.chart),
-                priceService = PriceService.from(row.priceService)
+                priceService = PriceService.from(row.priceService),
+                olderPriceService = PriceService.older(row.olderPriceService)
             )
         )
     }

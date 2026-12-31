@@ -156,7 +156,8 @@ class FinanceRowsTest {
                 referenceLine = ValueTickView(m(15), 0.06),
                 change = ChartChangeView(9.64, Instant.parse("2026-09-04T00:00:00Z"), m(16), m(17))
             ),
-            priceService = PriceService.BRICKOWL
+            priceService = PriceService.BRICKOWL,
+            olderPriceService = PriceService.BRICKLINK
         )
     )
 

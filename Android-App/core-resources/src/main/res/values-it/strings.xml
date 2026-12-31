@@ -1244,6 +1244,7 @@
     <string name="finance_stat_value_basis">Valore di mercato (elementi valutati)</string>
     <string name="finance_stat_value_hint">Al prezzo medio di mercato</string>
     <string name="price_source">Prezzi di mercato di %1$s</string>
+    <string name="price_source_older">Prezzi precedenti di %1$s</string>
     <string name="finance_stat_value_of">Valore di mercato totale: %1$s</string>
     <string name="finance_stat_pnl">Guadagno / perdita</string>
     <string name="finance_stat_pnl_needs">Servono prezzi d’acquisto e di mercato</string>

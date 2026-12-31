@@ -1231,6 +1231,7 @@
     <string name="finance_stat_value_basis">Market value (valued items)</string>
     <string name="finance_stat_value_hint">At the average market price</string>
     <string name="price_source">Market prices from %1$s</string>
+    <string name="price_source_older">Older prices from %1$s</string>
     <string name="finance_stat_value_of">Total market value: %1$s</string>
     <string name="finance_stat_pnl">Profit / loss</string>
     <string name="finance_stat_pnl_needs">Needs purchase and market prices</string>

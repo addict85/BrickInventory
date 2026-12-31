@@ -69,6 +69,7 @@ public fun GuestFinanceOverviewResponse.asView(): FinanceOverviewView = FinanceO
     chart = chart.asView(),
     dayChange = dayChange?.let { DayChangeView(it.amount.asMoneyRequired(), it.percent) },
     priceService = PriceService.from(priceService),
+    olderPriceService = PriceService.older(olderPriceService),
 )
 
 private fun GuestValuationAcquisition.asView(index: Int) = ValuationPurchaseView(

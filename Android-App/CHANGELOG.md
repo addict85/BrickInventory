@@ -8,6 +8,11 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [Unreleased]
 
+### Changed
+
+- After a switch between BrickLink and Brick Owl, finances and the detail pages also name the service the older prices in
+  the history come from, with a link, with a server from version 2.5.2 on.
+
 ## [2026.12.30.1] - 2026-12-30
 
 ### Added

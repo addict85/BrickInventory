@@ -57,7 +57,7 @@ public fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
                 highlighted = true
             )
         }) { modifier -> PnlCard(modifier, o, fmtValue) }
-        if (c.marketValue.tenThousandths > 0) PriceSourceLine(o.priceService)
+        if (c.marketValue.tenThousandths > 0) PriceSourceLine(o.priceService, o.olderPriceService)
     }
 }
 
