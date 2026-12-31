@@ -8,17 +8,17 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [Unreleased]
 
+### Fixed
+
+- After confirming with fingerprint or screen lock (for example to open a voucher's PDF) the app repeats a request that
+  got lost on the way instead of giving up, and no longer says the server refused when it was not reached.
+
 ## [2026.12.31.1] - 2026-12-31
 
 ### Changed
 
 - After a switch between BrickLink and Brick Owl, finances and the detail pages also name the service the older prices in
   the history come from, with a link, with a server from version 2.5.2 on.
-
-### Fixed
-
-- After confirming with fingerprint or screen lock (for example to open a voucher's PDF) the app repeats a request that
-  got lost on the way instead of giving up, and no longer says the server refused when it was not reached.
 
 ## [2026.12.30.1] - 2026-12-30
 

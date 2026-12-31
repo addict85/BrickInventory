@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/finances/price-chart-conditions-db.test.js
+Breaks: a set nobody owns gets one line only
+Red: a set nobody owns shows new and used
+
+diff --git a/Web-App/src/finances/priceHistory.ts b/Web-App/src/finances/priceHistory.ts
+--- a/Web-App/src/finances/priceHistory.ts
++++ b/Web-App/src/finances/priceHistory.ts
+@@ -14,7 +14,7 @@
+  * acquisition both, since the item is looked at before buying and either condition may be the one bought.
+  * @param both the wishlist compares new with used, also for a set that was acquired in one condition */
+ function statesForHistory(claimed: string[], both = false): string[] {
+-  return claimed.length && !both ? claimed : ['N', 'U'];
++  return claimed.length && !both ? claimed : both ? ['N', 'U'] : ['N'];
+ }
+ 
+ export interface PricePoint {

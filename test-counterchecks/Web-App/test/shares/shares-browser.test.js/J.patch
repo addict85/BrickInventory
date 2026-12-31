@@ -1,0 +1,16 @@
+Counter-check J of Web-App/test/shares/shares-browser.test.js
+Breaks: name, address and rights stand side by side
+Red: a share reads as lines of text
+
+diff --git a/Web-App/public/styles.css b/Web-App/public/styles.css
+--- a/Web-App/public/styles.css
++++ b/Web-App/public/styles.css
+@@ -1816,7 +1816,7 @@
+ .share-list{list-style:none;padding:0;margin:.4rem 0 0}
+ .share-list > li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.5rem;padding:.75rem 0}
+ .share-list > li + li{border-top:1px solid var(--bdr)}
+-.share-text{flex:1 1 20rem;min-width:0;line-height:1.5;overflow-wrap:anywhere}
++.share-text{display:inline-flex;flex:1 1 20rem;min-width:0;line-height:1.5;overflow-wrap:anywhere}
+ .field-title-small{display:block;font-size:var(--fs-1);color:var(--mut);margin-bottom:3px}
+ .source-status{display:flex;align-items:center;gap:6px;font-size:var(--fs-2);min-height:1.2em}
+ .source-status.source-ok{color:var(--profit,var(--g700))}

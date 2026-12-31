@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/finances/price-chart-conditions-db.test.js
+Breaks: the price run fetches one condition for wanted sets
+Red: the price run fetches both for a wanted set
+
+diff --git a/Web-App/src/wanted/repository/financeReadModel.ts b/Web-App/src/wanted/repository/financeReadModel.ts
+--- a/Web-App/src/wanted/repository/financeReadModel.ts
++++ b/Web-App/src/wanted/repository/financeReadModel.ts
+@@ -9,7 +9,7 @@
+   desiredStates: (userId, setNumbers) =>
+     db.all<StateRow>(
+       `SELECT DISTINCT set_number, c
+-         FROM wanted CROSS JOIN (VALUES ('N'), ('U')) AS both_conditions(c)
++         FROM wanted CROSS JOIN (VALUES ('U')) AS both_conditions(c)
+         WHERE user_id = $1 AND set_number = ANY($2)`,
+       [userId, setNumbers],
+     ),
