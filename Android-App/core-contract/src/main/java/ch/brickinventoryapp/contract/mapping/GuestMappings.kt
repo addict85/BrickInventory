@@ -75,6 +75,7 @@ private fun history(
     byCondition: PricePerStateView,
     chart: PriceChartData,
     priceService: String,
+    olderPriceService: String,
 ) = PriceHistoryView(
     currency = CurrencyCode(currency),
     historyNew = historyPoints(historyNew),
@@ -85,6 +86,7 @@ private fun history(
     pnlPercent = (byCondition.new ?: byCondition.used)?.pnlPct,
     purchasePrice = (byCondition.new ?: byCondition.used)?.purchasePrice,
     priceService = PriceService.from(priceService),
+    olderPriceService = PriceService.older(olderPriceService),
 )
 
 public fun GuestPriceHistoryResponse.asView(): PriceHistoryView = history(
@@ -97,6 +99,7 @@ public fun GuestPriceHistoryResponse.asView(): PriceHistoryView = history(
     ),
     chart,
     priceService,
+    olderPriceService,
 )
 
 public fun GuestAcquisition.asView(index: Int): PurchaseView = PurchaseView(
@@ -136,4 +139,5 @@ public fun GuestWantedDetailResponse.historyView(): PriceHistoryView = history(
     ),
     chart,
     priceService,
+    olderPriceService,
 )

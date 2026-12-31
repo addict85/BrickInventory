@@ -5,12 +5,12 @@ Red: every field of the finance compartments survives the store
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OverviewRows.kt
-@@ -102,7 +102,7 @@
+@@ -104,7 +104,7 @@
              o.priceRange?.let { listOf(it.min.tenThousandths, it.avg.tenThousandths, it.max.tenThousandths) },
              chart(o.chart),
              // One this app does not know stays unnamed after a restart too.
--            o.priceService?.identifier ?: "?"
-+            ""
+-            o.priceService?.identifier ?: "?",
++            "",
+             o.olderPriceService?.identifier.orEmpty()
          )
      }
- 

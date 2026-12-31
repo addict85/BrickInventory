@@ -110,7 +110,7 @@ private fun PriceCardContent(
             Spacer(Modifier.height(Spacing.small))
             ErrorHint(fetch.history.message.sentence(), onAgain, fetch.history.kind, fetch.history.action)
         }
-        if (history != null) PriceSourceLine(history.priceService)
+        if (history != null) PriceSourceLine(history.priceService, history.olderPriceService)
     }
 }
 

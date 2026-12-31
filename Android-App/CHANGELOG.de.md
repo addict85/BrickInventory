@@ -8,6 +8,11 @@ hat ihre eigene Liste: [`Web-App/CHANGELOG.de.md`](../Web-App/CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Geändert
+
+- Nach einem Wechsel zwischen BrickLink und Brick Owl nennen Finanzen und Detailseiten auch den Dienst, von dem die
+  älteren Preise im Verlauf kommen, mit Link. Dafür braucht es einen Server ab Version 2.5.2.
+
 ## [2026.12.30.1] - 2026-12-30
 
 ### Neu

@@ -44,6 +44,8 @@ public data class PriceHistoryView(
     val pnlPercent: Double? = null,
     val purchasePrice: Money? = null,
     val priceService: PriceService? = PriceService.BRICKLINK,
+    /** The other service, while the history still shows its prices from before a switch. */
+    val olderPriceService: PriceService? = null,
 )
 
 public data class PriceHistoryPointView(

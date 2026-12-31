@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Density
 import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
+import ch.brickinventoryapp.model.domain.PriceService
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiinventory.finances.FinanceDetails
@@ -84,6 +85,18 @@ class ClientRendersOnlyTest {
     fun `the market value names the service it comes from as something to tap`() {
         compose.setContent { BrickInventoryManagerTheme { FinanceHero(overview()) { "CHF 1" } } }
         compose.onNodeWithText("Brick Owl", substring = true).assertHasClickAction()
+    }
+
+    /**
+     * After a switch the curve still holds the other service's prices, and its terms ask for the same link.
+     * Counter-check: `older` not handed on in FinanceHero → red here.
+     */
+    @Test
+    fun `after a switch the older service is named as something to tap too`() {
+        val switched = overview().copy(olderPriceService = PriceService.BRICKLINK)
+        compose.setContent { BrickInventoryManagerTheme { FinanceHero(switched) { "CHF 1" } } }
+        compose.onNodeWithText("Brick Owl", substring = true).assertHasClickAction()
+        compose.onNodeWithText("BrickLink", substring = true).assertHasClickAction()
     }
 
     /**
