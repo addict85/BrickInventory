@@ -23,6 +23,13 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-31
+
+### Behoben
+
+- Lange Listen stehen nach dem Scrollen still. In den Finanzen zitterte die Seite nach dem Ziehen der Scrollleiste, wenn
+  die Zeilen der Tabelle verschieden hoch waren.
+
 ## [2.6.0] - 2026-12-31
 
 ### Neu
@@ -496,7 +503,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.6.1...HEAD
+[2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/addict85/BrickInventory/compare/v2.5.2...v2.6.0
 [2.5.2]: https://github.com/addict85/BrickInventory/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/addict85/BrickInventory/compare/v2.4.0...v2.5.1
