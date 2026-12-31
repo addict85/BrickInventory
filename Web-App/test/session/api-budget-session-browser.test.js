@@ -208,7 +208,7 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
   await t.test('a wanted detail with a cached price does not ask BrickLink', () => {
     const details = log.filter(e => e.step === 'wanted detail');
     assert.ok(
-      details.some(e => e.url.endsWith('/price-history')),
+      details.some(e => e.url.endsWith('/price-history?conditions=all')),
       'the details were opened',
     );
     assert.deepEqual(
