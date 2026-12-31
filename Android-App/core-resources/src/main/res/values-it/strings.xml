@@ -1038,7 +1038,7 @@
     <string name="step_unlock">Conferma</string>
     <string name="step_no_key">Al momento non è possibile verificare il blocco del dispositivo. Riprova più tardi.</string>
     <string name="step_without_attestation">Questo dispositivo non può dimostrare che la sua chiave si trova nel suo hardware di sicurezza. I passaggi sensibili (PIN dei buoni, amministrazione) sono quindi disponibili solo nella web app.</string>
-    <string name="step_server_error">Il server non ha accettato la conferma. Riprova.</string>
+    <string name="step_server_error">La conferma non ha raggiunto il server. Controlla la connessione e riprova.</string>
     <string name="app_lock_set_up">Con una nuova installazione è impostato su 5 minuti se il telefono ha un blocco schermo. Copre l’app e chiede l’impronta o il blocco del dispositivo; puoi cambiarlo in qualsiasi momento nelle impostazioni.</string>
     <string name="app_lock_title">Blocca l’app</string>
     <string name="app_lock_hint">Dopo questi minuti in background l’app chiede l’impronta o il blocco del dispositivo. Nasconde solo la schermata; i dati sono protetti dal blocco schermo del telefono.</string>
