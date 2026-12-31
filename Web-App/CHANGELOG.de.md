@@ -23,6 +23,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-31
+
 ### Neu
 
 - Das Preisdiagramm eines Sets auf der Merkliste zeigt den Neu- und den Gebraucht-Preis. Der Preisabruf holt für
@@ -494,7 +496,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.5.2...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/addict85/BrickInventory/compare/v2.5.2...v2.6.0
 [2.5.2]: https://github.com/addict85/BrickInventory/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/addict85/BrickInventory/compare/v2.4.0...v2.5.1
 [2.4.0]: https://github.com/addict85/BrickInventory/compare/v2.3.1...v2.4.0
