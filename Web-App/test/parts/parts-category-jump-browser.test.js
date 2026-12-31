@@ -84,7 +84,11 @@ test('parts list ordered by category: jump to a category', { concurrency: 1, tim
     s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
 
   await t.test('the jump offers the categories', async () => {
-    await until(`!document.getElementById('parts-jump-box').hidden`, 'the jump box');
+    // The box keeps its place from the first frame on: only the filled choice says that the categories are there.
+    await until(
+      `!document.getElementById('parts-jump-box').hidden && document.getElementById('parts-jump').dataset.kind === 'category'`,
+      'the categories of the jump',
+    );
     const offered = await b.evaluate(`({
       label: document.querySelector('#parts-jump-box label').textContent.trim(),
       values: [...document.querySelectorAll('#parts-jump option')].map(o => o.value).filter(Boolean),
