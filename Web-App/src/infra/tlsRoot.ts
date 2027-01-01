@@ -33,12 +33,12 @@ export function tlsStatusFrom(pem: string): TlsState {
   };
 }
 
-/** Re-read as soon as the file changes: Caddy only creates it on the first
- * start, a restart of the app should not be necessary. */
+/** Re-read as soon as the file changes: the operator may put it there or renew it
+ * later, a restart of the app should not be necessary. */
 export async function tlsState(path: string | null): Promise<TlsState | null> {
   if (!path) return null;
   try {
-    // State and content from the same opened file: if Caddy swaps it in between, the intermediate state would otherwise not match.
+    // State and content from the same opened file: if someone swaps it in between, the intermediate state would otherwise not match.
     const file = await fs.promises.open(path, 'r');
     try {
       const st = await file.stat();

@@ -1,37 +1,11 @@
--- Roles and grants of BrickInventory, run by postgres/app-role.sh as superuser with psql (psql -f): when a
--- database is created, before the migrations (service db-roles) and after them (db-grants); repeatable.
+-- Roles and grants of BrickInventory, run as superuser before the migrations (service db-roles) and after
+-- them (db-grants); repeatable. Plain SQL, because two callers send it: startup/databaseRoles.ts in the app
+-- image, and postgres/app-role.sh with psql where there is no Docker. Both first set the names and passwords
+-- as brickinventory.* settings of the session.
 -- Grants belong here, not in migrations: pg_dump leaves them out of db/base.sql. The lists below are rows,
 -- not text a regular expression takes apart, so a typo fails at INSERT instead of granting the wrong thing.
 SET search_path = pg_catalog, pg_temp;
 SET ROLE NONE;
-\getenv app_role DB_APP_USER
-\getenv app_password DB_APP_PASSWORD
-\getenv mig_role DB_MIGRATION_USER
-\getenv mig_password DB_MIGRATION_PASSWORD
-\getenv read_role DB_LESEN_USER
-\getenv read_password PGWEB_DB_PASSWORD
-\getenv sys_role DB_SYSTEM_USER
-\getenv sys_password DB_SYSTEM_PASSWORD
-\getenv web_role DB_SYSTEM_WEB_USER
-\getenv web_password DB_SYSTEM_WEB_PASSWORD
-\getenv sysjobs_role DB_SYSTEM_JOBS_USER
-\getenv sysjobs_password DB_SYSTEM_JOBS_PASSWORD
-\getenv jobs_role DB_JOBS_USER
-\getenv jobs_password DB_JOBS_PASSWORD
-SELECT pg_catalog.set_config('brickinventory.app_role', :'app_role', false) AS r,
-       pg_catalog.set_config('brickinventory.app_password', :'app_password', false) AS p,
-       pg_catalog.set_config('brickinventory.mig_role', :'mig_role', false) AS mr,
-       pg_catalog.set_config('brickinventory.mig_password', :'mig_password', false) AS mp,
-       pg_catalog.set_config('brickinventory.read_role', :'read_role', false) AS lr,
-       pg_catalog.set_config('brickinventory.read_password', :'read_password', false) AS lp,
-       pg_catalog.set_config('brickinventory.sys_role', :'sys_role', false) AS sr,
-       pg_catalog.set_config('brickinventory.sys_password', :'sys_password', false) AS sp,
-       pg_catalog.set_config('brickinventory.web_role', :'web_role', false) AS wr,
-       pg_catalog.set_config('brickinventory.web_password', :'web_password', false) AS wp,
-       pg_catalog.set_config('brickinventory.sysjobs_role', :'sysjobs_role', false) AS sjr,
-       pg_catalog.set_config('brickinventory.sysjobs_password', :'sysjobs_password', false) AS sjp,
-       pg_catalog.set_config('brickinventory.jobs_role', :'jobs_role', false) AS jr,
-       pg_catalog.set_config('brickinventory.jobs_password', :'jobs_password', false) AS jp \gset
 -- What the read role (pgweb) may read, per table: an allowlist. A new table or
 -- column stays unreadable until it is named here on purpose, so a new secret
 -- column is never released in passing. Not listed are e.g. password hashes,

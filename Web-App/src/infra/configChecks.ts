@@ -1,6 +1,7 @@
 /** Database connection settings and the startup bans. Apart from the typed AppConfig:
  * these read process.env directly, because scripts and the worker need them before (or without) it. */
 import path from 'node:path';
+import { roleSettings } from './databaseRoles';
 import { proxyTrust } from './proxyTrust';
 import {
   REQUEST_PROOF_DEFAULT_DAY,
@@ -44,6 +45,9 @@ export function systemConnection(env: NodeJS.ProcessEnv = process.env, kind = 'P
 }
 
 export const systemWebConnection = (env: NodeJS.ProcessEnv = process.env) => systemConnection(env, 'PGSYSTEM_WEB');
+
+/** What the one-off services db-roles and db-grants work with; they run without the rest of the configuration. */
+export const ownRoleSettings = () => roleSettings(process.env);
 
 /** A startup prohibition in production. */
 function standardPasswordInUse(env: NodeJS.ProcessEnv = process.env): boolean {

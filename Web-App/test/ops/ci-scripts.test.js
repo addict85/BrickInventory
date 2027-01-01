@@ -252,7 +252,7 @@ test('the pinned images of compose.yaml and Dockerfile.postgres are read for the
   const r = W.runScript(t, 'compose-images.sh', { cwd });
   assert.equal(r.status, 0, r.log);
   const images = JSON.parse(r.out.images ?? '[]');
-  // Caddy and PostgreSQL are built here; the stock postgres base stays a foreign image.
+  // One pin in both files, so the image is scanned once.
   assert.deepEqual(
     images.map((/** @type {string} */ i) => i.split(':')[0]),
     ['postgres'],

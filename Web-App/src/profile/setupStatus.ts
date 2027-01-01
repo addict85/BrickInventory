@@ -82,7 +82,8 @@ async function compute(k: ProfileContext, isAdmin: boolean): Promise<SetupStatus
   steps.push({ id: 'database', ok: database, required: true });
   steps.push({ id: 'base_url', ok: !!config.appBaseUrl, required: true });
   steps.push({ id: 'https', ok: config.behindTls, required: false });
-  steps.push({ id: 'ca', ok: !!ca, required: !!config.behindTls });
+  // A reverse proxy with a public certificate needs no root of its own; only a named file that is not there is missing.
+  if (config.caCertificate) steps.push({ id: 'ca', ok: !!ca, required: true });
   const account = await degradations.orElse('accounts', k.account.accountConfigured(isAdmin), false);
   steps.push({ id: 'account', ok: account, required: true });
   steps.push({ id: 'source', ok: rebrickable, required: true });

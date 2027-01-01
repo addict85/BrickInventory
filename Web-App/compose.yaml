@@ -65,15 +65,10 @@ services:
     # PGDATA lies one level deeper: swapping the tag alone fails. The way
     # (pg_dumpall, new directory, restore) is in docs/ops/POSTGRES-18.md;
     # ./pgdata (16) stays as a fallback.
-    # The stock postgres:18-alpine plus postgres/app-role.sh (Dockerfile.postgres), as a
-    # signature-checked digest: the role script then comes with the same release as the
-    # migrations. scripts/ops/check-image.sh writes POSTGRES_IMAGE into .env; whoever builds
-    # themselves sets an own name (only `postgres` has `build:`).
-    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
+    # The official image, pinned by digest and kept current by Dependabot: it holds no code of ours. The
+    # roles come from the app image (db-roles below), so they always fit the migrations.
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     pull_policy: missing
-    build:
-      context: .
-      dockerfile: Dockerfile.postgres
     container_name: db-brickinventory
     logging: *logging
     restart: unless-stopped
@@ -83,14 +78,7 @@ services:
       # Passwords only as files (secrets below, scripts/ops/setup-secrets.sh):
       # `docker inspect` shows environment variables to everyone with Docker access.
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
-      # For app-role.sh in the image when a new database is created.
-      DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
-      DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
-      DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
-      DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
-      DB_SYSTEM_JOBS_PASSWORD_FILE: /run/secrets/db_system_jobs_password
-      DB_JOBS_PASSWORD_FILE: /run/secrets/db_jobs_password
-    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_system_jobs_password, db_jobs_password]
+    secrets: [db_password]
     # Session ids and token digests reach prove_account() as bound parameters: with any
     # statement logging switched on they would otherwise land in the database log.
     command: postgres -c max_connections=200 -c shared_buffers=128MB -c log_parameter_max_length=0 -c log_parameter_max_length_on_error=0
@@ -113,7 +101,9 @@ services:
     volumes:
       - ${PG_DATA_DIR:-${PGDATEN_ORDNER:-./pgdata18}}:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U brickinventory -d brickinventory"]
+      # Over TCP: while a new data folder is set up, a temporary server answers on the socket only, and
+      # db-roles would start against it and be refused.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U brickinventory -d brickinventory"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -126,13 +116,14 @@ services:
   # Creates or adjusts the roles on every `up`, before the migrations, and ends. Which
   # role may do what: docs/ops/COMPOSE.md, “Database roles”.
   db-roles: &db-role
-    # The same image as postgres (see there).
-    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
+    # The same image as app (see there); startup/databaseRoles.ts is a process of its own, and the superuser's
+    # password stays with the database and these two one-off services.
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: db-roles-brickinventory
     logging: *logging
     restart: "no"
-    user: postgres
+    user: brickinv
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
@@ -140,8 +131,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    entrypoint: ["sh", "/app-role.sh"]
-    mem_limit: 128m
+    entrypoint: ["node", "dist/startup/databaseRoles.js"]
+    mem_limit: 256m
     pids_limit: 32
     cpus: 0.5
     environment:
@@ -162,7 +153,7 @@ services:
       - db-net
 
   # ── Grants after the migrations ─────────────────────────────────────────────────
-  # The same script once more: db/base.sql carries no grants (UPGRADE.md#rechte-nach-migration).
+  # The same once more: db/base.sql carries no grants (UPGRADE.md#rechte-nach-migration).
   db-grants:
     <<: *db-role
     container_name: db-grants-brickinventory
@@ -324,7 +315,8 @@ services:
         condition: service_completed_successfully
       db-grants:
         condition: service_completed_successfully
-    # No published port: from outside only through Caddy (HTTPS).
+    # No published port: from outside only through your own reverse proxy, which joins brickinventory-net
+    # with the address PROXY_IP (README.md, “Reverse proxy”).
     # A deliberate plain-text exception for trying it out: uncomment the two lines,
     # set COOKIE_SECURE=0 and APP_BASE_URL=http://… in .env
     # (README.md, “Without HTTPS”). Passwords then cross the LAN readable.
@@ -338,9 +330,6 @@ services:
       # a backup of data/ (scripts/ops/backup.sh) never contains it. Read-only, so a bug in the
       # server cannot overwrite it. The data key itself is the secret data_key.
       - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
-      # Only the public root certificate that Caddy copies in (see
-      # there); the app does not see Caddy's folder with the CA key.
-      - ca-root:/caddy-ca:ro
     environment:
       <<: *settings
 
@@ -350,8 +339,8 @@ services:
       SESSION_SECRET_FILE: /run/secrets/session_secret
 
       # ── App ──────────────────────────────────────────────────────────────────
-      # Whose X-Forwarded-For and X-Forwarded-Proto are believed: exactly Caddy's
-      # (fixed address below). Only then does the server know the request
+      # Whose X-Forwarded-For and X-Forwarded-Proto are believed: exactly the reverse
+      # proxy's (PROXY_IP, fixed address below). Only then does the server know the request
       # came over TLS (cookie with Secure, HSTS).
       TRUST_PROXY: ${TRUST_PROXY:-${PROXY_IP:-172.28.73.10}}
       # A network of more than eight addresses in TRUST_PROXY only with 1 (UPGRADE.md#runde-24).
@@ -368,11 +357,11 @@ services:
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-}
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-}
       HSTS_PRELOAD: ${HSTS_PRELOAD:-}
-      # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
-      CA_CERTIFICATE: /caddy-ca/root.crt
-      # Where the server asks for its own certificate to prove itself to the app; with UPSTREAM_PROXY=none
-      # that is Caddy at TRUST_PROXY, behind another proxy only the operator knows the address (.env.example).
-      UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:-}}
+      # Only with a CA of your own: its root certificate for /ca.crt and the fingerprint in the QR code, as
+      # a path in the container, e.g. /app/data/root-ca.crt for ./data/root-ca.crt.
+      CA_CERTIFICATE: ${CA_CERTIFICATE:-}
+      # Where the server asks for its own certificate to prove itself to the app. Only the operator knows which
+      # address shows the certificate the app sees, so nothing is guessed (.env.example).
       TLS_PROOF_ADDRESS: ${TLS_PROOF_ADDRESS:-}
       # A Docker secret, never in a volume (UPGRADE.md#datenschluessel-secret).
       DATA_KEY_FILE: /run/secrets/data_key
@@ -485,121 +474,10 @@ services:
       - brickinventory-net
       - db-net
 
-  # ── Caddy — HTTPS in front of the app ───────────────────────────────────────────
-  # The three ways to a certificate and CADDY_ENABLED=0: docs/ops/COMPOSE.md, “Caddy”.
-  # caddy-permissions hands Caddy (10443:10443) its folders on every `up` and ends.
-  caddy-permissions:
-    # The same Caddy image as caddy (see there): the official one would bring a
-    # second, unverified Caddy binary into operation, although only chown runs here.
-    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#caddy-image)}
-    pull_policy: missing
-    container_name: caddy-permissions-brickinventory
-    scale: ${CADDY_ENABLED:-1}
-    logging: *logging
-    restart: "no"
-    user: root
-    network_mode: none
-    security_opt:
-      - no-new-privileges:true
-    cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE]
-    read_only: true
-    mem_limit: 64m
-    pids_limit: 16
-    cpus: 0.5
-    entrypoint:
-      - sh
-      - -c
-      - |
-        set -eu
-        # As data-permissions.sh: root follows no symlink planted in a mount (find without -L,
-        # chown -h changes only the entry), -xdev stays on the volume.
-        find /data /config /ca-root -xdev -exec chown -h 10443:10443 {} +
-        chown -h 10443:10443 /ca-own
-        for k in /ca-own/intermediate.key /ca-own/zwischen.key; do
-          if [ -e "$$k" ]; then chown -h 10443:10443 "$$k"; fi
-        done
-    volumes:
-      - ${CADDY_DIR:-./caddy}/data:/data
-      - ${CADDY_DIR:-./caddy}/config:/config
-      - ${CADDY_DIR:-./caddy}/ca:/ca-own
-      - ca-root:/ca-root
-
-  caddy:
-    # Dockerfile.caddy (official base by digest, go-jose updated),
-    # built and keyless-signed by docker-publish.yml; scripts/ops/check-image.sh
-    # verifies the signature and writes CADDY_IMAGE as a digest. Whoever builds
-    # themselves sets CADDY_IMAGE to an own name and calls `up -d --build`.
-    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#caddy-image)}
-    pull_policy: missing
-    build:
-      context: .
-      dockerfile: Dockerfile.caddy
-    container_name: caddy-brickinventory
-    scale: ${CADDY_ENABLED:-1}
-    logging: *logging
-    restart: unless-stopped
-    mem_limit: ${CADDY_MEM_LIMIT:-256m}
-    pids_limit: 128
-    cpus: ${CADDY_CPUS:-1}
-    # Without root and without any capability: ports 80 and 443 are opened by the
-    # container's network setting, not by a right of the process.
-    # caddy-permissions (above) hands it the folders.
-    user: "10443:10443"
-    sysctls:
-      net.ipv4.ip_unprivileged_port_start: 0
-    security_opt:
-      - no-new-privileges:true
-    cap_drop: [ALL]
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,nodev,size=64m
-    depends_on:
-      # Healthy, not just started: otherwise Caddy answers 502 until the app is ready.
-      app:
-        condition: service_healthy
-      caddy-permissions:
-        condition: service_completed_successfully
-    # The start script checks the settings, picks the issuer and copies root.crt (caddy-entrypoint.sh).
-    # Mounted like the Caddyfile, so an older CADDY_IMAGE runs it too.
-    command: ["sh", "/etc/caddy/entrypoint.sh"]
-    environment:
-      # Required for Caddy like UPSTREAM_PROXY below: checked by its start script, not by compose.
-      BRICK_HOST: ${BRICK_HOST:-}
-      BRICK_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
-      BRICK_TLS: ${BRICK_TLS:-internal}
-      ACME_EMAIL: ${ACME_EMAIL:-}
-      CA_WITHOUT_NAME_CONSTRAINTS: ${CA_WITHOUT_NAME_CONSTRAINTS:-${CA_OHNE_NAMENSBESCHRAENKUNG:-no}}
-      PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
-      # The same HSTS as the app (Caddyfile, header block).
-      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-31536000}
-      HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-0}
-      HSTS_PRELOAD: ${HSTS_PRELOAD:-0}
-      # Required for Caddy; its start script refuses an empty value (not compose, so that
-      # CADDY_ENABLED=0 needs no value).
-      UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:-}}
-    ports:
-      - "${HTTPS_BIND:-0.0.0.0}:443:443"
-      - "${HTTPS_BIND:-0.0.0.0}:80:80"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./caddy-entrypoint.sh:/etc/caddy/entrypoint.sh:ro
-      # CA (root and key) and certificates. Back them up too: if the CA is
-      # lost, every device needs the new root certificate.
-      - ${CADDY_DIR:-./caddy}/data:/data
-      # The own CA restricted to BRICK_HOST, if set up.
-      - ${CADDY_DIR:-./caddy}/ca:/ca-own:ro
-      - ${CADDY_DIR:-./caddy}/config:/config
-      - ca-root:/ca-root
-    networks:
-      brickinventory-net:
-        # Exactly this address stands in the app's TRUST_PROXY.
-        ipv4_address: ${PROXY_IP:-172.28.73.10}
-
   # ── Names from before the English rename ───────────────────────────────────────
   # Only so that an own override file that still names them loads; they never start
-  # (profile legacy-names). The services are keys, data-permissions, caddy-permissions
-  # and db-roles now (docs/ops/COMPOSE.md, “Old names”).
+  # (profile legacy-names). The services are keys, data-permissions and
+  # db-roles now; caddy-rechte has no successor since Caddy left (docs/ops/COMPOSE.md, “Old names”).
   schluessel: &legacy-name
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     profiles: [legacy-names]
@@ -613,16 +491,6 @@ services:
   daten-rechte: *legacy-name
   caddy-rechte: *legacy-name
   db-rolle: *legacy-name
-
-volumes:
-  # Only the CA's root certificate, written by Caddy, read by the app. `name` keeps the
-  # Docker volume that existing installations have under the old key; without it Compose
-  # would create a second, empty volume and leave the old one orphaned. The old key, whose
-  # default name is that same volume, stays for own override files that still mount it
-  # (docs/ops/COMPOSE.md, “Old names”).
-  ca-root:
-    name: ${COMPOSE_PROJECT_NAME}_ca-wurzel
-  ca-wurzel:
 
 # Secrets as files under /run/secrets/ instead of environment variables.
 # Create them (and take them over from an old .env): sh scripts/ops/setup-secrets.sh.
@@ -653,7 +521,7 @@ secrets:
     file: ${DATA_KEY_SECRET_FILE:-${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/data_key}
 
 networks:
-  # A fixed network: the proxy in front of the app (Caddy or an own one) gets the
+  # A fixed network: your reverse proxy in front of the app gets the
   # fixed address PROXY_IP in it, and TRUST_PROXY names exactly that. Trusting a
   # whole Docker network would let every container in it fake addresses.
   # Over the fixed subnet a DOCKER-USER rule blocks the way into the LAN (UPGRADE.md#heimnetz-sperre).

@@ -57,7 +57,7 @@ function showStep(id, state) {
   row.hidden = !state;
   if (!state) return;
   row.classList.toggle('ok', !!state.ok);
-  // Red only for what blocks operation; a missing optional step (HTTPS, root certificate) is amber.
+  // Red only for what blocks operation; a missing optional step (HTTPS) is amber.
   row.classList.toggle('missing', !state.ok && state.required);
   row.classList.toggle('optional', !state.ok && !state.required);
   const value = queryOne('.es-value', row);
@@ -83,6 +83,8 @@ function show(d) {
     );
   }
 
+  // Without a CA of its own there is nothing to install: the reverse proxy shows a certificate every device knows.
+  byId('es-ca').hidden = !d.ca?.existing && !(d.steps || []).some(s => s.id === 'ca');
   byId('es-ca-fp').textContent = d.ca?.existing ? d.ca.cert_sha256 || d.ca.fp_hex || '' : tText('es.ca_none');
   byId('es-ca-time').textContent = d.ca?.valid_until
     ? tText('es.ca_until', { date: new Date(d.ca.valid_until).toLocaleDateString(languageLocale()) })

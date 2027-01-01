@@ -1,7 +1,7 @@
 /** What routes and the app assembly take from the HTTP side of account; the files behind it stay the area's business. */
 export { reportAccessChange, watchViaAccess } from './accessWatch';
 export { deviceCookieWriter } from './deviceCookie';
-export { accessGuards, bearerToken, guardFor, viewOf } from './entry';
+export { accessGuards, bearerToken, guardFor, isPublicRoute, viewOf } from './entry';
 export {
   accessOf,
   establishSession,

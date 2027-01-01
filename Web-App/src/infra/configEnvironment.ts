@@ -18,9 +18,9 @@ const FILE_VARIABLES = [
 ] as const;
 
 /** Transfers every readable X_FILE to X and removes X_FILE; a second call changes nothing. */
-export function secretsFromFiles(env: Environment): string[] {
+export function secretsFromFiles(env: Environment, names: readonly string[] = FILE_VARIABLES): string[] {
   const error: string[] = [];
-  for (const name of FILE_VARIABLES) {
+  for (const name of names) {
     const file = env[`${name}_FILE`]?.trim();
     if (!file) continue;
     if (env[name]) {

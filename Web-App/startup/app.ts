@@ -5,12 +5,12 @@ import session from 'express-session';
 import compression from 'compression';
 import zlib from 'node:zlib';
 import { staticAssets } from '../src/http/precompressed';
-import { staticRateLimit } from '../src/http/staticLimit';
+import { openPostLimit, staticRateLimit } from '../src/http/addressLimit';
 import type { Pool } from 'pg';
 import { cookieSafe, type AppConfig } from '../src/infra/config';
 import type { Clock } from '../src/infra/clock';
 import { log, requestContext, requestId } from '../src/infra/log';
-import { errorResponse, unknownApiPath } from '../src/http/httpResponse';
+import { errorResponse, sendError, unknownApiPath } from '../src/http/httpResponse';
 import { sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
 import {
   touchMs,
@@ -28,6 +28,7 @@ import {
   checkSessionVersion,
   deviceCookieWriter,
   guardFor,
+  isPublicRoute,
   readBody,
   stepProtectionAtEntry,
 } from '../src/account/http';
@@ -106,7 +107,7 @@ function baselineProtection(app: express.Express, config: AppConfig, clock: Cloc
         // SSE must go out immediately; includes(), because OkHttp sends `text/event-stream, */*`.
         if (String(req.headers.accept || '').includes('text/event-stream')) return false;
         if (String(res.getHeader('Content-Type') || '').includes('text/event-stream')) return false;
-        // Behind Caddy (Caddyfile, `encode`) the proxy compresses; without it, as on a bare port, the app does.
+        // A reverse proxy that compresses itself says so and spares the server's event loop (README.md, “Reverse proxy”).
         if (req.headers['x-proxy-encodes'] === '1') return false;
         return compression.filter(req, res);
       },
@@ -155,6 +156,12 @@ function baselineProtection(app: express.Express, config: AppConfig, clock: Cloc
     },
     checkAppVersion,
   );
+  // Before the session row is read. Tests sign in hundreds of times from one address, hence only in operation.
+  if (config.operation)
+    app.use(
+      '/api/v2',
+      openPostLimit(isPublicRoute, (req, res) => sendError(req, res, 'too_many', 'too_many_requests', { minutes: 1 })),
+    );
 }
 
 const securityHeaders =
@@ -269,7 +276,7 @@ function apiRoutes(app: express.Express, d: Services, config: AppConfig): void {
   if (check) app.use('/api/v2', check);
   const tally = queryTally(config);
   if (tally) app.use('/api/v2', tally);
-  // Express would match `/vouchers/1/plaintext/` while throttle, step guard and Caddy see another path.
+  // Express would match `/vouchers/1/plaintext/` while throttle, step guard and the limit on open routes see another path.
   app.use('/api', (req, res, next) =>
     req.path !== '/v2/' && req.path.length > 1 && req.path.endsWith('/') ? unknownApiPath(req, res) : next(),
   );

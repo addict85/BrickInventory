@@ -110,9 +110,9 @@ Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur b
   sobald der Besitzer seine Freigaben öffnet. Die Zähler gegen Missbrauch (Code anfordern und
   bestätigen) enthalten die IP-Adresse wie oben.
 - **Protokoll:** Anmeldeereignisse mit Adresse stehen im Server-Protokoll; die Kopie in der
-  Datenbank (Verwaltung → Protokoll) wird nach 48 Stunden gelöscht. Das Zugriffsprotokoll
-  des vorgeschalteten Caddy enthält Adresse, Pfad und Status, aber keine Abfrageparameter,
-  Cookies oder Tokens; Docker behält davon höchstens 5 × 10 MB (`compose.yaml`).
+  Datenbank (Verwaltung → Protokoll) wird nach 48 Stunden gelöscht. Ein Zugriffsprotokoll
+  führt der Reverse-Proxy des Betreibers; was darin steht und wie lange, bestimmt der Betreiber. Docker behält von den
+  Protokollen der App höchstens 5 × 10 MB je Container (`compose.yaml`).
 
 ## Deine Rechte
 
@@ -234,9 +234,9 @@ The server keeps IP-related data only to protect sign-in, and only for a limited
   their shares. The abuse counters (requesting and confirming a code) contain the IP address as
   above.
 - **Logs:** sign-in events with the address are in the server log; the copy in the database
-  (Administration → Log) is deleted after 48 hours. The access log of the Caddy in front
-  contains address, path and status, but no query parameters, cookies or tokens; Docker keeps at most 5 × 10 MB of it
-  (`compose.yaml`).
+  (Administration → Log) is deleted after 48 hours. An access log is kept by the
+  operator's reverse proxy; the operator decides what it contains and for how long. Of the app's own logs Docker keeps
+  at most 5 × 10 MB per container (`compose.yaml`).
 
 ## Your rights
 

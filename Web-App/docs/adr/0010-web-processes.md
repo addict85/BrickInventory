@@ -9,7 +9,7 @@
 One image runs as `ROLE=web` (HTTP) or `ROLE=jobs` (jobs); `both` only in development.
 The web process holds no state that a second web process would need to know: sessions, throttles,
 idempotency and valuations live in PostgreSQL, notifications go via `LISTEN/NOTIFY`.
-The standard installation starts one web process; several behind Caddy are intended.
+The standard installation starts one web process; several behind a reverse proxy are intended.
 
 ## Reasons
 

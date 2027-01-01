@@ -1,6 +1,6 @@
 name: Image updates
 
-# Dependabot's new base-image digests (postgres, caddy, node) go in by themselves once every check
+# Dependabot's new base-image digests (postgres, node) go in by themselves once every check
 # on the PR is green and its commits are a day old; then CI and the image build start on main. The build keeps its docker-hub
 # approval. Reads no code of the PR: the script only calls the API (.github/scripts/image-update.js).
 on:

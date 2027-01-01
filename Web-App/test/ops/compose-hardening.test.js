@@ -1,12 +1,12 @@
 /**
  * Hardening of the services in compose.yaml as Docker reads it (`docker compose config`, see
- * helpers/compose.js): privileges, writable places, networks, secrets and Caddy's start command.
+ * helpers/compose.js): privileges, writable places, networks and secrets.
  *
  * Counter-checks (measured 29.10.–15.11.2026 on the text; A–E again on 01.12.2026 against the
  * normalised configuration, each alone, then reverted):
  *   A  cap_drop removed from the service app → red “app: cap_drop: [ALL] missing”
  *   C  for jobs `user: brickinv` deleted → red “jobs runs as root”
- *   D  port 3000 of the app published → red “the app publishes a port bypassing the proxy”
+ *   D  port 3000 of the app published → red “no service publishes a port …”
  *   E  for jobs db_password added under secrets → red “jobs knows the superuser password”
  * Further counter-checks stand with the individual tests.
  */
@@ -29,8 +29,6 @@ test('no service gains privileges, each has only the necessary capabilities', t 
     migration: /** @type {unknown[]} */ ([]),
     'db-roles': /** @type {unknown[]} */ ([]),
     'db-grants': /** @type {unknown[]} */ ([]),
-    caddy: /** @type {unknown[]} */ ([]),
-    'caddy-permissions': ['CHOWN', 'DAC_OVERRIDE'],
   };
   for (const [serviceFn, caps] of Object.entries(expected)) {
     const service = services[serviceFn];
@@ -150,20 +148,16 @@ test('the data key lies outside of ./data for app and jobs', t => {
   }
 });
 
-// Counter-checks (measured on 30.10.2026): default back to `${TRUST_PROXY:-docker}` →
-// red “TRUST_PROXY trusts exactly Caddy …”; `ipam` removed from the network → red “… fixed
-// subnet”;
-// `sign_with_root` removed from the Caddyfile → red “Caddy: …”; port 3000 of the
-// app published again → red “the app is only reachable via Caddy”.
-test('TRUST_PROXY trusts exactly Caddy, the network has a fixed subnet', t => {
+// Counter-checks (measured on 30.10.2026): default back to `${TRUST_PROXY:-docker}` → red “TRUST_PROXY trusts
+// exactly the reverse proxy …”; `ipam` removed from the network → red “… fixed subnet”; port 3000 of the app
+// published → red “no service publishes a port …”.
+test('TRUST_PROXY trusts exactly the reverse proxy, the network has a fixed subnet', t => {
   const config = composeConfig(t);
   if (!config) return;
-  const { app, caddy } = config.services;
-  const address = caddy.networks['brickinventory-net']?.ipv4_address;
-  assert.equal(address, '172.28.73.10', 'Caddy has no fixed address');
-  assert.equal(app.environment.TRUST_PROXY, address, 'TRUST_PROXY does not name exactly Caddy by default');
+  const address = config.services.app.environment.TRUST_PROXY;
+  assert.equal(address, '172.28.73.10', 'TRUST_PROXY does not name one address by default');
   const { proxyTrust } = require('../helpers/sources').buildAndRequire()('src/infra/proxyTrust.js');
-  assert.deepEqual(proxyTrust(address), ['172.28.73.10'], 'exactly Caddy is trusted, not a whole network');
+  assert.deepEqual(proxyTrust(address), ['172.28.73.10'], 'exactly one address is trusted, not a whole network');
   assert.deepEqual(
     config.networks['brickinventory-net'].ipam.config,
     [{ subnet: '172.28.73.0/24' }],
@@ -171,72 +165,13 @@ test('TRUST_PROXY trusts exactly Caddy, the network has a fixed subnet', t => {
   );
 });
 
-test('the app is only reachable via Caddy', t => {
+test('no service publishes a port: from outside only through the own reverse proxy', t => {
   const services = composeConfig(t)?.services;
   if (!services) return;
   const published = Object.entries(services)
     .filter(([, s]) => (s.ports ?? []).length)
-    .map(
-      ([n, s]) =>
-        `${n}:${s.ports
-          .map((/** @type {{ published: unknown, target: unknown }} */ p) => `${p.published}->${p.target}`)
-          .sort()
-          .join(',')}`,
-    );
-  assert.deepEqual(published, ['caddy:443->443,80->80'], 'the app publishes a port bypassing the proxy');
-  assert.equal(services.caddy.build?.dockerfile, 'Dockerfile.caddy', 'Caddy is not built from Dockerfile.caddy');
-  const root = services.app.volumes.find((/** @type {{ source: string; }} */ v) => v.source === 'ca-root');
-  assert.ok(root?.target === '/caddy-ca' && root.read_only, 'the root certificate is not mounted read-only');
-});
-
-// Counter-checks (measured 09.11.2026, each alone): for caddy `user:` deleted →
-// red “Caddy runs as root”; `sysctls` deleted → red “… ports below 1024”;
-// in caddy-permissions 1000:1000 instead of 10443:10443 → red “… other identifier”;
-// `- ./caddy/config:/config` deleted from caddy-permissions → red “… not handed over”;
-// the dependency on caddy-permissions deleted → red “Caddy does not wait …”.
-// Counter-check (measured 15.12.2026): the find back to `chown -R 10443:10443 /data /config /ca-root` → red
-// “caddy-permissions follows no symlink”.
-test('Caddy runs without root, caddy-permissions hands it its folders', t => {
-  const services = composeConfig(t)?.services;
-  if (!services) return;
-  const caddy = services.caddy;
-  const rights = services['caddy-permissions'];
-  const tokenId = String(caddy.user ?? '').match(/^(\d+):(\d+)$/);
-  assert.ok(tokenId && tokenId[1] !== '0' && tokenId[2] !== '0', 'Caddy runs as root');
-  assert.equal(
-    String(caddy.sysctls?.['net.ipv4.ip_unprivileged_port_start']),
-    '0',
-    'without root and without NET_BIND_SERVICE Caddy needs the ports below 1024 unlocked',
-  );
-  assert.equal(
-    caddy.depends_on?.['caddy-permissions']?.condition,
-    'service_completed_successfully',
-    'Caddy does not wait for caddy-permissions',
-  );
-  assert.equal(rights.network_mode, 'none', 'caddy-permissions needs no network');
-  assert.equal(rights.read_only, true);
-  const target = `${tokenId[1]}:${tokenId[2]}`;
-  const script = rights.entrypoint.join(' ');
-  // Root in a mount the operator does not watch: a planted symlink must not hand over its target.
-  assert.deepEqual(
-    [...script.matchAll(/chown (?!-h )\S+/g)].map(m => m[0]),
-    [],
-    'caddy-permissions follows no symlink (chown -h only)',
-  );
-  const chown = [
-    ...[...script.matchAll(/chown -h (\d+:\d+) ([^;\n{]+)/g)].map(m => [m[1], m[2]]),
-    ...[...script.matchAll(/find ([^;\n]+?) -xdev -exec chown -h (\d+:\d+) \{\}/g)].map(m => [m[2], m[1]]),
-  ].map(([id, paths]) => ['', id, paths]);
-  assert.ok(
-    chown.length && chown.every(m => m[1] === target),
-    `caddy-permissions hands over to a different ID than ${target}`,
-  );
-  const passed = chown.flatMap(m => m[2].trim().split(/\s+/));
-  // Every folder Caddy mounts (not the read-only files under /etc/caddy) is mounted there and belongs to it.
-  const dir = mounts(caddy).filter(e => !e.includes(':/etc/caddy/'));
-  assert.ok(dir.length >= 4, `Caddy’s folder not found: ${dir}`);
-  const missing = dir.filter(e => !mounts(rights).includes(e) || !passed.some(u => e.endsWith(':' + u)));
-  assert.deepEqual(missing, [], 'caddy-permissions did not hand over these places');
+    .map(([n]) => n);
+  assert.deepEqual(published, [], 'a port bypasses the proxy, and with it HTTPS');
 });
 
 // Counter-check (measured 12.12.2026): `-c log_parameter_max_length_on_error=0` deleted from the postgres
@@ -266,7 +201,7 @@ test('no service has a substitute database password', t => {
 
 // Counter-checks (measured 02.11.2026): for jobs the dependency back on
 // postgres → red “jobs does not wait for db-roles”; in the service db-roles another
-// digest → red “db-roles takes another Postgres image”. (03.11.2026) for jobs
+// image → red “db-roles: the roles must come with …”. (03.11.2026) for jobs
 // db_password added under secrets → red “jobs knows the password of the
 // superuser”; for app PGPASSWORD_FILE to /run/secrets/db_password → red
 // “app: PGPASSWORD_FILE not from db_app_password”. (11.11.2026) for jobs the
@@ -320,7 +255,7 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
         `${n} does not wait for ${before}`,
       );
   }
-  for (const n of ['postgres', 'db-roles']) {
+  for (const n of ['db-roles', 'db-grants']) {
     for (const role of ['system', 'system_web', 'system_jobs', 'migration', 'jobs'])
       assert.equal(
         env(n)[`DB_${role.toUpperCase()}_PASSWORD_FILE`],
@@ -334,7 +269,7 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
     'the reader role has no password',
   );
   for (const n of ['db-roles', 'db-grants'])
-    assert.equal(d[n].image, d.postgres.image, `${n} uses a different Postgres image`);
+    assert.equal(d[n].image, d.app.image, `${n}: the roles must come with the migrations’ release`);
   assert.deepEqual(d['db-grants'].environment, d['db-roles'].environment, 'db-grants sets other roles');
   assert.deepEqual(secretNames(d['db-grants']), secretNames(d['db-roles']));
   assert.equal(
@@ -346,7 +281,7 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
     Object.keys(d)
       .filter(n => secretNames(d[n]).includes('db_migration_password'))
       .sort(),
-    ['db-grants', 'db-roles', 'migration', 'postgres'],
+    ['db-grants', 'db-roles', 'migration'],
     'a runtime service knows the password of the migration role',
   );
   const mig = d.migration;
@@ -356,13 +291,14 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
   assert.deepEqual(mig.entrypoint, ['node', 'dist/startup/migrate.js']);
   assert.equal(mig.image, d.app.image, 'migration uses a different image than app');
   assert.deepEqual(Object.keys(mig.networks), ['db-net'], 'migration only needs the internal network of the database');
-  // The script comes with the image (Dockerfile.postgres), not from the compose folder.
+  assert.deepEqual(secretNames(d.postgres), ['db_password'], 'the database knows the passwords of other roles');
+  // The roles come with the app image (startup/databaseRoles.ts), not from the compose folder.
   for (const n of ['postgres', 'db-roles', 'db-grants'])
     assert.deepEqual(
       mounts(d[n]).filter(m => /app-role/.test(m)),
       [],
       `${n} mounts the role script from the compose folder`,
     );
-  assert.equal(d.postgres.build?.dockerfile, 'Dockerfile.postgres', JSON.stringify(d.postgres.build ?? null));
-  for (const n of ['db-roles', 'db-grants']) assert.deepEqual(d[n].entrypoint, ['sh', '/app-role.sh']);
+  for (const n of ['db-roles', 'db-grants'])
+    assert.deepEqual(d[n].entrypoint, ['node', 'dist/startup/databaseRoles.js']);
 });

@@ -97,6 +97,8 @@ execFileSync(
 // Copy non-TypeScript files along: the runtime image only takes dist/,
 // without the .sql migrations runMigrations() silently reported "nothing to do".
 const ASSET_EXT = ['.sql', '.txt'];
+// postgres/ has no TypeScript, but startup/databaseRoles.ts sends its app-role.sql from the image.
+const ASSET_DIRS = [...SRC_DIRS, 'postgres'];
 /** @param {string} dir @param {string} out */
 function copyAssets(dir, out) {
   if (!fs.existsSync(dir)) return 0;
@@ -157,13 +159,13 @@ function removeOrphaned(out) {
       route.push(path.relative(out, abs));
     }
   }
-  for (const dir of SRC_DIRS) goBy(path.join(out, dir));
+  for (const dir of ASSET_DIRS) goBy(path.join(out, dir));
   return route;
 }
 
 if (OUTDIR) {
   let assets = 0;
-  for (const dir of SRC_DIRS) assets += copyAssets(path.join(ROOT, dir), OUTDIR);
+  for (const dir of ASSET_DIRS) assets += copyAssets(path.join(ROOT, dir), OUTDIR);
   // src/contract/legacy.ts reads the sunset dates from the registry at the root, next to dist/server.js.
   fs.copyFileSync(path.join(ROOT, 'compat.json'), path.join(OUTDIR, 'compat.json'));
   assets++;

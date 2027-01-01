@@ -1,7 +1,7 @@
 # Deliberately accepted vulnerabilities in the foreign operation images from
 # Web-App/compose.yaml (PostgreSQL). Read by the job trivy-compose in
 # .github/workflows/security.yml; every vulnerability not listed here turns the run
-# red. Caddy is built here and checked without exceptions (trivy-own-build).
+# red.
 #
 # Every exception applies only to the named file (paths) or packages (purls, without
 # version: every version): if the same vulnerability shows up in another package, the

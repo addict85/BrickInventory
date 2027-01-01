@@ -9,7 +9,7 @@ German terms that remain in code and stored values.
 
 ```
                     ┌──────────────── self-hosted (Docker Compose) ─────────────────┐
- Browser ──HTTPS──▶ │ Caddy (TLS, rate limit, CSP)  ──▶  app (ROLE=web, Express 5)  │
+ Browser ──HTTPS──▶ │ your reverse proxy (TLS)      ──▶  app (ROLE=web, Express 5)  │
  Android app ─────▶ │                                       │      ▲                │
                     │                                       ▼      │ LISTEN/NOTIFY  │
                     │                      PostgreSQL 18 (row security, roles)      │
@@ -84,10 +84,10 @@ service files, `repository/`. Other areas import only `index.ts`.
 
 Example: the Android app adds an item to the wanted list (`POST /api/v2/wanted`).
 
-1. **Caddy** terminates TLS, applies the per-address rate limit on sign-in paths and forwards to
-   `app:3000` (`Web-App/Caddyfile`).
-2. **Express middleware** (`startup/app.ts`): request id, host and origin check
-   (`src/http/origin.ts`), security headers and CSP, session or bearer token, request signature of
+1. **The operator's reverse proxy** ends TLS and forwards to `app:3000`. It is not part of this repository; what it
+   must do is in `Web-App/README.md` (“Reverse proxy”).
+2. **Express middleware** (`startup/app.ts`): request id, per-address limit on the open paths
+   (`src/http/addressLimit.ts`), host and origin check (`src/http/origin.ts`), security headers and CSP, session or bearer token, request signature of
    the app (`src/devices/requestProof.ts`), API version (`X-App-Api`, `src/http/apiVersion.ts`).
 3. **Contract router** (`src/http/contractRouter.ts`): finds the route in the contract
    (`src/contract/wanted.ts`), validates body and query with Zod; invalid input never reaches the

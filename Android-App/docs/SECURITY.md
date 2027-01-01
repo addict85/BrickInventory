@@ -40,7 +40,7 @@ enter an https address).
 
 | Way | What happens |
 | --- | --- |
-| QR code with `fp` | The fingerprint (SHA-256 of the public key of the Caddy root) already applies to the first request; it is stored only after a successful sign-in. A code can come from anyone: without typing it applies only if it points to a system root (whose chain must be publicly valid anyway) or equals the already confirmed pin. Otherwise the dialog requires a comparison with the web app, at the first setup as with a deviating pin: after the scan the app draws a six-digit random number (`CompareCode.nonce`), you type it into the web app below the QR code, the web app shows the comparison code `SHA-256("brickinventory-compare:v1:" + fp + ":" + number)` → 6 digits (`shared/pairing-compare-code.json`), the app shows its own from the code's `fp`, and “Matches” confirms. Because the number only arises after the scan, a planted code has already fixed its key: it matches the web app's code with 10⁻⁶ per attempt; precomputed keys raise this at most to the order of 10⁻⁵, and even whoever sees the web app's screen gains nothing. Residual risk: whoever taps “Matches” without looking checks nothing — as with every short comparison. The last 32 hex characters (128 bits) from the web app (Settings → Server certificate) remain behind “Type the check code instead”. |
+| QR code with `fp` | The fingerprint (SHA-256 of the public key of the operator's own root) already applies to the first request; it is stored only after a successful sign-in. A code can come from anyone: without typing it applies only if it points to a system root (whose chain must be publicly valid anyway) or equals the already confirmed pin. Otherwise the dialog requires a comparison with the web app, at the first setup as with a deviating pin: after the scan the app draws a six-digit random number (`CompareCode.nonce`), you type it into the web app below the QR code, the web app shows the comparison code `SHA-256("brickinventory-compare:v1:" + fp + ":" + number)` → 6 digits (`shared/pairing-compare-code.json`), the app shows its own from the code's `fp`, and “Matches” confirms. Because the number only arises after the scan, a planted code has already fixed its key: it matches the web app's code with 10⁻⁶ per attempt; precomputed keys raise this at most to the order of 10⁻⁵, and even whoever sees the web app's screen gains nothing. Residual risk: whoever taps “Matches” without looking checks nothing — as with every short comparison. The last 32 hex characters (128 bits) from the web app (Settings → Server certificate) remain behind “Type the check code instead”. |
 | QR code with `leaf` | Newer web apps additionally name the key of the server certificate. As long as the code is held, the server must show exactly this key, otherwise nothing goes out and the dialog “The server does not match the QR code” cannot be confirmed. If it matches and the chain is publicly valid (first contact or a new key under a system root), the code answers the question itself (`QrPinRules.afterCertificateQuestion` → `confirmByLeaf`, the same comparison as a scan in the dialog), without a second scan and without typing. Root and leaf are only held meanwhile (`HeldPins`) and stored only after confirmed pairing and the yes to the account; if pairing fails or ends before, nothing remains. Under an unknown or user CA, or if another pin already applies, `leaf` answers nothing: a code can come from anyone, and the dialog requires typing as with `fp`. Codes without `leaf` (older servers) and unknown fields are read by the app as before. |
 | Address by hand | At the first contact the handshake aborts before anything is sent. A dialog shows the fingerprint in the same notation as the web app under Settings → Server certificate (`AB:CD:…`): for a chain the system knows (public CA), that of the root from the system store, otherwise that of the topmost certificate of the chain. It is stored only when the fingerprint has been copied (certificate details of the browser on the computer, topmost certificate) or a QR code of the web app matches: the certificate code over the whole fingerprint, the sign-in code under More → Android app via its `leaf` (all 32 bytes against the shown leaf, also under a public CA). Scanning is the main way in the dialog; typing is behind “Without QR code” — on all Android versions: it is not established that the system enforces Certificate Transparency also on the app's own TrustManager path, so a tap is never enough. |
 | Certificate different later | If no chain matches the stored fingerprint any more, nothing goes out. The dialog shows the previous and the new fingerprint; it is taken over only if you copy at least the last 32 hex characters of the new one from a second source (web app or certificate details of the browser) — or via a new QR code. |
@@ -60,10 +60,8 @@ Under a pinned own CA only a leaf that may identify a server is accepted
 (EKU `serverAuth` or no EKU at all).
 
 Because under an own CA the root is pinned and not the leaf, the pin
-survives Caddy's regular renewal of the server certificate (every few
-hours). Under a public CA Caddy keeps its key when renewing
-(`reuse_private_keys` in the Caddyfile, `Web-App/docs/ops/UPGRADE.md#schluessel-behalten`);
-the regular renewal therefore does not ask. A new key asks, even under
+survives every renewal of the server certificate. Under a public CA the reverse proxy should keep its key
+when renewing (`Web-App/docs/ops/UPGRADE.md#schluessel-behalten`); then the regular renewal does not ask. A new key asks, even under
 an intermediate certificate seen before: an attacker with brief control over DNS
 would otherwise silently get their own key pinned. The exception is an announced
 key: the server names it with `TLS_NEXT_SPKI` in the header `X-Tls-Next-Spki`, the app
@@ -92,11 +90,11 @@ unknown host appears first as «Fremder Server» (foreign server) and needs an e
 planted link needs. Details: `docs/APP-LINKS.md`.
 
 **No revocation under an own pin.** Under a pinned own CA the app checks
-no revocation (`chainMatchesPin`, `isRevocationEnabled = false`): Caddy's internal CA
+no revocation (`chainMatchesPin`, `isRevocationEnabled = false`): an internal CA usually
 publishes neither a revocation list nor OCSP, and a query would reveal the
 server to third parties. A stolen key of the own CA stays valid until the operator
 creates a new root and the devices pair again (scan the QR code or type the fingerprint);
-a stolen leaf until it expires (with Caddy after a few hours). Under a
+a stolen leaf until it expires. Under a
 system root, whatever Android itself checks applies.
 
 **Device-bound token.** After every sign-in the app creates its own request key in the keystore

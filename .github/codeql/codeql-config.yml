@@ -1,5 +1,5 @@
 # Test code runs only in CI and reaches neither the image nor the app; its findings
-# (test servers, certificate checks switched off against the test Caddy) would hide
+# (test servers, certificate checks switched off against a test server) would hide
 # those in shipped code. Applies to JavaScript; Kotlin is compiled, paths-ignore has
 # no effect there.
 queries:

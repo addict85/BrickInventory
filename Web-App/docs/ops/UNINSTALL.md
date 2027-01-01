@@ -22,7 +22,7 @@ backup is unreadable or incomplete: keep both, apart from the backup.
 In the folder with `compose.yaml`:
 
 ```bash
-docker compose down --volumes --remove-orphans   # containers, networks, the volume with the root certificate
+docker compose down --volumes --remove-orphans   # containers and networks
 docker image ls 'addict85/brickinventory*'       # then: docker image rm <id>
 ```
 
@@ -35,7 +35,7 @@ docker image ls 'addict85/brickinventory*'       # then: docker image rm <id>
 | `./pgdata18` (`PG_DATA_DIR`), older also `./pgdata` | database |
 | `./data` (`APP_DATA_DIR`) | images, instructions, vouchers |
 | `./secrets` (`SECRETS_DIR`), `./keys` (`DATA_KEY_DIR`) | passwords, data key |
-| `./caddy` (`CADDY_DIR`) | certificates and the key of your own CA |
+| `./caddy`, only from versions before 2.7 | certificates and the key of the former own CA |
 | `./backups`, `./backup-recipients.txt`, `.env` | backups, settings |
 
 Look into `.env` first: the folders may lie elsewhere. They belong to different users, so deleting needs
@@ -43,7 +43,7 @@ Look into `.env` first: the folders may lie elsewhere. They belong to different 
 
 ## 4. Remove the root certificate from the devices
 
-Only if you installed `ca.crt` (not with `BRICK_TLS=acme`). Do this even if the server is gone; it is the
+Only if you installed `ca.crt` (not with a public certificate). Do this even if the server is gone; it is the
 only part that stays on other people's devices.
 
 | Device | Where |
@@ -54,7 +54,8 @@ only part that stays on other people's devices.
 | macOS | *Keychain Access* → *System* or *login* → delete the certificate |
 | Firefox | *Settings → Privacy & Security → View Certificates → Authorities* |
 
-The menu names differ between versions. The certificate carries the name that `setup-ca.sh` gave it.
+The menu names differ between versions. Until version 2.6 the certificate came from the script `setup-ca.sh`, later from your own
+certificate authority; its name is the one given there.
 
 ## 5. App and providers
 

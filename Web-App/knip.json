@@ -6,6 +6,7 @@
     "src/account/credentials/bcryptWorker.ts",
     "src/vouchers/pdfWorker.ts",
     "startup/migrate.ts",
+    "startup/databaseRoles.ts",
     "src/contract/index.ts",
     "src/contract/openapi.ts",
     "src/contract/guestRoutes.ts",

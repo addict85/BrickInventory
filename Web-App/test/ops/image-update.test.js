@@ -32,7 +32,7 @@ const pr = (over = {}) => ({
 });
 const green = [
   { name: 'test', status: 'completed', conclusion: 'success' },
-  { name: 'Trivy (Caddy, eigener Bau)', status: 'completed', conclusion: 'success' },
+  { name: 'Trivy (postgres)', status: 'completed', conclusion: 'success' },
   { name: 'Android', status: 'completed', conclusion: 'skipped' },
 ];
 const NOW = Date.parse('2026-12-26T12:00:00Z');
@@ -49,7 +49,7 @@ const merge = (/** @type {object} */ o) =>
 
 test('a green Dependabot PR that only moves image pins is merged', () => {
   assert.equal(merge({}), true);
-  assert.equal(merge({ files: ['Web-App/Dockerfile.caddy'] }), true);
+  assert.equal(merge({ files: ['Web-App/compose.yaml'] }), true);
 });
 
 test("a person's PR is never merged", () => {

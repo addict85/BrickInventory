@@ -66,7 +66,6 @@ must(json(record.permissions) === json({ contents: 'write' }) && !json(record).i
 const froms = file => [...read(file).matchAll(/^FROM\s+(\S+)/gm)].map(m => m[1]);
 for (const [file, base, n] of [
   ['Web-App/Dockerfile', 'node', 2],
-  ['Web-App/Dockerfile.caddy', 'caddy', 2],
   ['Web-App/Dockerfile.postgres', 'postgres', 1],
 ]) {
   const f = froms(file);
@@ -88,7 +87,6 @@ for (const file of fs.readdirSync(path.join(ROOT, '.github/workflows')).filter(f
     ].filter(i => typeof i === 'string' && !i.includes('${{'));
     for (const i of images) must(DIGEST.test(i), `${file}:${id}: image not by digest: ${i}`);
   }
-must(/^RUN xcaddy build v\d+\.\d+\.\d+ /m.test(read('Web-App/Dockerfile.caddy')), 'Dockerfile.caddy: xcaddy without a fixed version');
 const copied = [...read('Web-App/Dockerfile').matchAll(/^COPY (?!--from)(.*) \.\/$/gm)].flatMap(m => m[1].split(/\s+/));
 for (const s of ['docker-entrypoint.sh', 'create-keys.sh', 'data-permissions.sh'])
   must(copied.includes(s), `Dockerfile: ${s} is not in the image`);

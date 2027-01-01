@@ -22,8 +22,9 @@ export default {
   'es.hint.database': 'PostgreSQL non è in esecuzione, oppure le credenziali non corrispondono.',
   'es.hint.basis_url':
     'Senza APP_BASE_URL le e-mail non contengono link; passkey e codice QR dell’app sono disattivati.',
-  'es.hint.https': 'Senza TLS le password viaggiano in chiaro. Usa Caddy da compose.yaml.',
-  'es.hint.ca': 'Caddy crea il certificato al primo avvio. Deve essere installato su ogni dispositivo — vedi sotto.',
+  'es.hint.https': 'Senza TLS le password viaggiano in chiaro. Metti un reverse proxy con HTTPS davanti all’app.',
+  'es.hint.ca':
+    'CA_CERTIFICATE indica un percorso, ma lì non c’è alcun certificato leggibile. Metti lì il certificato radice della tua autorità di certificazione.',
   'es.hint.account':
     'Il primo amministratore viene creato all’avvio; la password viene scritta una volta in keys/start-password/admin.txt e deve essere sostituita.',
   'es.hint.source':
@@ -32,8 +33,8 @@ export default {
   'es.ca_hint':
     'Il server cifra con una propria autorità di certificazione. Perché browser e app se ne fidino, il suo certificato deve essere installato una volta per dispositivo.',
   'es.ca_fp':
-    'Impronta SHA-256 del certificato. Prima dell’installazione confrontala con il valore mostrato dal dispositivo e con quello nel registro del server.',
-  'es.ca_none': 'Nessun certificato radice configurato (manca CA_CERTIFICATE).',
+    'Impronta SHA-256 del certificato. Prima dell’installazione confrontala con il valore mostrato dal dispositivo e con quello del file sul server.',
+  'es.ca_none': 'Nessun certificato radice leggibile in CA_CERTIFICATE.',
   'es.ca_until': 'Valido fino al {date}.',
   'es.ca_download': 'Scarica il certificato',
   'es.platform_android': 'Dispositivo Android',

@@ -35,10 +35,7 @@ function config(extra = [], more = {}) {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
       BRICK_HOST: 'nas.example.lan',
-      UPSTREAM_PROXY: 'none',
       BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
-      CADDY_IMAGE: 'brickinventory-caddy:probe',
-      POSTGRES_IMAGE: 'brickinventory-postgres:probe',
       ...more,
     },
   });
@@ -56,8 +53,6 @@ test('secrets only as files under /run/secrets', t => {
   const services = Object.keys(j.services).sort();
   assert.deepEqual(services, [
     'app',
-    'caddy',
-    'caddy-permissions',
     'data-permissions',
     'db-grants',
     'db-roles',

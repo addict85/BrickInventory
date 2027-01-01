@@ -21,8 +21,9 @@ export default {
   'es.step.source': 'Rebrickable key stored',
   'es.hint.database': 'PostgreSQL is not running, or the credentials do not match.',
   'es.hint.basis_url': 'Without APP_BASE_URL, emails contain no links; passkeys and the app QR code are off.',
-  'es.hint.https': 'Without TLS, passwords travel in clear text. Please use Caddy from compose.yaml.',
-  'es.hint.ca': 'Caddy creates the certificate on first start. It must be installed on every device — see below.',
+  'es.hint.https': 'Without TLS, passwords travel in clear text. Put a reverse proxy with HTTPS in front of the app.',
+  'es.hint.ca':
+    'CA_CERTIFICATE names a path, but there is no readable certificate. Put the root certificate of your own certificate authority there.',
   'es.hint.account':
     'The first administrator is created at start-up; the password is written once to keys/start-password/admin.txt and must be replaced.',
   'es.hint.source': 'Without a Rebrickable key no new sets, parts or images are added. The key is free.',
@@ -30,8 +31,8 @@ export default {
   'es.ca_hint':
     'The server encrypts with its own certificate authority. For browsers and the app to trust it, its certificate must be installed once per device.',
   'es.ca_fp':
-    'SHA-256 fingerprint of the certificate. Before installing, compare it with the value your device shows and with the one in the server log.',
-  'es.ca_none': 'No root certificate configured (CA_CERTIFICATE is missing).',
+    'SHA-256 fingerprint of the certificate. Before installing, compare it with the value your device shows and with that of the file on the server.',
+  'es.ca_none': 'No readable root certificate at CA_CERTIFICATE.',
   'es.ca_until': 'Valid until {date}.',
   'es.ca_download': 'Download the certificate',
   'es.platform_android': 'Android device',

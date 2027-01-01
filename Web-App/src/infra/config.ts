@@ -390,7 +390,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
   return config;
 }
 
-/** In production and behind Caddy (APP_BASE_URL https://). COOKIE_SECURE=0 is the deliberate
+/** In production and behind a proxy with TLS (APP_BASE_URL https://). COOKIE_SECURE=0 is the deliberate
  * exception for an operation without TLS. */
 export function cookieSafe(config: Pick<AppConfig, 'cookieSecure' | 'operation' | 'behindTls'>): boolean {
   return config.cookieSecure ?? (config.operation || config.behindTls);

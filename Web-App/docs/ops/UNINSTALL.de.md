@@ -22,7 +22,7 @@ Ohne den privaten age-Schlüssel und den Datenschlüssel (`secrets/data_key`, ä
 Im Ordner mit `compose.yaml`:
 
 ```bash
-docker compose down --volumes --remove-orphans   # Container, Netze, das Volume mit dem Wurzelzertifikat
+docker compose down --volumes --remove-orphans   # Container und Netze
 docker image ls 'addict85/brickinventory*'       # dann: docker image rm <id>
 ```
 
@@ -35,7 +35,7 @@ docker image ls 'addict85/brickinventory*'       # dann: docker image rm <id>
 | `./pgdata18` (`PG_DATA_DIR`), früher auch `./pgdata` | Datenbank |
 | `./data` (`APP_DATA_DIR`) | Bilder, Anleitungen, Gutscheine |
 | `./secrets` (`SECRETS_DIR`), `./keys` (`DATA_KEY_DIR`) | Passwörter, Datenschlüssel |
-| `./caddy` (`CADDY_DIR`) | Zertifikate und der Schlüssel deiner eigenen CA |
+| `./caddy`, nur aus Fassungen vor 2.7 | Zertifikate und der Schlüssel der früheren eigenen CA |
 | `./backups`, `./backup-recipients.txt`, `.env` | Sicherungen, Einstellungen |
 
 Schau zuerst in `.env`: Die Ordner können anderswo liegen. Sie gehören verschiedenen Benutzern, das Löschen
@@ -43,7 +43,7 @@ braucht darum `sudo`. Steht `backup.sh` in der crontab, entferne auch diese Zeil
 
 ## 4. Wurzelzertifikat von den Geräten entfernen
 
-Nur wenn du `ca.crt` installiert hast (nicht bei `BRICK_TLS=acme`). Mach es auch, wenn der Server schon weg
+Nur wenn du `ca.crt` installiert hast (nicht mit einem öffentlichen Zertifikat). Mach es auch, wenn der Server schon weg
 ist: Nur dieser Teil bleibt auf fremden Geräten zurück.
 
 | Gerät | Wo |
@@ -54,7 +54,8 @@ ist: Nur dieser Teil bleibt auf fremden Geräten zurück.
 | macOS | *Schlüsselbundverwaltung* → *System* oder *Anmeldung* → Zertifikat löschen |
 | Firefox | *Einstellungen → Datenschutz & Sicherheit → Zertifikate anzeigen → Zertifizierungsstellen* |
 
-Die Menünamen unterscheiden sich je nach Fassung. Das Zertifikat trägt den Namen, den `setup-ca.sh` ihm gab.
+Die Menünamen unterscheiden sich je nach Fassung. Bis Fassung 2.6 kam das Zertifikat aus dem Skript `setup-ca.sh`, später aus deiner
+eigenen Zertifizierungsstelle; es trägt den dort vergebenen Namen.
 
 ## 5. App und Anbieter
 

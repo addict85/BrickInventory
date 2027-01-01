@@ -4,7 +4,7 @@ import { proxyTrust, withoutV4Shell, inDockerNetwork, isDockerGateway } from '..
 import { log } from '../infra/log';
 
 /** From here on "always the same client address" no longer counts as the coincidence of a
- * single user, but as a sign of a further proxy in front of Caddy.
+ * single user, but as a sign of a further proxy in front of the trusted one.
  * @internal only tests read it */
 export const ONE_ADDRESS = { requests: 300, ms: 60 * 60_000 };
 
@@ -63,7 +63,7 @@ export function proxyHint(
   return Object.assign(mw, { state: () => state });
 }
 
-/** If a second proxy stands in front of Caddy, its address always arrives; a report only
+/** If a second proxy stands in front of the trusted one, its address always arrives; a report only
  * happens after many requests over a long time, so that a single user does not count. */
 function onlyClientAddress(
   active: boolean,
@@ -93,10 +93,10 @@ function onlyClientAddress(
     remember({ kind: 'single_address', vars: { ip: withoutV4Shell(ip), minutes, count } });
     warn(
       `⚠️ [security] For ${minutes} minutes all ${count} requests via the proxy have come with the same ` +
-        `client address ${withoutV4Shell(ip)}. If another proxy stands in front of Caddy (e.g. Nginx Proxy Manager), ` +
+        `client address ${withoutV4Shell(ip)}. If another proxy stands in front of yours, ` +
         "all clients share this address: a stranger's failed attempts lock everyone out, and registration and " +
-        '"forgot password" are throttled for all together. Enter this proxy\'s address in UPSTREAM_PROXY ' +
-        '(.env) — see README.md, section «Proxy in front of Caddy».',
+        '"forgot password" are throttled for all together. Your reverse proxy must pass on the client address ' +
+        'in X-Forwarded-For — see README.md, section “Reverse proxy”.',
     );
   };
 }

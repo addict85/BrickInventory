@@ -411,7 +411,7 @@ window.I18N_FR = {
   'tls.without_ca':
     'Le serveur fonctionne en HTTPS avec un certificat qui ne provient pas de sa propre autorité de certification. Rien à installer.',
   'tls.without_https':
-    'Le mot de passe et la session circulent sans chiffrement sur le réseau. Configure HTTPS, par exemple avec Caddy et ta propre autorité de certification : README, « HTTPS mit eigener CA ».',
+    'Le mot de passe et la session circulent sans chiffrement sur le réseau. Configure HTTPS avec un proxy inverse devant l’application : README, « Reverse proxy ».',
   'tls.without_https_user': 'L’app ne se connecte qu’en HTTPS. Demande à l’administrateur de configurer HTTPS.',
   'pk.title': 'Clés d’accès',
   'pk.hint':
@@ -774,7 +774,7 @@ window.I18N_FR = {
   'monitor.proxy.docker_network':
     'Un reverse proxy joint le serveur depuis le réseau Docker à {ip} ; son X-Forwarded-For est ignoré, donc tous les clients partagent une seule adresse (verrouillage de connexion, limitations). Si c’est ton propre proxy : définis TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'Depuis {minutes} minutes, les {count} requêtes arrivent toutes avec la même adresse client {ip}. Si un autre proxy (p. ex. Nginx Proxy Manager) se trouve devant Caddy, tous les clients partagent cette adresse : les tentatives échouées d’un inconnu bloquent tout le monde. Saisis son adresse dans UPSTREAM_PROXY (.env) (README.md, « Proxy in front of Caddy »).',
+    'Depuis {minutes} minutes, les {count} requêtes arrivent toutes avec la même adresse client {ip}. Si un autre proxy se trouve devant ton proxy inverse, tous les clients partagent cette adresse : les tentatives échouées d’un inconnu bloquent tout le monde. Ton proxy inverse doit transmettre la vraie adresse dans X-Forwarded-For (README.md, « Reverse proxy »).',
   'monitor.kind.image_follow_up': 'Téléchargement d’images (CDN)',
   'monitor.kind.cleanup': 'Nettoyage (horaire)',
   'monitor.kind.cleanup_daily': 'Nettoyage (quotidien)',

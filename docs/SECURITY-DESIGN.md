@@ -11,7 +11,7 @@ the commits, not here.
 | Asset | Where |
 |---|---|
 | Accounts, password hashes (argon2id, old ones still bcrypt), sessions, API tokens (hashed), passkeys (public keys) | PostgreSQL |
-| Internal CA (root and key), TLS certificates | `caddy/data/` (root only) |
+| TLS certificate and its key | at the operator's reverse proxy, never in the app |
 | Collection, purchase prices, finances per account and household | PostgreSQL |
 | Secrets: voucher PIN, TOTP, API keys, SMTP password | PostgreSQL, AES-256-GCM |
 | Voucher PDFs (card number, PIN) | `data/vouchers/<account>/`, AES-256-GCM |
@@ -248,24 +248,16 @@ sets both the same way.
 ## Protective measures
 
 ### Transport (1)
-- HTTPS by default: Caddy in front of the app, the app publishes no port;
-  port 80 only redirects, `/ca.crt` is available only via HTTPS (after confirming
-  the warning once, comparing the fingerprint): `compose.yaml`,
-  `Caddyfile`, `routes/certificate.ts` — `compose-hardening`, `tls-root-db`.
-- No CA without name constraints as a silent fallback: Caddy starts only with
-  its own CA restricted to `BRICK_HOST` (`scripts/ops/setup-ca.sh`), with
-  `BRICK_TLS=acme` (public name) or explicitly with
-  `CA_WITHOUT_NAME_CONSTRAINTS=yes`; without an issuer from the start script
-  the Caddyfile is invalid. The logs of Caddy and `setup-ca.sh`
-  name the SHA-256 fingerprint of the root for comparison on the device —
-  `ca-own-root`.
-- Sign-in paths (password, passkey, QR, registration, reset) accept at
-  Caddy bodies up to 16 KB and 120 requests per minute per address and go
-  to the app without a connection limit: the
+- HTTPS in front of everything: the app publishes no port, so only the operator's reverse proxy at its fixed
+  address (`PROXY_IP`) reaches it. Certificate, TLS versions and the redirect of port 80 are in the operator's hands
+  (`Web-App/README.md`, “Reverse proxy”); this project neither ships nor checks them: `compose.yaml` —
+  `compose-hardening`.
+- Every open POST path (sign-in with password, passkey or QR, registration, reset, share codes) goes
+  through one limit of 120 requests per minute and client address, before a body is read or a hash computed:
+  `openPostLimit` in `src/http/addressLimit.ts` — `public-entrance-db`. Without a sign-in a body may have 16 KB. The
   number of concurrent password checks is limited by the server's gate
-  (`src/account/credentials/hashLimit.ts`, priority for known sign-ins, otherwise 503),
-  the rates per address and account are counted by the server — `caddy-login-brake`,
-  `hash-limit-db`.
+  (`src/account/credentials/hashLimit.ts`, priority for known sign-ins, otherwise 503), the finer
+  rates per address and account come after it — `hash-limit-db`.
 - Passwords as argon2id (64 MiB, 3 passes, parallelism 1 — the low-memory choice from
   RFC 9106, above the OWASP minimum of 19 MiB: `src/account/credentials/passwordHash.ts`); an
   old bcrypt hash is valid until the next sign-in replaces it — `password-argon2-db`. bcrypt computes in
@@ -275,16 +267,11 @@ sets both the same way.
   argon2 once and bcrypt once (at the highest old cost factor, against the
   real hash and a placeholder of the other kind): otherwise the
   response time would reveal dormant accounts with an old hash — `login-time-equal-db`.
-- Slow clients do not reach the app: Caddy reads the body of the
-  sign-in paths completely (`request_buffers 32KB`, larger than `max_size`) before
-  passing it on; headers must arrive within 10 s. The app
-  itself: headers 15 s, whole request 5 min (uploads), without sign-in body
-  10 s (otherwise 408 `request_too_slow`): `Caddyfile`, `src/infra/httpDeadlines.ts`,
-  `bodyDeadline` in `src/account/http/requestLimits.ts` — `caddy-login-brake`,
-  `security-server-limits-db`.
-- The root signs the leaves (`sign_with_root`) and is part of the
-  delivered chain; the app pins its SPKI fingerprint from the QR code
-  (`fp`): `src/infra/tlsRoot.ts`, `routes/auth.ts` — `tls-root-db`.
+- Slow clients do not hold the app: headers must arrive within 15 s, the whole request within 5 min (uploads), a body
+  without sign-in within 10 s (otherwise 408 `request_too_slow`): `src/infra/httpDeadlines.ts`,
+  `bodyDeadline` in `src/account/http/requestLimits.ts` — `security-server-limits-db`.
+- With a certificate authority of the operator's own the app pins the SPKI fingerprint of its root from the QR code
+  (`fp`); the server reads it from `CA_CERTIFICATE`: `src/infra/tlsRoot.ts`, `routes/auth.ts` — `tls-root-db`.
 - In addition, the QR code (optionally) carries `leaf`, the SPKI fingerprint of the
   certificate the server shows under its own address. The server
   includes it only if the chain holds against the public roots or the
@@ -305,14 +292,13 @@ sets both the same way.
     `brickinventory-server-proof:v1`, nonce, host, port and that fingerprint. Host, port and fingerprint are the
     server's own (`APP_BASE_URL`, its certificate) and never come from the request; an app that uses another
     address does not accept the proof.
-  - The server looks up its certificate at the machine that ends TLS (`TLS_PROOF_ADDRESS`, by itself Caddy with
-    `UPSTREAM_PROXY=none`), never under the public name: whoever controls that name's DNS holds a valid
+  - The server looks up its certificate at the machine that ends TLS (`TLS_PROOF_ADDRESS`), never under the public name: whoever controls that name's DNS holds a valid
     certificate and would answer there too, and the server would vouch for them. Without a known address there is
     no proof (503).
   - The database computes the HMAC (`sys_token_server_proof`) over this fixed layout only, so K still never reaches
     the web process. An unknown, expired, revoked or locked access is answered the same way under a key nobody
     knows; content and work are the same. Asking changes nothing: it does not end the overlap of a swapped token.
-    120 questions per hour and address, and Caddy's brake for sign-in paths.
+    120 questions per hour and address, and the common limit of the open paths.
   - The app checks the HMAC in constant time and compares the fingerprint with the leaf of the handshake that asked.
     Equal: root and leaf are remembered as after a scanned code. A valid proof for another key: the connection is
     refused and cannot be confirmed (`PROOF_MISMATCH`). Everything else (older server, no answer, no valid proof):
@@ -320,10 +306,9 @@ sets both the same way.
     sign-in keeps the QR code.
   - A **passkey** is deliberately no confirmation: it proves the user to the server, not the server to the user, and
     a machine in between can pass the assertion on.
-- `TRUST_PROXY` names exactly Caddy; behind it the cookie with `Secure` and HSTS:
+- `TRUST_PROXY` names exactly the reverse proxy; behind it the cookie with `Secure` and HSTS:
   `src/infra/config.ts` (`cookieSecure`), `startup/app.ts` — `tls-root-db`, `hsts`.
-- The keys of the CA stay with Caddy: the app sees the folder only read-only
-  and, as non-root, only the root copied by the entrypoint.
+- No key of a certificate reaches the app: it knows at most the root certificate (`CA_CERTIFICATE`).
 
 ### Sign-in and session (2, 3)
 - “Password ≠ user name” also applies when changing it with an app token and when
@@ -837,8 +822,7 @@ sets both the same way.
   under the same domain often still speak http in a home network — `hsts`. Recommended for a
   public own domain: `HSTS_INCLUDE_SUBDOMAINS=1` and `HSTS_PRELOAD=1` (`preload`,
   then an entry on hstspreload.org); the start refuses `HSTS_PRELOAD` without the subdomains or with less than
-  one year. Caddy sets the same line on its own responses
-  (413, 404 for `/metrics`, 502), plus a CSP `default-src 'none'` that allows nothing.
+  one year.
 - Images: no decoder takes more than 40 MP. sharp with `limitInputPixels` (also for
   formats the header check does not know), Jimp only after the header check
   (`src/images/imageGuard.ts`, `src/images/thumbs.ts`) — `image-pixel-limit`.
@@ -865,8 +849,7 @@ sets both the same way.
   accounts; the pause after the bot protection is only triggered by a lookup that has passed both
   limits: `src/vouchers/balanceThrottle.ts` —
   `voucher-remove-empty-db`.
-- `X-Request-Id` only from `[A-Za-z0-9._:-]{1,64}`, otherwise an own identifier;
-  Caddy sets a new one per request: `src/infra/log.ts` — `log`.
+- `X-Request-Id` only from `[A-Za-z0-9._:-]{1,64}`, otherwise an own identifier: `src/infra/log.ts` — `log`.
 - Third-party quota: a quarter per non-administrator, half for all of them together;
   jobs count for the account that enqueued them:
   `src/externalSources/apiQuota.ts`, `src/jobQueue/jobs.ts`.
@@ -946,8 +929,7 @@ sets both the same way.
 
 ### Supply chain (5)
 - Actions by commit SHA, images by digest — zizmor (`security.yml`), `compose-hardening`.
-  Dependabot proposes new versions: actions, Dockerfiles (also
-  `Dockerfile.caddy`) and the services in `compose.yaml` (`docker-compose`), npm and Gradle
+  Dependabot proposes new versions: actions, Dockerfiles and the services in `compose.yaml` (`docker-compose`), npm and Gradle
   (`.github/dependabot.yml`), npm and Gradle at the earliest three days after
   release, base images two (`cooldown`). `image-updates.yml` merges a base-image PR by itself only when
   every commit is signed as Dependabot's, is a day old and all checks are green.
@@ -965,11 +947,8 @@ sets both the same way.
   with a scanner fixed by digest; npm as CycloneDX) on the image, plus
   `actions/attest-build-provenance` and `actions/attest-sbom` on the signed
   digest; verify with `cosign verify` and `gh attestation verify` (README) —
-  `.github/scripts/release-guard.js`. The Caddy image (`addict85/brickinventory-caddy`) goes through
-  the same steps (build without cache, Trivy before the signature, cosign keyless,
-  provenance, bill of materials from Trivy); compose.yaml takes it only as a checked
-  digest (`CADDY_IMAGE`, `scripts/ops/check-image.sh`) — `workflow-signature`,
-  `image-check`.
+  `.github/scripts/release-guard.js`. compose.yaml takes the image only as a checked digest (`BRICK_IMAGE`,
+  `scripts/ops/check-image.sh`) — `workflow-signature`, `image-check`.
 - The test key `Web-App/test/fixtures/fetch-test.key` (with
   `fetch-test.crt`, self-signed, `CN=abruf-test`, SHA-256
   `25:B4:03:BD:C0:2F:3B:87:7B:DC:7F:B6:69:4D:C3:AF:FE:79:C1:42:C9:CE:DD:1E:C1:B2:6C:EF:F7:96:B3:BC`)
@@ -1008,9 +987,7 @@ sets both the same way.
   (session cookie), API run with an app token. The
   third-party images from `compose.yaml` (Postgres) are read from the file by the run
   and checked with Trivy; a fixable vulnerability from high is red, unless it
-  is listed with an expiry date in `.github/trivy-operation.yaml`. Caddy is built from
-  `Dockerfile.caddy`; the job `trivy-own-build` checks the result without
-  exceptions. A digest that lags behind its tag is reported —
+  is listed with an expiry date in `.github/trivy-operation.yaml`. A digest that lags behind its tag is reported —
   `.github/scripts/release-guard.js`, `compose-operation`.
 - Dependencies of the app: the job `android-dependencies` writes the Gradle lockfiles
   (`tools/dependency-locking.init.gradle`) and checks them with Trivy; it is the condition
@@ -1131,15 +1108,12 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
 
 ## Operation
 
-- **Rate limiting at the edge:** Caddy (with `caddy-ratelimit` from `Dockerfile.caddy`) allows per
-  client address at most 120 requests per minute on the open sign-in paths (`sign_in`
-  in the `Caddyfile`) and answers 429 immediately above that, before the server reads a body. This keeps
-  off a password list, not a household behind one address or the QR polling; the
-  finer limits (failed attempts per address and name, daily limit, gate for concurrent
-  checks, `ipThrottle()` per route) stay in the server — `caddy-login-brake`. Whoever wants to
-  lock out addresses for longer puts fail2ban on Caddy's access log (JSON, `docker compose
-  logs caddy`): a filter on `"status":429` with `"uri":"/api/v2/auth/` and the address from
-  `request.client_ip`, blocking in the host's firewall, not in the container.
+- **Rate limiting in front of everything:** the app allows per client address at most 120 requests per minute on all
+  open POST paths together and answers 429 above that, before it reads a body. This keeps off a password list, not a
+  household behind one address or the QR polling; the finer limits (failed attempts per address and name, daily
+  limit, gate for concurrent checks, `ipThrottle()` per route) come after it — `public-entrance-db`. Each web
+  process counts for itself. Whoever wants to lock out addresses for longer puts fail2ban on the access log of the
+  reverse proxy and blocks in the host's firewall, not in the container.
 - App and jobs connect as the runtime role `brickinventory_app` without
   superuser, CREATEROLE or CREATEDB rights and without membership in
   `pg_execute_server_program` & co.; it may only read and write rows,
@@ -1177,15 +1151,13 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
   `compose-secrets`, `secrets-set-up`, `db-role-db`. Plain text
   only as a deliberate exception (uncomment port 3000 in `compose.yaml`,
   `COOKIE_SECURE=0`).
-- Back up `caddy/data/` too and treat it like a password (keys of the CA).
 - Postgres is attached only to the internal network `db-net` (without a way out),
   writes only into data and socket (`read_only`); every tmpfs is `noexec`,
   `nosuid`, `nodev` and limited; every service writes its Docker log
   with `driver: local`, at most 5 × 10 MB — `compose-operation`.
-- `migration` is likewise attached only to `db-net`; `keys`, `data-permissions`
-  and `caddy-permissions` run without a network. `app`, `jobs` and `caddy` need the
-  internet; the way into the home network can optionally be blocked by a `DOCKER-USER` rule on
-  their fixed subnet (UPGRADE.md#caddy-image) — `compose-hardening`.
+- `migration` is likewise attached only to `db-net`; `keys` and `data-permissions`
+  run without a network. `app` and `jobs` need the internet; the way into the home network can optionally be blocked by a `DOCKER-USER` rule on
+  their fixed subnet (UPGRADE.md#heimnetz-sperre) — `compose-hardening`.
 - Several web processes per database: the budget per account and PDF tickets count in
   PostgreSQL (`api_budget`, `pdf_tickets`, migration 0135), as do the sign-in and
   voucher brakes; the account gates count uploads, streams and exports across the processes with
@@ -1315,7 +1287,7 @@ L2 measures where account data lies (sec17 B-N11):
   `core-security/…/PinTrust.kt`); an internal CA publishes none. A certificate of this CA
   withdrawn by the server but still valid is therefore accepted by the app as long as
   its chain reaches the pin. The remedy on suspicion is a new key of the CA
-  (`scripts/ops/setup-ca.sh`) and pairing again; under a public pin the
+  and pairing again; under a public pin the
   device's system check applies.
 - **Release signature** (N5): the app signing key does not lie with GitHub, only with Google
   Play (Play App Signing) and offline with the owner. The server trusts its signature via the
@@ -1351,8 +1323,8 @@ L2 measures where account data lies (sec17 B-N11):
   an intermediate certificate seen before (`checkSheet()` in `PinTrust.kt`,
   `CertificatePinTest`): whoever briefly controls DNS or the DynDNS name would get a
   certificate there. A new key only applies silently via a code with `fp` from the signed-in
-  screen. Caddy keeps its key on renewal (`reuse_private_keys`,
-  UPGRADE.md#schluessel-behalten), so that the question stays rare and conspicuous.
+  screen. The reverse proxy should keep its key on renewal
+  (UPGRADE.md#schluessel-behalten), so that the question stays rare and conspicuous.
 - **Data on the device** (N1, N3): address, user name, origin of the token,
   widget figures and sign-out jobs lie under a keystore key that
   only works while unlocked; a key without this condition remains only for pins
@@ -1437,17 +1409,15 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   (UPGRADE.md#wurzelzertifikat). The app is not affected: it receives the
   fingerprint via the QR code from the signed-in screen.
 - **Reach of the internal CA**: a device that installs the root
-  trusts it for every address. Whoever captures `caddy/data/` (keys) can
+  trusts it for every address the root does not exclude. Whoever captures its key can
   fake any page to these devices. The app trusts only the pinned
-  key. The own CA from `scripts/ops/setup-ca.sh` is name-constrained to `BRICK_HOST`;
-  only with `CA_WITHOUT_NAME_CONSTRAINTS=yes` does Caddy's own
-  CA apply to every address.
+  key. Name constraints on the operator's own root are the remedy; the README recommends them, nothing enforces them.
 - **Server proof and a stolen database**: the key of the proof is the token hash the database stores. Whoever reads
   it (a decrypted backup, for instance) and also redirects the connection with a valid certificate for the name can
   prove themselves to the app and then receives its token. Before, the dialog stood in the way. After such a
   theft revoke the app accesses; a new sign-in makes a new key.
 - **Server proof and the inside of the network**: the proof trusts whoever answers at `TLS_PROOF_ADDRESS`. In the
-  Docker network of `compose.yaml` that is Caddy's fixed address. An address the operator names must not lead over a
+  Docker network of `compose.yaml` that is the fixed address of the reverse proxy. An address the operator names must not lead over a
   network others can redirect, and it must be the machine whose certificate the app sees, or the app reports another
   server.
 - **Plain text**: whoever publishes port 3000 again sends
@@ -1531,10 +1501,9 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   and “Forgot password”.
 - **Secrets on the same machine**: `./secrets/` is only open to its
   owner; whoever is root on the server reads them anyway.
-- **Request rates at the edge**: on the sign-in paths Caddy limits size and
-  speed of the body and 120 requests per minute per client address (`rate_limit`,
-  zone `sign_in` in the `Caddyfile`, see “Operation”), but not concurrent
-  sign-ins. Many addresses at once (botnet) stay below that; the number of
+- **Request rates**: on the open paths the server limits size and
+  speed of the body and 120 requests per minute per client address (see “Operation”), but that does not limit
+  concurrent sign-ins. Many addresses at once (botnet) stay below that; the number of
   concurrent password checks is therefore limited by the server (gate with
   priority for known sign-ins, 503 on overload): a distributed flood
   slows the sign-in down for everyone instead of occupying the server.
@@ -1554,11 +1523,11 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   sees them immediately instead of after the fetch and thus learns that another
   account had recorded it at some point (not which, not when). Accepted: instructions are public, and
   reloading them per account would cost every household the quotas of the sources.
-- **Container images** (`postgres`, the base of `Dockerfile.caddy`, ZAP)
+- **Container images** (`postgres`, ZAP)
   are fixed by digest and therefore age; Dependabot proposes new versions
   (not for ZAP and the service containers of the workflows). An accepted vulnerability
-  in `postgres` is listed with an expiry date in `.github/trivy-operation.yaml`; Caddy
-  is checked by the job `trivy-own-build` without exceptions.
+  in `postgres` is listed with an expiry date in `.github/trivy-operation.yaml`. The database
+  runs on the official image as it is: a fix in an Alpine package arrives only with the next build of that image.
 - **Administrators can reset any account**: an administrator can reset password and
   second factor of any account. This is capped by the
   administrator's sign-in, a notice mail to the owner

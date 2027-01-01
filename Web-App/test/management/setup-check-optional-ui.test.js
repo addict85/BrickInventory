@@ -1,10 +1,12 @@
 /**
  * The setup check ("Was fehlt noch zur Einrichtung?") keeps red for what blocks operation; a missing
- * optional step (HTTPS, root certificate) reads "optional, nicht eingerichtet" and is not marked as an error.
+ * optional step (HTTPS) reads "optional, nicht eingerichtet" and is not marked as an error.
  * The colours of both are measured in contrast-designs-browser.
  *
  * Counter-check (measured 06.12.2026, bundle rebuilt): show() again with the class `missing` for every
- * step not done → red: “optional steps are not errors” (https and ca carry `missing`).
+ * step not done → red: “optional steps are not errors” (https carries `missing`).
+ * Counter-check C: the line that hides #es-ca removed → red: the same test (a certificate to install is announced
+ * although the server has none).
  * Counter-check B: buildRows() writing the administrator's name for every reader again → red: the same test
  * (“Startpasswort ersetzt” signed out, where the server never says it).
  */
@@ -23,7 +25,6 @@ test('optional steps are not errors', async () => {
           { id: 'database', ok: true, required: true },
           { id: 'base_url', ok: false, required: true },
           { id: 'https', ok: false, required: false },
-          { id: 'ca', ok: false, required: false },
           { id: 'account', ok: true, required: true },
         ],
         ca: { existing: false, download: '/ca.crt' },
@@ -46,12 +47,12 @@ test('optional steps are not errors', async () => {
         value: r.querySelector('.es-value').textContent,
       };
     };
-    assert.deepEqual(['database', 'base_url', 'https', 'ca'].map(row), [
+    assert.deepEqual(['database', 'base_url', 'https'].map(row), [
       { cls: ['ok'], value: 'bereit' },
       { cls: ['missing'], value: 'fehlt' },
       { cls: ['optional'], value: 'optional, nicht eingerichtet' },
-      { cls: ['optional'], value: 'optional, nicht eingerichtet' },
     ]);
+    assert.equal(d.getElementById('es-ca').hidden, true, 'a public certificate needs no root to install');
     assert.equal(d.querySelector('#es-account .es-name').textContent, 'Konto angelegt');
   } finally {
     w.close();

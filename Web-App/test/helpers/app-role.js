@@ -1,14 +1,14 @@
 'use strict';
 /**
- * postgres/app-role.sh against one database as the base's superuser, as the services db-roles and
- * db-grants run it. db/base.sql carries no grants, so a schema a test builds anew gets the rights of
+ * startup/databaseRoles.ts against one database as the base's superuser, as the services db-roles and
+ * db-grants run it (base-grants-db holds postgres/app-role.sh to the same result). db/base.sql carries no grants, so a schema a test builds anew gets the rights of
  * the web system role and the read role only from here, like production after the migrations.
  */
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { roles } = require('./roles');
 
-const SCRIPT = path.join(__dirname, '..', '..', 'postgres', 'app-role.sh');
+const RUNNER = path.join(__dirname, '..', '..', 'dist', 'startup', 'databaseRoles.js');
 
 /**
  * Parallel files alter the same cluster-wide roles; PostgreSQL then may refuse one ALTER ROLE
@@ -20,7 +20,7 @@ function runAppRole(basis, database, r) {
   /** @type {import('node:child_process').SpawnSyncReturns<string> | null} */
   let last = null;
   for (let attempt = 0; attempt < 5; attempt++) {
-    last = spawnSync('sh', [SCRIPT], {
+    last = spawnSync(process.execPath, [RUNNER], {
       encoding: 'utf8',
       env: {
         ...process.env,
@@ -48,7 +48,7 @@ function runAppRole(basis, database, r) {
     if (last.status === 0) return;
     if (!/concurrently/.test(last.stderr)) break;
   }
-  throw new Error(`app-role.sh on ${database}: ${last?.stderr}`);
+  throw new Error(`databaseRoles.js on ${database}: ${last?.stderr}`);
 }
 
 /** After a test rebuilt the schema of its own copy (helpers/own-db.js); outside the runner nothing to do. */

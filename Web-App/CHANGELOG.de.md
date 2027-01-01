@@ -23,6 +23,19 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Geändert
+
+- **Verlangt einen Handgriff:** BrickInventory bringt Caddy nicht mehr mit; HTTPS kommt vom eigenen Reverse-Proxy vor der
+  App ([UPGRADE.md](docs/ops/UPGRADE.de.md#ohne-caddy)). `UPSTREAM_PROXY`, `BRICK_TLS` und die Variablen `CADDY_…` wirken
+  nicht mehr; `PROXY_IP` nennt die Adresse des Proxys.
+- Die Datenbank läuft auf dem offiziellen PostgreSQL-Image; ihre Rollen richtet das App-Image ein. Zu prüfen und zu
+  ziehen ist nur noch ein Image dieses Projekts.
+
+### Sicherheit
+
+- Die App begrenzt selbst alle Anmeldepfade und übrigen offenen Pfade zusammen auf 120 Anfragen je Minute und Adresse;
+  bisher tat das Caddy davor.
+
 ## [2.6.2] - 2027-01-01
 
 ### Behoben

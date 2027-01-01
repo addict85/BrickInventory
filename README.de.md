@@ -108,8 +108,8 @@ sie, die Daten sind danach weg.
 
 ## Schnellstart
 
-Der einfachste Weg ist Docker mit Compose. PostgreSQL und Caddy (HTTPS) kommen
-mit; die App selbst veröffentlicht keinen Port. Systemanforderungen (RAM, Disk, CPU,
+Der einfachste Weg ist Docker mit Compose. PostgreSQL kommt mit;
+HTTPS macht dein eigener Reverse-Proxy davor, die App selbst veröffentlicht keinen Port. Systemanforderungen (RAM, Disk, CPU,
 Plattformen): [`Web-App/docs/ops/REQUIREMENTS.md`](Web-App/docs/ops/REQUIREMENTS.md).
 Alles im Ordner `Web-App/`:
 
@@ -119,33 +119,26 @@ git clone --depth 1 --branch v2.2.0 https://github.com/addict85/BrickInventory.g
 cd BrickInventory/Web-App
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
-echo UPSTREAM_PROXY=none >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
 sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
-sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
 sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull
 docker compose up -d
 docker compose logs migration | grep "First administrator account"   # nennt die Datei mit dem Startpasswort
 ```
 
-→ `https://<BRICK_HOST>` (Port 80 leitet um). Das Wurzelzertifikat der eigenen
-CA liegt unter `https://<BRICK_HOST>/ca.crt` (die Warnung einmal bestätigen); vor dem Installieren auf einem
-Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
+Dann tritt dein Reverse-Proxy (Nginx Proxy Manager, Traefik, Caddy …) dem Netz bei, leitet an
+`http://app-brickinventory:3000` weiter und hält das Zertifikat: [„Reverse-Proxy“](Web-App/README.de.md#eigener-proxy).
+→ `https://<BRICK_HOST>`
 
 - **API-Schlüssel, gleich nach der ersten Anmeldung:** Ohne sie bleiben Katalog, Setnamen, Bilder und
   Marktpreise leer. Der Assistent fragt danach: **Rebrickable** (nötig: Katalog,
   Sets, Teile, Bilder), **BrickLink** oder **Brick Owl** (Marktpreise) und **Brickset** (Anleitungen, Barcodes). Wo es sie gibt:
   [`Web-App/README.de.md`](Web-App/README.de.md#api-keys-einrichten).
-- **Öffentlicher Name statt eigener CA:** `BRICK_TLS=acme` (und optional
-  `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` entfällt, das Zertifikat
-  kommt von Let's Encrypt.
 - **Geheimnisse** stehen nicht in `.env`, sondern als Dateien in
   `./secrets/` und gehen als Docker-Secrets in die Container.
 - **Das Image** zieht compose nur als Digest aus `BRICK_IMAGE`; das trägt
   `scripts/ops/check-image.sh` nach bestandener Signaturprüfung ein (mit
   cosign, falls installiert, sonst mit dessen Container-Image).
-- **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal`,
-  `CADDY_IMAGE=brickinventory-caddy:lokal` und `POSTGRES_IMAGE=brickinventory-postgres:lokal` in `.env`,
-  dann `docker compose up -d --build`.
+- **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal` in `.env`, dann `docker compose up -d --build`.
 - **Update:** Die Dateien des Repositorys und die Images gehören zusammen, darum beides holen. Zuerst
   [`UPGRADE.md`](Web-App/docs/ops/UPGRADE.de.md) lesen, dann in `Web-App/`:
 
@@ -184,13 +177,9 @@ cosign verify addict85/brickinventory:latest \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Dasselbe gilt für das Caddy-Image `addict85/brickinventory-caddy` (gleiche
-Identität, gleicher Aussteller).
-
-Dazu tragen die Images eine Herkunftsbescheinigung (SLSA-Provenance: welcher
+Dazu trägt das Image eine Herkunftsbescheinigung (SLSA-Provenance: welcher
 Workflow, welcher Commit) und eine Stückliste (SBOM; npm-Pakete als CycloneDX,
-dazu die Pakete des Basis-Images; für Caddy liest Trivy die Stückliste aus dem
-Image). Prüfen mit der GitHub-CLI (für Caddy `brickinventory-caddy`):
+dazu die Pakete des Basis-Images). Prüfen mit der GitHub-CLI:
 
 ```bash
 gh attestation verify oci://docker.io/addict85/brickinventory:latest -R addict85/BrickInventory

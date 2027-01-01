@@ -1,5 +1,5 @@
 /**
- * postgres/app-role.sh: the migration role owns everything, the runtime role
+ * startup/databaseRoles.ts with postgres/app-role.sql: the migration role owns everything, the runtime role
  * of app and jobs only reads and writes rows; both without superuser rights.
  * Checked on an existing installation (objects belong to the superuser or
  * still to the runtime role with too many rights) and on a new one; migration
@@ -45,7 +45,7 @@
  *   M  the allowlist loop replaced by the old block list (all columns
  *      except the known secrets) → red: “new columns and tables
  *      stay unreadable” (users.new_secret readable)
- *   N  in app-role.sh `from_file DB_APP_PASSWORD` deleted → red:
+ *   N  in src/infra/databaseRoles.ts DB_APP_PASSWORD left out of the names for secretsFromFiles → red:
  *      “passwords from files” (DB_APP_PASSWORD missing)
  *   P  (06.11.2026) the loop over vor_migration_* removed → red:
  *      “existing installation” (permission denied for schema vor_migration_…)
@@ -77,7 +77,7 @@
  *   System role (13.11.2026, each alone):
  *   AA the system role NOBYPASSRLS → red: “existing installation”
  *      (rolbypassrls) and “row security applies …” (system role sees 0)
- *   AB `from_file DB_SYSTEM_PASSWORD` deleted → red: “passwords from
+ *   AB the same with DB_SYSTEM_PASSWORD → red: “passwords from
  *      files” and “scripts/ops/separate-roles.sh …” (DB_SYSTEM_PASSWORD missing)
  *   AC privileges granted only to the runtime role → red: “runtime
  *      and system role may …” and “row security applies …” (permission denied)
@@ -119,7 +119,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
-const SCRIPT = path.join(ROOT, 'postgres', 'app-role.sh');
+const RUNNER = path.join(ROOT, 'dist', 'startup', 'databaseRoles.js');
 const BASIS = new URL(
   process.env.TEST_DB_BASIS || process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest',
 );
@@ -156,7 +156,7 @@ const url = (db, user, pw) => {
 
 /** @param {string} db */
 function setUpRole(db, more = {}) {
-  return spawnSync('sh', [SCRIPT], {
+  return spawnSync(process.execPath, [RUNNER], {
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -1112,7 +1112,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         'DB_JOBS_PASSWORD',
       ])
         if (!(k in more)) delete env[k];
-      return spawnSync('sh', [SCRIPT], { encoding: 'utf8', env });
+      return spawnSync(process.execPath, [RUNNER], { encoding: 'utf8', env });
     };
     const r = withoutValues({});
     assert.equal(r.status, 0, r.stderr);
@@ -1144,13 +1144,11 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.match(r.stderr, /DB_APP_PASSWORD must differ from DB_PASSWORD/);
     const m = setUpRole(fresh, { DB_MIGRATION_PASSWORD: PASSWORD });
     assert.notEqual(m.status, 0);
-    assert.match(m.stderr, /DB_MIGRATION_PASSWORD must differ from DB_PASSWORD and DB_APP_PASSWORD/);
+    assert.match(m.stderr, /DB_MIGRATION_PASSWORD must differ from DB_APP_PASSWORD/);
     const sys = setUpRole(fresh, { DB_SYSTEM_PASSWORD: PASSWORD });
     assert.notEqual(sys.status, 0);
-    assert.match(
-      sys.stderr,
-      /DB_SYSTEM_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD and DB_MIGRATION_PASSWORD/,
-    );
+    assert.match(sys.stderr, /DB_SYSTEM_PASSWORD must differ from DB_APP_PASSWORD/);
+    assert.ok(!`${r.stderr}${m.stderr}${sys.stderr}`.includes(PASSWORD), 'the message shows a password');
   });
 
   // `docker` is a stand-in: db-roles and migration really run against the test DB.
@@ -1191,7 +1189,7 @@ case "$2 $4" in
   up*) exit 0 ;;
   'run db-roles') DB_APP_PASSWORD_FILE='${g}/db_app_password' DB_MIGRATION_PASSWORD_FILE='${g}/db_migration_password' \
        PGWEB_DB_PASSWORD_FILE='${g}/pgweb_db_password' \
-       DB_SYSTEM_PASSWORD_FILE='${g}/db_system_password' DB_JOBS_PASSWORD_FILE='${g}/db_jobs_password' exec sh '${SCRIPT}' ;;
+       DB_SYSTEM_PASSWORD_FILE='${g}/db_system_password' DB_JOBS_PASSWORD_FILE='${g}/db_jobs_password' exec '${process.execPath}' '${RUNNER}' ;;
   'run migration') cd '${ROOT}' && DATABASE_URL="postgres://${MIG}:$(cat '${g}/db_migration_password')@${BASIS.host}/${migration}" \
        exec '${process.execPath}' dist/startup/migrate.js ;;
   exec*) shift 6; PGPASSWORD="$(cat '${g}/db_password')" PGOPTIONS='-c search_path=pg_catalog,pg_temp' exec psql -h '${BASIS.hostname}' -p '${BASIS.port || 5432}' "$@" ;;

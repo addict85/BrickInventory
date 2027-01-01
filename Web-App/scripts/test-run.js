@@ -172,7 +172,7 @@ function aggregate(dir) {
   const line =
     `[test-run] ${parts.length} shards: ${sum('files')} files, ${sum('serial')} @serial, ${sum('browser')} browser, ` +
     `longest shard ${Math.max(0, ...parts.map(p => p.seconds))} s; skipped: ${sum('skippedBrowser')} browser files ` +
-    `without Chrome (CHROME_BIN, SKIP_BROWSER=1), ${sum('skippedCaddy')} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`;
+    `without Chrome (CHROME_BIN, SKIP_BROWSER=1)`;
   console.log(line);
   console.log(`[test-run] seconds per shard: ${parts.map(p => `${p.shard.index}: ${p.seconds}`).join(', ')}`);
   const target = path.join(dir, 'test-durations.json');
@@ -208,7 +208,7 @@ function chooseFiles(source) {
   // `--unit` keeps only files that name no database, server or browser helper. They run against an
   // unreachable database under REQUIRE_DB=1, so a file this guess gets wrong turns red instead of skipping.
   const needsDb = (/** @type {string} */ f) =>
-    /dataOrSkip|accessOrSkip|testData|testAccess|testServer|routerServer|realServer|startApp|TEST_DATABASE_URL|TEST_DB_|initSchema|\.pool\b|CADDY_BIN|helpers\/(db|ui-check|app-browser|jobs|factory|inventory|test-db|server)'/.test(
+    /dataOrSkip|accessOrSkip|testData|testAccess|testServer|routerServer|realServer|startApp|TEST_DATABASE_URL|TEST_DB_|initSchema|\.pool\b|helpers\/(db|ui-check|app-browser|jobs|factory|inventory|test-db|server)'/.test(
       source(f),
     );
   const chosen = unit ? all.filter(f => !isBrowser(f) && !isSerial(f) && !needsDb(f)) : all;
@@ -288,9 +288,7 @@ async function main() {
   if (serial) {
     const { code } = await run(files, 1, measurement, deadlineAtLast(60_000));
     if (coverage) await reportsCoverage();
-    console.log(
-      `[test-run] serial, ${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
-    );
+    console.log(`[test-run] serial, ${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser)}`);
     process.exit(code);
   }
   const single = files.filter(isSerial);
@@ -330,7 +328,7 @@ async function main() {
     serial: single.length,
     browser: browser.length,
     seconds: Math.round((Date.now() - start) / 1000),
-    ...skipped(browser, files, source),
+    ...skipped(browser),
     code,
     trailing,
     durations: measured,
@@ -338,7 +336,7 @@ async function main() {
   console.log(
     `[test-run] ${remaining.length} files ${n} in parallel, ${single.length} @serial, ` +
       `${browser.length} browser ${nb} at a time${shard ? `, shard ${shard.index}/${shard.count}` : ''}, ` +
-      `${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
+      `${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser)}`,
   );
   process.exit(code);
 }

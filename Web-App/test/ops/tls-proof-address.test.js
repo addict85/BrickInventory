@@ -1,10 +1,10 @@
 /**
  * Where the server asks for its own certificate before it proves itself to an app (TLS_PROOF_ADDRESS,
- * src/infra/configFields.ts): Caddy by itself when apps reach it directly, otherwise only what the operator names,
+ * src/infra/configFields.ts): only what the operator names, except under a compose file from before Caddy left,
  * and never the public name, whose DNS the proof guards against.
  *
  * Counter-checks (measured 25.12.2026, patches in test-counterchecks/):
- *   A  caddyAddress() without the UPSTREAM_PROXY condition → red: “behind another proxy …” (Caddy's certificate is
+ *   A  caddyAddress() without the UPSTREAM_PROXY condition → red: “behind another proxy …” (that certificate is
  *      not the one the app sees, and the app would report a machine in between)
  *   B  the comparison with the public name in proofAddress() dropped → red: “the public name is refused”
  */
@@ -22,12 +22,13 @@ const DIRECT = {
 };
 const address = (/** @type {Record<string, string>} */ env) => loadConfig({ ...DIRECT, ...env }).tlsProofAddress;
 
-test('reached directly, Caddy is asked at its address', () => {
+test('under an old compose file with Caddy reached directly, its address is asked', () => {
   assert.deepEqual(address({}), { host: '172.28.73.10', port: 443 });
   assert.deepEqual(address({ UPSTREAM_PROXY: 'keiner' }), { host: '172.28.73.10', port: 443 });
 });
 
 test('behind another proxy or without a fixed address nothing is guessed', () => {
+  assert.equal(loadConfig({ ...DIRECT, UPSTREAM_PROXY: undefined }).tlsProofAddress, null);
   assert.equal(address({ UPSTREAM_PROXY: '172.28.73.20' }), null);
   assert.equal(address({ UPSTREAM_PROXY: '' }), null);
   assert.equal(address({ TRUST_PROXY: '172.28.73.8/29' }), null);

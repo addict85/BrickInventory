@@ -1,5 +1,5 @@
 /**
- * Behind Caddy the proxy compresses API responses (Caddyfile, `encode zstd gzip`) and tells the app so
+ * A reverse proxy that compresses API responses itself can tell the app so
  * with X-Proxy-Encodes: the app then sends them as they are and keeps its event loop for requests. On a
  * bare port, without the header, the app still compresses itself.
  *

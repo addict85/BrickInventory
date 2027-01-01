@@ -24,6 +24,8 @@
  *      still named the table auftrags_arten) → red: “… and the same start data”
  *   F  (19.12.2026) the replay without the web system role's former BYPASSRLS → red: “what the migrations
  *      granted …” (0119 and 0145 no longer find the role: the migrated database lacks the grants)
+ *   G  in src/infra/databaseRoles.ts the names of the `web` and `read` roles swapped (`setting`) → red: “what
+ *      the migrations granted …” (the services' way gives the read role the web role's tables)
  *
  * Prerequisite: TEST_DATABASE_URL with superuser (creates databases and roles) and psql from 15 (\getenv).
  */
@@ -64,9 +66,14 @@ const url = (db, role) => {
   return u.toString();
 };
 
-/** @param {string} db */
+/** The new database takes the services' way, the migrated one the script for installations without Docker:
+ * equal rights below then also hold the two callers of app-role.sql together.
+ * @param {string} db */
 function appRole(db) {
-  const r = spawnSync('sh', [path.join(ROOT, 'postgres', 'app-role.sh')], {
+  const [command, file] = db.endsWith('_fresh')
+    ? [process.execPath, 'dist/startup/databaseRoles.js']
+    : ['sh', 'postgres/app-role.sh'];
+  const r = spawnSync(command, [path.join(ROOT, file)], {
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -91,7 +98,7 @@ function appRole(db) {
       DB_SYSTEM_JOBS_PASSWORD: ROLES.sysjobs.password,
     },
   });
-  assert.equal(r.status, 0, `app-role.sh: ${r.stderr}`);
+  assert.equal(r.status, 0, `${file}: ${r.stderr}`);
 }
 
 /** As the migration service: node with the built database layer, as the migration role.

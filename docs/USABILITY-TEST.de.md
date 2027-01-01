@@ -67,7 +67,7 @@ DEMO_DATABASE_URL=postgres://postgres:demo@127.0.0.1:5432/postgres npm run demo 
   (`docker run -d -p 1025:1025 -p 8025:8025 axllent/mailpit`), als `admin` unter
   *Mehr → Server-Verwaltung → E-Mail / SMTP* Host `127.0.0.1`, Port `1025` eintragen.
 - **Kopplung (Aufgabe 6)** braucht HTTPS, die App spricht kein http. Dafür die Installation mit
-  Compose und Caddy ([`Web-App/README.md`](../Web-App/README.de.md)) im selben WLAN; ohne sie die
+  Compose hinter einem Reverse-Proxy ([`Web-App/README.md`](../Web-App/README.de.md)) im selben WLAN; ohne sie die
   Aufgabe auslassen und im Ergebnis vermerken.
 - Bildschirmaufnahme mit Ton, Beobachtungsbogen auf Papier, Stoppuhr.
 
