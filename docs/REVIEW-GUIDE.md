@@ -99,7 +99,7 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   overview 1362 ms; 26 SQL statements for gallery page 1, 27 for the set valuation
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
 - **Browser:** Lighthouse against the demo (21,000 parts), signed in, all main views: five
-  runs per page, each metric judged by its own median: desktop LCP < 1.2 s, CLS < 0.02, TBT < 100 ms; phone
+  runs per page, fifteen where the blocking time is near its budget, each metric judged by its own median: desktop LCP < 1.2 s, CLS < 0.02, TBT < 100 ms; phone
   with throttling LCP < 2.5 s, CLS < 0.1, TBT < 200 ms; accessibility 100. The phone is as fast on every
   CI runner (`benchmarkIndex` 650): the CPU multiplier follows the speed measured around each run; a
   runner outside index 1040 to 5200 turns the job red

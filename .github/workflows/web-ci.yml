@@ -268,7 +268,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55 # about 20, and up to 20 more when every page is near its budget
     defaults:
       run:
         working-directory: Web-App

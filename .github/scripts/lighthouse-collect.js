@@ -37,6 +37,15 @@ const MAX_UNSTEADY = 5;
 const MAX_PROBES = 6;
 const PROBE_PAUSE_MS = Number(process.env.LIGHTHOUSE_PROBE_PAUSE_MS || 20_000);
 
+/**
+ * Blocking time scatters by a factor of two and more between runs on one unchanged host. Where the median
+ * lies this close to its budget, numberOfRuns cannot tell a slow page from a bad draw, so the page gets three
+ * times the runs and the median of all of them counts. The band reaches as far above the budget as below:
+ * repeating only red pages would be a second chance, and the check easier.
+ */
+const NEAR_BUDGET = 0.3;
+const RUNS_NEAR_BUDGET = 3;
+
 const METRICS = ['largest-contentful-paint', 'total-blocking-time', 'cumulative-layout-shift'];
 const REPORTS = '.lighthouseci';
 
@@ -192,9 +201,15 @@ function plainRun(url, configFile) {
   return { report: name ? readReport(path.join(REPORTS, name)) : null };
 }
 
+/** Whether the median blocking time of these runs is too close to the budget for a verdict. */
+function nearBudget(reports, config) {
+  const budget = config.ci.assert?.assertions?.[METRICS[1]]?.[1]?.maxNumericValue;
+  return Math.abs(median(reports.map(r => metric(r, METRICS[1]))) - budget) < budget * NEAR_BUDGET;
+}
+
 const pageOf = url => new URL(url).searchParams.get('page') ?? url;
 
-/** Every page of the profile, numberOfRuns valid runs each. */
+/** Every page of the profile, numberOfRuns valid runs each, more where the blocking time is near its budget. */
 function collect(configFile) {
   const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
   const { url: urls, numberOfRuns, settings } = config.ci.collect;
@@ -206,10 +221,11 @@ function collect(configFile) {
   fs.mkdirSync(REPORTS);
   for (const url of urls) {
     const page = plain(pageOf(url));
-    let valid = 0;
+    const reports = [];
+    let wanted = numberOfRuns;
     let aborted = 0;
     let unsteady = 0;
-    while (valid < numberOfRuns) {
+    while (reports.length < wanted) {
       let run;
       if (configured) {
         host ??= judgeableHost();
@@ -235,7 +251,11 @@ function collect(configFile) {
             `LCP ${ms(run.report, METRICS[0])} ms, TBT ${ms(run.report, METRICS[1])} ms`,
         );
       runs.push({ page, report: run.report, index: run.speeds ? run.speeds.reduce((a, b) => a + b, 0) / 3 : null });
-      valid++;
+      reports.push(run.report);
+      if (reports.length === numberOfRuns && nearBudget(reports, config)) {
+        wanted = numberOfRuns * RUNS_NEAR_BUDGET;
+        console.log(`${page}: TBT close to the budget after ${numberOfRuns} runs, measuring ${wanted}`);
+      }
     }
   }
   return { runs, configured, repeated };
@@ -246,11 +266,11 @@ const ms = (report, id) => Math.round(metric(report, id));
 
 /** The medians of every page, each metric on its own as `lhci assert` judges them, beside the speed. */
 function table(name, { runs, configured, repeated }) {
-  const rows = [`| ${name} | LCP ms | TBT ms | CLS | runner speed index | CPU multiplier |`, '|---|---|---|---|---|---|'];
+  const rows = [`| ${name} | runs | LCP ms | TBT ms | CLS | runner speed index | CPU multiplier |`, '|---|---|---|---|---|---|---|'];
   for (const page of new Set(runs.map(r => r.page))) {
     const of = value => median(runs.filter(r => r.page === page).map(value));
     rows.push(
-      `| ${page} | ${of(r => ms(r.report, METRICS[0]))} | ${of(r => ms(r.report, METRICS[1]))} | ` +
+      `| ${page} | ${runs.filter(r => r.page === page).length} | ${of(r => ms(r.report, METRICS[0]))} | ${of(r => ms(r.report, METRICS[1]))} | ` +
         `${of(r => metric(r.report, METRICS[2])).toFixed(3)} | ${Math.round(of(r => r.index ?? r.report.environment.benchmarkIndex))} | ` +
         `${of(r => r.report.configSettings.throttling.cpuSlowdownMultiplier)} |`,
     );
