@@ -5,6 +5,10 @@
  * Variable cuts of @fontsource-variable (SIL Open Font License, the licence texts lie next
  * to them). A -ext file loads only when a character from its unicode-range occurs.
  *
+ * The -ext files form families of their own, named behind the base family in --font and --mono. Inside one
+ * family, a face that is not loaded makes Chrome look up a system font for every font size on the page, even
+ * when no character needs it: 1 ms of layout became 9 ms for twelve sizes, and the start of the app has more.
+ *
  * To update: `npm pack @fontsource-variable/plus-jakarta-sans @fontsource-variable/jetbrains-mono
  * @fontsource-variable/nunito`, copy the woff2 files from package/files/ here and take the
  * unicode-range from package/index.css. The family names deliberately lack “Variable”:
@@ -21,7 +25,7 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Plus Jakarta Sans Ext';
   font-style: normal;
   font-display: swap;
   font-weight: 200 800;
@@ -39,7 +43,7 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: 'JetBrains Mono';
+  font-family: 'JetBrains Mono Ext';
   font-style: normal;
   font-display: swap;
   font-weight: 100 800;
@@ -60,7 +64,7 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: 'Nunito';
+  font-family: 'Nunito Ext';
   font-style: normal;
   font-display: swap;
   font-weight: 200 1000;
