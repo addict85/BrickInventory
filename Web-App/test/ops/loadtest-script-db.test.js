@@ -52,7 +52,8 @@ test('the load script runs through without errors and within the database budget
   // As superuser every policy is skipped, and the numbers are those of no installation.
   assert.match(r.stdout, /^Measured as loadtest_\w+_app: row security applies\.$/m, out);
   assert.match(r.stdout, /accounts 4, sets 31, parts 2725, minifigs 424, price_history \d{4}/, out);
-  assert.match(r.stdout, /^Market prices: \d+ of \d+ positions, 30 months\.$/m, out);
+  // 900 days touch 30 or 31 calendar months, depending on the day the test runs; fewer means a gap in the seed.
+  assert.match(r.stdout, /^Market prices: \d+ of \d+ positions, 3[01] months\.$/m, out);
   for (const name of [
     'Galerie (Seite 1)',
     'Set-Detail',
