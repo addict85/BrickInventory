@@ -86,7 +86,7 @@ jobs:
           exit-code: '1'
           skip-setup-trivy: true
 
-  # A fixable vulnerability in a foreign image is fixed with the next digest; until then it stands
+  # A fixable vulnerability in a foreign image is fixed once its tag moves on; until then it stands
   # with reason and expiry, bound to a file or package, in .github/trivy-operation.yaml.
   compose-images:
     name: Images aus compose.yaml
@@ -97,9 +97,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Read the pinned images and compare them with the tags
+      - name: Read the foreign images
         id: read
-        env: { CHECK_TAGS: '1' }
         run: bash .github/scripts/compose-images.sh
 
   trivy-compose:

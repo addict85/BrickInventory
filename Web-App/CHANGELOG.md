@@ -23,6 +23,10 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Changed
+
+- PostgreSQL follows the official tag `postgres:18-alpine` instead of a fixed digest: `docker compose pull` brings its fixes without a new release ([UPGRADE](docs/ops/UPGRADE.md#postgres-image)).
+
 ### Removed
 
 - The image `brickinventory-postgres` is no longer built. Only an own `compose.yaml` from before 2.7.0 still used it; `check-image.sh` refuses such a file and says what to do ([UPGRADE](docs/ops/UPGRADE.md#eigenes-postgres-image)).

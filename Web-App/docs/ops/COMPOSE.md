@@ -10,7 +10,7 @@ comments in `compose.yaml` refer here.
 
 | Service | Image | Runs | Task |
 |---|---|---|---|
-| `postgres` | official, by digest | permanently | database, only in the internal network `db-net` |
+| `postgres` | official, `postgres:18-alpine` | permanently | database, only in the internal network `db-net` |
 | `db-roles` | `BRICK_IMAGE` | once per `up` | creates or adjusts the database roles (`dist/startup/databaseRoles.js` with `postgres/app-role.sql`), before the migrations |
 | `keys` | `BRICK_IMAGE` | once per `up` | creates the data key `./keys/data-key` (`create-keys.sh`) |
 | `data-permissions` | `BRICK_IMAGE` | once per `up` | hands `./data` over to `brickinv` (`data-permissions.sh`) |

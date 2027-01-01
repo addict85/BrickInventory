@@ -38,7 +38,7 @@ siehe [Stichtag 0050](#stichtag-0050).
 
 | Was | Wo | Abschnitt |
 | --- | --- | --- |
-| App-Image als signaturgeprüfter Digest; PostgreSQL ist das offizielle Image per Digest | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
+| App-Image als signaturgeprüfter Digest; PostgreSQL ist das offizielle `postgres:18-alpine` | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
 | Passwörter als Docker-Secrets | `./secrets/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
 | Datenschlüssel ausserhalb von `data/` | Secret `./secrets/data_key` (neue Installationen); ältere behalten `./keys/data-key`, genannt in `DATA_KEY_SECRET_FILE` | [Datenschlüssel](#datenschluessel-ort) |
 | Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sql` im App-Image (Dienste `db-roles`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
@@ -150,8 +150,11 @@ wie `1.1` oder `1.1.0`, oder `edge` (jeder Bau von `main`).
 Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal`, dann `docker compose up -d --build`.
 
 <a id="postgres-image"></a>
-Die Datenbank läuft auf dem offiziellen `postgres:18-alpine`, per Digest in `compose.yaml` festgelegt; ein neuer
-Digest kommt mit einem neuen Release. Die Rollen richten die Dienste `db-roles` und `db-grants` aus dem App-Image ein,
+Die Datenbank läuft auf dem offiziellen `postgres:18-alpine`. `docker compose pull` (auch am Ende von `check-image.sh`)
+holt dessen neusten Stand, `docker compose up -d` startet ihn; ein Release von uns braucht es dafür nicht. Setze den Tag
+nie auf `latest` oder `18`: Eine neue Hauptversion kann die Daten nicht lesen ([PostgreSQL 18](POSTGRES-18.de.md)), und
+die Debian-Images haben eine andere Benutzer-ID und Sortierung. Wer nur einen selbst geprüften Stand will, legt ihn in
+einer Override-Datei fest (`image: postgres:18-alpine@sha256:…`). Die Rollen richten die Dienste `db-roles` und `db-grants` aus dem App-Image ein,
 sie passen also immer zu den Migrationen. Eine eigene `compose.yaml`, die noch `POSTGRES_IMAGE` nennt, lehnt
 `check-image.sh` ab ([warum und was zu tun ist](#eigenes-postgres-image)).
 

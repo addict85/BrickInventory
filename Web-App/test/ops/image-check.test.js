@@ -276,7 +276,7 @@ test('without BRICK_IMAGE compose does not start, with a digest every service of
   assert.match(without.stderr, /BRICK_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
   // Only what is signed is pulled; self-built only with `--build` and an own name.
   const { postgres, ...ours } = JSON.parse(withIt.stdout).services;
-  assert.match(postgres.image, /@sha256:[0-9a-f]{64}$/);
+  assert.equal(postgres.image, 'postgres:18-alpine');
   assert.deepEqual(
     Object.entries(ours).filter(([, d]) => d.image !== `addict85/brickinventory@${D1}` || d.pull_policy !== 'missing'),
     [],

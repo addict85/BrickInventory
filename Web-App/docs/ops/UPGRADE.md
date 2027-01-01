@@ -41,7 +41,7 @@ see [cut-off 0050](#stichtag-0050).
 
 | What | Where | Section |
 | --- | --- | --- |
-| App image as a signature-checked digest; PostgreSQL is the official image by digest | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
+| App image as a signature-checked digest; PostgreSQL is the official `postgres:18-alpine` | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
 | Passwords as Docker secrets | `./secrets/` (700, files 444) | [Secrets](#geheimnisse) |
 | Data key outside `data/` | secret `./secrets/data_key` (new installations); older ones keep `./keys/data-key`, named in `DATA_KEY_SECRET_FILE` | [Data key](#datenschluessel-ort) |
 | Five database roles: migration, runtime, jobs, system, web system | `postgres/app-role.sql` in the app image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
@@ -153,8 +153,11 @@ such as `1.1` or `1.1.0`, or `edge` (every build of `main`).
 Built yourself: `BRICK_IMAGE=brickinventory:lokal`, then `docker compose up -d --build`.
 
 <a id="postgres-image"></a>
-The database runs on the official `postgres:18-alpine`, pinned by digest in `compose.yaml`; a new digest comes
-with a new release. The roles are set up by the services `db-roles` and `db-grants` from the app image, so they always
+The database runs on the official `postgres:18-alpine`. `docker compose pull` (also at the end of `check-image.sh`) brings
+its newest build, `docker compose up -d` starts it; neither needs a release of ours. Never set the tag to `latest` or
+`18`: a new major version cannot read the data ([PostgreSQL 18](POSTGRES-18.md)), and the Debian images use another user
+id and sort order. Whoever wants only a build they checked themselves pins it in an override file
+(`image: postgres:18-alpine@sha256:…`). The roles are set up by the services `db-roles` and `db-grants` from the app image, so they always
 match the migrations. `check-image.sh` refuses an own `compose.yaml` that still names `POSTGRES_IMAGE`
 ([why and what to do](#eigenes-postgres-image)).
 

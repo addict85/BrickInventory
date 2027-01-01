@@ -68,7 +68,7 @@ docker compose down
 
 Entpacke das neue ZIP über dein Verzeichnis (oder ziehe den Commit). Die
 `compose.yaml` darin steht bereits auf PostgreSQL 18 mit dem neuen
-Mount-Pfad; das Image ist das offizielle `postgres:18-alpine` per Digest
+Mount-Pfad; das Image ist das offizielle `postgres:18-alpine`
 (UPGRADE.md#postgres-image).
 
 Falls du deine `compose.yaml` selbst pflegst, sind es genau zwei Zeilen:

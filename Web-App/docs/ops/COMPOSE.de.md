@@ -10,7 +10,7 @@ Kommentare in `compose.yaml` verweisen hierher.
 
 | Dienst | Image | Läuft | Aufgabe |
 |---|---|---|---|
-| `postgres` | offiziell, per Digest | dauernd | Datenbank, nur im internen Netz `db-net` |
+| `postgres` | offiziell, `postgres:18-alpine` | dauernd | Datenbank, nur im internen Netz `db-net` |
 | `db-roles` | `BRICK_IMAGE` | einmal je `up` | legt die Datenbankrollen an oder gleicht sie an (`dist/startup/databaseRoles.js` mit `postgres/app-role.sql`), vor den Migrationen |
 | `keys` | `BRICK_IMAGE` | einmal je `up` | legt den Datenschlüssel `./keys/data-key` an (`create-keys.sh`) |
 | `data-permissions` | `BRICK_IMAGE` | einmal je `up` | übergibt `./data` an `brickinv` (`data-permissions.sh`) |

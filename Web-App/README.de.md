@@ -40,7 +40,7 @@ sie unter `https://<BRICK_HOST>`. Was dabei entsteht und warum:
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
    startet compose nicht. Dazu nimmt es cosign, falls installiert, sonst dessen Container-Image ([UPGRADE.md#image-digest](docs/ops/UPGRADE.de.md#image-digest)). PostgreSQL ist das
-   offizielle Image, per Digest in `compose.yaml` festgelegt. Wer selbst baut, setzt
+   offizielle Image `postgres:18-alpine`. Wer selbst baut, setzt
    `BRICK_IMAGE=brickinventory:lokal` und nimmt `docker compose up -d --build`.
 5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort in
    `keys/start-password/admin.txt` (nur für den Dienst lesbar und neben dem Datenschlüssel,

@@ -928,7 +928,10 @@ sets both the same way.
   once until the next successful sign-in.
 
 ### Supply chain (5)
-- Actions by commit SHA, images by digest — zizmor (`security.yml`), `compose-hardening`.
+- Actions by commit SHA, our own image and the bases we build on by digest — zizmor (`security.yml`), `release-guard.js`.
+  The exception is the database: `compose.yaml` takes the official `postgres:18-alpine` by tag, so its fixes reach an
+  installation without a release. The price: a new build runs there before our CI saw it. What limits it: no way out
+  of the internal network, no capabilities beyond the start, a read-only file system. Trivy scans the tag every week and on every change.
   Dependabot proposes new versions: actions, Dockerfiles and the services in `compose.yaml` (`docker-compose`), npm and Gradle
   (`.github/dependabot.yml`), npm and Gradle at the earliest three days after
   release, base images two (`cooldown`). `image-updates.yml` merges a base-image PR by itself only when

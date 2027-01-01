@@ -1,7 +1,7 @@
 #!/bin/sh
 # Takes the app image only as a signature-checked digest: a tag can be moved on Docker Hub, a
 # digest cannot. compose.yaml does not start without BRICK_IMAGE (UPGRADE.md#image-digest);
-# PostgreSQL's official image is pinned by digest in compose.yaml itself.
+# PostgreSQL's official image follows its tag in compose.yaml; the pull at the end of this script renews it.
 #
 #   sh scripts/ops/check-image.sh     (in the folder with compose.yaml; tag from BRICK_TAG, default latest)
 #

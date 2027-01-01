@@ -1,17 +1,9 @@
 #!/bin/bash
-# The foreign images pinned by digest in Web-App/compose.yaml as a JSON list (output images) for the
-# Trivy matrix, so Dependabot maintains the only place.
-# Reports a tag that moved on without a Dependabot PR arriving. Run from the repository root.
+# The foreign images of Web-App/compose.yaml as a JSON list (output images) for the Trivy matrix, as written
+# there: a tag is scanned the way an operator's next `docker compose pull` gets it, so a fixable hole shows up
+# without a change in this repository. Our own image comes from a variable and is scanned where it is built.
+# Run from the repository root.
 set -euo pipefail
-sed -n 's/^[[:space:]]*image:[[:space:]]*\([^[:space:]#]*@sha256:[0-9a-f]\{64\}\).*/\1/p' Web-App/compose.yaml \
-  | sort -u > images.txt
-[ -s images.txt ] || { echo "::error title=compose.yaml::No image found by digest."; exit 1; }
-echo "images=$(jq -R . images.txt | jq -sc .)" >> "$GITHUB_OUTPUT"
-[ "${CHECK_TAGS:-}" = 1 ] || exit 0
-while read -r ref; do
-  tag=${ref%@*}; pinned=${ref#*@}
-  current=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest) || {
-    echo "::warning title=Digest unknown::$tag could not be queried."; continue; }
-  if [ "$current" = "$pinned" ]; then echo "$tag: current"
-  else echo "::warning title=Digest outdated::$tag is pinned at $pinned, the tag points to $current."; fi
-done < images.txt
+images=$(sed -n 's/^[[:space:]]*image:[[:space:]]*\([^[:space:]#$]\{1,\}\)[[:space:]]*\(#.*\)\{0,1\}$/\1/p' Web-App/compose.yaml | sort -u)
+[ -n "$images" ] || { echo "::error title=compose.yaml::No foreign image found."; exit 1; }
+echo "images=$(jq -R . <<<"$images" | jq -sc .)" >> "$GITHUB_OUTPUT"

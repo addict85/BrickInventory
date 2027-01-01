@@ -40,7 +40,7 @@ Then point your reverse proxy at the app (section [“Reverse proxy”](#eigener
    signature of the tag (`BRICK_TAG`, default `latest`), enters the checked
    digest as `BRICK_IMAGE` into `.env` and pulls it; without `BRICK_IMAGE`
    compose does not start. It uses cosign if installed, otherwise its container image ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). PostgreSQL is the
-   official image, pinned by digest in `compose.yaml`. Whoever builds themselves sets
+   official image `postgres:18-alpine`. Whoever builds themselves sets
    `BRICK_IMAGE=brickinventory:lokal` and uses `docker compose up -d --build`.
 5. **The account `admin`** receives at the very first start a random password in
    `keys/start-password/admin.txt` (readable only by the service and next to the data key,
