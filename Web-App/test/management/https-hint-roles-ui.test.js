@@ -13,7 +13,7 @@ test('HTTPS hint: a non-administrator is told to ask, the administrator gets the
   /** @type {[boolean, RegExp][]} */
   const cases = [
     [false, /Bitte den Administrator, HTTPS einzurichten\./],
-    [true, /HTTPS mit eigener CA/],
+    [true, /README, «Reverse-Proxy»/],
   ];
   for (const [admin, expected] of cases) {
     const { w, d } = await openUi({
@@ -33,7 +33,7 @@ test('HTTPS hint: a non-administrator is told to ask, the administrator gets the
       // The README only inside the folded detail, and only for the administrator.
       const folded = d.querySelector('#tls-surface details');
       assert.equal(!!folded, admin, `details for admin ${admin}`);
-      if (folded) assert.match(folded.textContent, /HTTPS mit eigener CA/);
+      if (folded) assert.match(folded.textContent, /README, «Reverse-Proxy»/);
     } finally {
       w.close();
     }

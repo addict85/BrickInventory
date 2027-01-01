@@ -1193,7 +1193,7 @@ window.I18N_DE = {
   'qr.plain_text_hint':
     'Die Adresse beginnt mit http://. Die Android-App verbindet sich nur über HTTPS. Bitte den Administrator, HTTPS einzurichten.',
   'qr.plain_text_hint_admin':
-    'APP_BASE_URL nennt eine http://-Adresse. HTTPS einrichten (README, «HTTPS mit eigener CA») und APP_BASE_URL auf die https://-Adresse setzen.',
+    'APP_BASE_URL nennt eine http://-Adresse. HTTPS einrichten (README, «Reverse-Proxy») und APP_BASE_URL auf die https://-Adresse setzen.',
   'qr.access_days': 'Der Zugang gilt danach {n} Tage.',
   'qr.access_days_one': 'Der Zugang gilt danach {n} Tag.',
   'qr.access_default': 'Der Zugang gilt, solange das Gerät benutzt wird (90 Tage ungenutzt).',

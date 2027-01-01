@@ -1157,7 +1157,7 @@ window.I18N_IT = {
   'qr.plain_text_hint':
     'L’indirizzo inizia con http://. L’app Android si connette solo tramite HTTPS. Chiedi all’amministratore di configurare HTTPS.',
   'qr.plain_text_hint_admin':
-    'APP_BASE_URL indica un indirizzo http://. Configura HTTPS (README, «HTTPS mit eigener CA») e imposta APP_BASE_URL sull’indirizzo https://.',
+    'APP_BASE_URL indica un indirizzo http://. Configura HTTPS (README, «Reverse proxy») e imposta APP_BASE_URL sull’indirizzo https://.',
   'qr.access_days': 'L’accesso è poi valido {n} giorni.',
   'qr.access_days_one': 'L’accesso è poi valido {n} giorno.',
   'qr.access_default': 'L’accesso resta valido finché il dispositivo viene usato (90 giorni senza utilizzo).',

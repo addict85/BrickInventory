@@ -23,6 +23,8 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.7.0] - 2027-01-01
+
 ### Changed
 
 - **Needs a step by hand:** BrickInventory no longer brings Caddy; HTTPS comes from your own reverse proxy in front of
@@ -507,7 +509,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.6.2...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/addict85/BrickInventory/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/addict85/BrickInventory/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/addict85/BrickInventory/compare/v2.5.2...v2.6.0
