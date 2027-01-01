@@ -38,7 +38,7 @@ Limits from `compose.yaml`; the ones with a variable can be changed in `.env`.
 | `app` (web) | 1 GB (`APP_MEM_LIMIT`) | 2 (`APP_CPUS`) | always |
 | `jobs` | 1 GB (`JOBS_MEM_LIMIT`) | 1.5 (`JOBS_CPUS`) | always |
 | `migration` | 512 MB (`MIGRATION_MEM_LIMIT`) | 1 | at start, then ends |
-| `db-roles`, `db-grants` | 128 MB | 0.5 | at start, then end |
+| `db-roles`, `db-grants` | 256 MB | 0.5 | at start, then end |
 | `keys`, `data-permissions` | 64 MB | 0.5 | at start, then end |
 
 The long-running services together may use up to 3 GB; in practice they stay well below

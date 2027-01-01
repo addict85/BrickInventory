@@ -24,7 +24,7 @@
     "test": "node scripts/test-run.js",
     "test:serial": "node scripts/test-run.js --serial",
     "test:unit": "node scripts/test-run.js --unit",
-    "mutation": "stryker run",
+    "mutation": "node scripts/mutation.js",
     "build:frontend": "node scripts/build-frontend.js",
     "design:tokens": "node scripts/generate/generate-design-tokens.js",
     "schema:snapshot": "node scripts/generate/schema-snapshot.js",

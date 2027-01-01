@@ -1,6 +1,7 @@
 # Mutation tests (Stryker) of the web app's finances, parts and sets, nightly and on demand: every mutant
 # the tests of those areas do not kill counts against the score, below 80 % the run is red
-# (Web-App/stryker.config.json). Too slow for every push; the report lands as an artifact.
+# (Web-App/stryker.config.json). Too slow for every push and for one job, hence twelve parts; each judges its
+# own files and leaves its report as an artifact.
 name: Mutation
 
 on:
@@ -17,8 +18,13 @@ permissions:
 
 jobs:
   stryker:
+    name: stryker ${{ matrix.shard }}/12
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     defaults:
       run:
         working-directory: Web-App
@@ -46,11 +52,12 @@ jobs:
       - name: Build
         run: npm run build
       - name: Mutation tests
-        run: npm run mutation
+        env: { SHARD: '${{ matrix.shard }}' }
+        run: npm run mutation -- --shard "$SHARD/12"
       - name: Report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: mutation
+          name: mutation-${{ matrix.shard }}
           path: Web-App/reports/mutation
           if-no-files-found: ignore
