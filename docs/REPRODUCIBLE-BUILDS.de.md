@@ -86,8 +86,7 @@ docker buildx imagetools inspect addict85/brickinventory:sha-<commit> --raw | jq
 
 - **Alpine-Pakete:** `apk add` im Laufzeit-Image (su-exec, OpenSSL, BusyBox) ist nur nach unten
   begrenzt bzw. auf die Fassung der Basis gepinnt; Alpines Paketquelle bewegt sich. Ein Neubau Wochen
-  später kann neuere Pakete und damit einen anderen Digest ergeben. Dasselbe gilt für `libxml2` im
-  PostgreSQL-Image.
+  später kann neuere Pakete und damit einen anderen Digest ergeben.
 - **Index-Digest:** Das veröffentlichte Multi-Arch-Index enthält Provenance und SBOM, die Lauf-ID
   und Bauzeit tragen; es ist pro Lauf einzigartig. Vergleichbar ist das Manifest je Plattform.
 - **arm64** wird auf einem eigenen Runner gebaut; der CI-Vergleich deckt nur amd64 ab.

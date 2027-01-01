@@ -152,9 +152,8 @@ Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal`, dann `docker compose up -d --
 <a id="postgres-image"></a>
 Die Datenbank läuft auf dem offiziellen `postgres:18-alpine`, per Digest in `compose.yaml` festgelegt; ein neuer
 Digest kommt mit einem neuen Release. Die Rollen richten die Dienste `db-roles` und `db-grants` aus dem App-Image ein,
-sie passen also immer zu den Migrationen. Eine eigene `compose.yaml`, die noch `POSTGRES_IMAGE` nennt, läuft weiter:
-`check-image.sh` trägt dann auch dieses Image ein (`addict85/brickinventory-postgres`), solange es veröffentlicht wird
-(`compat.json`, `own-postgres-image`).
+sie passen also immer zu den Migrationen. Eine eigene `compose.yaml`, die noch `POSTGRES_IMAGE` nennt, lehnt
+`check-image.sh` ab ([warum und was zu tun ist](#eigenes-postgres-image)).
 
 <a id="geheimnisse"></a>
 ### Geheimnisse
@@ -644,6 +643,12 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="eigenes-postgres-image"></a>
+- **Das Image `brickinventory-postgres` wird nicht mehr gebaut (2.8.0):** Es diente nur noch Compose-Dateien von vor 2.7.0.
+  Wer die `compose.yaml` ab 2.7.0 nutzt, muss nichts tun. Eine eigene `compose.yaml`, die `POSTGRES_IMAGE` nennt,
+  übernimmt **vor** dem Update `postgres`, `db-roles` und `db-grants` aus der Datei dieser Fassung; der Datenordner
+  bleibt. Mit dem alten Image blieben neue Tabellen ohne Rechte, darum hält `check-image.sh` dort an und ändert
+  nichts. Es entfernt auch die Zeile `POSTGRES_IMAGE` aus `.env`.
 <a id="ohne-caddy"></a>
 <a id="caddy-image"></a>
 - **Caddy gehört nicht mehr dazu, PostgreSQL ist das offizielle Image (2.7.0):** HTTPS kommt vom eigenen Reverse-Proxy;
@@ -665,7 +670,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Ordner `./caddy` weg (er enthält private Schlüssel). Diese Zeilen in `.env` wirken nicht mehr: `UPSTREAM_PROXY`,
   `CADDY_IMAGE`, `POSTGRES_IMAGE`, `BRICK_TLS`, `ACME_EMAIL`, `HTTPS_BIND`, `CADDY_DIR`, `CADDY_ENABLED`,
   `CADDY_MEM_LIMIT`, `CADDY_CPUS`, `CA_WITHOUT_NAME_CONSTRAINTS`. Die Images `brickinventory-caddy` und
-  `brickinventory-postgres` bleiben auf Docker Hub; das erste bekommt keine Updates mehr.
+  `brickinventory-postgres` bleiben auf Docker Hub, bekommen aber keine Updates mehr.
 <a id="preisdienst"></a>
 - **Zwei Preisdienste (2.4.0, Migrationen 0323 und 0324):** Jeder gespeicherte Preis nennt jetzt seinen Dienst. Während
   des Updates kann der alte Web-Prozess Preise lesen, aber keine neuen speichern; der nächste Preislauf wiederholt sie.

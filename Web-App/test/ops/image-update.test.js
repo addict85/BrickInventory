@@ -43,7 +43,7 @@ const commit = (over = {}, /** @type {object} */ inner = {}) => ({
   commit: { committer: { date: '2026-12-25T05:00:00Z' }, verification: { verified: true }, ...inner },
   ...over,
 });
-const PINS = ['Web-App/Dockerfile.postgres', 'Web-App/Dockerfile', 'Web-App/compose.yaml'];
+const PINS = ['Web-App/Dockerfile', 'Web-App/compose.yaml'];
 const merge = (/** @type {object} */ o) =>
   verdict({ pr: pr(), commits: [commit()], files: PINS, checks: green, sha: SHA, repo: REPO, now: NOW, ...o }).merge;
 

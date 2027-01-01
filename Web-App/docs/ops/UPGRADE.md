@@ -155,9 +155,8 @@ Built yourself: `BRICK_IMAGE=brickinventory:lokal`, then `docker compose up -d -
 <a id="postgres-image"></a>
 The database runs on the official `postgres:18-alpine`, pinned by digest in `compose.yaml`; a new digest comes
 with a new release. The roles are set up by the services `db-roles` and `db-grants` from the app image, so they always
-match the migrations. An own `compose.yaml` that still names `POSTGRES_IMAGE` keeps working: `check-image.sh` then
-enters that image too (`addict85/brickinventory-postgres`), as long as it is published (`compat.json`,
-`own-postgres-image`).
+match the migrations. `check-image.sh` refuses an own `compose.yaml` that still names `POSTGRES_IMAGE`
+([why and what to do](#eigenes-postgres-image)).
 
 <a id="geheimnisse"></a>
 ### Secrets
@@ -645,6 +644,12 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="eigenes-postgres-image"></a>
+- **The image `brickinventory-postgres` is no longer built (2.8.0):** it only served compose files from before 2.7.0.
+  Whoever uses the `compose.yaml` of 2.7.0 or later has nothing to do. An own `compose.yaml` that names
+  `POSTGRES_IMAGE` takes over `postgres`, `db-roles` and `db-grants` from the one of this release **before** the update;
+  the data folder stays. With the old image new tables would stay without grants, so `check-image.sh` stops there and
+  changes nothing. It also removes the line `POSTGRES_IMAGE` from `.env`.
 <a id="ohne-caddy"></a>
 <a id="caddy-image"></a>
 - **Caddy is no longer part of it, PostgreSQL is the official image (2.7.0):** HTTPS comes from your own reverse proxy;
@@ -665,8 +670,8 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
   `./caddy` and name `root.crt` with `CA_CERTIFICATE`. Once everything works, the folder `./caddy` can go (it holds
   private keys). These lines in `.env` have no effect any more: `UPSTREAM_PROXY`, `CADDY_IMAGE`, `POSTGRES_IMAGE`,
   `BRICK_TLS`, `ACME_EMAIL`, `HTTPS_BIND`, `CADDY_DIR`, `CADDY_ENABLED`, `CADDY_MEM_LIMIT`, `CADDY_CPUS`,
-  `CA_WITHOUT_NAME_CONSTRAINTS`. The images `brickinventory-caddy` and `brickinventory-postgres` stay on Docker Hub; the
-  first gets no more updates.
+  `CA_WITHOUT_NAME_CONSTRAINTS`. The images `brickinventory-caddy` and `brickinventory-postgres` stay on Docker Hub
+  and get no more updates.
 <a id="preisdienst"></a>
 - **Two price services (2.4.0, migrations 0323 and 0324):** every stored price now names its service. While the update
   runs, the old web process can read prices but not store new ones; the next price run repeats them. An older version

@@ -1124,8 +1124,8 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
   `migration` knows (first start, migrations, restore); default privileges give
   the runtime role the row privileges on every new table. The superuser
   is known only to Postgres and the one-off services `db-roles` (before the
-  migrations) and `db-grants` (afterwards), both with `postgres/app-role.sh` from
-  the project's own signed PostgreSQL image (`Dockerfile.postgres`). The script grants all privileges
+  migrations) and `db-grants` (afterwards), both with `postgres/app-role.sql` from
+  the signed app image (`startup/databaseRoles.ts`). The script grants all privileges
   to these roles; `db/base.sql` contains none, and as long as
   the runtime role could read `password_hash`, the app does not start. If
   the app does run as superuser, the start warns — `db-role-db`,

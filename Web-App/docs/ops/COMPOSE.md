@@ -73,10 +73,12 @@ names. An existing installation keeps running with them:
 | Variable `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT:-…}}` in `compose.yaml` |
 
 An own Compose file following the old pattern (old service and container names,
-`./geheimnisse/…`, `./schluessel`, its own Caddy, `POSTGRES_IMAGE`)
+`./geheimnisse/…`, `./schluessel`, its own Caddy)
 keeps running with the scripts of this version: they rename nothing at the operator's
 site, and the images keep their paths (`/app/schluessel` has a fallback
 in `docker-entrypoint.sh`). `test/ops/old-compose-file.test.js` checks this.
+The exception is a file that takes the database from `POSTGRES_IMAGE`: `check-image.sh` refuses it
+([UPGRADE](UPGRADE.md#eigenes-postgres-image)).
 
 The old service names exist only so that an own override file that names an
 old name still loads; without them Compose would abort with “service has neither

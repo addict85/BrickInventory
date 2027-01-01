@@ -1,7 +1,7 @@
 /**
  * scripts/ops/check-image.sh takes over the app image only after a passed
  * signature check and only as a digest; compose.yaml does not start without it, and
- * our PostgreSQL image is checked only where an older compose file still names it.
+ * a compose file that still names our former PostgreSQL image is refused.
  * The real script runs in a sandbox, `cosign` and `docker` are substitutes.
  *
  * Counter-checks (measured 05.11.2026, each alone):
@@ -16,8 +16,8 @@
  *      “an update creates the new secret of the system role …”
  *   H  (15.11.2026) in the script only db_system_password checked → red:
  *      “… also that of the web system role …”
- *   I  (06.12.2026) the PostgreSQL image not checked (`postgres=$POSTGRES_REPO:$tag`) → red:
- *      “a compose file that still names our PostgreSQL image …”
+ *   I  the refusal of a compose file with POSTGRES_IMAGE deleted → red: “a compose file that still names our
+ *      PostgreSQL image …”
  *   J  (08.12.2026) in the script db_jobs_password not checked → red: “… and that of the jobs role …”
  *   K  in the script `SECRETS=$(secrets_dir)` replaced by `SECRETS=./secrets` → red: “an
  *      installation with only ./geheimnisse …” (db_jobs_password lands in an empty ./secrets)
@@ -39,12 +39,11 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const D1 = 'sha256:' + '1'.repeat(64),
-  D2 = 'sha256:' + '2'.repeat(64),
-  D3 = 'sha256:' + '3'.repeat(64);
+  D2 = 'sha256:' + '2'.repeat(64);
 
-/** cosignResponse: lines on stdout; cosignCode: end of the substitute; postgres…: the same for that image.
+/** cosignResponse: lines on stdout; cosignCode: end of the substitute.
  * @param {import('node:test').TestContext} t
- * @param {{ env?: string, cosignResponse?: string, cosignCode?: number, postgresResponse?: string, postgresCode?: number, secret?: Record<string, string> | null, secretDir?: string,
+ * @param {{ env?: string, cosignResponse?: string, cosignCode?: number, secret?: Record<string, string> | null, secretDir?: string,
  *   keyDirs?: string[], versions?: Record<string, [string, string]>, noCosign?: boolean, args?: string[],
  *   files?: string, compose?: string, caddyRuns?: boolean }} [o]  versions: image → release and build time, for images this machine holds;
  *   noCosign: only the container answers; files: the version in package.json of the folder;
@@ -56,8 +55,6 @@ function run(
     env = 'BRICK_HOST=nas.lan\nBRICK_TAG=sha-1a2b3c4\nBRICK_IMAGE=alt\n',
     cosignResponse = '',
     cosignCode = 0,
-    postgresResponse = signature(D3),
-    postgresCode = 0,
     secret = null,
     secretDir = 'secrets',
     keyDirs = [],
@@ -84,9 +81,6 @@ function run(
   fs.writeFileSync(
     noCosign ? path.join(location, 'cosign-container') : path.join(bin, 'cosign'),
     `#!/bin/sh\necho "$*" >> "${location}/cosign.args"
-case "$2" in
-  addict85/brickinventory-postgres:*) cat <<'X'\n${postgresResponse}\nX\n    exit ${postgresCode} ;;
-esac
 cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     { mode: 0o755 },
   );
@@ -149,27 +143,32 @@ test('checking happens against docker-publish.yml on main, the digest ends up in
   assert.match(r.docker, /^docker compose pull$/m);
 });
 
-const OLD_COMPOSE = 'services:\n  postgres:\n    image: ${POSTGRES_IMAGE:?missing}\n  caddy:\n    image: x\n';
-
-test('a compose file that still names our PostgreSQL image gets the one of this release, checked', t => {
-  const env = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\nCADDY_IMAGE=altcaddy\nPOSTGRES_IMAGE=altpg\n';
-  const o = { env, compose: OLD_COMPOSE, cosignResponse: signature(D1) };
-  const r = run(t, o);
-  assert.equal(r.code, 0, r.log);
-  assert.match(r.env, new RegExp(`^POSTGRES_IMAGE=addict85/brickinventory-postgres@${D3}$`, 'm'));
-  assert.match(r.env, /^CADDY_IMAGE=altcaddy$/m, 'its Caddy keeps the image it has');
-  const refused = run(t, { ...o, postgresCode: 1 });
-  assert.equal(refused.code, 1);
-  assert.match(refused.log, /signature check for addict85\/brickinventory-postgres:latest failed; nothing changed/);
-  assert.equal(refused.env, env);
-  assert.doesNotMatch(refused.docker, /pull/);
+test('a compose file that still names our PostgreSQL image is refused before anything changes', t => {
+  const env = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\nPOSTGRES_IMAGE=altpg\n';
+  const cosignResponse = signature(D1);
+  const old = run(t, {
+    env,
+    cosignResponse,
+    compose: 'services:\n  postgres:\n    image: ${POSTGRES_IMAGE:?missing}\n',
+  });
+  assert.equal(old.code, 1);
+  assert.match(old.log, /still names POSTGRES_IMAGE[\s\S]*UPGRADE\.md#eigenes-postgres-image/);
+  assert.equal(old.env, env);
+  assert.doesNotMatch(old.docker, /pull/);
+  const taken = run(t, { env, cosignResponse, compose: '# POSTGRES_IMAGE is gone\nservices:\n' });
+  assert.equal(taken.code, 0, taken.log);
+  assert.equal(taken.env, `BRICK_HOST=nas.lan\nBRICK_IMAGE=addict85/brickinventory@${D1}\n`, 'the dead line goes');
 });
 
 test('the container of an earlier release: HTTPS needs an own proxy, and the start removes it', t => {
   const gone = run(t, { cosignResponse: signature(D1), caddyRuns: true });
   assert.equal(gone.code, 0, gone.log);
   assert.match(gone.log, /Caddy is no longer part[\s\S]*docker compose up -d --remove-orphans/);
-  const kept = run(t, { cosignResponse: signature(D1), caddyRuns: true, compose: OLD_COMPOSE });
+  const kept = run(t, {
+    cosignResponse: signature(D1),
+    caddyRuns: true,
+    compose: 'services:\n  caddy:\n    image: x\n',
+  });
   assert.doesNotMatch(kept.log, /no longer part/, 'its own compose file still brings Caddy');
   assert.doesNotMatch(run(t, { cosignResponse: signature(D1) }).log, /no longer part/);
 });

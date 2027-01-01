@@ -193,12 +193,6 @@
       }
     },
     {
-      "id": "own-postgres-image",
-      "removeAfter": "3.0.0",
-      "sunset": "2028-01-01",
-      "why": "Compose files from before the database roles moved into the app image name POSTGRES_IMAGE (addict85/brickinventory-postgres). check-image.sh still enters it for them, and docker-publish.yml still builds it."
-    },
-    {
       "id": "caddy-service",
       "removeAfter": "3.0.0",
       "sunset": "2028-01-01",

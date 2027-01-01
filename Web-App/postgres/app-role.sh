@@ -5,8 +5,8 @@
 # but past row security; the jobs service works across accounts as the jobs system role, by named
 # policies instead of BYPASSRLS. A break-in into the app can then neither
 # alter or drop tables nor reach COPY … PROGRAM.
-# Runs as superuser when a database is created (docker-entrypoint-initdb.d), before
-# the migrations (service db-roles) and after them (service db-grants); repeatable.
+# Runs as superuser before the migrations and after them; repeatable. Only for installations
+# without Docker: compose.yaml does the same from the app image (startup/databaseRoles.ts).
 # This script reads the passwords and checks them; the roles and grants themselves are SQL in
 # app-role.sql beside it, where grants to these roles belong (not in migrations: pg_dump leaves
 # them out of db/base.sql).
@@ -94,13 +94,8 @@ export DB_SYSTEM_WEB_USER="${DB_SYSTEM_WEB_USER:-brickinventory_system_web}"
 export DB_SYSTEM_JOBS_USER="${DB_SYSTEM_JOBS_USER:-brickinventory_system_jobs}"
 export DB_JOBS_USER="${DB_JOBS_USER:-brickinventory_jobs}"
 
-# The roles and grants themselves: app-role.sql next to this script (or /app-role.sql in the database image,
-# whose initdb folder would run every .sql file on its own, without the variables below).
-SQL_FILE=""
-for candidate in "$(dirname "$0")/app-role.sql" /app-role.sql; do
-  if [ -f "$candidate" ]; then SQL_FILE="$candidate"; break; fi
-done
-[ -n "$SQL_FILE" ] || { echo "[app-role] app-role.sql not found next to $0 or at /app-role.sql." >&2; exit 1; }
+SQL_FILE="$(dirname "$0")/app-role.sql"
+[ -f "$SQL_FILE" ] || { echo "[app-role] app-role.sql not found next to $0." >&2; exit 1; }
 
 # Command line options beat ALTER DATABASE … SET; role=none undoes a slipped-in
 # `SET role` that would make the session the migration role.

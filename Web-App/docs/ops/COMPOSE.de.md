@@ -73,10 +73,12 @@ Namen. Eine bestehende Installation läuft mit ihnen weiter:
 | Variable `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT:-…}}` in `compose.yaml` |
 
 Eine eigene Compose-Datei nach altem Muster (alte Dienst- und Containernamen,
-`./geheimnisse/…`, `./schluessel`, eigener Caddy, `POSTGRES_IMAGE`)
+`./geheimnisse/…`, `./schluessel`, eigener Caddy)
 läuft mit den Skripten dieser Fassung weiter: Sie benennen nichts beim Betreiber
 um, und die Images behalten ihre Pfade (`/app/schluessel` hat einen Ausweichweg
 in `docker-entrypoint.sh`). `test/ops/old-compose-file.test.js` prüft das.
+Die Ausnahme ist eine Datei, die die Datenbank aus `POSTGRES_IMAGE` nimmt: `check-image.sh` lehnt sie ab
+([UPGRADE](UPGRADE.de.md#eigenes-postgres-image)).
 
 Die alten Dienstnamen gibt es nur, damit eine eigene Override-Datei, die einen
 alten Namen nennt, weiter lädt; ohne sie bräche Compose mit „service has neither

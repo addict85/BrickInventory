@@ -17,7 +17,7 @@
  *   I  gradle-retry.sh: `run "$@" --refresh-dependencies` → `run "$@"` → red “a missing Gradle plugin is retried once, asking the repositories again”
  *   J  web-changes.sh: `shared/|` removed from PATTERN → red “a change under shared/ runs the suite”
  *   K  compose-images.sh: `@sha256` → `@sha512` in the sed pattern → red “the pinned images are read”;
- *      (06.12.2026) the line reading Dockerfile.postgres deleted → red: the same check (no image found)
+ *      the line reading compose.yaml deleted → red: the same check (no image found)
  *   L  (17.12.2026) release-keys.sh writing signing.jks from KEYSTORE_BASE64 again → red “the app key is never
  *      written”; release-keys.sh `!= true` → `!= yes` (a probe key in the release) → red “without the upload
  *      key nothing is signed”;
@@ -244,15 +244,13 @@ test('the web suite runs for web changes and is skipped for Android-only pull re
   assert.equal(decide([`${android}/app/build.gradle.kts`], ''), 'true', 'without a pull request the suite runs');
 });
 
-test('the pinned images of compose.yaml and Dockerfile.postgres are read for the Trivy matrix', t => {
+test('the pinned images of compose.yaml are read for the Trivy matrix', t => {
   const cwd = W.scratch(t, 'compose-');
   fs.mkdirSync(path.join(cwd, 'Web-App'));
-  for (const f of ['compose.yaml', 'Dockerfile.postgres'])
-    fs.copyFileSync(path.join(W.ROOT, 'Web-App', f), path.join(cwd, 'Web-App', f));
+  fs.copyFileSync(path.join(W.ROOT, 'Web-App/compose.yaml'), path.join(cwd, 'Web-App/compose.yaml'));
   const r = W.runScript(t, 'compose-images.sh', { cwd });
   assert.equal(r.status, 0, r.log);
   const images = JSON.parse(r.out.images ?? '[]');
-  // One pin in both files, so the image is scanned once.
   assert.deepEqual(
     images.map((/** @type {string} */ i) => i.split(':')[0]),
     ['postgres'],

@@ -23,6 +23,10 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Removed
+
+- The image `brickinventory-postgres` is no longer built. Only an own `compose.yaml` from before 2.7.0 still used it; `check-image.sh` refuses such a file and says what to do ([UPGRADE](docs/ops/UPGRADE.md#eigenes-postgres-image)).
+
 ## [2.7.0] - 2027-01-01
 
 ### Changed

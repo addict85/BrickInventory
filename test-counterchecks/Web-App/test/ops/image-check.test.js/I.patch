@@ -1,17 +1,17 @@
 Counter-check I of Web-App/test/ops/image-check.test.js
-Breaks: our PostgreSQL image is taken over without a signature check
+Breaks: a compose file with the abandoned PostgreSQL image is updated all the same
 Red: a compose file that still names our PostgreSQL image
 
 diff --git a/Web-App/scripts/ops/check-image.sh b/Web-App/scripts/ops/check-image.sh
-index 9efa524c7..6ee80530f 100755
+index 632f0d57f..aac782733 100755
 --- a/Web-App/scripts/ops/check-image.sh
 +++ b/Web-App/scripts/ops/check-image.sh
-@@ -69,7 +69,7 @@ if grep -q 'POSTGRES_IMAGE' compose.yaml 2>/dev/null; then own_postgres=yes; fi
- # Check all first, then write all: no half state in .env.
- app=$(verify "$REPO") || exit 1
- postgres=""
--if [ "$own_postgres" = yes ]; then postgres=$(verify "$POSTGRES_REPO") || exit 1; fi
-+if [ "$own_postgres" = yes ]; then postgres=$POSTGRES_REPO:$tag; fi
- 
- # "<release> <build time>" of an image, empty if it cannot be read (not pulled, built before the file existed).
- version_of() {
+@@ -63,7 +63,7 @@ verify() {
+ # A compose.yaml that takes the database from POSTGRES_IMAGE sets up the roles with the script in that image, and
+ # no release publishes it any more: new tables would stay without grants and the app would fail on them after the
+ # start. So the update stops here, while the old release still runs.
+-if grep -q '^[^#]*{POSTGRES_IMAGE' compose.yaml 2>/dev/null; then
++if false && grep -q '^[^#]*{POSTGRES_IMAGE' compose.yaml 2>/dev/null; then
+   echo "[image] compose.yaml still names POSTGRES_IMAGE, an image that gets no updates any more; nothing changed." >&2
+   echo "        Take over the compose.yaml of this release (UPGRADE.md#eigenes-postgres-image), then run this again." >&2
+   exit 1

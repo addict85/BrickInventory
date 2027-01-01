@@ -14,7 +14,6 @@ ALLOW_DOWNGRADE=no
 [ "${1:-}" != "--allow-downgrade" ] || ALLOW_DOWNGRADE=yes
 
 REPO=addict85/brickinventory
-POSTGRES_REPO=addict85/brickinventory-postgres
 IDENTITY='https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main'
 ISSUER='https://token.actions.githubusercontent.com'
 # cosign v3.1.4 from its own registry, for machines without the program (many NAS systems do not package it).
@@ -61,15 +60,16 @@ verify() {
   printf '%s@%s\n' "$1" "$digest"
 }
 
-# compat: own-postgres-image - an operator's own compose.yaml from before the roles moved into the app image still
-# runs the database and the role script from our PostgreSQL image, and must get the one of this release.
-own_postgres=no
-if grep -q 'POSTGRES_IMAGE' compose.yaml 2>/dev/null; then own_postgres=yes; fi
+# A compose.yaml that takes the database from POSTGRES_IMAGE sets up the roles with the script in that image, and
+# no release publishes it any more: new tables would stay without grants and the app would fail on them after the
+# start. So the update stops here, while the old release still runs.
+if grep -q '^[^#]*{POSTGRES_IMAGE' compose.yaml 2>/dev/null; then
+  echo "[image] compose.yaml still names POSTGRES_IMAGE, an image that gets no updates any more; nothing changed." >&2
+  echo "        Take over the compose.yaml of this release (UPGRADE.md#eigenes-postgres-image), then run this again." >&2
+  exit 1
+fi
 
-# Check all first, then write all: no half state in .env.
 app=$(verify "$REPO") || exit 1
-postgres=""
-if [ "$own_postgres" = yes ]; then postgres=$(verify "$POSTGRES_REPO") || exit 1; fi
 
 # "<release> <build time>" of an image, empty if it cannot be read (not pulled, built before the file existed).
 version_of() {
@@ -100,11 +100,10 @@ fi
 
 # Through cat instead of mv: .env keeps owner and permissions.
 { [ -f "$ENV_FILE" ] && grep -v -e '^BRICK_IMAGE=' -e '^POSTGRES_IMAGE=' "$ENV_FILE" || true
-  echo "BRICK_IMAGE=$app"; [ -z "$postgres" ] || echo "POSTGRES_IMAGE=$postgres"; } > "$ENV_FILE.new"
+  echo "BRICK_IMAGE=$app"; } > "$ENV_FILE.new"
 cat "$ENV_FILE.new" > "$ENV_FILE"
 rm -f "$ENV_FILE.new"
 echo "[image] checked and written to $ENV_FILE: BRICK_IMAGE=$app"
-[ -z "$postgres" ] || echo "[image] checked and written to $ENV_FILE: POSTGRES_IMAGE=$postgres"
 # An update may need a new secret (last db_system_jobs_password, UPGRADE.md#jobs-systemrolle);
 # compose.yaml does not start without the file. Existing ones stay.
 if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SECRETS/db_system_web_password" ] ||

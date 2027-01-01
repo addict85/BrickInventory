@@ -62,15 +62,10 @@ const record = docker.jobs['github-release'];
 must(json(record.needs) === json(['check', 'promote']), 'the release record does not wait for promote');
 must(json(record.permissions) === json({ contents: 'write' }) && !json(record).includes('secrets.'), 'github-release holds more than contents: write');
 
-// The images start from bases pinned by digest; the app image carries its start scripts.
+// The app image starts from bases pinned by digest and carries its start scripts.
 const froms = file => [...read(file).matchAll(/^FROM\s+(\S+)/gm)].map(m => m[1]);
-for (const [file, base, n] of [
-  ['Web-App/Dockerfile', 'node', 2],
-  ['Web-App/Dockerfile.postgres', 'postgres', 1],
-]) {
-  const f = froms(file);
-  must(f.length === n && f.every(b => new RegExp(`^${base}:[\\w.-]+@sha256:[0-9a-f]{64}$`).test(b)), `${file}: base not by digest: ${f}`);
-}
+const bases = froms('Web-App/Dockerfile');
+must(bases.length === 2 && bases.every(b => /^node:[\w.-]+@sha256:[0-9a-f]{64}$/.test(b)), `Web-App/Dockerfile: base not by digest: ${bases}`);
 // Every container a workflow starts (services, job container, ZAP's image) is pinned by digest too: a
 // moved tag would run foreign code next to the test database or the server under test.
 const DIGEST = /^[\w./-]+(:[\w.-]+)?@sha256:[0-9a-f]{64}$/;
