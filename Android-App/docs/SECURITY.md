@@ -342,9 +342,11 @@ reports “Session expired — please sign in again”. The sign-in date is stor
 R8 shrinks and renames. The own keep rules (`app/proguard-rules.pro`)
 keep only what is reached via reflection or the framework: for workers
 constructor and `doWork()`, and Room's database constructors. The API models
-are renamed; their serializers are kept by the rule of kotlinx.serialization, and
-`tools/apk-check.py` checks on the finished APK that `contract.SetItem` no
-longer appears under its name.
+are renamed but never dropped: Retrofit needs the answer's class even where no
+code reads its fields. Their serializers are kept by the rule of
+kotlinx.serialization, and `tools/apk-check.py` checks on the finished APK that
+`contract.SetItem` no longer appears under its name and that every server call
+still knows its answer type.
 
 **PDFs in an isolated process:** `PdfRenderer` (pdfium) runs only in
 `ui/pdf/PdfRenderService`, a service with `isolatedProcess`: without

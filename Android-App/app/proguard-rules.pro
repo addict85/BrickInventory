@@ -4,6 +4,10 @@
 # API models are renamed like any class: JSON field names live in the generated serializer,
 # and kotlinx-serialization-core's own R8 rule keeps Companion, serializer() and INSTANCE.
 # tools/apk-check.py checks on the finished APK that a model is renamed.
+# The classes themselves stay: Retrofit reads a call's answer type from the generic signature, and its
+# own rule keeps only Response<…> around it. An answer whose fields nobody reads was dropped, the type
+# became Object, and the call failed on the device before anything was sent (apk-check.py, point 5).
+-keep,allowobfuscation,allowoptimization @kotlinx.serialization.Serializable class ch.brickinventoryapp.contract.**
 
 # Navigation loads a route's enum field type by name (Class.forName); renamed, it is not found.
 # core-model and core-ui-state are pure Kotlin and have no @Keep.

@@ -14,6 +14,8 @@
  *   G  releaseSessionLock no longer called → red the same test (the lock stays with the preview connection)
  *   H  createMay without `gen !== '0'` → red “gen=0 creates nothing”
  *   I  the catalog tile asks with imgUrl(…, true) instead of 'only' → red “the UI asks for the preview”
+ *   J  both callers of queueThumb put it off by 100 ms (a slow runner) → stays green; with a queue() that creates a
+ *      null stand-in it is red: “a tile wall …” (no preview was made) and both tests of the queue and the lock
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,7 +28,14 @@ process.env.APP_ROOT = root;
 process.env.IMAGE_FETCHES_PER_MINUTE = '1000';
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 const express = require('express');
-const { buildAndRequire, testData, testAccess, replaceServices, testServices } = require('../helpers/sources');
+const {
+  buildAndRequire,
+  testData,
+  testAccess,
+  testContext,
+  replaceServices,
+  testServices,
+} = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { httpsStub } = require('../helpers/https-stub');
@@ -52,6 +61,13 @@ app.use((req, _res, next) => {
 });
 app.get('/p', (req, res) => _req('src/images/http/imageProxy.js').passThroughImage(testServices(), req, res));
 const srv = app.listen(0);
+/** The app's preview queue. Whoever asks first creates it, for good: a stand-in made here broke every later
+ * preview, so asking before the app did is an error. */
+const queue = () =>
+  testContext('images').compartments.slot('thumbnails', () => {
+    throw new Error('the app has not queued a preview yet');
+  });
+const idle = () => queue().running === 0 && queue()._thumbQueue.length === 0;
 /** @param {string} u */
 const proxied = u => `http://127.0.0.1:${portOf(srv)}/p?thumb=1&url=${encodeURIComponent(u)}`;
 
@@ -92,11 +108,9 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
   });
   const get = () => fetch(proxied(u)).then(async r => Buffer.from(await r.arrayBuffer()));
 
-  const queue = () =>
-    require('../helpers/sources')
-      .testContext('images')
-      .compartments.slot('thumbnails', () => /** @type {null} */ (null));
-  const drained = () => until(() => !queue() || (queue().running === 0 && queue()._thumbQueue.length === 0), 10000);
+  // The file comes first: the answer can arrive before the app queues its preview, and an empty queue
+  // would then look finished.
+  const drained = () => until(() => fs.existsSync(thumbFile) && idle(), 10000);
   // The first request fills the disk cache (and queues its own preview, which is removed again).
   assert.ok((await get()).equals(IMAGE));
   assert.ok(await until(() => fs.existsSync(cacheFile)), 'not cached');
@@ -123,13 +137,7 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
     await Promise.all(Array.from({ length: 6 }, get));
     assert.ok(await until(() => fs.existsSync(thumbFile), 30000), 'no preview was made');
     // Until the background queue is empty: only then would a second preview have been written.
-    const queue = require('../helpers/sources')
-      .testContext('images')
-      .compartments.slot('thumbnails', () => /** @type {null} */ (null));
-    assert.ok(
-      await until(() => queue.running === 0 && queue._thumbQueue.length === 0, 30000),
-      'the queue does not drain',
-    );
+    assert.ok(await until(idle, 30000), 'the queue does not drain');
     assert.equal(renames.filter(r => r === thumbFile).length, 1, renames.join('\n'));
   });
 });
@@ -197,16 +205,12 @@ test('one preview at a time, at most 40 waiting, gen=0 creates nothing', { concu
   // Small on purpose: the test counts parallel previews, not their size; 40 large ones under
   // coverage on the CI runner took longer than the 60 s test timeout.
   await sharp({ create: { width: 400, height: 300, channels: 4, background: '#884422' } }).toFile(src);
-  const queue = () =>
-    require('../helpers/sources')
-      .testContext('images')
-      .compartments.slot('thumbnails', () => /** @type {null} */ (null));
   const { queueThumb } = _req('src/images/proxyThumbs.js');
   let most = 0,
     waiting = 0;
   for (let i = 0; i < 60; i++) queueThumb(src, path.join(dir, `t${i}_thumb.jpg`));
   waiting = queue()._thumbQueue.length;
-  while (queue().running > 0 || queue()._thumbQueue.length > 0) {
+  while (!idle()) {
     most = Math.max(most, queue().running);
     await new Promise(r => setImmediate(r));
   }
@@ -227,7 +231,7 @@ test('one preview at a time, at most 40 waiting, gen=0 creates nothing', { concu
   await fetch(gen0).then(r => r.arrayBuffer());
   assert.ok(await until(() => fs.existsSync(cacheFile)), 'not cached');
   await fetch(gen0).then(r => r.arrayBuffer());
-  await until(() => queue().running === 0 && queue()._thumbQueue.length === 0);
+  await until(idle);
   await t.test('gen=0 creates nothing', () => assert.equal(fs.existsSync(`${cacheFile}_thumb.jpg`), false));
 });
 
