@@ -60,12 +60,13 @@ for i in $(seq 1 30); do
   sleep 1
 done
 
-# lighthouse-collect.js measures every page five times (numberOfRuns) and prints the medians. A run Lighthouse
+# lighthouse-collect.js measures every page five times (numberOfRuns), fifteen times where the blocking time
+# lies near its budget, and prints the medians. A run Lighthouse
 # aborts without a value (NO_NAVSTART, a trace it could not record) is repeated there instead of ending the
 # job. For the phone it also measures the runner's speed around every run and judges the run with the CPU
 # multiplier that belongs to it, so the phone is as fast on every runner; a runner it cannot judge ends the
 # job red and says so.
-# Every metric is asserted on its own median over the five runs ("median" in the configurations): the single
+# Every metric is asserted on its own median over all runs of the page ("median" in the configurations): the single
 # median run let one slow run decide its TBT.
 failed=0
 for profile in lighthouserc.json lighthouserc.mobile.json; do

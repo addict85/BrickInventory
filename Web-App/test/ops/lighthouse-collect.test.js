@@ -3,7 +3,7 @@
 /**
  * The phone of the mobile Lighthouse check is as fast on every CI runner (.github/scripts/lighthouse-collect.js):
  * the CPU multiplier follows the speed measured around each run, a run during which the speed changed is
- * repeated, and a runner out of range ends red. Chrome and LHCI are stand-ins with given speeds; one test
+ * repeated, a runner out of range ends red, and a page near its budget is measured more often. Chrome and LHCI are stand-ins with given speeds; one test
  * measures in the real Chrome.
  *
  * Counter-checks (measured 25.12.2026, each alone):
@@ -15,6 +15,7 @@
  *   E  the speed counts at most as the reference → red “a fast runner gets a higher multiplier, or the check
  *      would be easier there”
  *   F  --disable-renderer-backgrounding taken off the probe's Chrome → red “the probe measures in the foreground”
+ *   G  only medians above the budget are measured again → red “a page near its budget gets three times the runs”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,6 +26,7 @@ const { SCRIPTS, scratch, fakeBin } = require('../helpers/workflows');
 const { chrome } = require('../helpers/app-browser');
 
 const URLS = ['https://localhost:3443/?page=parts#/teile'];
+const ASSERT = { assertions: { 'total-blocking-time': ['error', { maxNumericValue: 200 }] } };
 
 /**
  * Runs the script with a Chrome that reports `speeds` one after the other (the last one stays) and an LHCI
@@ -38,7 +40,10 @@ function collect(t, { speeds, at, runs = 3, throttlingMethod = 'simulate', faili
   const config = path.join(dir, 'phone.json');
   const settings =
     throttlingMethod === 'simulate' ? { throttlingMethod, throttling: { cpuSlowdownMultiplier: 4 } } : {};
-  fs.writeFileSync(config, JSON.stringify({ ci: { collect: { url: URLS, numberOfRuns: runs, settings } } }));
+  fs.writeFileSync(
+    config,
+    JSON.stringify({ ci: { collect: { url: URLS, numberOfRuns: runs, settings }, assert: ASSERT } }),
+  );
   fs.writeFileSync(path.join(dir, 'speeds'), `${speeds.join('\n')}\n`);
   const report = {
     environment: { benchmarkIndex: 2222 },
@@ -139,6 +144,16 @@ test('a run during which the runner changed its speed is repeated', t => {
   assert.match(restless.log, /::error title=Lighthouse: runner not judgeable::parts: in 6 runs the speed changed/);
 });
 
+test('a page near its budget gets three times the runs, whether under or over it', t => {
+  const runs = (/** @type {number} */ tbt) =>
+    collect(t, { speeds: [2600], runs: 1, audits: { 'total-blocking-time': { numericValue: tbt } } }).multipliers
+      .length;
+  assert.equal(runs(250), 3, 'just over the budget');
+  assert.equal(runs(150), 3, 'just under: a lucky draw hides a slow page as well');
+  assert.equal(runs(139), 1, 'clearly fast');
+  assert.equal(runs(261), 1, 'clearly slow: no second chance');
+});
+
 // Chrome decides by chance which start counts as background, so a measurement would only be red now and then.
 test('the probe measures in the foreground', t => {
   assert.match(collect(t, { speeds: [2600], runs: 1 }).chromeFlags, /--disable-renderer-backgrounding/);
@@ -146,7 +161,7 @@ test('the probe measures in the foreground', t => {
 
 test('speed and multiplier stand beside the medians, desktop stays uncorrected', t => {
   const phone = collect(t, { speeds: [2080] });
-  assert.match(phone.summary, /\| parts \| 2000 \| 100 \| 0\.000 \| 2080 \| 3\.2 \|/);
+  assert.match(phone.summary, /\| parts \| 3 \| 2000 \| 100 \| 0\.000 \| 2080 \| 3\.2 \|/);
   assert.match(phone.log, /parts: runner speed index 2080, 2080, 2080 .*, CPU multiplier 3\.2, .*TBT 100 ms/);
   const desktop = collect(t, { speeds: [900], throttlingMethod: 'preset' });
   assert.equal(desktop.status, 0);

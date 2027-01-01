@@ -27,6 +27,7 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 - Coming back to a long list of tiles (parts, minifigures) from another page, the row that had just scrolled behind the
   header no longer comes out again.
+- The pages appear faster at the start: the browser no longer searches for a system font for every font size.
 
 ## [2.6.1] - 2026-12-31
 

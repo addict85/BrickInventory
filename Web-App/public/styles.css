@@ -38,7 +38,7 @@
       /* Background of the login and startup screens: its own variable, because both stand before the login and
          must still follow the global theme. */
       --screen-bg:#fff;
-      --font:'Plus Jakarta Sans',sans-serif;--mono:'JetBrains Mono',monospace;
+      --font:'Plus Jakarta Sans','Plus Jakarta Sans Ext',sans-serif;--mono:'JetBrains Mono','JetBrains Mono Ext',monospace;
       --rad:10px;
       --sh0:0 1px 3px rgba(15,23,42,.07),0 1px 2px rgba(15,23,42,.05);
       --sh1:0 4px 12px rgba(15,23,42,.08),0 1px 4px rgba(15,23,42,.04);

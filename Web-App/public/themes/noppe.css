@@ -7,7 +7,7 @@
    unlike "farbfaecher"). Tables stay quiet: white with grey dividers. */
 
 [data-theme="noppe"],[data-theme="hochglanz"]{
-  --font:'Nunito','Plus Jakarta Sans',system-ui,sans-serif;
+  --font:'Nunito','Nunito Ext','Plus Jakarta Sans','Plus Jakarta Sans Ext',system-ui,sans-serif;
 
   --bg:#eef1f6;
   --sur:#ffffff;

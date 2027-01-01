@@ -27,6 +27,7 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 - Wer von einer anderen Seite zu einer langen Liste mit Kacheln zurückkehrt (Teile, Minifiguren), sieht die Reihe nicht
   mehr, die zuvor gerade hinter der Kopfzeile verschwunden war.
+- Die Seiten erscheinen beim Start schneller: Der Browser sucht nicht mehr für jede Schriftgrösse eine Systemschrift.
 
 ## [2.6.1] - 2026-12-31
 
