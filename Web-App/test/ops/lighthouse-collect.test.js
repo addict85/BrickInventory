@@ -14,6 +14,7 @@
  *   D  `plain` leaves line breaks and `::` in → red “text from a report cannot give the workflow a command”
  *   E  the speed counts at most as the reference → red “a fast runner gets a higher multiplier, or the check
  *      would be easier there”
+ *   F  --disable-renderer-backgrounding taken off the probe's Chrome → red “the probe measures in the foreground”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -52,7 +53,7 @@ function collect(t, { speeds, at, runs = 3, throttlingMethod = 'simulate', faili
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report));
   const speed = `s=$(sed -n "$(wc -l < "${dir}/probes")p" "${dir}/speeds"); s=\${s:-$(tail -n 1 "${dir}/speeds")}`;
   const bin = fakeBin(t, {
-    chrome: `echo x >> "${dir}/probes"\n${speed}\necho "<title>index=1,$s,$s,9999</title>"`,
+    chrome: `echo "$*" > "${dir}/chrome-flags"; echo x >> "${dir}/probes"\n${speed}\necho "<title>index=1,$s,$s,9999</title>"`,
     npx: `for a in "$@"; do case "$a" in
   --gather-mode=*) recording=\${a#*=} ;; --audit-mode=*) judged=\${a#*=} ;;
   --cli-flags-path=*) flags=\${a#*=} ;; --output-path=*) file=\${a#*=} ;;
@@ -88,7 +89,9 @@ jq --argjson s "${at ?? '$s'}" '{ settings: ., BenchmarkIndex: $s }' "$flags" > 
     .map(
       f => JSON.parse(fs.readFileSync(path.join(reports, f), 'utf8')).configSettings.throttling.cpuSlowdownMultiplier,
     );
+  const flags = path.join(dir, 'chrome-flags');
   return {
+    chromeFlags: fs.existsSync(flags) ? fs.readFileSync(flags, 'utf8') : '',
     status: r.status,
     log: r.stdout + r.stderr,
     summary: fs.existsSync(summary) ? fs.readFileSync(summary, 'utf8') : '',
@@ -134,6 +137,11 @@ test('a run during which the runner changed its speed is repeated', t => {
   const restless = collect(t, { speeds: Array.from({ length: 40 }, (_, i) => (i % 2 ? 1200 : 2600)) });
   assert.equal(restless.status, 1, 'a runner that never settles passed');
   assert.match(restless.log, /::error title=Lighthouse: runner not judgeable::parts: in 6 runs the speed changed/);
+});
+
+// Chrome decides by chance which start counts as background, so a measurement would only be red now and then.
+test('the probe measures in the foreground', t => {
+  assert.match(collect(t, { speeds: [2600], runs: 1 }).chromeFlags, /--disable-renderer-backgrounding/);
 });
 
 test('speed and multiplier stand beside the medians, desktop stays uncorrected', t => {

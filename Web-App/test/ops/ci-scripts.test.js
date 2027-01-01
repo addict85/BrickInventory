@@ -23,6 +23,7 @@
  *      key nothing is signed”;
  *      env-protected.sh without the `$WAIT` condition → red “a wait timer of 30 minutes stands in for a second
  *      reviewer”
+ *   M  newest-shards.sh: `sort -n` → `sort` → red “the newest attempt of every shard stays”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -260,5 +261,18 @@ test('the pinned images of compose.yaml and Dockerfile.postgres are read for the
   assert.ok(
     images.every((/** @type {string} */ i) => /@sha256:[0-9a-f]{64}$/.test(i)),
     images.join(', '),
+  );
+});
+
+test('of a shard run again only the newest result counts', t => {
+  const cwd = W.scratch(t, 'shards-');
+  for (const d of ['web-shard-1-1', 'web-shard-5-9', 'web-shard-5-10', 'web-shard-15-1'])
+    fs.mkdirSync(path.join(cwd, 'shards', d), { recursive: true });
+  const r = W.runScript(t, 'newest-shards.sh', { cwd, args: ['shards'] });
+  assert.equal(r.status, 0, r.log);
+  assert.deepEqual(
+    fs.readdirSync(path.join(cwd, 'shards')).sort(),
+    ['web-shard-1-1', 'web-shard-15-1', 'web-shard-5-10'],
+    'the newest attempt of every shard stays',
   );
 });

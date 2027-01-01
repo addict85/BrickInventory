@@ -183,13 +183,16 @@ function wanted(w, { origin, lo, hi }) {
   return cappedRows(w.rowStart, band.u0, band.u1, rowAt(w, (lo + hi) / 2 - origin), MAX_DRAWN);
 }
 
-/** The first and last entry the band shows, from the row offsets (no layout of undrawn rows needed).
+/** The first and last entry the band shows, from the row offsets (no layout of undrawn rows needed). A row's
+ * offsets include the gap below it: a row of tiles that ended behind the bar with only its gap in view
+ * counted as the first one, and a list returning to its place brought that row out again.
  * @param {Win} w @param {Geometry} [g] read before the last draw: scroll anchoring keeps the drawn rows in place.
  * @returns {[number, number]} */
 function inView(w, g) {
   if (!active(w)) return entriesInBand(drawn(w), visibleBand(w.container));
   const { origin, lo, hi, covered } = g ?? geometry(w);
-  const top = rowAt(w, Math.max(0, Math.max(lo, covered) - origin));
+  const gap = cssPx(w.container, 'rowGap');
+  const top = rowAt(w, Math.max(0, Math.max(lo, covered) + gap + 1 - origin));
   const bottom = rowAt(w, Math.max(0, hi - origin - 1));
   const last = Math.min(w.count, w.rowStart[Math.min(rowCount(w), bottom + 1)] ?? 0) - 1;
   return [w.rowStart[top] ?? 0, Math.max(0, last)];

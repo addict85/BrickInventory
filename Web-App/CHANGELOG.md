@@ -23,6 +23,11 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Fixed
+
+- Coming back to a long list of tiles (parts, minifigures) from another page, the row that had just scrolled behind the
+  header no longer comes out again.
+
 ## [2.6.1] - 2026-12-31
 
 ### Fixed

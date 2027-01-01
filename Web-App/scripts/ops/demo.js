@@ -226,6 +226,17 @@ async function withSecondFactor(/** @type {any} */ _req, /** @type {number} */ u
   });
 }
 
+/** The settings of the jobs with a time of day (src/catalogSync, src/vouchers, src/externalSources). */
+const DAILY_TIMES = ['job_time_csv_sync', 'job_time_voucher_balances', 'job_time_brickset_retry'];
+
+/** The minute before `now` as a time of day, so that a daily job comes only tomorrow. With the preset of 03:00
+ * a demo running over that hour replaced its invented catalogue by Rebrickable's whole one, and Lighthouse
+ * measured the catalogue page in the middle of the import. @param {Date} now */
+function justPassed(now) {
+  const t = new Date(now.getTime() - 60_000);
+  return [t.getHours(), t.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+}
+
 /** Jobs that would fetch the full catalogue from Rebrickable at the first start count as done today. */
 async function markCatalogSynced(/** @type {any} */ db) {
   await db.run(`INSERT INTO global_settings (key, value) VALUES ('einrichtung_erledigt', '1')
@@ -235,6 +246,11 @@ async function markCatalogSynced(/** @type {any} */ db) {
       `INSERT INTO run_state (key, value) VALUES ($1, to_char(NOW(), 'YYYY-MM-DD'))
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       [k],
+    );
+  for (const k of DAILY_TIMES)
+    await db.run(
+      `INSERT INTO global_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [k, justPassed(new Date())],
     );
 }
 
@@ -372,3 +388,5 @@ if (require.main === module)
     console.error(e.stack || e.message);
     process.exit(1);
   });
+
+module.exports = { justPassed };

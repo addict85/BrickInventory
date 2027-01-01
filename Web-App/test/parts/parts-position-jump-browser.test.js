@@ -12,6 +12,8 @@
  *   D  openParts() always calls loadBothLists() → red: “back from a detail and from another tab …” (the
  *      list loaded again)
  *   E  the pager's cursor not taken from next_cursor (list-pager.js) → red: “the jump …” (the second page never asked)
+ *   F  inView() without the gap between rows → red: “back from a detail and from another tab …” (the row
+ *      above, already behind the bar, comes out again)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -37,9 +39,11 @@ const colors = [...new Set(all.map(p => p.color_name))].map(c => ({ color_name: 
 const LATE = /** @type {string} */ (all[2 * PAGE + 10 * GROUP]?.color_name);
 
 const CARDS = `[...document.querySelectorAll('#parts-main .parts-list .part-card')]`;
-/** The first card in view below the sticky header and the tab bar under it. */
-const FIRST_IN_VIEW = `(() => { const nav = document.querySelector('nav').getBoundingClientRect();
-  const top = Math.max(document.querySelector('header').getBoundingClientRect().bottom, nav.top < 200 ? nav.bottom : 0);
+/** Where the sticky header and the tab bar under it end. */
+const EDGE = `(() => { const nav = document.querySelector('nav').getBoundingClientRect();
+  return Math.max(document.querySelector('header').getBoundingClientRect().bottom, nav.top < 200 ? nav.bottom : 0); })()`;
+/** The first card in view below them. */
+const FIRST_IN_VIEW = `(() => { const top = ${EDGE};
   return ${CARDS}.find(c => c.getBoundingClientRect().bottom > top + 1)?.dataset.arg2 ?? null; })()`;
 
 test("parts list: position, bounded window, colour jump and the reader's place", {
@@ -130,6 +134,11 @@ test("parts list: position, bounded window, colour jump and the reader's place",
   await t.test('back from a detail and from another tab, the place stays', async () => {
     await b.evaluate(`scrollTo(0, document.documentElement.scrollHeight / 3); true`);
     await settle();
+    // The hardest place: the first row of a group just behind the bar, only the gap below it in view.
+    await b.evaluate(`(() => { const edge = ${EDGE};
+      const card = ${CARDS}.find(c => c.getBoundingClientRect().top > edge && Number(c.dataset.arg2.slice(1)) % ${GROUP} === 0);
+      scrollBy(0, card.getBoundingClientRect().bottom + 6 - edge); return true; })()`);
+    await settle();
     const before = await settled(FIRST_IN_VIEW);
     assert.ok(before, 'a card in view');
     await b.evaluate(`document.querySelector('#parts-main .part-card[data-arg2="${before}"]').click(); true`);
@@ -146,8 +155,8 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await b.evaluate(`history.back(); true`);
     await until(`document.getElementById('tab-parts')?.classList.contains('active')`, 'the parts again');
     await settle();
-    assert.equal(await settled(FIRST_IN_VIEW), before, 'after another tab');
     // Nothing changed meanwhile: the list stays as it was instead of loading again from its top.
     assert.equal(await b.evaluate(fetched), pagesBefore, 'after another tab the list loaded again');
+    assert.equal(await settled(FIRST_IN_VIEW), before, 'after another tab');
   });
 });

@@ -23,6 +23,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Behoben
+
+- Wer von einer anderen Seite zu einer langen Liste mit Kacheln zurückkehrt (Teile, Minifiguren), sieht die Reihe nicht
+  mehr, die zuvor gerade hinter der Kopfzeile verschwunden war.
+
 ## [2.6.1] - 2026-12-31
 
 ### Behoben
