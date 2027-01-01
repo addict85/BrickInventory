@@ -85,7 +85,9 @@ function benchmark() {
   document.title = `index=${rounds.map(Math.round).join(',')}`;
 }
 
-/** The host's speed now, in the Chrome that Lighthouse uses. */
+/** The host's speed now, in the Chrome that Lighthouse uses. Without the flag Lighthouse sets as well, Chrome
+ * treats the page as a background one in some starts; V8 then leaves its loops half compiled, the speed reads
+ * as half, and a steady host looks like one that changed. */
 function hostIndex() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'host-speed-'));
   try {
@@ -93,7 +95,14 @@ function hostIndex() {
     fs.writeFileSync(page, `<!doctype html><title></title><script>(${benchmark})()</script>`);
     const r = spawnSync(
       process.env.CHROME_PATH || 'google-chrome',
-      ['--headless=new', '--no-sandbox', `--user-data-dir=${path.join(dir, 'profile')}`, '--dump-dom', `file://${page}`],
+      [
+        '--headless=new',
+        '--no-sandbox',
+        '--disable-renderer-backgrounding',
+        `--user-data-dir=${path.join(dir, 'profile')}`,
+        '--dump-dom',
+        `file://${page}`,
+      ],
       { encoding: 'utf8', timeout: 120_000 },
     );
     const rounds = /index=\d+,(\d+),(\d+),(\d+)/.exec(r.stdout ?? '');
