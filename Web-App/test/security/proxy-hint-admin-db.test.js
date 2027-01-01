@@ -1,5 +1,5 @@
 /**
- * The hint about a proxy in front of Caddy (all clients with one address) does
+ * The hint about a second proxy (all clients with one address) does
  * not only stand in the log: GET /api/v2/admin/jobs carries it for admins, and
  * the background jobs show it (proxy-hint-ui.test.js).
  *

@@ -14,7 +14,7 @@ body:
         - Web app / server
         - Android app
         - Both apps
-        - Operation (Docker, Caddy, backup, scripts)
+        - Operation (Docker, backup, scripts)
     validations:
       required: true
   - type: textarea

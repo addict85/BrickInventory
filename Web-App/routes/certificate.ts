@@ -26,7 +26,7 @@ export function buildCertificateRouter(config: Pick<AppConfig, 'caCertificate'>)
     res.set(
       'X-Fingerabdruck-Pruefen',
       'SHA-256 vor dem Installieren mit der angemeldeten Web-Oberflaeche ' +
-        '(Einstellungen > Server-Zertifikat) oder dem Protokoll von Caddy vergleichen',
+        '(Einstellungen > Server-Zertifikat) vergleichen',
     );
     res.type('application/x-x509-ca-cert').send(state.pem);
   });

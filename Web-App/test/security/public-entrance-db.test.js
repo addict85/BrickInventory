@@ -1,24 +1,22 @@
 /**
  * Open without login at the entrance (`access` 'public' or 'guest' in src/contract, OPEN_ROUTES in
  * src/account/http/entry.ts) is exactly what the app calls before it has a token (`without_token` in
- * shared/app-interface.json), plus named exceptions; Caddy buffers each open POST as a sign-in path.
+ * shared/app-interface.json), plus named exceptions; in operation the app limits every open POST per address.
  * The app's "No" on the QR screen (POST /auth/qr-login/discard) comes without session and token.
  *
  * Counter-checks (measured 22.11.2026 on the hand list the contract's `access` replaced, each on its own):
  *   A  POST /auth/qr-login/discard closed (`access: 'login'`) → red: “the app's No
  *      without session is stored” (401 instead of 200) and “the app's sign-in screen calls
  *      only open routes” (verwerfen missing)
- *   B  '/api/v2/auth/cancel-takeover' removed from the Caddyfile matcher → red:
- *      “Caddy buffers every open POST” (missing in Caddy)
+ *   B  openPostLimit() no longer mounted in startup/app.ts → red: “in operation every open POST is
+ *      limited per address” (the 121st request is answered like the first)
  *   C  a POST that needs a login opened (`access: 'public'`) → red: “every open route
- *      is named” and “Caddy buffers every open POST” (an open route nobody calls without login)
+ *      is named” (an open route nobody calls without login)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -30,7 +28,6 @@ const { testServer } = require('../helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
-const WEB = path.join(__dirname, '..', '..');
 const { OPEN_ROUTES, isPublicRoute } = _req('src/account/http/entry.js');
 /** What the app needs from the server, generated from its source (Android-App/tools/contract). */
 const APP = require('../helpers/contract').appInterface();
@@ -117,51 +114,23 @@ test("the app's sign-in screen calls only open routes, and every open route is n
     if (who === 'app') assert.ok(app.has(r), `the app does not call ${r}`);
 });
 
-const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
-if (!CADDY && process.env.REQUIRE_CADDY === '1') throw new Error('REQUIRE_CADDY=1, but no Caddy (CADDY_BIN)');
-
-/** The Caddyfile as Caddy itself reads it (`caddy adapt` to its JSON configuration). */
-function caddyConfig() {
-  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'caddy-adapt-'));
-  try {
-    const r = spawnSync(CADDY, ['adapt', '--config', path.join(WEB, 'Caddyfile'), '--adapter', 'caddyfile'], {
-      encoding: 'utf8',
-      env: {
-        PATH: process.env.PATH,
-        XDG_DATA_HOME: home,
-        XDG_CONFIG_HOME: home,
-        BRICK_HOST: 'nas.example.lan',
-        BRICK_BASE_URL: 'https://nas.example.lan',
-        BRICK_TLS_ISSUER: 'internal',
-        BRICK_TLS_OPTIONS: 'sign_with_root',
-      },
-    });
-    assert.equal(r.status, 0, r.stderr);
-    return JSON.parse(r.stdout);
-  } finally {
-    fs.rmSync(home, { recursive: true, force: true });
-  }
-}
-
-test('Caddy buffers every open POST as a sign-in path', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }, () => {
-  /** Every route whose matcher takes POST with a path list, and the size limit of its handler. */
-  /** @type {{ paths: string[], limit: string }[]} */
-  const found = [];
-  /** A node of the adapted Caddy JSON. @param {Record<string, any>} o */
-  const walk = o => {
-    if (Array.isArray(o)) return o.forEach(walk);
-    if (!o || typeof o !== 'object') return;
-    for (const m of Array.isArray(o.match) ? o.match : [])
-      if (m.method?.includes('POST') && m.path) found.push({ paths: m.path, limit: JSON.stringify(o.handle) });
-    Object.values(o).forEach(walk);
-  };
-  walk(caddyConfig());
-  assert.equal(found.length, 1, `sign-in matchers: ${found.length}`);
-  assert.match(found[0].limit, /"handler":"request_body","max_size":16000/, 'the sign-in paths are not limited');
-  const open = OPEN_ROUTES.filter((/** @type {string} */ r) => r.startsWith('POST ')).map(
-    (/** @type {string} */ r) => `/api/v2${r.slice(5)}`,
+test('in operation every open POST is limited per address, all of them together', { timeout: 60_000 }, async t => {
+  if (!(await dataOrSkip(t, _req))) return;
+  const { base } = testServer(_req, { t, config: { operation: true } });
+  const address = `${base.replace('localhost', '127.0.0.1')}/api/v2`;
+  const posts = OPEN_ROUTES.filter((/** @type {string} */ r) => r.startsWith('POST ')).map((/** @type {string} */ r) =>
+    r.slice(5),
   );
-  assert.deepEqual([...found[0].paths].sort(), [...open].sort());
+  // No content type, no body: every route refuses it on its own, so nothing is stored.
+  const send = (/** @type {string} */ path) => fetch(`${address}${path}`, { method: 'POST' });
+  for (let i = 0; i < 120; i++) assert.notEqual((await send('/auth/logout')).status, 429, `request ${i + 1}`);
+  for (const path of posts) {
+    const r = await send(path);
+    assert.equal(r.status, 429, path);
+    assert.equal((await r.json()).code, 'too_many_requests');
+  }
+  assert.equal((await fetch(`${address}/auth/me`)).status, 200, 'reading stays open');
+  assert.equal((await send('/sets')).status, 401, 'a route behind the sign-in has its own limits');
 });
 
 test("the app's No without session is stored", { concurrency: 1, timeout: 60_000 }, async t => {

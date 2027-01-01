@@ -3,10 +3,10 @@ Breaks: the public name is accepted
 Red: the public name is refused
 
 diff --git a/Web-App/src/infra/configFields.ts b/Web-App/src/infra/configFields.ts
-index a4d67bf..d47d8d1 100644
+index 32eb111a4..25d6d6c23 100644
 --- a/Web-App/src/infra/configFields.ts
 +++ b/Web-App/src/infra/configFields.ts
-@@ -146,7 +146,7 @@ export function checkHstsPreload(
+@@ -160,7 +160,7 @@ export function checkHstsPreload(
  export function proofAddress(env: Environment, basis: string | null, error: string[]) {
    const asked = readVariable(env, 'TLS_PROOF_ADDRESS', addressOrOff, caddyAddress(env), error);
    const name = asked && !net.isIP(asked.host) ? asked.host.toLowerCase() : null;

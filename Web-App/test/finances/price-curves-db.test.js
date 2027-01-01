@@ -139,7 +139,16 @@ test('price_curves follows the price histories', { concurrency: 1, timeout: 90_0
       await same('a price corrected');
       await db.run(`UPDATE ${table} SET ${columns[0]} = '${OTHER}' WHERE ${named} AND ${on(3)}`, of(ITEM));
       await same('a price moved to another number');
-      await db.run(`DELETE FROM ${table} WHERE ${named} AND ${on(1)}`, of(ITEM));
+      // Not its month's last price, which the months hold as well: on the first of a month yesterday's would be.
+      const { changes } = await db.run(
+        `DELETE FROM ${table} WHERE ${named} AND recorded_at = (
+           SELECT max(at) FROM (
+             SELECT recorded_at AS at, lead(recorded_at) OVER (ORDER BY recorded_at) AS next
+               FROM ${table} WHERE ${named} AND avg_price > 0) r
+            WHERE at >= NOW() - interval '35 days' AND date_trunc('month', next) = date_trunc('month', at))`,
+        of(ITEM),
+      );
+      assert.equal(changes, 1);
       await same('a price of the last weeks deleted');
       await db.run(`DELETE FROM ${table} WHERE ${named} AND recorded_at < NOW() - interval '100 days'`, of(ITEM));
       await same('the oldest prices deleted');

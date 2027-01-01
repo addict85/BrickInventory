@@ -21,9 +21,9 @@ export default {
   'es.step.source': 'Rebrickable-Schlüssel hinterlegt',
   'es.hint.database': 'PostgreSQL läuft nicht oder die Zugangsdaten stimmen nicht.',
   'es.hint.basis_url': 'Ohne APP_BASE_URL enthalten Mails keine Links; Passkeys und QR-Code der App sind aus.',
-  'es.hint.https': 'Ohne TLS reisen Passwörter im Klartext. Bitte Caddy aus compose.yaml mitverwenden.',
+  'es.hint.https': 'Ohne TLS reisen Passwörter im Klartext. Stelle einen Reverse-Proxy mit HTTPS vor die App.',
   'es.hint.ca':
-    'Caddy legt das Zertifikat beim ersten Start an. Es muss auf jedem Gerät installiert werden — siehe unten.',
+    'In CA_CERTIFICATE steht ein Pfad, aber dort liegt kein lesbares Zertifikat. Lege das Wurzelzertifikat deiner eigenen Zertifizierungsstelle dorthin.',
   'es.hint.account':
     'Der erste Administrator entsteht beim Start; sein Passwort steht einmalig in keys/start-password/admin.txt und muss ersetzt werden.',
   'es.hint.source': 'Ohne Rebrickable-Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.',
@@ -31,8 +31,8 @@ export default {
   'es.ca_hint':
     'Der Server verschlüsselt mit einer eigenen Zertifizierungsstelle. Damit Browser und App ihm vertrauen, muss ihr Zertifikat einmal je Gerät installiert werden.',
   'es.ca_fp':
-    'SHA-256-Fingerabdruck des Zertifikats. Vor dem Installieren mit dem Wert vergleichen, den das Gerät zeigt, und mit dem im Protokoll des Servers.',
-  'es.ca_none': 'Kein Wurzelzertifikat eingerichtet (CA_CERTIFICATE fehlt).',
+    'SHA-256-Fingerabdruck des Zertifikats. Vor dem Installieren mit dem Wert vergleichen, den das Gerät zeigt, und mit dem der Datei auf dem Server.',
+  'es.ca_none': 'Unter CA_CERTIFICATE liegt kein lesbares Wurzelzertifikat.',
   'es.ca_until': 'Gültig bis {date}.',
   'es.ca_download': 'Zertifikat herunterladen',
   'es.platform_android': 'Android-Gerät',

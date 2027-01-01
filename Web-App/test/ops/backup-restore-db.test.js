@@ -565,7 +565,7 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
       { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: url }, timeout: CALL_DEADLINE },
     );
   const role = () =>
-    spawnSync('sh', [path.join(ROOT, 'postgres', 'app-role.sh')], {
+    spawnSync(process.execPath, [path.join(ROOT, 'dist', 'startup', 'databaseRoles.js')], {
       encoding: 'utf8',
       env: environment,
       timeout: CALL_DEADLINE,
@@ -601,7 +601,7 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
     `#!/bin/sh
 case "$2 $4" in
   exec*) shift 5; unset PGPASSWORD; PGPASSFILE='${path.join(tmp, 'pgpass')}' exec psql "$@" ;;
-  'run db-roles') exec sh '${path.join(ROOT, 'postgres', 'app-role.sh')}' ;;
+  'run db-roles') exec '${process.execPath}' '${path.join(ROOT, 'dist', 'startup', 'databaseRoles.js')}' ;;
   'run migration') cd '${ROOT}' && DATABASE_URL='${dbUrl(target, MIG, environment.DB_MIGRATION_PASSWORD)}' exec '${process.execPath}' dist/startup/migrate.js ;;
   'run '*) echo "unbekannter Dienst $4" >&2; exit 9 ;;
 esac

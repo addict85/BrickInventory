@@ -102,7 +102,7 @@ sie unter *Settings → Environments* und stellt sie so ein:
 | Environment | Wer nutzt sie | *Required reviewers* | *Deployment branches and tags* | *Allow administrators to bypass* |
 | --- | --- | --- | --- | --- |
 | `release` | `android-release.yml` (Bundle signieren, in Play einliefern, Release-Eintrag) | der Inhaber (`addict85`), später zusätzlich eine zweite Person mit *Prevent self-review* | **Selected**, genau eine Regel: Zweig `main` | **aus** |
-| `docker-hub` | `docker-publish.yml` (Image und Caddy-Image) | der Inhaber | **Selected**, genau eine Regel: Zweig `main` | **aus** |
+| `docker-hub` | `docker-publish.yml` (Images) | der Inhaber | **Selected**, genau eine Regel: Zweig `main` | **aus** |
 | `etikett` | `android-tag.yml` (Knopf „Set the tag“) | der Inhaber (empfohlen; der Knopf signiert nichts, setzt aber das Etikett, das einen Release anstösst) | **Selected**, genau eine Regel: Zweig `main` | **aus** |
 
 - **Keine Regel für Etiketten `android-v*`** in diesen Environments: Alle Jobs laufen von

@@ -251,11 +251,11 @@ Further changes of the same round that affect the times under load, not the stat
   order of the date: a deep page costs as much as the first.
 - **CSV import and voucher PDF** parse and unpack without holding the event loop;
   the sampling contract check skips responses above 256 K characters.
-- **Compression** behind Caddy is done by the proxy (`encode zstd gzip`), no longer by the app;
+- **Compression** is done by the app, unless the reverse proxy announces its own with `X-Proxy-Encodes: 1`;
   static files with a content hash in the address are `immutable` for one year.
 
-The load test talks to the app directly, without Caddy: it would therefore measure the app without compression only
-if it sent `X-Proxy-Encodes: 1`. It does not; its times stay comparable with the earlier ones.
+The load test talks to the app directly and does not send that header, so its times include the compression and stay
+comparable with the earlier ones.
 
 ## Measurement of 17 Dec 2026 (performance round)
 

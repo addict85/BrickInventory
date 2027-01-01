@@ -14,7 +14,7 @@ body:
       options:
         - Web app / server
         - Android app
-        - Operation (Docker, Caddy, backup, scripts)
+        - Operation (Docker, backup, scripts)
         - Documentation
     validations:
       required: true

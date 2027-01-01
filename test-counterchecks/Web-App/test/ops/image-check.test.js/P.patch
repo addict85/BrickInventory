@@ -1,0 +1,17 @@
+Counter-check P of Web-App/test/ops/image-check.test.js
+Breaks: nobody is told that the old Caddy container keeps running
+Red: the container of an earlier release
+
+diff --git a/Web-App/scripts/ops/check-image.sh b/Web-App/scripts/ops/check-image.sh
+index 9efa524c7..54adfa75e 100755
+--- a/Web-App/scripts/ops/check-image.sh
++++ b/Web-App/scripts/ops/check-image.sh
+@@ -121,7 +121,7 @@ if [ -n "$files" ] && [ -n "$new" ] && [ "$files" != "${new% *}" ]; then
+ fi
+ # The Caddy container of an earlier release keeps its ports and its address in the network until it is removed,
+ # and the new compose.yaml brings no HTTPS of its own: said before the start, not found out after it.
+-if ! grep -q '^  caddy:' compose.yaml 2>/dev/null && docker container inspect caddy-brickinventory >/dev/null 2>&1; then
++if false && ! grep -q '^  caddy:' compose.yaml 2>/dev/null && docker container inspect caddy-brickinventory >/dev/null 2>&1; then
+   echo "[image] ATTENTION: Caddy is no longer part of BrickInventory. HTTPS now comes from your own reverse proxy;" >&2
+   echo "        set it up first (README.md, “Reverse proxy”; UPGRADE.md#ohne-caddy). Then start with:" >&2
+   echo "        docker compose up -d --remove-orphans" >&2

@@ -73,7 +73,7 @@ test('metrics', { concurrency: 1 }, async t => {
     const { base } = testServer(_req, { t: st });
     assert.equal((await fetch(`${base}/metrics`)).status, 200);
     const proxied = await fetch(`${base}/metrics`, { headers: { 'X-Forwarded-For': '203.0.113.9' } });
-    assert.equal(proxied.status, 404, 'via Caddy (X-Forwarded-For) /metrics stays closed');
+    assert.equal(proxied.status, 404, 'via the proxy (X-Forwarded-For) /metrics stays closed');
     const app = express();
     app.use(metricsEndpoint('geheimes-token'));
     const srv = app.listen(0);

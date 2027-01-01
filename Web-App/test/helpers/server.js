@@ -87,15 +87,16 @@ function sessionRow(pool) {
  * @param {object} [o.session]  is provided as `req.session`
  * @param {{ after: Function }} [o.t]  The test context. If present, the server closes
  *                                itself in the TEARDOWN — even if an assertion fails before.
+ * @param {object} [o.config]  settings that differ from the test configuration, e.g. `operation: true`
  */
-function testServer(_req, { session = {}, t } = {}) {
+function testServer(_req, { session = {}, t, config = {} } = {}) {
   const { testAccess, testData, testServices, liveConfig } = require('./sources');
   const pool = testAccess().systemWebPool;
   const row = sessionRow(testData().pool);
   const posed = asSession(session, row);
   const app = _req('startup/app.js').buildApp({
     pool,
-    config: liveConfig(),
+    config: { ...liveConfig(), ...config },
     sessionSecret: 'test-sitzungsgeheimnis-lang-genug',
     services: testServices(),
     // As express-session: the store holds what the session said at the end of the last request.

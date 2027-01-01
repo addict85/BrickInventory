@@ -1,9 +1,9 @@
 Counter-check A of Web-App/test/ops/tls-proof-address.test.js
-Breaks: Caddy is assumed behind another proxy too
+Breaks: the address of the former Caddy is assumed behind another proxy too
 Red: behind another proxy or without a fixed address
 
 diff --git a/Web-App/src/infra/configFields.ts b/Web-App/src/infra/configFields.ts
-index d216b943..dabea6d2 100644
+index 32eb111a4..602d0eba1 100644
 --- a/Web-App/src/infra/configFields.ts
 +++ b/Web-App/src/infra/configFields.ts
 @@ -80,7 +80,7 @@ const addressOrOff = z.union([

@@ -8,7 +8,7 @@ confidentially via GitHub instead: in the repository under **Security → Report
 
 Helpful details:
 
-- the affected component (web app/server, Android app, operation with Docker/Caddy) and version
+- the affected component (web app/server, Android app, operation with Docker) and version
   or commit,
 - steps to reproduce or a proof of concept,
 - the impact as you assess it.

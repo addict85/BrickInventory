@@ -36,7 +36,7 @@ backup-recipients.txt
 backups/
 pgdata/
 pgdata18/
-# Caddy: CA with its private key, and certificates
+# An installation from before Caddy left may still hold its CA and private keys here
 caddy/
 
 # Logs and local environment

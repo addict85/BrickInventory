@@ -1,7 +1,7 @@
 #!/bin/sh
-# Takes the app, Caddy and PostgreSQL images only as signature-checked digests: a tag can be
-# moved on Docker Hub, a digest cannot. compose.yaml does not start without BRICK_IMAGE,
-# CADDY_IMAGE and POSTGRES_IMAGE (UPGRADE.md#image-digest).
+# Takes the app image only as a signature-checked digest: a tag can be moved on Docker Hub, a
+# digest cannot. compose.yaml does not start without BRICK_IMAGE (UPGRADE.md#image-digest);
+# PostgreSQL's official image is pinned by digest in compose.yaml itself.
 #
 #   sh scripts/ops/check-image.sh     (in the folder with compose.yaml; tag from BRICK_TAG, default latest)
 #
@@ -14,7 +14,6 @@ ALLOW_DOWNGRADE=no
 [ "${1:-}" != "--allow-downgrade" ] || ALLOW_DOWNGRADE=yes
 
 REPO=addict85/brickinventory
-CADDY_REPO=addict85/brickinventory-caddy
 POSTGRES_REPO=addict85/brickinventory-postgres
 IDENTITY='https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main'
 ISSUER='https://token.actions.githubusercontent.com'
@@ -62,10 +61,15 @@ verify() {
   printf '%s@%s\n' "$1" "$digest"
 }
 
+# compat: own-postgres-image - an operator's own compose.yaml from before the roles moved into the app image still
+# runs the database and the role script from our PostgreSQL image, and must get the one of this release.
+own_postgres=no
+if grep -q 'POSTGRES_IMAGE' compose.yaml 2>/dev/null; then own_postgres=yes; fi
+
 # Check all first, then write all: no half state in .env.
 app=$(verify "$REPO") || exit 1
-caddy=$(verify "$CADDY_REPO") || exit 1
-postgres=$(verify "$POSTGRES_REPO") || exit 1
+postgres=""
+if [ "$own_postgres" = yes ]; then postgres=$(verify "$POSTGRES_REPO") || exit 1; fi
 
 # "<release> <build time>" of an image, empty if it cannot be read (not pulled, built before the file existed).
 version_of() {
@@ -95,25 +99,32 @@ if [ -n "$old" ] && [ -n "$new" ] && older "$new" "$old"; then
 fi
 
 # Through cat instead of mv: .env keeps owner and permissions.
-{ [ -f "$ENV_FILE" ] && grep -v -e '^BRICK_IMAGE=' -e '^CADDY_IMAGE=' -e '^POSTGRES_IMAGE=' "$ENV_FILE" || true
-  echo "BRICK_IMAGE=$app"; echo "CADDY_IMAGE=$caddy"; echo "POSTGRES_IMAGE=$postgres"; } > "$ENV_FILE.new"
+{ [ -f "$ENV_FILE" ] && grep -v -e '^BRICK_IMAGE=' -e '^POSTGRES_IMAGE=' "$ENV_FILE" || true
+  echo "BRICK_IMAGE=$app"; [ -z "$postgres" ] || echo "POSTGRES_IMAGE=$postgres"; } > "$ENV_FILE.new"
 cat "$ENV_FILE.new" > "$ENV_FILE"
 rm -f "$ENV_FILE.new"
 echo "[image] checked and written to $ENV_FILE: BRICK_IMAGE=$app"
-echo "[image] checked and written to $ENV_FILE: CADDY_IMAGE=$caddy"
-echo "[image] checked and written to $ENV_FILE: POSTGRES_IMAGE=$postgres"
+[ -z "$postgres" ] || echo "[image] checked and written to $ENV_FILE: POSTGRES_IMAGE=$postgres"
 # An update may need a new secret (last db_system_jobs_password, UPGRADE.md#jobs-systemrolle);
 # compose.yaml does not start without the file. Existing ones stay.
 if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SECRETS/db_system_web_password" ] ||
   [ ! -s "$SECRETS/db_jobs_password" ] || [ ! -s "$SECRETS/db_system_jobs_password" ]; }; then
   sh "$(dirname "$0")/setup-secrets.sh"
 fi
-docker compose pull postgres db-roles db-grants keys data-permissions migration app jobs caddy-permissions caddy
-# compose.yaml, the Caddyfile and the scripts come from the repository and must fit the images.
+docker compose pull
+# compose.yaml and the scripts come from the repository and must fit the images.
 files=$(sed -n 's/^  "version": *"\([0-9.]*\)".*/\1/p' package.json 2>/dev/null | head -n 1)
 if [ -n "$files" ] && [ -n "$new" ] && [ "$files" != "${new% *}" ]; then
   echo "[image] ATTENTION: the files in this folder are version $files, the images ${new% *}. Before the start:" >&2
   echo "        git fetch --depth 1 origin tag v${new% *} && git checkout v${new% *}" >&2
   echo "        and run this script again (UPGRADE.md, “Update”)." >&2
+fi
+# The Caddy container of an earlier release keeps its ports and its address in the network until it is removed,
+# and the new compose.yaml brings no HTTPS of its own: said before the start, not found out after it.
+if ! grep -q '^  caddy:' compose.yaml 2>/dev/null && docker container inspect caddy-brickinventory >/dev/null 2>&1; then
+  echo "[image] ATTENTION: Caddy is no longer part of BrickInventory. HTTPS now comes from your own reverse proxy;" >&2
+  echo "        set it up first (README.md, “Reverse proxy”; UPGRADE.md#ohne-caddy). Then start with:" >&2
+  echo "        docker compose up -d --remove-orphans" >&2
+  exit 0
 fi
 echo "[image] done. Start or update: docker compose up -d"

@@ -83,9 +83,6 @@ jobs:
       # (.dependency-cruiser.cjs), and the release properties of the workflows zizmor does not cover.
       - name: Lint, formatting, layers, release guard
         run: npm run lint && npm run format:check && npm run deps && node ../.github/scripts/release-guard.js
-      # Caddy's start script (shellcheck is on the runner image); -s sh: it runs under BusyBox sh.
-      - name: shellcheck caddy-entrypoint.sh
-        run: shellcheck -s sh caddy-entrypoint.sh
       # One command derives everything from the contract; a diff means a hand edit or a stale file.
       - name: Contract generated and committed
         run: |
@@ -143,7 +140,6 @@ jobs:
       TEST_DATABASE_URL: postgres://tester:tester@localhost:5432/cattest
       REQUIRE_DB: '1'
       REQUIRE_BROWSER: '1'
-      REQUIRE_CADDY: '1'
       # db/base.sql is compared as text only with the pg_dump major it names; here that must hold.
       REQUIRE_BASE_TEXT: '1'
       SESSION_SECRET: ci-secret-only-for-the-test-run-long-enough
@@ -154,11 +150,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Provide the PostgreSQL client, Caddy and age
+      - name: Provide the PostgreSQL client and age
         working-directory: ${{ github.workspace }}
         run: |
           bash .github/scripts/pg-client.sh
-          bash .github/scripts/caddy-bin.sh
           command -v age || { sudo apt-get update -qq && sudo apt-get install -y -qq age; }
       - uses: ./.github/actions/web-setup
       # pipefail, otherwise tee decides the exit code. The seconds of the suite go along with the result: the

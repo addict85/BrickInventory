@@ -1,7 +1,6 @@
 'use strict';
 
 // What a run reports besides the results: files no tool could check, and the files a deadline cut off.
-const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -26,20 +25,15 @@ function deadlineError(tap, files) {
 
 /**
  * How many files only skip for lack of a tool: without Chrome the browser files are green without
- * having checked. Browser files only skip with SKIP_BROWSER=1 (otherwise REQUIRE_BROWSER=1 is forced);
- * with REQUIRE_CADDY=1 Caddy files fail instead and do not count.
- * @param {string[]} browser @param {string[]} all @param {(f: string) => string} source
+ * having checked. They only skip with SKIP_BROWSER=1 (otherwise REQUIRE_BROWSER=1 is forced).
+ * @param {string[]} browser
  */
-function withoutTool(browser, all, source) {
-  const { skippedBrowser, skippedCaddy } = skipped(browser, all, source);
-  return (
-    `skipped: ${skippedBrowser} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
-    `${skippedCaddy} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
-  );
+function withoutTool(browser) {
+  return `skipped: ${skipped(browser).skippedBrowser} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1)`;
 }
 
-/** @param {string[]} browser @param {string[]} all @param {(f: string) => string} source */
-function skipped(browser, all, source) {
+/** @param {string[]} browser */
+function skipped(browser) {
   let chromeFound = true;
   // The same search as the browser tests; the path as an expression, so that tsc does not check the test helper too.
   try {
@@ -47,12 +41,7 @@ function skipped(browser, all, source) {
   } catch {
     /* REQUIRE_BROWSER=1: red instead of silent */
   }
-  const caddyFound =
-    process.env.REQUIRE_CADDY === '1' ||
-    !!process.env.CADDY_BIN ||
-    spawnSync('caddy', ['version'], { stdio: 'ignore' }).status === 0;
-  const caddy = all.filter(f => /CADDY_BIN/.test(source(f))).length;
-  return { skippedBrowser: chromeFound ? 0 : browser.length, skippedCaddy: caddyFound ? 0 : caddy };
+  return { skippedBrowser: chromeFound ? 0 : browser.length };
 }
 
 module.exports = { withoutTool, skipped, deadlineError };

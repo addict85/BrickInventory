@@ -108,7 +108,7 @@ them under *Settings → Environments* and configures them like this:
 | Environment | Who uses it | *Required reviewers* | *Deployment branches and tags* | *Allow administrators to bypass* |
 | --- | --- | --- | --- | --- |
 | `release` | `android-release.yml` (sign bundle, deliver to Play, release entry) | the owner (`addict85`), later in addition a second person with *Prevent self-review* | **Selected**, exactly one rule: branch `main` | **off** |
-| `docker-hub` | `docker-publish.yml` (image and Caddy image) | the owner | **Selected**, exactly one rule: branch `main` | **off** |
+| `docker-hub` | `docker-publish.yml` (images) | the owner | **Selected**, exactly one rule: branch `main` | **off** |
 | `etikett` | `android-tag.yml` (button “set tag”) | the owner (recommended; the button signs nothing, but sets the tag that triggers a release) | **Selected**, exactly one rule: branch `main` | **off** |
 
 - **No rule for tags `android-v*`** in these environments: all jobs run from

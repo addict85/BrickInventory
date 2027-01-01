@@ -16,13 +16,13 @@ git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; older states with
 
 ## Update
 
-`compose.yaml`, `Caddyfile` and the scripts come from the repository, the programs from the images. Both must be from
+`compose.yaml` and the scripts come from the repository, the programs from the images. Both must be from
 the same release:
 
 ```bash
 sh scripts/ops/backup.sh           # a backup first
 git fetch --depth 1 origin tag vX.Y.Z && git checkout vX.Y.Z   # the release; .env, secrets/ and data/ stay
-sh scripts/ops/check-image.sh      # verifies the signature, enters BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE as digests
+sh scripts/ops/check-image.sh      # verifies the signature, enters BRICK_IMAGE as a digest, pulls
 docker compose up -d           # db-roles, migration, db-grants, then app and jobs
 ```
 
@@ -41,13 +41,12 @@ see [cut-off 0050](#stichtag-0050).
 
 | What | Where | Section |
 | --- | --- | --- |
-| App, Caddy and PostgreSQL image as a signature-checked digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
+| App image as a signature-checked digest; PostgreSQL is the official image by digest | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
 | Passwords as Docker secrets | `./secrets/` (700, files 444) | [Secrets](#geheimnisse) |
 | Data key outside `data/` | secret `./secrets/data_key` (new installations); older ones keep `./keys/data-key`, named in `DATA_KEY_SECRET_FILE` | [Data key](#datenschluessel-ort) |
-| Five database roles: migration, runtime, jobs, system, web system | `postgres/app-role.sh` in the PostgreSQL image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
+| Five database roles: migration, runtime, jobs, system, web system | `postgres/app-role.sql` in the app image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
 | Migrations only via the service `migration` | `compose.yaml` | [Migration role](#migrationsrolle) |
-| Certificate from an own CA restricted to `BRICK_HOST` or Let's Encrypt | `./caddy/ca/` or `BRICK_TLS=acme` | [CA](#ca-einrichten) |
-| `UPSTREAM_PROXY` set (`none` or an address) | `.env` | [Proxy](#vorgelagerter-proxy) |
+| HTTPS by your own reverse proxy at the fixed address `PROXY_IP` | `.env` | [Proxy](#vorgelagerter-proxy), [Certificate](#ca-einrichten) |
 | `APP_BASE_URL` set | `.env` | [Start checks](#startpruefungen) |
 | Backups encrypted to an age recipient | `./backup-recipients.txt` | [Backup](#backup-empfaenger) |
 
@@ -139,11 +138,10 @@ only reported as obsolete.
 <a id="image-digest"></a>
 ### Images as a checked digest
 
-`compose.yaml` pulls `app`, `jobs`, `keys`, `data-permissions` and `migration` via `BRICK_IMAGE`, `caddy`
-via `CADDY_IMAGE` and `postgres`, `db-roles`, `db-grants` via
-`POSTGRES_IMAGE` from `.env`, all as digests. `sh scripts/ops/check-image.sh`
-verifies the signatures with `cosign verify` against `docker-publish.yml` on `main`,
-only then enters all three digests and pulls the images; if a
+`compose.yaml` pulls every service except the database via `BRICK_IMAGE` from `.env`, as a digest.
+`sh scripts/ops/check-image.sh`
+verifies its signature with `cosign verify` against `docker-publish.yml` on `main`,
+only then enters the digest and pulls the images; if the
 check fails, it changes nothing. If `cosign` is not on the machine, the script runs it as the container
 `ghcr.io/sigstore/cosign/cosign`, pinned by digest (`COSIGN_IMAGE` in the environment names another one).
 An image older than the installed one is refused: its signature is still valid, so a tag moved back would
@@ -152,24 +150,14 @@ that version: `check-image.sh --allow-downgrade`. If the files in the folder bel
 images, the script says so and names the `git checkout`.
 `BRICK_TAG` chooses which tag it follows: `latest` (default, newest release), a version
 such as `1.1` or `1.1.0`, or `edge` (every build of `main`).
-Built yourself: `BRICK_IMAGE=brickinventory:lokal`,
-`CADDY_IMAGE=brickinventory-caddy:lokal` or
-`POSTGRES_IMAGE=brickinventory-postgres:lokal`, then `docker compose up -d --build`.
+Built yourself: `BRICK_IMAGE=brickinventory:lokal`, then `docker compose up -d --build`.
 
 <a id="postgres-image"></a>
-The PostgreSQL image (`Dockerfile.postgres`) is the official
-`postgres:18-alpine` by digest plus `postgres/app-role.sh`. This way the
-role script comes in the same version as the migrations in the app image; previously
-compose mounted it from the folder, and whoever only renewed the images kept
-an old script. Built, checked (Trivy), signed and attested like the
-Caddy image.
-
-<a id="caddy-image"></a>
-The Caddy image is created in the same workflow (amd64, arm64, Trivy, cosign,
-SLSA provenance). Verify by hand:
-`cosign verify addict85/brickinventory-caddy:latest --certificate-identity
-https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main
---certificate-oidc-issuer https://token.actions.githubusercontent.com`.
+The database runs on the official `postgres:18-alpine`, pinned by digest in `compose.yaml`; a new digest comes
+with a new release. The roles are set up by the services `db-roles` and `db-grants` from the app image, so they always
+match the migrations. An own `compose.yaml` that still names `POSTGRES_IMAGE` keeps working: `check-image.sh` then
+enters that image too (`addict85/brickinventory-postgres`), as long as it is published (`compat.json`,
+`own-postgres-image`).
 
 <a id="geheimnisse"></a>
 ### Secrets
@@ -329,7 +317,7 @@ Stored idempotency responses are discarded in the process.
 | `brickinventory_system_web` | `app` | without `BYPASSRLS` and without a policy: as tables only global settings, sign-in brake, administration log (read, append) and tables without accounts; accounts, access, devices, household, account settings and jobs only via the owner's `sys_*` functions (0221–0225), sessions via those of 0171, shares via those of 0220 |
 | `brickinventory_system` | no service any more; repairs with `psql`, own tools | like app, with `BYPASSRLS` |
 
-The one-off service `db-roles` (`postgres/app-role.sh`) creates the roles at
+The one-off service `db-roles` (`postgres/app-role.sql`) creates the roles at
 every `docker compose up -d`, sets their passwords from `./secrets/`
 and adjusts the privileges. Backups run as superuser;
 `scripts/ops/restore.sh` sets up migrations and privileges again afterwards.
@@ -424,26 +412,19 @@ docker compose exec postgres psql -U brickinventory -d brickinventory -c \
 <a id="ca-einrichten"></a>
 ### Certificate
 
-Caddy starts only with one of three settings:
+Your reverse proxy holds the certificate. Two kinds work:
 
-- **Own CA restricted to `BRICK_HOST` (recommended in a home network):**
-  `sudo sh scripts/ops/setup-ca.sh` writes root and intermediate to
-  `./caddy/ca/` and discards the root's key (keep it:
-  `ROOT_KEY_TARGET=/media/usb/…`). Then stop Caddy, remove the old CA
-  (`sudo rm -rf caddy/data/caddy/pki/authorities/local
-  caddy/data/caddy/certificates/local`), start Caddy, install the new root on every device
-  and link the Android app once again.
-- **Public name:** `BRICK_TLS=acme` (optionally `ACME_EMAIL`) — Let's
-  Encrypt, no root on the devices.
-- **Transition, deliberate:** `CA_WITHOUT_NAME_CONSTRAINTS=yes` — Caddy's own CA,
-  warning at every start.
+- **Public name** (Let's Encrypt or another public authority): nothing to install on the devices.
+- **Certificate authority of your own:** put its root certificate, never its key, at `data/root-ca.crt` and set
+  `CA_CERTIFICATE=/app/data/root-ca.crt` in `.env`. Install the root on every device; the Android app needs only the
+  QR code. Restrict the root to your name (name constraints), otherwise it counts for every address on these devices.
 
 <a id="wurzelzertifikat"></a>
 **Getting the root onto devices:** load it from `https://<BRICK_HOST>/ca.crt` and compare the fingerprint
 before installing:
 
 ```
-openssl x509 -in caddy/ca/root.crt -pubkey -noout \
+openssl x509 -in data/root-ca.crt -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
 ```
 
@@ -452,11 +433,9 @@ The same value is shown in the web app under Settings → Security and as
 system.
 
 <a id="schluessel-behalten"></a>
-**Keeping the key:** the Caddyfile sets `reuse_private_keys`, because the
-Android app pins the key under a public CA. To change it deliberately:
-stop Caddy, delete `.key`, `.crt` and `.json` under `caddy/data/caddy/certificates/<issuer>/<BRICK_HOST>/`,
-start Caddy; every app asks once,
-unless the new key was announced beforehand (below).
+**Keeping the key:** under a public CA the Android app pins the key of the certificate. Let the proxy renew with the
+same key (Caddy: `reuse_private_keys`, certbot: `--reuse-key`); a new key makes every app ask once, unless it was
+announced beforehand or the server proves itself (both below).
 
 <a id="schluessel-ankuendigen"></a>
 **Announcing a key:** whoever must change the key (certbot without
@@ -479,25 +458,22 @@ still asks for the QR code, unless the server can prove itself (next paragraph).
 
 <a id="server-nachweis"></a>
 **The server proves itself:** a signed-in app first asks the server to confirm a new key itself. For this
-the server looks up its own certificate at the machine that ends TLS. With `UPSTREAM_PROXY=none` that is
-Caddy and there is nothing to set. With a proxy in front of Caddy or instead of it, name that proxy in `.env`,
-as the app container reaches it: `TLS_PROOF_ADDRESS=172.28.73.20:443` (IP address or container name). It must be
+the server looks up its own certificate at the machine that ends TLS. Name your reverse proxy in `.env`,
+as the app container reaches it: `TLS_PROOF_ADDRESS=172.28.73.10:443` (IP address or container name). It must be
 the machine whose certificate the app sees; behind a tunnel or CDN that ends TLS elsewhere set
 `TLS_PROOF_ADDRESS=off`, or the app reports another server. The public name is refused: whoever controls its DNS
 would otherwise be confirmed. Without a value the app asks as before.
 
 <a id="vorgelagerter-proxy"></a>
-### Proxy in front of Caddy
+### Reverse proxy
 
-`.env` needs `UPSTREAM_PROXY=none` (Caddy directly reachable) or the
-address of the proxy in front, as Caddy sees it (README.md, “Proxy in front of Caddy”).
-Otherwise `docker compose` aborts.
+The app publishes no port. Your reverse proxy joins its network at `PROXY_IP` (default `172.28.73.10`) and forwards to
+`http://app-brickinventory:3000`; the steps and what it must pass on are in `README.md`, “Reverse proxy”.
 
 <a id="runde-24"></a>
-`TRUST_PROXY` and `UPSTREAM_PROXY` accept without further ado only single
+`TRUST_PROXY` accepts without further ado only single
 addresses or networks of up to 8 addresses (IPv4 `/29`, IPv6 `/120`); a wider network
-additionally needs `PROXY_NETWORK_CONFIRMED=1` in `.env` (applies to app and
-Caddy), at most `/16` or `/64`.
+additionally needs `PROXY_NETWORK_CONFIRMED=1` in `.env`, at most `/16` or `/64`.
 
 <a id="backup-empfaenger"></a>
 ### Backup
@@ -532,16 +508,17 @@ root, example in the header of `scripts/ops/backup.sh`).
 <a id="heimnetz-sperre"></a>
 ### No way into the home network (optional)
 
-`postgres`, `db-roles` and `migration` are attached only to the internal network `db-net`;
-`keys`, `data-permissions` and `caddy-permissions` run without a network. `app`,
-`jobs` and `caddy` need the internet; a rule in `DOCKER-USER` blocks the way out into the LAN.
-The network of `app`, `jobs` and `caddy` is fixed at
-`172.28.73.0/24`. As root, with the address of your own router:
+`postgres`, `db-roles`, `db-grants` and `migration` are attached only to the internal network `db-net`;
+`keys` and `data-permissions` run without a network. `app` and
+`jobs` need the internet; a rule in `DOCKER-USER` blocks the way out into the LAN.
+The network of `app`, `jobs` and your reverse proxy is fixed at
+`172.28.73.0/24`; a proxy that serves other machines in the LAN needs its own `RETURN` rule for them.
+As root, with the address of your own router:
 
 ```bash
 N=172.28.73.0/24 ROUTER=192.168.1.1
 iptables -N BRICK-LAN 2>/dev/null || iptables -F BRICK-LAN
-# Replies to connections from outside (Caddy), traffic in the own network, DNS via the router
+# Replies to connections from outside, traffic in the own network, DNS via the router
 iptables -A BRICK-LAN -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
 iptables -A BRICK-LAN -d "$N" -j RETURN
 iptables -A BRICK-LAN -d "$ROUTER" -p udp --dport 53 -j RETURN
@@ -587,8 +564,7 @@ Whoever wants to force the repair (the drive allows chown):
 
 <a id="nfs-pfad"></a>
 **Network drive: every folder in the path must be traversable.** The services read their files as
-`postgres` (UID 70: `db-roles`, `db-grants`), `brickinv` (UID 101: `migration`, `app`, `jobs`) and
-UID 10443 (`caddy`), not as root. For that every folder from the mount point to the file needs the
+`postgres` (UID 70) and `brickinv` (UID 101: `db-roles`, `db-grants`, `migration`, `app`, `jobs`), not as root. For that every folder from the mount point to the file needs the
 `x` permission for these users, even if the file itself has `777`. Some NAS (observed with UniFi
 Drive in Isolated Mode) set the root of the share to `770` and report the block in the container
 as `Stale file handle` instead of `Permission denied`; `db-roles` then aborts with
@@ -646,23 +622,21 @@ name. They are dropped together with the first version from **1 January 2028** o
 same step as the yearly cut-off of old migrations
 ([MIGRATIONS.md](MIGRATIONS.md)). Until then the start names every old
 name in use with this date (variables: server log “variable renamed … old name works until
-2028-01-01”; Caddy: log at start with `zwischen.key`). The date is stored as `promisedUntil`
+2028-01-01”). The date is stored as `promisedUntil`
 in `compat.json`; from this day `npm run lint` fails until the fallbacks are removed,
 even if no version 3.0.0 has appeared by then.
 
 | Old name | New name | Fallback |
 | --- | --- | --- |
 | Environment variables (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — the one list: `variables` of `env-renamed-variables` in `compat.json`) | English names in `.env.example` | the server reads the old name if the new one is missing; `compose.yaml` and `scripts/ops` name exactly the same pairs (`check-renamed-variables.js`) |
-| `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
-| Services `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; volume key `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | placeholder services in the profile `legacy-names` ([Old names](COMPOSE.md#alte-namen)) |
+| `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT}}` in `compose.yaml` |
+| Services `schluessel`, `daten-rechte`, `db-rolle` | `keys`, `data-permissions`, `db-roles` | placeholder services in the profile `legacy-names` ([Old names](COMPOSE.md#alte-namen)) |
 | Folder `./schluessel`, files `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | the service `keys` renames the files; `check-image.sh` writes `DATA_KEY_DIR=./schluessel` if only the old folder exists ([Key folder](#schluessel-ordner)) |
-| `caddy/ca/zwischen.key`, `zwischen-kette.crt` | `intermediate.key`, `intermediate-chain.crt` | `caddy-entrypoint.sh` takes the old ones as long as `intermediate.key` is missing |
 | Column `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` renames it once |
 | Heartbeat file `/tmp/brickinventory-jobs.lebt` | `/tmp/brickinventory-jobs.alive` | the jobs process writes both |
 | CSP path `/csp-bericht` | `/csp-report` | the server accepts reports under both |
 
-The name of the Docker volume `<project>_ca-wurzel` and stored values
-([ADR 0004](../adr/0004-german-names-that-stay.md)) are not
+Stored values ([ADR 0004](../adr/0004-german-names-that-stay.md)) are not
 fallback names and stay.
 
 <a id="brechende-schritte-je-fassung"></a>
@@ -671,6 +645,28 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="ohne-caddy"></a>
+<a id="caddy-image"></a>
+- **Caddy is no longer part of it, PostgreSQL is the official image (2.7.0):** HTTPS comes from your own reverse proxy;
+  without one there is no HTTPS any more, so set it up **before** the update. Data, volumes and accounts stay.
+  1. Take over the new `compose.yaml` (`git checkout` of the release does that). An override file must no longer name
+     `caddy`, `caddy-permissions` and the volumes `ca-root`/`ca-wurzel`, otherwise Compose refuses to start.
+  2. Your proxy joins the network of the app (`BRICK_NETWORK_NAME`) and `PROXY_IP` in `.env` becomes its address. If it stood in
+     front of Caddy, that is the value of `UPSTREAM_PROXY` (e.g. `PROXY_IP=172.28.73.20`).
+  3. Change its target from `https://caddy:443` (or the host's port 443) to `http://app-brickinventory:3000`. It must send
+     `X-Forwarded-For` and `X-Forwarded-Proto: https` ([README](../../README.md#eigener-proxy)).
+  4. `sh scripts/ops/check-image.sh`, then **`docker compose up -d --remove-orphans`**: without the option the old Caddy
+     container keeps running, with ports 80 and 443 and the address `172.28.73.10`.
+  5. Optional: `TLS_PROOF_ADDRESS=<address of the proxy>:443`, so that apps accept a new certificate key without asking
+     ([The server proves itself](#server-nachweis)).
+
+  Whoever used Caddy's own CA installs the root of the new certificate on the devices or takes a public name; the
+  Android app asks once and is linked again with the QR code. To keep the old root, give your proxy the certificates from
+  `./caddy` and name `root.crt` with `CA_CERTIFICATE`. Once everything works, the folder `./caddy` can go (it holds
+  private keys). These lines in `.env` have no effect any more: `UPSTREAM_PROXY`, `CADDY_IMAGE`, `POSTGRES_IMAGE`,
+  `BRICK_TLS`, `ACME_EMAIL`, `HTTPS_BIND`, `CADDY_DIR`, `CADDY_ENABLED`, `CADDY_MEM_LIMIT`, `CADDY_CPUS`,
+  `CA_WITHOUT_NAME_CONSTRAINTS`. The images `brickinventory-caddy` and `brickinventory-postgres` stay on Docker Hub; the
+  first gets no more updates.
 <a id="preisdienst"></a>
 - **Two price services (2.4.0, migrations 0323 and 0324):** every stored price now names its service. While the update
   runs, the old web process can read prices but not store new ones; the next price run repeats them. An older version

@@ -40,7 +40,7 @@ https-Adresse eintragen).
 
 | Weg | Was passiert |
 | --- | --- |
-| QR-Code mit `fp` | Der Fingerabdruck (SHA-256 des öffentlichen Schlüssels der Caddy-Wurzel) gilt schon für die erste Anfrage, gespeichert wird er erst nach gelungener Anmeldung. Ein Code kann von jedem stammen: Ohne Abtippen gilt er nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder dem schon bestätigten Pin entspricht. Sonst verlangt der Dialog einen Vergleich mit der Webapp, beim ersten Einrichten wie bei einem abweichenden Pin: Die App zieht nach dem Scan eine sechsstellige Zufallszahl (`CompareCode.nonce`), man tippt sie in der Webapp unter dem QR-Code ein, die Webapp zeigt den Vergleichscode `SHA-256("brickinventory-compare:v1:" + fp + ":" + Zahl)` → 6 Ziffern (`shared/pairing-compare-code.json`), die App zeigt ihren aus dem `fp` des Codes, „Stimmt überein“ bestätigt. Weil die Zahl erst nach dem Scan entsteht, hat ein untergeschobener Code seinen Schlüssel schon festgelegt: Er trifft den Code der Webapp mit 10⁻⁶ je Versuch; vorab gerechnete Schlüssel heben das höchstens in die Grössenordnung 10⁻⁵, auch wer den Bildschirm der Webapp sieht, gewinnt nichts. Restrisiko: Wer „Stimmt überein“ ohne Hinsehen tippt, prüft nichts — wie bei jedem Kurzvergleich. Die letzten 32 Hex-Zeichen (128 Bit) aus der Webapp (Einstellungen → Server-Zertifikat) bleiben hinter „Stattdessen den Prüfcode abtippen“. |
+| QR-Code mit `fp` | Der Fingerabdruck (SHA-256 des öffentlichen Schlüssels der eigenen Wurzel des Betreibers) gilt schon für die erste Anfrage, gespeichert wird er erst nach gelungener Anmeldung. Ein Code kann von jedem stammen: Ohne Abtippen gilt er nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder dem schon bestätigten Pin entspricht. Sonst verlangt der Dialog einen Vergleich mit der Webapp, beim ersten Einrichten wie bei einem abweichenden Pin: Die App zieht nach dem Scan eine sechsstellige Zufallszahl (`CompareCode.nonce`), man tippt sie in der Webapp unter dem QR-Code ein, die Webapp zeigt den Vergleichscode `SHA-256("brickinventory-compare:v1:" + fp + ":" + Zahl)` → 6 Ziffern (`shared/pairing-compare-code.json`), die App zeigt ihren aus dem `fp` des Codes, „Stimmt überein“ bestätigt. Weil die Zahl erst nach dem Scan entsteht, hat ein untergeschobener Code seinen Schlüssel schon festgelegt: Er trifft den Code der Webapp mit 10⁻⁶ je Versuch; vorab gerechnete Schlüssel heben das höchstens in die Grössenordnung 10⁻⁵, auch wer den Bildschirm der Webapp sieht, gewinnt nichts. Restrisiko: Wer „Stimmt überein“ ohne Hinsehen tippt, prüft nichts — wie bei jedem Kurzvergleich. Die letzten 32 Hex-Zeichen (128 Bit) aus der Webapp (Einstellungen → Server-Zertifikat) bleiben hinter „Stattdessen den Prüfcode abtippen“. |
 | QR-Code mit `leaf` | Neuere Webapps nennen zusätzlich den Schlüssel des Server-Zertifikats. Solange der Code gehalten wird, muss der Server genau diesen Schlüssel zeigen, sonst geht nichts hinaus und der Dialog „Der Server passt nicht zum QR-Code“ lässt sich nicht bestätigen. Passt er und ist die Kette öffentlich gültig (erster Kontakt oder neuer Schlüssel unter einer System-Wurzel), beantwortet der Code die Frage selbst (`QrPinRules.afterCertificateQuestion` → `confirmByLeaf`, derselbe Vergleich wie ein Scan im Dialog), ohne zweiten Scan und ohne Abtippen. Wurzel und Blatt werden dabei nur gehalten (`HeldPins`) und erst nach bestätigter Kopplung und dem Ja zum Konto gespeichert; scheitert oder endet die Kopplung vorher, bleibt nichts zurück. Unter einer unbekannten oder Nutzer-CA, oder wenn schon ein anderer Pin gilt, beantwortet `leaf` nichts: Ein Code kann von jedem stammen, der Dialog verlangt wie bei `fp` das Abtippen. Codes ohne `leaf` (ältere Server) und unbekannte Felder liest die App wie bisher. |
 | Adresse von Hand | Beim ersten Kontakt bricht der Handshake ab, bevor etwas gesendet wird. Ein Dialog zeigt den Fingerabdruck in derselben Schreibweise wie die Webapp unter Einstellungen → Server-Zertifikat (`AB:CD:…`): bei einer Kette, die das System kennt (öffentliche CA), den der Wurzel aus dem System-Speicher, sonst den des obersten Zertifikats der Kette. Gespeichert wird er erst, wenn der Fingerabdruck abgeschrieben ist (Zertifikatdetails des Browsers am Rechner, oberstes Zertifikat) oder ein QR-Code der Webapp passt: der Zertifikat-Code über den ganzen Fingerabdruck, der Anmelde-Code unter Mehr → Android-App über sein `leaf` (alle 32 Bytes gegen das gezeigte Blatt, auch unter öffentlicher CA). Der Scan ist im Dialog der Hauptweg, Abtippen steht hinter „Ohne QR-Code“ — auf allen Android-Versionen: Dass das System Certificate Transparency auch auf dem eigenen TrustManager-Pfad der App durchsetzt, ist nicht belegt, ein Tipp genügt darum nie. |
 | Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 32 Hex-Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
@@ -60,10 +60,8 @@ Unter einer gepinnten eigenen CA gilt nur ein Blatt, das einen Server
 ausweisen darf (EKU `serverAuth` oder gar keine EKU-Angabe).
 
 Weil unter einer eigenen CA die Wurzel gepinnt wird und nicht das Blatt, übersteht
-der Pin die regelmässige Erneuerung des Serverzertifikats durch Caddy (alle paar
-Stunden). Unter einer öffentlichen CA behält Caddy seinen Schlüssel beim Erneuern
-(`reuse_private_keys` im Caddyfile, `Web-App/docs/ops/UPGRADE.md#schluessel-behalten`);
-die regelmässige Erneuerung fragt darum nicht. Ein neuer Schlüssel fragt, auch unter
+der Pin jede Erneuerung des Serverzertifikats. Unter einer öffentlichen CA soll der Reverse-Proxy seinen Schlüssel
+beim Erneuern behalten (`Web-App/docs/ops/UPGRADE.md#schluessel-behalten`); dann fragt die regelmässige Erneuerung nicht. Ein neuer Schlüssel fragt, auch unter
 einem schon gesehenen Zwischenzertifikat: Ein Angreifer mit kurzer Kontrolle über DNS
 bekäme sonst still einen eigenen Schlüssel gepinnt. Ausnahme ist ein angekündigter
 Schlüssel: Der Server nennt ihn mit `TLS_NEXT_SPKI` im Kopf `X-Tls-Next-Spki`, die App
@@ -93,11 +91,11 @@ unbekannter Host erscheint vorher als „Fremder Server“ und braucht ein ausdr
 untergeschobener Link braucht. Einzelheiten: `docs/APP-LINKS.md`.
 
 **Kein Widerruf unter eigenem Pin.** Unter einer gepinnten eigenen CA prüft die App
-keinen Widerruf (`chainMatchesPin`, `isRevocationEnabled = false`): Caddys interne CA
-veröffentlicht weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
+keinen Widerruf (`chainMatchesPin`, `isRevocationEnabled = false`): eine interne CA
+veröffentlicht meist weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
 Server. Ein entwendeter Schlüssel der eigenen CA bleibt gültig, bis der Betreiber
 eine neue Wurzel erzeugt und die Geräte neu koppeln (QR-Code scannen oder Fingerabdruck
-abtippen); ein entwendetes Blatt, bis es abläuft (bei Caddy nach wenigen Stunden). Unter einer
+abtippen); ein entwendetes Blatt, bis es abläuft. Unter einer
 System-Wurzel gilt, was Android selbst prüft.
 
 **Gerätegebundenes Token.** Nach jeder Anmeldung erzeugt die App einen eigenen Anfrageschlüssel im Keystore

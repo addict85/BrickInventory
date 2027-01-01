@@ -2,7 +2,7 @@
 
 *[Deutsch](ASVS-L2.de.md) · English*
 
-Subject: the web app (server, interface, operation with Compose and Caddy) and the API that the
+Subject: the web app (server, interface, operation with Compose) and the API that the
 Android app uses (`/api/v2`). The app itself is assessed in [`Android-App/docs/SECURITY.md`](../Android-App/docs/SECURITY.md)
 against MASVS; where it belongs to the API (request signing, pinning), it is included here.
 
@@ -61,7 +61,7 @@ Paths from the root of the repository; `t/` stands for `Web-App/test/`, `b/` for
 | 2.1.2 up to 128 characters and more | met | T | `t/login/password-length.test.js` |
 | 2.1.7 check against leaked passwords | **partial** | T | `t/login/password-rule-db.test.js` (list of around 10,000 common passwords, offline); no lookup in a leak database, because the server should run without mandatory internet access |
 | 2.1.9 no composition rules | met | T, W | `t/login/password-rule-db.test.js`; `b/password-check.grit` (one place of checking) |
-| 2.2.1 protection against brute force | met | T | `t/login/login-lock-db.test.js`, `t/login/login-spraying-db.test.js`, `t/login/login-daily-limit-db.test.js`, `t/ops/caddy-login-brake.test.js` |
+| 2.2.1 protection against brute force | met | T | `t/login/login-lock-db.test.js`, `t/login/login-spraying-db.test.js`, `t/login/login-daily-limit-db.test.js`, `t/security/public-entrance-db.test.js` |
 | 2.2.3 notice on new access | met | T | `t/login/sign-in-notices-db.test.js` |
 | 2.4.1 password hash | met | T | `t/login/password-argon2-db.test.js`, `t/account/admin-hash-rounds-db.test.js` |
 | 2.5.1–2.5.4 recovery | met | T | `t/login/reset-link-expires-db.test.js`, `t/login/forgot-password-db.test.js`, `t/login/login-password-oracle-db.test.js` |
@@ -73,7 +73,7 @@ Paths from the root of the repository; `t/` stands for `Web-App/test/`, `b/` for
 
 | Req. | Status | Kind | Evidence |
 |---|---|---|---|
-| 3.1.1 no session in the URL | met | T | `t/ops/caddy-access-log.test.js` (no query, no credentials in the log), `t/session/session-cookie-db.test.js` |
+| 3.1.1 no session in the URL | met | T | `t/session/session-cookie-db.test.js` |
 | 3.2.1 new session at sign-in | met | T | `t/session/session-cookie-db.test.js` |
 | 3.2.3 storage | met | T | `t/session/session-id-hashed-db.test.js` |
 | 3.3.1 sign-out ends the session server-side | met | T | `t/session/auth-sessions-db.test.js`, `t/session/token-revocation-db.test.js` |
@@ -125,7 +125,7 @@ afterwards only in the ten minutes after sign-in — `t/devices/request-proof-re
 
 | Req. | Status | Kind | Evidence |
 |---|---|---|---|
-| 7.1.1 / 7.1.2 no secrets in the log | met | T | `t/ops/caddy-access-log.test.js`, `t/ops/compose-hardening.test.js` (`log_parameter_max_length=0`) |
+| 7.1.1 / 7.1.2 no secrets in the log | met | T | `t/ops/compose-hardening.test.js` (`log_parameter_max_length=0`) |
 | 7.1.3 / 7.2.1 security events | met | T | `t/login/login-log-db.test.js`, `t/account/admin-takeover-db.test.js` |
 | 7.3.1 log injection | met | T | `t/ops/error-log-texts.test.js` |
 | 7.3.3 log protected | met | T | `t/db/db-role-db.test.js` (`admin_log` without UPDATE/DELETE) |
@@ -145,8 +145,8 @@ afterwards only in the ten minutes after sign-in — `t/devices/request-proof-re
 
 | Req. | Status | Kind | Evidence |
 |---|---|---|---|
-| 9.1.1 TLS for every connection from outside | met | T | `t/security/hsts.test.js`, `t/security/headers-every-response-db.test.js`, `t/ops/caddy-upstream.test.js` |
-| 9.1.2 / 9.1.3 current TLS versions | **open** | – | Caddy's default (TLS 1.2 and 1.3); no test that pins the versions |
+| 9.1.1 TLS for every connection from outside | met | T | `t/security/hsts.test.js`, `t/security/headers-every-response-db.test.js` (the connection itself ends at the operator's reverse proxy) |
+| 9.1.2 / 9.1.3 current TLS versions | **open** | – | decided by the operator's reverse proxy; the README names the requirement, nothing checks it |
 | 9.2.1 outbound only verified TLS | met | T | `t/clients/fetch-helper.test.js`, `Android-App/core-data/src/test/java/ch/brickinventoryapp/data/NetworkSecurityTest.kt`, `Android-App/core-security/src/test/java/ch/brickinventoryapp/security/CertificatePinTest.kt` |
 | 9.2.2 internal connections encrypted | **partial** | T | `t/ops/protection-off.test.js` (remote database without `verify-full` only when confirmed); in the Docker network without TLS, the port is not published |
 
@@ -208,5 +208,5 @@ afterwards only in the ten minutes after sign-in — `t/devices/request-proof-re
 3. **5.3.8:** Biome rule that forbids `child_process` outside `scripts/` and `jobs/`.
 4. **6.3.1:** Biome rule against `Math.random` in the server code.
 5. **6.4:** data key optionally from an external key service (e.g. Vault, cloud KMS).
-6. **9.1.2/9.1.3:** test with a real Caddy that rejects TLS 1.1 and accepts 1.2/1.3.
+6. **9.1.2/9.1.3:** the setup check could report which TLS versions the reverse proxy accepts.
 7. **9.2.2:** TLS to PostgreSQL also in the Docker network.

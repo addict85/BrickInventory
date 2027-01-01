@@ -9,14 +9,22 @@
  * Files with the marker `@superuser` still run as superuser.
  */
 // Only in the test runner's child and only once: started servers inherit the environment including the marker.
+// Stryker runs each file without a runner around it, one after another (scripts/mutation.js), and kills it at the
+// first failure: one fixed name, replaced by the next file, leaves no copies behind over thousands of mutants.
+const oneAtATime = process.env.TEST_DB_ONE_AT_A_TIME === '1';
 const template = process.env.TEST_DB_TEMPLATE;
-if (process.env.NODE_TEST_CONTEXT && template && process.env.TEST_DATABASE_URL && !process.env.TEST_DB_OWN) {
+if (
+  (process.env.NODE_TEST_CONTEXT || oneAtATime) &&
+  template &&
+  process.env.TEST_DATABASE_URL &&
+  !process.env.TEST_DB_OWN
+) {
   const { execFileSync } = require('node:child_process');
   const fs = require('node:fs');
   const path = require('node:path');
   const { roles, asRole, asSuperuser } = require('./roles');
   const tool = path.join(__dirname, 'test-db.js');
-  const name = `${template}_${process.pid}`;
+  const name = `${template}_${oneAtATime ? 'one' : process.pid}`;
   execFileSync(process.execPath, [tool, 'create', name, template], { stdio: 'inherit' });
   const url = new URL(process.env.TEST_DATABASE_URL);
   url.pathname = '/' + name;

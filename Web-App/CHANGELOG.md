@@ -23,6 +23,21 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.7.0] - 2027-01-01
+
+### Changed
+
+- **Needs a step by hand:** BrickInventory no longer brings Caddy; HTTPS comes from your own reverse proxy in front of
+  the app ([UPGRADE.md](docs/ops/UPGRADE.md#ohne-caddy)). `UPSTREAM_PROXY`, `BRICK_TLS` and the variables named `CADDY_…`
+  have no effect any more; `PROXY_IP` names the address of the proxy.
+- The database runs on the official PostgreSQL image; its roles are set up from the app image. Only one image of this
+  project is left to check and pull.
+
+### Security
+
+- The app itself limits all sign-in and other open paths together to 120 requests per minute and address; until now
+  Caddy did that in front of it.
+
 ## [2.6.2] - 2027-01-01
 
 ### Fixed
@@ -494,7 +509,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.6.2...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/addict85/BrickInventory/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/addict85/BrickInventory/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/addict85/BrickInventory/compare/v2.5.2...v2.6.0

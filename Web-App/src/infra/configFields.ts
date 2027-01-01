@@ -75,8 +75,8 @@ const addressOrOff = z.union([
     }),
 ]);
 
-/** Caddy from compose.yaml, when apps reach it directly: TRUST_PROXY then names exactly its address. With a proxy in
- * front, the app sees that one's certificate, which only the operator can name (TLS_PROOF_ADDRESS). */
+/** compat: caddy-service - a compose file from before Caddy left says with UPSTREAM_PROXY=none that apps reach it
+ * directly: TRUST_PROXY then names the address whose certificate they see. With a proxy in front or instead of it, the app sees that one's certificate, which only the operator can name (TLS_PROOF_ADDRESS). */
 function caddyAddress(env: Environment): { host: string; port: number } | null {
   const proxy = env.TRUST_PROXY?.trim() ?? '';
   const direct = ['none', 'keiner'].includes(env.UPSTREAM_PROXY?.trim() ?? '');

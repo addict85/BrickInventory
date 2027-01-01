@@ -29,7 +29,7 @@ ein Lauf erzeugt, muss hier stehen.
 
 Eine JSON-Zeile je Meldung (`time`, `level`, `message`, `pid`, `rid`, `context`) auf
 stdout/stderr, daneben in `app_logs`. `rid` ist die Kennung der Anfrage (`X-Request-Id`
-von Caddy oder eine eigene), auch in jeder Fehlerantwort als `request_id`. Damit lassen
+vom Reverse-Proxy oder eine eigene), auch in jeder Fehlerantwort als `request_id`. Damit lassen
 sich Protokollzeile, Antwort und Metrik einer Anfrage zusammenführen.
 
 ## Kein OpenTelemetry

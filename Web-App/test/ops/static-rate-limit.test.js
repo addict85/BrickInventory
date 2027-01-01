@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 
 const _req = require('../helpers/sources').buildAndRequire();
-const { staticRateLimit } = _req('src/http/staticLimit.js');
+const { staticRateLimit } = _req('src/http/addressLimit.js');
 const { esc } = _req('src/mail/template.js');
 const { portOf } = require('../helpers/server');
 

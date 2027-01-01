@@ -18,38 +18,30 @@ Im Ordner mit `compose.yaml`, Schritt für Schritt:
 ```bash
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
-echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
 sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/, dazu der Datenschlüssel
-sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
 sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull
 docker compose up -d
 docker compose exec app cat /app/keys/start-password/admin.txt   # Erstpasswort von admin
 ```
 
-Danach unter `https://<BRICK_HOST>` (Port 80 leitet auf HTTPS um). Was dabei
-entsteht und warum:
+Dann den eigenen Reverse-Proxy auf die App richten (Abschnitt [„Reverse-Proxy“](#eigener-proxy)); danach antwortet
+sie unter `https://<BRICK_HOST>`. Was dabei entsteht und warum:
 
 1. **`.env`** braucht `BRICK_HOST`: den Namen oder die IP-Adresse, unter
-   der Geräte den Server erreichen (für Passkeys ein Name), und
-   `UPSTREAM_PROXY`: `none` oder die Adresse eines Proxys vor Caddy
-   (Abschnitt „Proxy vor Caddy“). Alle anderen Variablen haben Vorgaben
+   der Geräte den Server erreichen (für Passkeys ein Name). Alle anderen Variablen haben Vorgaben
    (`.env.example`).
 2. **`./secrets/`** (Ordner 700) hält Sitzungsgeheimnis und Passwörter als
    Dateien; `compose.yaml` hängt sie als Docker-Secrets unter `/run/secrets/`
    ein, `docker inspect` zeigt sie so nicht. In `.env` gehören sie nicht.
-3. **`./caddy/ca/`** hält die eigene CA (Abschnitt unten). Ohne sie startet
-   Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
-   ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` ([UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.de.md#ca-einrichten)). Die App selbst veröffentlicht keinen Port.
+3. **HTTPS** macht der eigene Reverse-Proxy. Die App veröffentlicht keinen Port, am Proxy vorbei
+   kommt also nichts zu ihr.
 4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs`, `keys`,
-   `data-permissions` und `migration`. `scripts/ops/check-image.sh` prüft mit `cosign verify` die
+   `data-permissions`, `migration`, `db-roles` und `db-grants`. `scripts/ops/check-image.sh` prüft mit `cosign verify` die
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
-   startet compose nicht. Dazu nimmt es cosign, falls installiert, sonst dessen Container-Image ([UPGRADE.md#image-digest](docs/ops/UPGRADE.de.md#image-digest)). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
-   es als `CADDY_IMAGE` ein ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.de.md#caddy-image)), dazu `addict85/brickinventory-postgres`
-   (PostgreSQL mit dem Rollenskript) als `POSTGRES_IMAGE`. Wer selbst baut, setzt
-   `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`
-   und `POSTGRES_IMAGE=brickinventory-postgres:lokal` und nimmt
-   `docker compose up -d --build`.
+   startet compose nicht. Dazu nimmt es cosign, falls installiert, sonst dessen Container-Image ([UPGRADE.md#image-digest](docs/ops/UPGRADE.de.md#image-digest)). PostgreSQL ist das
+   offizielle Image, per Digest in `compose.yaml` festgelegt. Wer selbst baut, setzt
+   `BRICK_IMAGE=brickinventory:lokal` und nimmt `docker compose up -d --build`.
 5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort in
    `keys/start-password/admin.txt` (nur für den Dienst lesbar und neben dem Datenschlüssel,
    also nie in der Sicherung von `data/`; der letzte Befehl oben zeigt es), das bei der
@@ -59,102 +51,21 @@ entsteht und warum:
 **Update:** zuerst [`UPGRADE.md`](docs/ops/UPGRADE.de.md#update) lesen; es holt die Dateien der neuen Fassung, dann die
 Images. **Alles entfernen:** [`UNINSTALL.md`](docs/ops/UNINSTALL.de.md).
 
-### HTTPS mit eigener CA (Caddy)
-
-Vor der App steht Caddy (`compose.yaml`, `Caddyfile`). Er macht TLS mit einer
-eigenen, lokalen CA (`tls internal`) für `BRICK_HOST` und leitet an die App
-weiter; die App selbst veröffentlicht keinen Port mehr. Caddy kommt aus
-`Dockerfile.caddy` (offizielle Basis per Digest, Go-Module nachgezogen),
-gebaut und signiert wie das App-Image (`CADDY_IMAGE`,
-[UPGRADE.md#caddy-image](docs/ops/UPGRADE.de.md#caddy-image)); selbst gebaut dauert es einige Minuten. Die CA liegt unter
-`./caddy/data/` — mitsichern. Der App-Container sieht davon nur das öffentliche
-Wurzelzertifikat (Volume `ca-root`), nie den Schlüssel der CA.
-
-Damit Browser und Telefone dem Zertifikat vertrauen, kommt das
-**Wurzelzertifikat** einmal auf jedes Gerät: Es liegt unter
-`https://<BRICK_HOST>/ca.crt`, nur über HTTPS: Die Zertifikatswarnung des
-Browsers einmal bestätigen. Weil das Gerät dieser Verbindung noch nicht traut,
-kann die Datei unterwegs ausgetauscht sein; **vor dem Installieren den
-SHA-256-Fingerabdruck auf dem Gerät mit dem auf dem Server vergleichen**
-(`docker compose logs caddy | grep Fingerabdruck` oder die Ausgabe von
-`scripts/ops/setup-ca.sh`). Er steht auch in den Einstellungen unter „Sicherheit“; die
-Android-App braucht das nicht: Sie pinnt den Fingerabdruck aus dem QR-Code und
-vertraut der Wurzel ohne systemweite Installation. Schritt für
-Schritt: `UPGRADE.md#wurzelzertifikat`.
-
-**Das Risiko der Wurzel und die beschränkte CA.** Ein installiertes
-Wurzelzertifikat gilt auf dem Gerät für jede Adresse, die es nicht
-ausdrücklich ausschliesst. Caddys eigene CA schliesst nichts aus: Wer ihren
-Schlüssel aus `./caddy/data/` oder einer Sicherung davon bekommt, stellt
-Zertifikate für Bank und Mail aus, denen jedes Gerät mit dieser Wurzel
-traut. Deshalb vor dem ersten Start `sudo sh scripts/ops/setup-ca.sh`: Es legt
-unter `./caddy/ca/` eine Wurzel an, die nur für `BRICK_HOST` gilt (Name
-Constraints; bei einem Namen sind IP-Adressen ganz ausgeschlossen), und eine
-Zwischenstelle (rund zehn Jahre), mit der Caddy signiert. Den Schlüssel der
-Wurzel verwirft das Skript; wer ihn behalten will, gibt mit
-`sudo ROOT_KEY_TARGET=/media/usb/wurzel.key sh scripts/ops/setup-ca.sh` einen Ort ausserhalb des Servers
-an. Auf dem Server liegt dann nur der Schlüssel der Zwischenstelle
-(`./caddy/ca/intermediate.key`, wie ein Passwort behandeln); auch er taugt nur
-für `BRICK_HOST`. Ohne `./caddy/ca/` startet Caddy nicht — ausser mit
-`BRICK_TLS=acme` (ein öffentlicher Name, Zertifikat von Let's Encrypt, keine
-eigene Wurzel auf den Geräten) oder ausdrücklich mit
-`CA_WITHOUT_NAME_CONSTRAINTS=yes` (Caddys unbeschränkte CA). Umstieg einer bestehenden Installation:
-[UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.de.md#ca-einrichten).
-
-### Proxy vor Caddy
-
-Die Kette ist **Client → (eigener Proxy) → Caddy → App**. Die App glaubt
-`X-Forwarded-For` nur Caddy (`TRUST_PROXY`, feste Adresse `172.28.73.10`);
-Caddy gibt ihr genau eine Adresse weiter: die des Clients, wie er sie sieht.
-Steht davor ein weiterer Proxy, etwa **Nginx Proxy Manager**, sieht Caddy
-ohne weitere Angabe nur dessen Adresse. Dann teilen sich alle Clients eine
-Adresse: Fehlversuche eines Fremden sperren alle aus, Registrierung und
-„Passwort vergessen“ sind für alle zusammen gedrosselt.
-
-Deshalb ist `UPSTREAM_PROXY` in `.env` eine Pflichtangabe; ohne sie
-startet Caddy nicht und sagt, was fehlt. Zwei Möglichkeiten:
-
-```
-UPSTREAM_PROXY=none            # Caddy ist direkt erreichbar (Ports 80/443)
-UPSTREAM_PROXY=172.28.73.20    # Adresse des Proxys davor, wie Caddy sie sieht
-```
-
-Mehrere Adressen stehen durch Leerzeichen getrennt. Mit einer Adresse glaubt Caddy nur ihm `X-Forwarded-For` und liest es von rechts; ein
-Client kann sich keine Adresse voranstellen. `TRUST_PROXY` bleibt, wie es ist.
-Am sichersten hängt der Proxy mit fester Adresse im Netz `brickinventory-net`
-(`ipv4_address`, wie Caddy) und leitet an `https://caddy:443` weiter. Läuft er
-auf einem anderen Rechner, dessen feste LAN-Adresse. **Nie** das
-Docker-Gateway (`172.x.0.1`) oder ein ganzes Netz eintragen: Über das Gateway
-kommen auch Clients selbst herein und könnten sich jede Adresse geben. Netze
-über 8 Adressen (weiter als `/29`, IPv6 `/120`) nimmt Caddy nur mit
-`PROXY_NETWORK_CONFIRMED=1` in `.env`. Der
-Proxy muss `X-Forwarded-For` setzen (bei Nginx Proxy Manager die Vorgabe).
-
-Kommen über eine Stunde und mindestens 300 Anfragen alle mit derselben
-Client-Adresse an, meldet die App im Protokoll `[sicherheit] Seit … Minuten
-kommen alle … Anfragen … mit derselben Client-Adresse` — meist genau dieser Fall
-(etwa `none` eingetragen, obwohl ein Proxy davor steht). Verwalter sehen
-denselben Hinweis unter **Jobs**. Wer sich von einem Gerät schon
-angemeldet hat, wird von Fehlversuchen Fremder über dieselbe Adresse nicht
-ausgesperrt.
-
 <a id="eigener-proxy"></a>
-### Eigener Proxy statt Caddy
+### Reverse-Proxy
 
-Übernimmt ein eigener Proxy (Nginx Proxy Manager, Traefik …) das HTTPS, braucht es
-Caddy nicht. Alles steht in `.env`; `compose.yaml` bleibt unverändert:
+BrickInventory bringt kein eigenes HTTPS mit: Davor steht ein Reverse-Proxy, den du betreibst (Nginx Proxy
+Manager, Traefik, Caddy …). Er hält das Zertifikat und leitet an die App weiter. Alles steht in `.env`;
+`compose.yaml` bleibt unverändert:
 
 ```
-CADDY_ENABLED=0                        # Caddy und caddy-permissions starten nicht
 BRICK_NETWORK_NAME=brickinventory-net  # fester Netzname, dem der Proxy beitritt
-PROXY_IP=172.28.73.10                  # feste Adresse des Proxys in diesem Netz
-APP_BASE_URL=https://lego.example.org  # die Adresse, unter der der Proxy die App ausliefert
+PROXY_IP=172.28.73.10                  # feste Adresse des Proxys in diesem Netz (das ist die Vorgabe)
+APP_BASE_URL=https://lego.example.org  # die Adresse, unter der der Proxy die App ausliefert (Vorgabe: https://BRICK_HOST)
 ```
 
 Der Proxy tritt dem Netz mit genau dieser Adresse bei und leitet an
-`http://app-brickinventory:3000` weiter; er muss `X-Forwarded-For` und
-`X-Forwarded-Proto` setzen (bei Nginx Proxy Manager die Vorgabe). Die App glaubt
-nur dieser Adresse (`TRUST_PROXY` folgt `PROXY_IP`). In der Compose-Datei des Proxys:
+`http://app-brickinventory:3000` weiter. In der Compose-Datei des Proxys:
 
 ```yaml
 services:
@@ -168,9 +79,43 @@ networks:
 ```
 
 Läuft der Proxy im selben Compose-Projekt, entfällt der Block `networks:` unten.
-Überschneidet sich der Bereich `172.28.73.0/24` mit einem anderen Netz, setzt
-`BRICK_SUBNET` einen anderen und `PROXY_IP` eine Adresse darin. Ohne Caddy gibt es
-keine eigene CA und kein `/ca.crt`; das Zertifikat kommt vom Proxy.
+Überschneidet sich der Bereich `172.28.73.0/24` mit einem anderen Netz, setzt `BRICK_SUBNET` einen anderen und
+`PROXY_IP` eine Adresse darin.
+
+Was der Proxy tun muss:
+
+- **Den Client weitergeben:** `X-Forwarded-For` auf die Adresse des Clients und `X-Forwarded-Proto` auf `https`
+  setzen (bei Nginx Proxy Manager die Vorgabe). Die App glaubt beides nur `PROXY_IP` (`TRUST_PROXY` folgt ihr).
+  Ohne sie teilen sich alle Clients eine Adresse, und Fehlversuche eines Fremden sperren alle aus.
+- **Port 80 auf HTTPS umleiten** und nur aktuelle TLS-Fassungen annehmen.
+- **Die Live-Meldungen nicht puffern:** Die App kennzeichnet sie mit `X-Accel-Buffering: no`, was Nginx beachtet.
+- **Grosse Uploads zulassen:** Anleitungen und Gutschein-PDFs weist der Proxy ab, wenn seine Grenze zu klein ist
+  (`client_max_body_size` bei Nginx).
+
+Was ein offener Port aushalten muss, begrenzt die App selbst: 120 Anfragen je Minute und Adresse auf den
+Anmeldepfaden, 16 KB und 10 Sekunden für einen Rumpf vor der Anmeldung, dazu die Kompression. Ein Proxy, der
+API-Antworten selbst komprimiert, kann `X-Proxy-Encodes: 1` mitschicken; die App lässt sie dann, wie sie sind. Das
+Zugriffsprotokoll führt der Proxy: Achte darauf, dass weder `Authorization` noch `Cookie` darin stehen.
+
+**Nie** das Docker-Gateway (`172.x.0.1`) oder ein ganzes Netz als `TRUST_PROXY` eintragen: Über das Gateway kommen
+auch Clients selbst herein und könnten sich jede Adresse geben. Netze über 8 Adressen (weiter als `/29`, IPv6
+`/120`) gelten nur mit `PROXY_NETWORK_CONFIRMED=1`. Den Proxy auf demselben Rechner betreiben: Der Weg zwischen
+Proxy und App ist unverschlüsselt.
+
+Kommen über eine Stunde und mindestens 300 Anfragen alle mit derselben Client-Adresse an, meldet die App das im
+Protokoll und Verwaltern unter **Jobs**: Meist gibt der Proxy die Adresse nicht weiter, oder davor steht ein
+zweiter. Wer sich von einem Gerät schon angemeldet hat, wird von Fehlversuchen Fremder über dieselbe Adresse nicht
+ausgesperrt.
+
+**Zertifikat.** Mit einem öffentlichen Namen (Let's Encrypt) ist auf den Geräten nichts zu installieren. Die
+Android-App merkt sich den Schlüssel des Zertifikats; mit demselben Schlüssel erneuern, einen neuen ankündigen oder
+den Server sich mit `TLS_PROOF_ADDRESS` ausweisen lassen
+([UPGRADE.md#schluessel-behalten](docs/ops/UPGRADE.de.md#schluessel-behalten)). Mit einer eigenen
+Zertifizierungsstelle das Wurzelzertifikat (nur das Zertifikat, nie den Schlüssel) nach `data/root-ca.crt` legen und
+`CA_CERTIFICATE=/app/data/root-ca.crt` setzen: Die App bietet es dann unter `https://<BRICK_HOST>/ca.crt` an, und der
+QR-Code trägt seinen Fingerabdruck ([UPGRADE.md#wurzelzertifikat](docs/ops/UPGRADE.de.md#wurzelzertifikat)). Einer
+solchen Wurzel trauen die Geräte für jede Adresse, die sie nicht ausschliesst: auf den eigenen Namen beschränken (Name
+Constraints) und ihren Schlüssel vom Server fernhalten.
 
 ### Ohne HTTPS (bewusste Ausnahme)
 
@@ -203,7 +148,7 @@ APP_DATA_DIR=/mnt/data          # eigener Datenpfad — enthält auch alle Bilde
 PG_DATA_DIR=/mnt/pgdata18       # Datenbank
 ```
 
-Auch die anderen Ordner haben Variablen (`CADDY_DIR`, `SECRETS_DIR`, `DATA_KEY_DIR`; `.env.example`). Bestehende
+Auch die anderen Ordner haben Variablen (`SECRETS_DIR`, `DATA_KEY_DIR`; `.env.example`). Bestehende
 Dateien vor dem nächsten Start dorthin verschieben.
 
 Bilder brauchen **kein eigenes Volume**: Sie liegen unter `data/images/`
@@ -272,8 +217,7 @@ Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 (`db_pool_connections`) und Abrufe bei Rebrickable, BrickLink, Brick Owl, Brickset, EZB …
 (`external_requests_total`, `external_request_duration_seconds`). Namen, Arten und Labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.de.md).
 
-- `app` liefert sie unter `/metrics`. Caddy gibt den Pfad nicht nach aussen
-  (404). Ohne `METRICS_TOKEN` antwortet er nur einem Aufruf vom selben Rechner
+- `app` liefert sie unter `/metrics`. Ohne `METRICS_TOKEN` antwortet er nur einem Aufruf vom selben Rechner
   ohne Proxy, mit Token nur mit `Authorization: Bearer <Token>` – so fragt ein
   Prometheus im Docker-Netz `http://app:3000/metrics` ab.
 - `jobs` hat keinen HTTP-Server; mit `METRICS_PORT` (z. B. 9464) öffnet er nur
@@ -281,8 +225,8 @@ Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 
 Das Protokoll ist eine JSON-Zeile je Meldung (`time`, `level`, `message`,
 `pid`, `rid`, `context`) auf stdout/stderr, daneben in `app_logs` für
-„Jobs → Protokoll anzeigen“. `rid` ist die Kennung der Anfrage: Caddy setzt
-`X-Request-Id`, die App übernimmt sie (sonst eine eigene), schickt sie in jeder
+„Jobs → Protokoll anzeigen“. `rid` ist die Kennung der Anfrage: Setzt der
+Reverse-Proxy `X-Request-Id`, die App übernimmt sie (sonst eine eigene), schickt sie in jeder
 Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
 Zeilenumbruch in einer Meldung wird zu `⏎`: Eine Meldung bleibt ein Eintrag.
 
@@ -559,8 +503,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `ROLE_COMBINED_CONFIRMED` | Nur `1`: erlaubt im Betrieb einen Prozess mit `ROLE=both` (auch ohne `ROLE`), der Anfragen und Hintergrundarbeit zugleich übernimmt; ohne sie verweigert der Start mit `[start] ROLE=both`. `compose.yaml` trennt `web` und `jobs` und braucht sie nicht. |
 | `SERVICE_WORKER` | Vorgabe `1`: Die installierte Web-App startet ohne Netz aus einer Kopie der Startseite (Service Worker `/sw.js`: Startseite und gestempelte Dateien; dazu die Listen der Sammlung Network-first als Kopie, damit eine offene App sie offline weiter zeigt — nie Tokens, Gutscheine, Einstellungen, Konten, Freigaben oder Bilder; die Kopie verschwindet bei jeder An- und Abmeldung). `0` ist der Notschalter: `/sw.js` liefert dann einen Worker, der seinen Speicher leert und sich abmeldet, und die Seite meldet einen installierten ab. |
 | `APP_BASE_URL_MISSING_OK` | Nur `1`: Im Betrieb (`NODE_ENV=production`) startet der Web-Prozess ohne `APP_BASE_URL` sonst nicht, weil der Host-Filter fehlte. `compose.yaml` setzt `APP_BASE_URL` immer. |
-| `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt die feste Adresse von Caddy (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1` (gilt auch für `UPSTREAM_PROXY`). `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |
-| `UPSTREAM_PROXY` | Pflicht mit `compose.yaml`, nur für Caddy: `none` (Caddy direkt erreichbar, glaubt keinem `X-Forwarded-For`) oder die Adresse(n) eines Proxys **vor** Caddy (z. B. Nginx Proxy Manager), durch Leerzeichen getrennt. Siehe „Proxy vor Caddy“. |
+| `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt `PROXY_IP`, die feste Adresse deines Reverse-Proxys (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1`. `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |
 | `UPLOAD_QUOTA_MB` | Wie viel Platz eigene Anleitungen (PDF/JPG/PNG) und Gutschein-PDFs zusammen je Konto belegen dürfen, in MB (Vorgabe `2048`). Der Inhalt jeder Datei wird geprüft; eine Datei, deren Inhalt nicht zum Typ passt, wird abgewiesen. |
 | `DATA_KEY` | Schlüssel (32 Byte, Base64) für die verschlüsselten Geheimnisse in der Datenbank: `openssl rand -base64 32`. Geht `DATA_KEY_FILE` vor. |
 | `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
@@ -572,7 +515,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `PGSSLMODE` | TLS zur Datenbank. Liegt sie auf einem anderen Rechner (nicht `postgres`, nicht Loopback), `verify-full` setzen (oder `sslmode=verify-full` in `DATABASE_URL`); sonst warnt der Start mit `[database]` («Externe Datenbank»). |
 | `DATA_KEY_ALT_FILE` | Nur während eines Schlüsselwechsels: der vorige Datenschlüssel (`scripts/ops/rotate-data-key.sh`, UPGRADE.md#datenschluessel-wechseln). |
 | `MAIL_CONSOLE_WITH_TOKEN` | Ohne SMTP schreibt der Server jede Mail ins Log, den Link darin **ohne Token** — das Log sieht jeder Verwalter, und ein Rücksetz-Link ist ein Zugang zum Konto. Die Empfängeradresse steht dort maskiert (`m…@example.org`). `1` zeigt den vollständigen Link und die volle Adresse, etwa auf einem Entwicklungsrechner ohne Mailserver. Mit `NODE_ENV=production` verweigert der Server damit den Start. |
-| `BRICK_HOST` | Name oder IP-Adresse des Servers für Caddy (Pflicht mit `compose.yaml`). Ohne `APP_BASE_URL` gilt `https://BRICK_HOST`. Passkeys brauchen einen Namen, keine IP-Adresse. |
+| `BRICK_HOST` | Name oder IP-Adresse, unter der die Geräte den Server erreichen (Pflicht mit `compose.yaml`). Ohne `APP_BASE_URL` gilt `https://BRICK_HOST`. Passkeys brauchen einen Namen, keine IP-Adresse. |
 | `CA_CERTIFICATE` | Pfad zum Wurzelzertifikat der internen CA (setzt `compose.yaml`). Daraus kommen `/ca.crt` und der Fingerabdruck `fp` im QR-Code. |
 | `TOKEN_IDLE_DAYS` | Tage ohne Nutzung, nach denen ein Gerätezugang (Token) verfällt (Vorgabe `90`, mindestens `1`). Jede Nutzung schiebt die Frist nach; geschrieben wird höchstens einmal je Tag. Daneben endet jeder Zugang spätestens nach `TOKEN_MAX_DAYS`. |
 | `REQUIRE_SECOND_FACTOR` | `all` (Vorgabe) oder `admins`: Wer nach der Anmeldung zuerst einen Code-Generator einrichten muss, bevor die Anwendung öffnet. Mit `all` gilt das für jedes Konto; ein Konto mit „Nur Passkey“ und mindestens einem Passkey ist ausgenommen. Mit `admins` nur für Verwalter; das startet im Betrieb nur mit `REQUIRE_SECOND_FACTOR` in `PROTECTION_OFF_CONFIRMED`. |
@@ -654,8 +597,6 @@ eingeordnete Datei wird also rot statt übersprungen.
 | `REQUIRE_BROWSER=1` | Dasselbe für Chrome: Ohne Browser schlagen die Browser-Tests fehl, statt still zu überspringen. `npm test` setzt es selbst. |
 | `SKIP_BROWSER=1` | Erlaubt `npm test` ausdrücklich, Browser-Dateien ohne Chrome zu überspringen (sonst rot). |
 | `CHROME_BIN` | Pfad zu Chrome/Chromium, falls nicht unter `/usr/bin/google-chrome` oder `/usr/bin/chromium`. |
-| `CADDY_BIN` | Pfad zu `caddy` für die Caddyfile-Tests; ohne ihn übersprungen. |
-| `REQUIRE_CADDY=1` | Ein fehlender Caddy ist ein Fehler. In der CI gesetzt (Caddy aus dem Image in `compose.yaml`). |
 | `REQUIRE_BASE_TEXT=1` | Der Textvergleich von `db/base.sql` ist rot statt übersprungen, wenn `pg_dump` eine andere Hauptversion hat als die im Kopf der Datei. In der CI gesetzt. |
 | `TEST_PARALLEL_BROWSER` | Browser-Dateien gleichzeitig (Vorgabe 1; je Datei eigene Datenbank, Port und Chrome-Profil). In der CI 2. |
 | `TEST_CHROME_SHARED` | `1`: ein Chrome für alle Browser-Dateien, je Test ein eigener Browser-Kontext (Versuch; gemessen nicht schneller, Vorgabe aus). |
@@ -682,7 +623,7 @@ einmal vor (`scripts/checks/check-counter-checks.js` prüft das), damit ein Verw
 | `db` | Schema, Migrationen, Transaktionen, Rollen, Zeilenschutz |
 | `contract` | API-Vertrag, OpenAPI, erzeugte Typen |
 | `ui`, `layout` | Oberfläche allgemein (jsdom und Chrome); Masse in allen Designs, Breiten und Schriftgrössen |
-| `ops` | Betrieb und Werkzeuge: Compose, Caddy, Sicherung, Schlüssel, Start, CI-Skripte, Bündel, Abdeckung, Strukturregeln |
+| `ops` | Betrieb und Werkzeuge: Compose, Sicherung, Schlüssel, Start, CI-Skripte, Bündel, Abdeckung, Strukturregeln |
 
 | Art | Woran erkennbar |
 |---|---|

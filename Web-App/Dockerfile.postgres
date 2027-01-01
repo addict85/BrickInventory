@@ -1,6 +1,6 @@
-# The stock PostgreSQL image plus postgres/app-role.sh: the roles and grants belong to the
-# same release as the migrations in the app image. A bind mount from the compose folder kept
-# an old script after an image update; db/base.sql leaves the grants to this script.
+# compat: own-postgres-image - only for compose files from before the roles moved into the app image
+# (startup/databaseRoles.ts): their db-roles and db-grants run /app-role.sh from here, and without the one
+# of this release new tables would lack their grants. compose.yaml itself uses the official image.
 FROM postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
 # initdb runs it on a new database; the services db-rolle and db-grants run /app-role.sh.
 # libxml2 with the fix for CVE-2026-11979 until the base image ships it; the version bound

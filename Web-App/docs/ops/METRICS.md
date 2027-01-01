@@ -29,7 +29,7 @@ a run produces must be listed here.
 
 One JSON line per message (`time`, `level`, `message`, `pid`, `rid`, `context`) on
 stdout/stderr, in addition in `app_logs`. `rid` is the identifier of the request (`X-Request-Id`
-from Caddy or an own one), also in every error response as `request_id`. This lets you
+from the reverse proxy or an own one), also in every error response as `request_id`. This lets you
 join the log line, response and metric of a request.
 
 ## No OpenTelemetry

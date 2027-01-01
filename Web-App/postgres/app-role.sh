@@ -104,9 +104,40 @@ done
 
 # Command line options beat ALTER DATABASE … SET; role=none undoes a slipped-in
 # `SET role` that would make the session the migration role.
+# The settings come first and in the same session: app-role.sql is plain SQL and reads them there.
 PGOPTIONS='-c search_path=pg_catalog,pg_temp -c role=none -c default_transaction_read_only=off' \
-psql -v ON_ERROR_STOP=1 -q -X \
+psql -v ON_ERROR_STOP=1 -v sql_file="$SQL_FILE" -q -X \
   --username "${PGUSER:-${POSTGRES_USER:-brickinventory}}" \
   --dbname "${PGDATABASE:-${POSTGRES_DB:-brickinventory}}" \
-  -f "$SQL_FILE"
+  -f - <<'PSQL'
+\getenv app_role DB_APP_USER
+\getenv app_password DB_APP_PASSWORD
+\getenv mig_role DB_MIGRATION_USER
+\getenv mig_password DB_MIGRATION_PASSWORD
+\getenv read_role DB_LESEN_USER
+\getenv read_password PGWEB_DB_PASSWORD
+\getenv sys_role DB_SYSTEM_USER
+\getenv sys_password DB_SYSTEM_PASSWORD
+\getenv web_role DB_SYSTEM_WEB_USER
+\getenv web_password DB_SYSTEM_WEB_PASSWORD
+\getenv sysjobs_role DB_SYSTEM_JOBS_USER
+\getenv sysjobs_password DB_SYSTEM_JOBS_PASSWORD
+\getenv jobs_role DB_JOBS_USER
+\getenv jobs_password DB_JOBS_PASSWORD
+SELECT pg_catalog.set_config('brickinventory.app_role', :'app_role', false) AS r,
+       pg_catalog.set_config('brickinventory.app_password', :'app_password', false) AS p,
+       pg_catalog.set_config('brickinventory.mig_role', :'mig_role', false) AS mr,
+       pg_catalog.set_config('brickinventory.mig_password', :'mig_password', false) AS mp,
+       pg_catalog.set_config('brickinventory.read_role', :'read_role', false) AS lr,
+       pg_catalog.set_config('brickinventory.read_password', :'read_password', false) AS lp,
+       pg_catalog.set_config('brickinventory.sys_role', :'sys_role', false) AS sr,
+       pg_catalog.set_config('brickinventory.sys_password', :'sys_password', false) AS sp,
+       pg_catalog.set_config('brickinventory.web_role', :'web_role', false) AS wr,
+       pg_catalog.set_config('brickinventory.web_password', :'web_password', false) AS wp,
+       pg_catalog.set_config('brickinventory.sysjobs_role', :'sysjobs_role', false) AS sjr,
+       pg_catalog.set_config('brickinventory.sysjobs_password', :'sysjobs_password', false) AS sjp,
+       pg_catalog.set_config('brickinventory.jobs_role', :'jobs_role', false) AS jr,
+       pg_catalog.set_config('brickinventory.jobs_password', :'jobs_password', false) AS jp \gset
+\i :sql_file
+PSQL
 echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_JOBS_USER} across the accounts of JOBS_TABLES by named policies, ${DB_SYSTEM_WEB_USER} no table with row security, every account only through the owner's functions, ${DB_LESEN_USER} only reads the allowlist."

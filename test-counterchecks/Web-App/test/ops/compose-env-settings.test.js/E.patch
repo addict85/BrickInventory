@@ -1,11 +1,12 @@
 Counter-check E of Web-App/test/ops/compose-env-settings.test.js
 Breaks: BRICK_NETWORK_NAME no longer names the network
-Red: an own proxy instead of Caddy: no Caddy, a joinable network, its address trusted
+Red: the own proxy joins the network by name, with its address trusted
 
 diff --git a/Web-App/compose.yaml b/Web-App/compose.yaml
+index ccbe8a57d..e25363913 100644
 --- a/Web-App/compose.yaml
 +++ b/Web-App/compose.yaml
-@@ -658,7 +658,6 @@
+@@ -528,7 +528,6 @@ networks:
    # BRICK_NETWORK_NAME gives it a fixed name an own proxy's compose file can join; the project's
    # own name stands here because Compose does not fill in an empty one, and Docker refuses it.
    brickinventory-net:

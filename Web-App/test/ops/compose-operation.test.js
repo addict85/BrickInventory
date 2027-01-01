@@ -2,17 +2,16 @@
  * Operation according to `docker compose config` (resolved, not via regex): every
  * service has bounded logs, every tmpfs is without exec and bounded,
  * the database only hangs in internal networks and only writes to data and
- * socket, pgweb no longer exists, Caddy comes signed via digest or from
- * Dockerfile.caddy. Skipped without Docker CLI, not in CI.
+ * socket, pgweb no longer exists, the foreign images are pinned by digest and everything of ours is the
+ * one signed image. Skipped without Docker CLI, not in CI.
  *
  * Counter-checks (measured 05.11.2026, each alone):
- *   A  for caddy `logging: *logging` deleted → red: “every service has limited logs” (caddy: json-file without limit)
+ *   A  for jobs `logging: *logging` deleted → red: “every service has limited logs” (jobs: json-file without limit)
  *   B  for jobs again `- /tmp` without options → red: “every tmpfs …”
  *   C  postgres again additionally in brickinventory-net → red: “the database hangs only in internal networks and only writes to data and socket”
  *   D  for db-net `internal: true` deleted → red: the same check
  *   E  postgres without `read_only: true` → red: “… only writes to data and socket”
- *   F  caddy again `image: caddy:…@sha256:…` without build → red: “Caddy comes
- *      as a signed image …” (back then: “Caddy is built here …”)
+ *   F  postgres by tag only (`postgres:18-alpine`) → red: “the database is the official image by digest …”
  *   G  (25.12.2026) app back to `container_name: brickinventory-app` → red: “containers are named service first”
  */
 const test = require('node:test');
@@ -32,10 +31,7 @@ function config() {
         PATH: process.env.PATH,
         HOME: process.env.HOME,
         BRICK_HOST: 'nas.example.lan',
-        UPSTREAM_PROXY: 'none',
         BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
-        CADDY_IMAGE: `addict85/brickinventory-caddy@sha256:${'0'.repeat(64)}`,
-        POSTGRES_IMAGE: `addict85/brickinventory-postgres@sha256:${'0'.repeat(64)}`,
       },
     },
   );
@@ -106,7 +102,6 @@ test('the database hangs only in internal networks and only writes to data and s
       networkList.some(n => Object.keys(j.services[d].networks ?? {}).includes(n)),
       `${d} does not reach postgres`,
     );
-  assert.ok(!networkList.some(n => Object.keys(j.services.caddy.networks ?? {}).includes(n)), 'caddy reaches postgres');
   assert.equal(pg.read_only, true, 'postgres: read_only is missing');
   assert.ok(
     (pg.tmpfs ?? []).some((/** @type {string} */ e) => e.startsWith('/var/run/postgresql:')),
@@ -121,17 +116,13 @@ test('pgweb no longer exists, not even in the tools profile', t => {
   assert.ok(!Object.keys(j.networks ?? {}).some(n => /pgweb/.test(n)), Object.keys(j.networks ?? {}).join(', '));
 });
 
-// Counter-check (measured 11.11.2026): caddy-permissions back to `brickinventory-caddy:2.11.8`
-// → red “caddy-permissions takes the same signed image”.
-test('Caddy comes as a signed image by digest or is built from Dockerfile.caddy', t => {
+test('the database is the official image by digest, everything else the one signed image', t => {
   const j = withConfig(t);
   if (!j) return;
-  const c = j.services.caddy;
-  assert.equal(c.image, `addict85/brickinventory-caddy@sha256:${'0'.repeat(64)}`, 'caddy does not pull CADDY_IMAGE');
-  assert.equal(c.pull_policy, 'missing');
-  assert.equal(j.services['caddy-permissions'].image, c.image, 'caddy-permissions nimmt dasselbe signierte Image');
-  // `up -d --build` with own CADDY_IMAGE still builds from Dockerfile.caddy.
-  assert.equal(c.build?.dockerfile, 'Dockerfile.caddy', JSON.stringify(c.build ?? null));
+  const { postgres, ...ours } = j.services;
+  assert.match(postgres.image, /^postgres:18-alpine@sha256:[0-9a-f]{64}$/);
+  for (const [n, d] of Object.entries(ours))
+    assert.equal(d.image, `addict85/brickinventory@sha256:${'0'.repeat(64)}`, `${n}: another image`);
 });
 
 test('containers are named service first', t => {

@@ -67,7 +67,7 @@ test('fingerprint = Base64 SHA-256 of the SPKI, 32 bytes', () => {
   assert.equal(tlsStatusFrom(PEM2).fp, FP2);
 });
 
-test("for comparison on the device: SHA-256 of the whole certificate, as in Caddy's log", () => {
+test('for comparison on the device: SHA-256 of the whole certificate, as the devices show it', () => {
   // As compose.yaml writes it into the log: sha256sum over the DER content of the PEM.
   const certBytes = Buffer.from(PEM1.replace(/-----[^-]+-----|\s/g, ''), 'base64');
   const hex = require('node:crypto')
@@ -145,7 +145,7 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     (await callFn('/api/v2/auth/qr-token', { cookie, body: { password: 'richtigesPasswort1' } })).json();
 
   const cert = (proto = 'https') => fetch(basis + '/ca.crt', { headers: { 'x-forwarded-proto': proto } });
-  // No file yet (Caddy has not created the CA): no fp, 404.
+  // No file yet (the operator has not put it there): no fp, 404.
   assert.equal((await cert()).status, 404);
   assert.equal((await qr()).fp, undefined);
 

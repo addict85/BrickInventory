@@ -1,0 +1,26 @@
+Counter-check G of Web-App/test/db/base-grants-db.test.js
+Breaks: the web system role and the read role are handed over swapped
+Red: what the migrations granted
+
+diff --git a/Web-App/src/infra/databaseRoles.ts b/Web-App/src/infra/databaseRoles.ts
+index ab30e13f9..3571917fb 100644
+--- a/Web-App/src/infra/databaseRoles.ts
++++ b/Web-App/src/infra/databaseRoles.ts
+@@ -12,7 +12,7 @@ const ROLES = [
+   { setting: 'sys', user: 'DB_SYSTEM_USER', password: 'DB_SYSTEM_PASSWORD', name: 'brickinventory_system' },
+   { setting: 'jobs', user: 'DB_JOBS_USER', password: 'DB_JOBS_PASSWORD', name: 'brickinventory_jobs' },
+   {
+-    setting: 'web',
++    setting: 'read',
+     user: 'DB_SYSTEM_WEB_USER',
+     password: 'DB_SYSTEM_WEB_PASSWORD',
+     name: 'brickinventory_system_web',
+@@ -26,7 +26,7 @@ const ROLES = [
+     optional: true,
+   },
+   {
+-    setting: 'read',
++    setting: 'web',
+     user: 'DB_LESEN_USER',
+     password: 'PGWEB_DB_PASSWORD',
+     name: 'brickinventory_lesen',

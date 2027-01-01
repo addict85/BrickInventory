@@ -91,6 +91,5 @@ docker buildx imagetools inspect addict85/brickinventory:sha-<commit> --raw | jq
 - **Index-Digest:** Das veröffentlichte Multi-Arch-Index enthält Provenance und SBOM, die Lauf-ID
   und Bauzeit tragen; es ist pro Lauf einzigartig. Vergleichbar ist das Manifest je Plattform.
 - **arm64** wird auf einem eigenen Runner gebaut; der CI-Vergleich deckt nur amd64 ab.
-- **Caddy-Image:** `xcaddy` baut Go-Module aus dem Netz; es ist nicht in den Vergleich einbezogen.
 - **Build-Argument `APP_VERSION`:** Es steht in `dist/version.json`; ein Nachbau muss denselben Wert
   setzen (`sha-<commit>` für Bauten von `main`).

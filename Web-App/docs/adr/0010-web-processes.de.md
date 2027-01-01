@@ -9,7 +9,7 @@
 Ein Image läuft als `ROLE=web` (HTTP) oder `ROLE=jobs` (Aufträge); `both` nur in der Entwicklung.
 Der Web-Prozess hält keinen Zustand, den ein zweiter Web-Prozess kennen müsste: Sitzungen, Drosseln,
 Idempotenz und Bewertungen liegen in PostgreSQL, Benachrichtigungen gehen über `LISTEN/NOTIFY`.
-Die Standardinstallation startet einen Web-Prozess; mehrere hinter Caddy sind vorgesehen.
+Die Standardinstallation startet einen Web-Prozess; mehrere hinter einem Reverse-Proxy sind vorgesehen.
 
 ## Gründe
 

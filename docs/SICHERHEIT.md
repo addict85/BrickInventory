@@ -15,7 +15,7 @@ Original.
 | Gutschein-PIN, TOTP-Geheimnis, API-Schlüssel, SMTP-Passwort | PostgreSQL, mit dem Datenschlüssel verschlüsselt |
 | Gutschein-PDFs | `data/vouchers/`, verschlüsselt |
 | Datenschlüssel | eigenes Docker-Secret oder eigener Ordner, nie in der Sicherung |
-| Interne CA und TLS-Schlüssel | `caddy/data/`, nur für root lesbar |
+| TLS-Zertifikat und sein Schlüssel | beim Reverse-Proxy des Betreibers, nie in der App |
 | Freigaben: Links, Codes, Gastsitzungen | PostgreSQL; nur als Hash |
 
 ## Gegen wen
@@ -29,8 +29,8 @@ Original.
 
 ## Womit
 
-- **Transport:** Nur HTTPS. Caddy steht davor; eine eigene CA gilt nur für deinen Server. Die App
-  verweigert `http://` und bekommt den Fingerabdruck der CA über den QR-Code.
+- **Transport:** Nur HTTPS. Davor steht der Reverse-Proxy des Betreibers; die App veröffentlicht keinen Port. Die
+  Android-App verweigert `http://` und bekommt den Fingerabdruck einer eigenen CA über den QR-Code.
 - **Anmeldung:** Passwörter mit argon2id, Sperre je Konto mit wachsender Wartezeit, zweiter Faktor für
   alle Konten (abschaltbar), Passkeys. Ein neues Gerät löst eine Mail aus; ihr Link sperrt das Konto.
 - **Bestätigung für alles Dauerhafte:** Passwort, E-Mail, zweiter Faktor, Löschen und jeder neue Zugang

@@ -91,6 +91,5 @@ docker buildx imagetools inspect addict85/brickinventory:sha-<commit> --raw | jq
 - **Index digest:** the published multi-arch index contains provenance and SBOM, which carry the run ID
   and build time; it is unique per run. What is comparable is the manifest per platform.
 - **arm64** is built on its own runner; the CI comparison covers only amd64.
-- **Caddy image:** `xcaddy` builds Go modules from the network; it is not included in the comparison.
 - **Build argument `APP_VERSION`:** it is in `dist/version.json`; a rebuild must set the same value
   (`sha-<commit>` for builds of `main`).

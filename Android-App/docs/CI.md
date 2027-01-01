@@ -138,7 +138,7 @@ The checked-in version is set by hand (start, sign-in, main tabs) until a
 run with an emulator replaces it. The workflow
 `android-baseline-profile.yml` does this every night: it starts its own test server in the runner (Postgres as a
 service, web app from `Web-App/`, Caddy in front with a CA only for `10.0.2.2` from
-`scripts/ops/setup-ca.sh`), creates a throwaway account with a sample collection with `Web-App/scripts/ops/profile-account.js`
+`.github/scripts/android/test-ca.sh`), creates a throwaway account with a sample collection with `Web-App/scripts/ops/profile-account.js`
 – name and password random, only in this run –, records the profile,
 stores it as the artefact `baseline-profile` and proposes it as a pull request on the branch
 `baseline-profile/<base>`. It needs no secrets or variables in the repository.

@@ -411,7 +411,7 @@ window.I18N_IT = {
   'tls.without_ca':
     'Il server funziona in HTTPS con un certificato che non proviene dalla propria autorità di certificazione. Niente da installare.',
   'tls.without_https':
-    'Password e sessione viaggiano senza cifratura sulla rete. Configura HTTPS, ad esempio con Caddy e una tua autorità di certificazione: README, «HTTPS mit eigener CA».',
+    'Password e sessione viaggiano senza cifratura sulla rete. Configura HTTPS con un reverse proxy davanti all’app: README, «Reverse proxy».',
   'tls.without_https_user': 'L’app si connette solo tramite HTTPS. Chiedi all’amministratore di configurare HTTPS.',
   'pk.title': 'Passkey',
   'pk.hint':
@@ -771,7 +771,7 @@ window.I18N_IT = {
   'monitor.proxy.docker_network':
     'Un reverse proxy raggiunge il server dalla rete Docker a {ip}; il suo X-Forwarded-For viene scartato, quindi tutti i client condividono un solo indirizzo (blocco accessi, limitazioni). Se è il tuo proxy: imposta TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'Da {minutes} minuti tutte le {count} richieste arrivano con lo stesso indirizzo client {ip}. Se davanti a Caddy c’è un altro proxy (ad es. Nginx Proxy Manager), tutti i client condividono questo indirizzo: i tentativi falliti di uno sconosciuto bloccano tutti. Inserisci il suo indirizzo in UPSTREAM_PROXY (.env) (README.md, «Proxy in front of Caddy»).',
+    'Da {minutes} minuti tutte le {count} richieste arrivano con lo stesso indirizzo client {ip}. Se davanti al tuo reverse proxy c’è un altro proxy, tutti i client condividono questo indirizzo: i tentativi falliti di uno sconosciuto bloccano tutti. Il tuo reverse proxy deve trasmettere l’indirizzo reale in X-Forwarded-For (README.md, «Reverse proxy»).',
   'monitor.kind.image_follow_up': 'Download immagini (CDN)',
   'monitor.kind.cleanup': 'Pulizia (oraria)',
   'monitor.kind.cleanup_daily': 'Pulizia (giornaliera)',
@@ -1157,7 +1157,7 @@ window.I18N_IT = {
   'qr.plain_text_hint':
     'L’indirizzo inizia con http://. L’app Android si connette solo tramite HTTPS. Chiedi all’amministratore di configurare HTTPS.',
   'qr.plain_text_hint_admin':
-    'APP_BASE_URL indica un indirizzo http://. Configura HTTPS (README, «HTTPS mit eigener CA») e imposta APP_BASE_URL sull’indirizzo https://.',
+    'APP_BASE_URL indica un indirizzo http://. Configura HTTPS (README, «Reverse proxy») e imposta APP_BASE_URL sull’indirizzo https://.',
   'qr.access_days': 'L’accesso è poi valido {n} giorni.',
   'qr.access_days_one': 'L’accesso è poi valido {n} giorno.',
   'qr.access_default': 'L’accesso resta valido finché il dispositivo viene usato (90 giorni senza utilizzo).',

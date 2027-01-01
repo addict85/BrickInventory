@@ -1,17 +1,11 @@
 #!/bin/bash
-# Caddy from the same build as in operation (Web-App/Dockerfile.caddy); the static binary runs on
-# the runner too. Sets CADDY_BIN for the following steps. Run from the repository root.
+# Caddy as a test tool: an HTTPS server with HTTP/2 in front of the app where a run needs one (Lighthouse's phone
+# profile, the emulator of the Android benchmarks). Operation brings its own reverse proxy, so nothing of this is
+# shipped. The static binary from the official image, pinned by digest, runs on the runner too. Sets CADDY_BIN for
+# the following steps. Dependabot does not read shell scripts: renew the digest by hand, nothing of it ships.
 set -euo pipefail
-# xcaddy loads its Go modules from proxy.golang.org; with six shards building at once a download
-# sometimes fails. Up to three attempts; a lasting error stays red and shows the build's own log.
-log="$RUNNER_TEMP/caddy-build.log"
-for attempt in 1 2 3; do
-  docker build --progress=plain -f Web-App/Dockerfile.caddy -t brickinventory-caddy:ci Web-App >"$log" 2>&1 && break
-  echo "::warning::Caddy build attempt $attempt failed"
-  if [ "$attempt" = 3 ]; then tail -n 40 "$log"; exit 1; fi
-  sleep 15
-done
-id=$(docker create brickinventory-caddy:ci)
+image=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+id=$(docker create "$image")
 docker cp "$id:/usr/bin/caddy" "$RUNNER_TEMP/caddy"
 docker rm "$id" >/dev/null
 "$RUNNER_TEMP/caddy" version

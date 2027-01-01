@@ -11,7 +11,7 @@ import type { AccountContext } from '../context';
 
 const probe = processWide('serverProofProbe', () => ({ running: null as Promise<string | null> | null }));
 
-/** The key Caddy shows, asked inside the Docker network (config.tlsProofAddress) and never through the public name:
+/** The key the reverse proxy shows, asked inside the Docker network (config.tlsProofAddress) and never through the public name:
  * whoever controls that name's DNS would answer there too, with a certificate a public CA gave them. Requests at
  * the same time share one probe; nothing is kept, so a changed certificate counts at once. */
 function ownLeaf(k: AccountContext): Promise<string | null> {

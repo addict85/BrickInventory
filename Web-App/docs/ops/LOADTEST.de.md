@@ -251,12 +251,11 @@ Weitere Änderungen derselben Runde, die die Zeiten unter Last betreffen, nicht 
   Ordnung des Datums: eine tiefe Seite kostet so viel wie die erste.
 - **CSV-Import und Gutschein-PDF** parsen bzw. entpacken, ohne den Event-Loop festzuhalten;
   die Stichproben-Vertragsprüfung überspringt Antworten über 256 K Zeichen.
-- **Kompression** macht hinter Caddy der Proxy (`encode zstd gzip`), nicht mehr die App;
+- **Kompression** macht die App, ausser der Reverse-Proxy kündigt mit `X-Proxy-Encodes: 1` seine eigene an;
   statische Dateien mit Inhalts-Hash in der Adresse sind ein Jahr `immutable`.
 
-Der Lasttest spricht die App direkt an, ohne Caddy: Er misst also die App ohne Kompression nur,
-wenn er `X-Proxy-Encodes: 1` mitschickt. Das tut er nicht; seine Zeiten bleiben mit den früheren
-vergleichbar.
+Der Lasttest spricht die App direkt an und schickt diesen Kopf nicht mit; seine Zeiten enthalten also die
+Kompression und bleiben mit den früheren vergleichbar.
 
 ## Messung 17.12.2026 (Runde Performance)
 

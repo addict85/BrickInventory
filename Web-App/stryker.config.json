@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "npm run mutation (web-ci-nightly.yml): mutants in finances, parts and sets, killed by their test folders. The TAP runner runs each test file with node; per-test coverage picks the files that reach a mutant. One worker: the files share the test database. The browser files are left out inside each pattern: the runner takes a leading '!' for a pattern of its own and would run them after all. Below 80 % the run is red.",
+  "_comment": "npm run mutation (web-mutation.yml): mutants in finances, parts and sets, killed by their test folders. The TAP runner runs each test file with node; per-test coverage picks the files that reach a mutant. One worker: every file gets a fresh copy of the template database under one name (scripts/mutation.js). The browser files are left out inside each pattern: the runner takes a leading '!' for a pattern of its own and would run them after all. Below 80 % the run is red.",
   "packageManager": "npm",
   "mutate": ["src/finances/**/*.ts", "src/parts/**/*.ts", "src/sets/**/*.ts"],
   "testRunner": "tap",
@@ -10,13 +10,14 @@
       "test/parts/!(*-browser).test.js",
       "test/collection/!(*-browser).test.js"
     ],
-    "nodeArgs": ["--require", "./test/helpers/text-output.js", "-r", "{{hookFile}}", "--test-reporter=tap"],
+    "nodeArgs": ["--require", "./test/helpers/text-output.js", "--require", "./test/helpers/own-db.js", "-r", "{{hookFile}}", "--test-reporter=tap"],
     "forceBail": true
   },
   "buildCommand": "node scripts/build-ts.js --outdir dist",
   "coverageAnalysis": "perTest",
   "concurrency": 1,
   "timeoutMS": 120000,
+  "dryRunTimeoutMinutes": 20,
   "thresholds": { "high": 90, "low": 80, "break": 80 },
   "reporters": ["clear-text", "progress-append-only", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },

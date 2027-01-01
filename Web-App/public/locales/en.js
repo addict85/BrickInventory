@@ -434,7 +434,7 @@ window.I18N_EN = {
   'tls.without_ca':
     'The server runs over HTTPS with a certificate that does not come from its own certificate authority. Nothing to install.',
   'tls.without_https':
-    'Password and session travel unencrypted over the network. Set up HTTPS, for example with Caddy and your own certificate authority: README, “HTTPS mit eigener CA”.',
+    'Password and session travel unencrypted over the network. Set up HTTPS with a reverse proxy in front of the app: README, “Reverse proxy”.',
   'tls.without_https_user': 'The app connects only over HTTPS. Ask the administrator to set up HTTPS.',
   'pk.title': 'Passkeys',
   'pk.hint':
@@ -793,7 +793,7 @@ window.I18N_EN = {
   'monitor.proxy.docker_network':
     'A reverse proxy reaches the server from the Docker network at {ip}; its X-Forwarded-For is discarded, so all clients share one address (sign-in lock, throttles). If this is your own proxy: set TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'For {minutes} minutes, all {count} requests have come with the same client address {ip}. If another proxy (e.g. Nginx Proxy Manager) sits in front of Caddy, all clients share this address: failed attempts by a stranger lock everyone out. Enter its address in UPSTREAM_PROXY (.env) (README.md, “Proxy in front of Caddy”).',
+    'For {minutes} minutes, all {count} requests have come with the same client address {ip}. If another proxy sits in front of your reverse proxy, all clients share this address: failed attempts by a stranger lock everyone out. Your reverse proxy must pass on the real address in X-Forwarded-For (README.md, “Reverse proxy”).',
   'monitor.kind.image_follow_up': 'Image download (CDN)',
   'monitor.kind.cleanup': 'Clean-up (hourly)',
   'monitor.kind.cleanup_daily': 'Clean-up (daily)',
@@ -1178,7 +1178,7 @@ window.I18N_EN = {
   'qr.plain_text_hint':
     'The address starts with http://. The Android app connects only over HTTPS. Ask the administrator to set up HTTPS.',
   'qr.plain_text_hint_admin':
-    'APP_BASE_URL names an http:// address. Set up HTTPS (README, “HTTPS mit eigener CA”) and point APP_BASE_URL to the https:// address.',
+    'APP_BASE_URL names an http:// address. Set up HTTPS (README, “Reverse proxy”) and point APP_BASE_URL to the https:// address.',
   'qr.access_days': 'The access is then valid for {n} days.',
   'qr.access_days_one': 'The access is then valid for {n} day.',
   'qr.access_default': 'The access stays valid while the device is used (90 days unused).',

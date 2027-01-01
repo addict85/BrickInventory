@@ -14,11 +14,11 @@
  *   D  the gateway hint again names `TRUST_PROXY=${ip}` → red: “proxy via the gateway is reported, only once — without advice to trust the gateway”
  * A proxy in front of the trusted proxy (measured 13.11.2026, each on its own):
  *   E  in onlyClientAddress() the abort on a second address
- *      deleted → red: “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
+ *      deleted → red: “a single client address over an hour is reported — once, with the way out”
  *   F  the time condition (`uhr() - seit < ONE_ADDRESS.ms`) deleted → red:
- *      “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
+ *      “a single client address over an hour is reported — once, with the way out”
  *   G  the call of onlyClientAddress() deleted in proxyHint() → red:
- *      “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
+ *      “a single client address over an hour is reported — once, with the way out”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -93,11 +93,11 @@ function viaProxy(trust, ips, { minutes }) {
 /** @param {string} ip */
 const many = (ip, n = ONE_ADDRESS.requests + 10) => Array(n).fill(ip);
 
-test('a single client address over an hour is reported — once, with UPSTREAM_PROXY', () => {
+test('a single client address over an hour is reported — once, with the way out', () => {
   const m = viaProxy('172.28.73.10', many('::ffff:172.28.73.20', 2 * ONE_ADDRESS.requests), { minutes: 61 });
   assert.equal(m.length, 1, 'a single client address over an hour is reported');
   assert.match(m[0], /client address 172\.28\.73\.20\b/);
-  assert.match(m[0], /UPSTREAM_PROXY/);
+  assert.match(m[0], /must pass on the client address/);
 });
 
 test('two client addresses, too short or without TRUST_PROXY: no hint', () => {
@@ -116,7 +116,7 @@ test('two client addresses, too short or without TRUST_PROXY: no hint', () => {
   );
   // Without TRUST_PROXY only the hint about the untrusted proxy reports (above).
   assert.deepEqual(
-    viaProxy(undefined, many('192.168.1.20'), { minutes: 120 }).filter(t => /UPSTREAM_PROXY/.test(t)),
+    viaProxy(undefined, many('192.168.1.20'), { minutes: 120 }).filter(t => /must pass on the client address/.test(t)),
     [],
     'without TRUST_PROXY',
   );

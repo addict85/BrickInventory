@@ -1,16 +1,12 @@
 /**
  * An installation with its own compose file from before the English names (old service names,
- * ./geheimnisse and ./caddy/ca/zwischen.* mounted by path, the volume ca-wurzel) keeps working
- * after the host scripts of this version ran: setup-secrets.sh (as check-image.sh calls it) and
- * setup-ca.sh with RENEW=1. Every file that compose file mounts must still exist, and compose.yaml
- * of this version must reach the same folder and the same Docker volume.
+ * ./geheimnisse mounted by path) keeps working after setup-secrets.sh of this version ran, as check-image.sh
+ * calls it: every file that compose file mounts must still exist, and compose.yaml of this version must reach
+ * the same folder.
  *
  * Counter-checks (each alone):
  *   A  in scripts/ops/secrets-location.sh the branch for ./geheimnisse replaced by
  *      `mv geheimnisse secrets` → red: “the own compose file …” (geheimnisse/db_password missing)
- *   B  in scripts/ops/setup-ca.sh the hard links to zwischen.* deleted → red: “the own compose file …”
- *      (the renewal leaves the old intermediate files behind, not the new key under the old name)
- *   C  `name:` deleted at the volume ca-root in compose.yaml → red: “compose.yaml of this version …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,15 +35,6 @@ services:
     image: brickinventory:probe
     container_name: app-brickinventory
     secrets: [session_secret, db_app_password]
-    volumes: [ca-wurzel:/caddy-ca:ro]
-  caddy:
-    image: brickinventory-caddy:probe
-    volumes:
-      - ./caddy/ca/zwischen.key:/ca-eigen/zwischen.key:ro
-      - ./caddy/ca/zwischen-kette.crt:/ca-eigen/zwischen-kette.crt:ro
-      - ca-wurzel:/ca-wurzel
-volumes:
-  ca-wurzel:
 secrets:
 ${SECRETS.map(n => `  ${n}:\n    file: ./geheimnisse/${n}`).join('\n')}
 `;
@@ -84,38 +71,19 @@ test('the own compose file from before the English names still finds every file 
   fs.mkdirSync(path.join(dir, 'pgdata18'));
   fs.writeFileSync(
     path.join(dir, '.env'),
-    'BRICK_HOST=nas.lan\nUPSTREAM_PROXY=none\nBRICK_IMAGE=brickinventory:probe\n' +
-      'CADDY_IMAGE=brickinventory-caddy:probe\nPOSTGRES_IMAGE=brickinventory-postgres:probe\n',
+    'BRICK_HOST=nas.lan\nBRICK_IMAGE=brickinventory:probe\n' + 'POSTGRES_IMAGE=brickinventory-postgres:probe\n',
   );
   fs.writeFileSync(path.join(dir, 'old.yaml'), OLD_COMPOSE);
-  // A CA set up by the old setup-ca.sh: only zwischen.*.
-  const ca = path.join(dir, 'caddy', 'ca');
-  const first = sh(dir, [path.join(ROOT, 'scripts', 'ops', 'setup-ca.sh'), 'nas.lan'], { CA_DIR: ca });
-  assert.equal(first.status, 0, first.stderr);
-  for (const f of ['intermediate.key', 'intermediate.crt', 'intermediate-chain.crt']) {
-    const old = f.replace('intermediate-chain', 'zwischen-kette').replace('intermediate', 'zwischen');
-    fs.rmSync(path.join(ca, old));
-    fs.renameSync(path.join(ca, f), path.join(ca, old));
-  }
-
   const secrets = sh(dir, [path.join(ROOT, 'scripts', 'ops', 'setup-secrets.sh')]);
   assert.equal(secrets.status, 0, secrets.stderr);
-  const renew = sh(dir, [path.join(ROOT, 'scripts', 'ops', 'setup-ca.sh'), 'nas.lan'], { CA_DIR: ca, RENEW: '1' });
-  assert.equal(renew.status, 0, renew.stderr);
-
   const own = config(t, dir, ['old.yaml']);
   if (!own) return;
   for (const [n, s] of Object.entries(own.secrets)) {
     assert.ok(fs.existsSync(s.file), `${n}: ${s.file} missing`);
     assert.equal(fs.readFileSync(s.file, 'utf8'), `old-${n}`, `${n} changed`);
   }
-  const key = own.services.caddy.volumes.find((/** @type {any} */ v) => v.target === '/ca-eigen/zwischen.key');
-  assert.equal(fs.statSync(key.source).ino, fs.statSync(path.join(ca, 'intermediate.key')).ino, 'the renewed key');
-  assert.equal(own.volumes['ca-wurzel'].name, 'brickinventory_ca-wurzel');
-
   fs.copyFileSync(path.join(ROOT, 'compose.yaml'), path.join(dir, 'compose.yaml'));
   const ours = config(t, dir, ['compose.yaml']);
   if (!ours) return;
   assert.equal(ours.secrets.db_password.file, path.join(fs.realpathSync(dir), 'geheimnisse', 'db_password'));
-  assert.equal(ours.volumes['ca-root'].name, 'brickinventory_ca-wurzel', 'compose.yaml of this version …');
 });

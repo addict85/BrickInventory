@@ -20,6 +20,8 @@ const id = s => `"${String(s).replace(/"/g, '""')}"`;
     if (command === 'create') {
       // TEMPLATE does not copy privileges on the database itself; they stand as in postgres/app-role.sh.
       const r = roles(template);
+      // A copy under the same name is left over from a killed run.
+      await c.query(`DROP DATABASE IF EXISTS ${id(name)} WITH (FORCE)`);
       await c.query(`CREATE DATABASE ${id(name)} TEMPLATE ${id(template)} OWNER ${id(r.own.name)}`);
       await c.query(`REVOKE TEMPORARY ON DATABASE ${id(name)} FROM PUBLIC`);
       await c.query(

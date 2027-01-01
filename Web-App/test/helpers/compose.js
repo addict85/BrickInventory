@@ -11,10 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 /** The minimal .env a start needs; TRUST_PROXY and the like stay unset so their defaults show. */
 const ENV = {
   BRICK_HOST: 'nas.lan',
-  UPSTREAM_PROXY: 'none',
   BRICK_IMAGE: 'brickinventory:probe',
-  CADDY_IMAGE: 'brickinventory-caddy:probe',
-  POSTGRES_IMAGE: 'brickinventory-postgres:probe',
 };
 
 /** @type {{ error?: string, config?: any } | undefined} */
@@ -88,20 +85,4 @@ const mounts = service =>
 /** The secret names a service receives, sorted. @param {ComposeService} service */
 const secretNames = service => (service.secrets ?? []).map(s => s.source).sort();
 
-/**
- * The script Caddy's `command: [sh, <path>]` runs, found through the bind mount compose.yaml puts at that
- * path: a test runs it without Docker, and a command that no longer names the mounted file fails here.
- */
-function caddyStartScript() {
-  const fs = require('node:fs');
-  const YAML = require('yaml');
-  const compose = YAML.parse(fs.readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8'), { merge: true });
-  const { command, volumes } = compose.services.caddy;
-  if (!Array.isArray(command) || command[0] !== 'sh' || command.length !== 2)
-    throw new Error(`caddy command is not [sh, script]: ${JSON.stringify(command)}`);
-  const mount = /** @type {unknown[]} */ (volumes).map(String).find(v => v.split(':')[1] === command[1]);
-  if (!mount) throw new Error(`no mount provides ${command[1]}`);
-  return fs.readFileSync(path.join(ROOT, mount.split(':')[0]), 'utf8');
-}
-
-module.exports = { ROOT, composeConfig, composeConfigWith, composeWithout, mounts, secretNames, caddyStartScript };
+module.exports = { ROOT, composeConfig, composeConfigWith, composeWithout, mounts, secretNames };

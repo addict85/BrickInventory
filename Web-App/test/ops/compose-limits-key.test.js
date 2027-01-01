@@ -6,7 +6,7 @@
  *
  * compose.yaml is read as Docker reads it (helpers/compose.js). Counter-checks (measured
  * 03.11.2026, A and B again on 01.12.2026 against `docker compose config`, each alone):
- *   A  mem_limit deleted for caddy → red: “every service has limits" (caddy)
+ *   A  mem_limit deleted for jobs → red: “every service has limits" (jobs)
  *   B  ./keys for jobs again without :ro → red: “… read-only" (jobs)
  *   C  in the script the branch for the old key deleted → red: “an old key in data/
  *      is copied into the key folder" (a fresh key instead of the old one)

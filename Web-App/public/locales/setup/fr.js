@@ -22,9 +22,10 @@ export default {
   'es.hint.database': 'PostgreSQL ne tourne pas, ou les identifiants ne correspondent pas.',
   'es.hint.basis_url':
     'Sans APP_BASE_URL, les e-mails ne contiennent pas de liens ; les clés d’accès et le code QR de l’app sont désactivés.',
-  'es.hint.https': 'Sans TLS, les mots de passe circulent en clair. Utilise Caddy depuis compose.yaml.',
+  'es.hint.https':
+    'Sans TLS, les mots de passe circulent en clair. Place un proxy inverse avec HTTPS devant l’application.',
   'es.hint.ca':
-    'Caddy crée le certificat au premier démarrage. Il doit être installé sur chaque appareil — voir ci-dessous.',
+    'CA_CERTIFICATE indique un chemin, mais aucun certificat lisible ne s’y trouve. Places-y le certificat racine de ta propre autorité de certification.',
   'es.hint.account':
     'Le premier administrateur est créé au démarrage ; le mot de passe est écrit une fois dans keys/start-password/admin.txt et doit être remplacé.',
   'es.hint.source': 'Sans clé Rebrickable, aucun nouveau set, aucune pièce ni image n’est ajouté. La clé est gratuite.',
@@ -32,8 +33,8 @@ export default {
   'es.ca_hint':
     'Le serveur chiffre avec sa propre autorité de certification. Pour que les navigateurs et l’app lui fassent confiance, son certificat doit être installé une fois par appareil.',
   'es.ca_fp':
-    'Empreinte SHA-256 du certificat. Avant l’installation, compare-la avec la valeur affichée par ton appareil et avec celle du journal du serveur.',
-  'es.ca_none': 'Aucun certificat racine configuré (CA_CERTIFICATE manque).',
+    'Empreinte SHA-256 du certificat. Avant l’installation, compare-la avec la valeur affichée par ton appareil et avec celle du fichier sur le serveur.',
+  'es.ca_none': 'Aucun certificat racine lisible à l’emplacement CA_CERTIFICATE.',
   'es.ca_until': 'Valable jusqu’au {date}.',
   'es.ca_download': 'Télécharger le certificat',
   'es.platform_android': 'Appareil Android',

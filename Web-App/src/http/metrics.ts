@@ -37,7 +37,7 @@ export function httpMetrics(req: Request, res: Response, next: NextFunction): vo
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const digest = (s: string) => crypto.createHash('sha256').update(s).digest();
 
-/** Caddy always sets X-Forwarded-For: without a token, nothing that came from outside gets in. */
+/** The reverse proxy always sets X-Forwarded-For: without a token, nothing that came from outside gets in. */
 export function metricsAllowed(
   req: Pick<Request, 'headers'> & { socket: { remoteAddress?: string | undefined } },
   token: string | undefined,

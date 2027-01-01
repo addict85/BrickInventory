@@ -80,18 +80,6 @@
             "server"
           ]
         },
-        "CA_DIR": {
-          "old": "CA_ORDNER",
-          "read": [
-            "scripts"
-          ]
-        },
-        "CA_WITHOUT_NAME_CONSTRAINTS": {
-          "old": "CA_OHNE_NAMENSBESCHRAENKUNG",
-          "read": [
-            "compose"
-          ]
-        },
         "CHECK_CONTRACT": {
           "old": "VERTRAG_PRUEFEN",
           "read": [
@@ -177,22 +165,10 @@
             "server"
           ]
         },
-        "RENEW": {
-          "old": "NEU",
-          "read": [
-            "scripts"
-          ]
-        },
         "ROLE": {
           "old": "ROLLE",
           "read": [
             "server"
-          ]
-        },
-        "ROOT_KEY_TARGET": {
-          "old": "WURZEL_SCHLUESSEL",
-          "read": [
-            "scripts"
           ]
         },
         "SECRETS_DIR": {
@@ -213,14 +189,20 @@
           "read": [
             "server"
           ]
-        },
-        "UPSTREAM_PROXY": {
-          "old": "VORGELAGERTER_PROXY",
-          "read": [
-            "compose"
-          ]
         }
       }
+    },
+    {
+      "id": "own-postgres-image",
+      "removeAfter": "3.0.0",
+      "sunset": "2028-01-01",
+      "why": "Compose files from before the database roles moved into the app image name POSTGRES_IMAGE (addict85/brickinventory-postgres). check-image.sh still enters it for them, and docker-publish.yml still builds it."
+    },
+    {
+      "id": "caddy-service",
+      "removeAfter": "3.0.0",
+      "sunset": "2028-01-01",
+      "why": "Compose files from before Caddy left the project say with UPSTREAM_PROXY=none that apps reach it directly; its address then still counts for the server proof without TLS_PROOF_ADDRESS."
     },
     {
       "id": "role-beides",

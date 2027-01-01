@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lighthouse CI against the demo (Web-App/scripts/ops/demo.js, run in Web-App after `npm run build`), the
-# phone profile behind Caddy:
+# phone profile behind an HTTPS proxy:
 # the demo account's session cookie goes on every request Lighthouse sends, so every main view is measured
 # signed in. Budgets and pages: Web-App/lighthouserc.json and lighthouserc.mobile.json. LHCI_VERSION and
 # CHROME_PATH come from the workflow. Reports land in $RUNNER_TEMP/lighthouse.
@@ -35,7 +35,7 @@ test "$(curl -fsS -H "cookie: $cookie" "$BASE/api/v2/auth/me" | jq -r '.loggedIn
 # configuration here, never written into the repository.
 lhci() { npx --yes "@lhci/cli@$LHCI_VERSION" "$@"; }
 
-# The phone measures through Caddy over HTTP/2, as the app runs in operation (Web-App/Caddyfile): the bare
+# The phone measures through a proxy over HTTP/2, as the app runs in operation (Web-App/README.md): the bare
 # port speaks HTTP/1.1 only, where Lighthouse simulates six connections per host and every small file
 # waits its round trip, a cost the operated app does not have. CADDY_BIN comes from caddy-bin.sh.
 : "${CADDY_BIN:?CADDY_BIN missing}"

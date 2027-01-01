@@ -1,5 +1,5 @@
 #!/bin/bash
-# The foreign images pinned by digest in Web-App/compose.yaml and the base of Dockerfile.postgres,
+# The foreign images pinned by digest in Web-App/compose.yaml and the base of Dockerfile.postgres (the same one as a rule),
 # as a JSON list (output images) for the Trivy matrix, so Dependabot maintains the only place.
 # Reports a tag that moved on without a Dependabot PR arriving. Run from the repository root.
 set -euo pipefail

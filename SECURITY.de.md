@@ -8,7 +8,7 @@ vertraulich über GitHub: im Repository unter **Security → Report a vulnerabil
 
 Hilfreich sind:
 
-- betroffene Komponente (Web-App/Server, Android-App, Betrieb mit Docker/Caddy) und Fassung
+- betroffene Komponente (Web-App/Server, Android-App, Betrieb mit Docker) und Fassung
   bzw. Commit,
 - Schritte zum Nachstellen oder ein Proof of Concept,
 - die Auswirkung, wie du sie einschätzt.

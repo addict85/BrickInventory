@@ -1,6 +1,7 @@
 /**
- * scripts/ops/check-image.sh takes over app and Caddy image only after a passed
- * signature check and only as a digest; compose.yaml does not start without them.
+ * scripts/ops/check-image.sh takes over the app image only after a passed
+ * signature check and only as a digest; compose.yaml does not start without it, and
+ * our PostgreSQL image is checked only where an older compose file still names it.
  * The real script runs in a sandbox, `cosign` and `docker` are substitutes.
  *
  * Counter-checks (measured 05.11.2026, each alone):
@@ -11,18 +12,12 @@
  *   C  instead of the count only the first digest (`head -n1`) → red: “two different digests …”
  *   D  in compose.yaml for jobs again `addict85/brickinventory:latest` →
  *      red: “without BRICK_IMAGE compose does not start”
- *   E  (11.11.2026) the Caddy image not checked (`caddy=$CADDY_REPO:$tag`) → red:
- *      “… the digest lands in .env” (only one cosign call) and “if the
- *      check of the Caddy image fails …”
- *   F  (11.11.2026) for caddy again `brickinventory-caddy:2.11.8` with
- *      `pull_policy: build` → red: “without BRICK_IMAGE and CADDY_IMAGE …”
  *   G  (13.11.2026) the call of setup-secrets.sh deleted → red:
  *      “an update creates the new secret of the system role …”
  *   H  (15.11.2026) in the script only db_system_password checked → red:
  *      “… also that of the web system role …”
  *   I  (06.12.2026) the PostgreSQL image not checked (`postgres=$POSTGRES_REPO:$tag`) → red:
- *      “… the digest ends up in .env” and “if the check of the PostgreSQL image fails …”;
- *      for db-grants again `image: postgres:18-alpine@sha256:…` → red: “without BRICK_IMAGE, …”
+ *      “a compose file that still names our PostgreSQL image …”
  *   J  (08.12.2026) in the script db_jobs_password not checked → red: “… and that of the jobs role …”
  *   K  in the script `SECRETS=$(secrets_dir)` replaced by `SECRETS=./secrets` → red: “an
  *      installation with only ./geheimnisse …” (db_jobs_password lands in an empty ./secrets)
@@ -32,6 +27,7 @@
  *      installed one …”; in older() the comparison of the build time dropped → red: the same test (second case)
  *   N  in the script the container of cosign started by tag instead of digest, or without its answer being
  *      checked (`|| true`) → red: “without cosign its container checks …”
+ *   P  the branch for the remaining Caddy container deleted → red: “the container of an earlier release …”
  *   O  the comparison with package.json deleted → red: “files of another release are named”
  */
 const test = require('node:test');
@@ -46,13 +42,13 @@ const D1 = 'sha256:' + '1'.repeat(64),
   D2 = 'sha256:' + '2'.repeat(64),
   D3 = 'sha256:' + '3'.repeat(64);
 
-/** cosignResponse: lines on stdout; cosignCode: end of the substitute; caddy…/postgres…: the same for those images.
+/** cosignResponse: lines on stdout; cosignCode: end of the substitute; postgres…: the same for that image.
  * @param {import('node:test').TestContext} t
- * @param {{ env?: string, cosignResponse?: string, cosignCode?: number, caddyResponse?: string, caddyCode?: number,
- *   postgresResponse?: string, postgresCode?: number, secret?: Record<string, string> | null, secretDir?: string,
+ * @param {{ env?: string, cosignResponse?: string, cosignCode?: number, postgresResponse?: string, postgresCode?: number, secret?: Record<string, string> | null, secretDir?: string,
  *   keyDirs?: string[], versions?: Record<string, [string, string]>, noCosign?: boolean, args?: string[],
- *   files?: string }} [o]  versions: image → release and build time, for images this machine holds;
- *   noCosign: only the container answers; files: the version in package.json of the folder
+ *   files?: string, compose?: string, caddyRuns?: boolean }} [o]  versions: image → release and build time, for images this machine holds;
+ *   noCosign: only the container answers; files: the version in package.json of the folder;
+ *   compose: its compose.yaml; caddyRuns: the container of an earlier release still exists
  */
 function run(
   t,
@@ -60,8 +56,6 @@ function run(
     env = 'BRICK_HOST=nas.lan\nBRICK_TAG=sha-1a2b3c4\nBRICK_IMAGE=alt\n',
     cosignResponse = '',
     cosignCode = 0,
-    caddyResponse = signature(D2),
-    caddyCode = 0,
     postgresResponse = signature(D3),
     postgresCode = 0,
     secret = null,
@@ -71,6 +65,8 @@ function run(
     noCosign = false,
     args = [],
     files,
+    compose = '',
+    caddyRuns = false,
   } = {},
 ) {
   const location = fs.mkdtempSync(path.join(os.tmpdir(), 'image-pruefen-'));
@@ -78,6 +74,7 @@ function run(
   const bin = path.join(location, 'bin');
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(location, '.env'), env, { mode: 0o600 });
+  fs.writeFileSync(path.join(location, 'compose.yaml'), compose);
   for (const dir of keyDirs) fs.mkdirSync(path.join(location, dir));
   if (secret) {
     fs.mkdirSync(path.join(location, secretDir), { mode: 0o700 });
@@ -88,7 +85,6 @@ function run(
     noCosign ? path.join(location, 'cosign-container') : path.join(bin, 'cosign'),
     `#!/bin/sh\necho "$*" >> "${location}/cosign.args"
 case "$2" in
-  addict85/brickinventory-caddy:*) cat <<'X'\n${caddyResponse}\nX\n    exit ${caddyCode} ;;
   addict85/brickinventory-postgres:*) cat <<'X'\n${postgresResponse}\nX\n    exit ${postgresCode} ;;
 esac
 cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
@@ -102,7 +98,7 @@ cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     path.join(bin, 'docker'),
     `#!/bin/sh\necho "docker $*" >> "${location}/docker.log"
 case "$*" in *sigstore/cosign*@sha256:*" verify "*) while [ "$1" != verify ]; do shift; done; exec "${location}/cosign-container" "$@" ;; esac
-case " $* " in\n${held.join('\n')}\n  *" inspect "*) exit 1 ;;\nesac\n`,
+case " $* " in\n${held.join('\n')}\n  *" container inspect caddy-brickinventory "*) exit ${caddyRuns ? 0 : 1} ;;\n  *" inspect "*) exit 1 ;;\nesac\n`,
     { mode: 0o755 },
   );
   const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'check-image.sh'), ...args], {
@@ -147,40 +143,35 @@ test('checking happens against docker-publish.yml on main, the digest ends up in
     `verify ${repo}:sha-1a2b3c4 --certificate-identity ` +
     'https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main ' +
     '--certificate-oidc-issuer https://token.actions.githubusercontent.com';
-  assert.deepEqual(r.cosign.trim().split('\n'), [
-    check('addict85/brickinventory'),
-    check('addict85/brickinventory-caddy'),
-    check('addict85/brickinventory-postgres'),
-  ]);
-  assert.equal(
-    r.env,
-    `BRICK_HOST=nas.lan\nBRICK_TAG=sha-1a2b3c4\nBRICK_IMAGE=addict85/brickinventory@${D1}\n` +
-      `CADDY_IMAGE=addict85/brickinventory-caddy@${D2}\n` +
-      `POSTGRES_IMAGE=addict85/brickinventory-postgres@${D3}\n`,
-  );
+  assert.deepEqual(r.cosign.trim().split('\n'), [check('addict85/brickinventory')]);
+  assert.equal(r.env, `BRICK_HOST=nas.lan\nBRICK_TAG=sha-1a2b3c4\nBRICK_IMAGE=addict85/brickinventory@${D1}\n`);
   assert.equal(r.rights, 0o600, '.env keeps its permissions');
-  assert.match(
-    r.docker,
-    /^docker compose pull postgres db-roles db-grants keys data-permissions migration app jobs caddy-permissions caddy$/m,
-  );
+  assert.match(r.docker, /^docker compose pull$/m);
 });
 
-test('if the check of the PostgreSQL image fails, nothing changes either', t => {
-  const prior = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\nCADDY_IMAGE=altcaddy\n';
-  const r = run(t, { env: prior, cosignResponse: signature(D1), postgresCode: 1 });
-  assert.equal(r.code, 1);
-  assert.match(r.log, /signature check for addict85\/brickinventory-postgres:latest failed; nothing changed/);
-  assert.equal(r.env, prior);
-  assert.equal(r.docker, '', 'no pull');
+const OLD_COMPOSE = 'services:\n  postgres:\n    image: ${POSTGRES_IMAGE:?missing}\n  caddy:\n    image: x\n';
+
+test('a compose file that still names our PostgreSQL image gets the one of this release, checked', t => {
+  const env = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\nCADDY_IMAGE=altcaddy\nPOSTGRES_IMAGE=altpg\n';
+  const o = { env, compose: OLD_COMPOSE, cosignResponse: signature(D1) };
+  const r = run(t, o);
+  assert.equal(r.code, 0, r.log);
+  assert.match(r.env, new RegExp(`^POSTGRES_IMAGE=addict85/brickinventory-postgres@${D3}$`, 'm'));
+  assert.match(r.env, /^CADDY_IMAGE=altcaddy$/m, 'its Caddy keeps the image it has');
+  const refused = run(t, { ...o, postgresCode: 1 });
+  assert.equal(refused.code, 1);
+  assert.match(refused.log, /signature check for addict85\/brickinventory-postgres:latest failed; nothing changed/);
+  assert.equal(refused.env, env);
+  assert.doesNotMatch(refused.docker, /pull/);
 });
 
-test('if the check of the Caddy image fails, BRICK_IMAGE does not change either', t => {
-  const prior = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\nCADDY_IMAGE=altcaddy\n';
-  const r = run(t, { env: prior, cosignResponse: signature(D1), caddyCode: 1 });
-  assert.equal(r.code, 1);
-  assert.match(r.log, /signature check for addict85\/brickinventory-caddy:latest failed; nothing changed/);
-  assert.equal(r.env, prior);
-  assert.equal(r.docker, '', 'no pull');
+test('the container of an earlier release: HTTPS needs an own proxy, and the start removes it', t => {
+  const gone = run(t, { cosignResponse: signature(D1), caddyRuns: true });
+  assert.equal(gone.code, 0, gone.log);
+  assert.match(gone.log, /Caddy is no longer part[\s\S]*docker compose up -d --remove-orphans/);
+  const kept = run(t, { cosignResponse: signature(D1), caddyRuns: true, compose: OLD_COMPOSE });
+  assert.doesNotMatch(kept.log, /no longer part/, 'its own compose file still brings Caddy');
+  assert.doesNotMatch(run(t, { cosignResponse: signature(D1) }).log, /no longer part/);
 });
 
 test('a failed check changes nothing', t => {
@@ -206,8 +197,8 @@ test('without cosign its container checks, by digest, and a refusal counts', t =
   const ok = run(t, { env: prior, cosignResponse: signature(D1), noCosign: true });
   assert.equal(ok.code, 0, ok.log);
   assert.match(ok.env, new RegExp(`^BRICK_IMAGE=addict85/brickinventory@${D1}$`, 'm'));
-  assert.equal(ok.cosign.trim().split('\n').length, 3, 'all three images checked');
-  const refused = run(t, { env: prior, cosignResponse: signature(D1), postgresCode: 1, noCosign: true });
+  assert.equal(ok.cosign.trim().split('\n').length, 1);
+  const refused = run(t, { env: prior, cosignResponse: signature(D1), cosignCode: 1, noCosign: true });
   assert.equal(refused.code, 1);
   assert.equal(refused.env, prior);
   assert.doesNotMatch(refused.docker, /pull/);
@@ -268,53 +259,28 @@ test('without cosign and docker: abort with a hint', t => {
   assert.match(r.stderr, /docker and cosign are missing/);
 });
 
-test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start, with digest every service pulls them', t => {
+test('without BRICK_IMAGE compose does not start, with a digest every service of ours pulls it', t => {
   /** @param {Record<string, string | undefined>} env */
   const call = env =>
     spawnSync('docker', ['compose', '-f', path.join(ROOT, 'compose.yaml'), 'config', '--format', 'json'], {
       encoding: 'utf8',
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        BRICK_HOST: 'nas.lan',
-        UPSTREAM_PROXY: 'none',
-        ...env,
-      },
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, BRICK_HOST: 'nas.lan', ...env },
     });
-  const probe = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y', POSTGRES_IMAGE: 'z' });
-  if (probe.error || (probe.status !== 0 && !/_IMAGE/.test(probe.stderr))) {
-    if (process.env.CI) assert.fail(`docker compose in the CI run: ${probe.error?.message || probe.stderr}`);
+  const withIt = call({ BRICK_IMAGE: `addict85/brickinventory@${D1}` });
+  if (withIt.error || withIt.status !== 0) {
+    if (process.env.CI) assert.fail(`docker compose in the CI run: ${withIt.error?.message || withIt.stderr}`);
     t.skip('no docker compose');
     return;
   }
-  const without = call({ CADDY_IMAGE: 'y', POSTGRES_IMAGE: 'z' });
+  const without = call({});
   assert.notEqual(without.status, 0);
   assert.match(without.stderr, /BRICK_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
-  const withoutCaddy = call({ BRICK_IMAGE: 'x', POSTGRES_IMAGE: 'z' });
-  assert.notEqual(withoutCaddy.status, 0);
-  assert.match(withoutCaddy.stderr, /CADDY_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
-  const withoutPostgres = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y' });
-  assert.notEqual(withoutPostgres.status, 0);
-  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
-  const withIt = JSON.parse(
-    call({
-      BRICK_IMAGE: `addict85/brickinventory@${D1}`,
-      CADDY_IMAGE: `addict85/brickinventory-caddy@${D2}`,
-      POSTGRES_IMAGE: `addict85/brickinventory-postgres@${D3}`,
-    }).stdout,
-  );
   // Only what is signed is pulled; self-built only with `--build` and an own name.
+  const { postgres, ...ours } = JSON.parse(withIt.stdout).services;
+  assert.match(postgres.image, /@sha256:[0-9a-f]{64}$/);
   assert.deepEqual(
-    Object.entries(withIt.services)
-      .map(([n, d]) => `${n} ${d.image} ${d.pull_policy}`)
-      .sort(),
-    [
-      ...['app', 'data-permissions', 'jobs', 'keys', 'migration'].map(
-        n => `${n} addict85/brickinventory@${D1} missing`,
-      ),
-      ...['caddy', 'caddy-permissions'].map(n => `${n} addict85/brickinventory-caddy@${D2} missing`),
-      ...['db-grants', 'db-roles', 'postgres'].map(n => `${n} addict85/brickinventory-postgres@${D3} missing`),
-    ].sort(),
+    Object.entries(ours).filter(([, d]) => d.image !== `addict85/brickinventory@${D1}` || d.pull_policy !== 'missing'),
+    [],
   );
 });
 
