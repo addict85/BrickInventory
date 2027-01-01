@@ -343,9 +343,11 @@ meldet „Sitzung abgelaufen — bitte erneut anmelden“. Das Anmeldedatum lieg
 R8 verkleinert und benennt um. Die eigenen Keep-Regeln (`app/proguard-rules.pro`)
 halten nur, was über Reflexion oder das Framework erreicht wird: bei Workern
 Konstruktor und `doWork()` und Rooms Datenbank-Konstruktoren. Die API-Modelle
-werden umbenannt; ihre Serializer hält die Regel von kotlinx.serialization, und
-`tools/apk-check.py` prüft am fertigen APK, dass `contract.SetItem` nicht
-mehr unter seinem Namen steht.
+werden umbenannt, aber nie entfernt: Retrofit braucht die Klasse der Antwort auch
+dort, wo niemand ihre Felder liest. Ihre Serializer hält die Regel von
+kotlinx.serialization, und `tools/apk-check.py` prüft am fertigen APK, dass
+`contract.SetItem` nicht mehr unter seinem Namen steht und jeder Serveraufruf
+seinen Antworttyp noch kennt.
 
 **PDFs im isolierten Prozess:** `PdfRenderer` (pdfium) läuft nur in
 `ui/pdf/PdfRenderService`, einem Dienst mit `isolatedProcess`: ohne

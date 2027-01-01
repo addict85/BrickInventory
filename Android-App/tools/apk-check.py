@@ -12,6 +12,11 @@ missing string only fails on the device. Hence this reads the APK that gets uplo
    WorkManager does not start ("WorkDatabase_Impl.<init> []").
 4. The API models are renamed: a keep rule for the whole contract package would show
    the API surface in clear text. Sample: SetItem.
+5. Every server call still names its answer type. R8 turns a dropped class into Object
+   in the generic signature; Retrofit then finds no converter and sends nothing.
+
+Counter-check for 5: without the keep rule for ch.brickinventoryapp.contract.** the check
+names api/v2/device/step/approval (the confirmation of a voucher) and three more calls.
 
 Call: apk-check.py <app.apk> <source-dir> [<source-dir> …]
 """
@@ -98,6 +103,65 @@ class Dex:
                         methods.append(self.s(self.u32(self.method_ids + midx * 8 + 4)))
             yield name, parent, methods
 
+    def value(self, p):
+        """One encoded_value: (string, list or None for any other kind, next offset)."""
+        kind, p = self.d[p], p + 1
+        arg, kind = kind >> 5, kind & 0x1F
+        if kind == 0x17:
+            return self.s(int.from_bytes(self.d[p:p + arg + 1], 'little')), p + arg + 1
+        if kind == 0x1C:
+            n, p = self.uleb(p)
+            items = []
+            for _ in range(n):
+                v, p = self.value(p)
+                items.append(v)
+            return items, p
+        if kind == 0x1D:
+            return self.annotation(p)[1], self.annotation(p)[2]
+        return None, p if kind in (0x1E, 0x1F) else p + arg + 1
+
+    def annotation(self, p):
+        """(type, {element: value}, next offset)"""
+        t, p = self.uleb(p)
+        n, p = self.uleb(p)
+        elements = {}
+        for _ in range(n):
+            name, p = self.uleb(p)
+            elements[self.s(name)], p = self.value(p)
+        return self.type_name(t), elements, p
+
+    def method_annotations(self):
+        """Per annotated method: {annotation type: elements}."""
+        for i in range(self.class_defs_size):
+            o = self.u32(self.class_defs + i * 32 + 20)
+            if not o:
+                continue
+            fields, methods = self.u32(o + 4), self.u32(o + 8)
+            for m in range(methods):
+                group = self.u32(o + 16 + fields * 8 + m * 8 + 4)
+                found = {}
+                for k in range(self.u32(group)):
+                    # One byte of visibility before the annotation itself.
+                    t, elements, _ = self.annotation(self.u32(group + 4 + 4 * k) + 1)
+                    found[t] = elements
+                yield found
+
+
+def untyped_calls(dexes):
+    """(number of server calls, addresses of those whose answer type is gone)."""
+    calls, lost = 0, []
+    for dex in dexes:
+        for found in dex.method_annotations():
+            signature = ''.join(found.get('Ldalvik/annotation/Signature;', {}).get('value') or [])
+            for elements in found.values():
+                address = elements.get('value')
+                if isinstance(address, str) and address.startswith('api/'):
+                    calls += 1
+                    # The answer stands in Response<…> or Call<…>; Object there means: nobody knows the class any more.
+                    if not signature or '<Ljava/lang/Object;>' in signature or '<*>' in signature:
+                        lost.append(address)
+    return calls, sorted(lost)
+
 
 def error(text: str) -> None:
     print(f'::error title=APK check::{text}')
@@ -168,6 +232,16 @@ def main() -> int:
             f'models in clear text again ({len(models)} classes under contract).')
     else:
         print(f'  OK   API models renamed ({len(models)} classes kept their name)')
+
+    # ── 5. Server calls with their answer type ──────────────────────────────
+    calls, lost = untyped_calls(Dex(z.read(e)) for e in z.namelist() if re.fullmatch(r'classes\d*\.dex', e))
+    if not calls:
+        findings.append('No server call (api/…) found in the APK: the check no longer recognises Retrofit methods.')
+    for address in lost:
+        findings.append(
+            f'{address} lost its answer type: R8 dropped the class, Retrofit has no converter for Object '
+            f'and the call never leaves the device. Keep rule for ch.brickinventoryapp.contract.** in proguard-rules.pro?')
+    print(f'  {calls} server calls checked, {len(lost)} without an answer type')
 
     # ── 2. Used strings must be in the APK ──────────────────────────────────
     arsc = z.read('resources.arsc')

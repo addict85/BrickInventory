@@ -8,6 +8,16 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [Unreleased]
 
+## [2027.1.1.1] - 2027-01-01
+
+### Fixed
+
+- Opening a voucher's PDF, number or PIN, the administration and the second-factor settings work again after confirming
+  with fingerprint or screen lock. The released app could not send the confirmation at all and reported that the server
+  had not been reached.
+- Leaving someone else's share, and retrying or cancelling a job on the *Jobs* page, reach the server again. They had
+  the same fault.
+
 ## [2026.12.31.1] - 2026-12-31
 
 ### Changed
@@ -86,7 +96,8 @@ update, sign in once more; changes not yet sent stay on the device.
 - Signing out at an unlucky moment no longer ends the next sign-in right away; the count of wrong app PIN tries survives
   the app being killed.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.31.1...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2027.1.1.1...HEAD
+[2027.1.1.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.31.1...android-v2027.1.1.1
 [2026.12.31.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.30.1...android-v2026.12.31.1
 [2026.12.30.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...android-v2026.12.30.1
 [2026.12.29.2]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.1...android-v2026.12.29.2
