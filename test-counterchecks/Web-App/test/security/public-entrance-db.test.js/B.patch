@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/security/public-entrance-db.test.js
+Breaks: the limit on the open POST routes is not mounted
+Red: in operation every open POST is limited per address
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index 8fb653acb..408b83a7d 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -157,7 +157,7 @@ function baselineProtection(app: express.Express, config: AppConfig, clock: Cloc
+     checkAppVersion,
+   );
+   // Before the session row is read. Tests sign in hundreds of times from one address, hence only in operation.
+-  if (config.operation)
++  if (!config.operation)
+     app.use(
+       '/api/v2',
+       openPostLimit(isPublicRoute, (req, res) => sendError(req, res, 'too_many', 'too_many_requests', { minutes: 1 })),
