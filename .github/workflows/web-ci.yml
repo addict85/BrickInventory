@@ -184,7 +184,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: web-shard-${{ matrix.shard }}
+          # With the attempt: the same name twice leaves it open which one the job `test` gets.
+          name: web-shard-${{ matrix.shard }}-${{ github.run_attempt }}
           path: Web-App/shard-result/
           if-no-files-found: ignore
       - name: List the red tests
@@ -338,6 +339,8 @@ jobs:
         with:
           pattern: web-shard-*
           path: Web-App/shards
+      - name: Newest result of every shard
+        run: bash ../.github/scripts/newest-shards.sh shards
       - name: Summary line of all shards
         run: node scripts/test-run.js --aggregate shards
       # The shards run side by side: the suite takes as long as its slowest one. Over the limit, add a shard
