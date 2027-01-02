@@ -801,6 +801,7 @@ CREATE TABLE parts (
 );
 CREATE INDEX idx_parts_color_id ON parts USING btree (user_id, color_id);
 CREATE INDEX idx_parts_group ON parts USING btree (user_id, part_number, color_id);
+CREATE INDEX idx_parts_manual ON parts USING btree (user_id, part_number, color_id) WHERE (source = 'manual'::text);
 CREATE INDEX idx_parts_set ON parts USING btree (user_id, set_number);
 CREATE INDEX idx_parts_storage_id ON parts USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_parts_storage_ref ON parts USING btree (storage_id) WHERE (storage_id IS NOT NULL);
