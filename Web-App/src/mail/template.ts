@@ -4,6 +4,7 @@
 import type { MailContext } from './context';
 import { fromTable } from '../infra/validate';
 import { asLanguage } from '../infra/errorTexts';
+import { mailTexts } from './texts';
 
 /** `unknown`: values from the database and from forms flow in here; quotes too, as links go into attributes. */
 export function esc(s: unknown) {
@@ -114,7 +115,7 @@ export function emailTemplate(
   preheader: string,
   content: string,
   theme: MailTheme = MAIL_THEMES.classic,
-  lang?: string,
+  lang: string | undefined,
 ) {
   // The recipient's language, so that mail programs hyphenate, read aloud and translate it as such.
   return `<!DOCTYPE html>
@@ -174,7 +175,7 @@ export function emailTemplate(
           <td style="background:#f8fafc;border-top:1px solid #e2e8f0;
                padding:18px 36px;text-align:center">
             <p style="margin:0;font-size:12px;color:#94a3b8;font-family:Arial,Helvetica,sans-serif">
-              BrickInventory Manager &mdash; automatisch generierte E-Mail
+              BrickInventory Manager &mdash; ${esc(mailTexts(lang).automatic)}
             </p>
           </td>
         </tr>
@@ -187,7 +188,7 @@ export function emailTemplate(
 }
 
 // Tables instead of flex: Outlook does not know flex.
-export function emailBtn(url: string, text: string, theme: MailTheme = MAIL_THEMES.classic) {
+export function emailBtn(url: string, text: string, theme: MailTheme = MAIL_THEMES.classic, lang: string | undefined) {
   return `
   <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:28px auto 12px">
     <tr>
@@ -205,7 +206,7 @@ export function emailBtn(url: string, text: string, theme: MailTheme = MAIL_THEM
   </table>
   <p style="margin:0 0 16px;font-size:12px;color:#94a3b8;text-align:center;word-break:break-all;
              font-family:Arial,Helvetica,sans-serif">
-    Oder kopiere diesen Link:
+    ${esc(mailTexts(lang).copyLink)}
     <a href="${url}" style="color:${theme.primary}">${url}</a>
   </p>`;
 }

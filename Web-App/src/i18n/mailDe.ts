@@ -20,6 +20,8 @@ const q = (s: string) => `«${s}»`;
 export const MAIL_DE = {
   hello: 'Hallo',
   signature: 'BrickInventory Manager',
+  automatic: 'automatisch generierte E-Mail',
+  copyLink: 'Oder kopiere diesen Link:',
   lockButton: 'Das war ich nicht – Konto sperren',
 
   takeoverWhat: {
