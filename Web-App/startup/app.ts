@@ -43,6 +43,7 @@ import { sendStartPage } from '../src/profile/http';
 import { registerImgProxy } from '../routes/imgProxy';
 import { apiThrottle } from '../src/http/apiThrottle';
 import { httpMetrics, metricsEndpoint } from '../src/http/metrics';
+import { bodyDeadline } from '../src/http/bodyDeadline';
 import { bodyDigestTap } from '../src/http/bodyDigest';
 import { idempotency } from '../src/idempotency/http';
 import { buildDataFilesRouter } from '../routes/dataFiles';
@@ -85,6 +86,7 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
 }
 
 function baselineProtection(app: express.Express, config: AppConfig, clock: Clock): void {
+  app.use(bodyDeadline);
   // Before anything can read the body: the request proof names its digest (src/http/bodyDigest.ts).
   app.use(bodyDigestTap);
   // First of all: every response, even a 421 of the host filter, carries the identifier and is counted.
@@ -312,6 +314,10 @@ function fallbacks(app: express.Express, profile: ProfileServices, config: AppCo
     res.set('Cache-Control', 'no-cache');
     await sendStartPage(profile, req, res, req.session?.userId);
   });
+
+  // Any other method outside the API. Express's own 404 waits for the rest of the body and then writes, also when the
+  // body deadline has answered by then: an exception outside every route, which ends the process.
+  app.use((_req, res) => res.status(404).type('text/plain').send('Not found'));
 
   // The one error path of all routers; they attach none of their own.
   app.use(errorResponse(config));
