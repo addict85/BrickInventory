@@ -42,6 +42,7 @@
  *      for every action → red in the same test (second factor no longer 403); in
  *      requireRevealApproval() the proof skipped → red in the same test (PIN 200
  *      without proof); openProvenApproval() not called → red: “… then stays open”.
+ *   O  (02.01.2027, patch) POST /settings/import without requireAdminStepUp() → red: “every administrator path …”
  *   N  CHALLENGE_FORM not checked in resolveOne() → red: “text that cannot be a challenge …” (500)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -434,8 +435,9 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     await db.run(`INSERT INTO global_settings (key, value) VALUES ('smtp_host', 'mail.schritt.example')
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
     await db.run(`DELETE FROM global_settings WHERE key IN ('einrichtung_erledigt', 'default_price_condition')`);
-    const restoreIt = async () => {
+    const restoreIt = async (/** @type {Record<string, string>} */ proof = {}) => {
       const form = new FormData();
+      for (const [name, value] of Object.entries(proof)) form.append(name, value);
       const file = JSON.stringify({ version: '3.0', global: { default_price_condition: 'U' }, user_settings: {} });
       form.append('file', new Blob([file], { type: 'application/json' }), 'k.json');
       const r = await fetch(`${basis}/api/v2/settings/import`, {
@@ -453,7 +455,7 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
           token: full,
           body: { default_price_condition: 'N', code: codes.shift() },
         }),
-      'POST /settings/import': restoreIt,
+      'POST /settings/import': () => restoreIt({ code: String(codes.shift()) }),
       'POST /settings/smtp-test': () => callFn('/settings/smtp-test', { method: 'POST', token: full, body: {} }),
       'GET /settings/setup': () => callFn('/settings/setup', { token: full }),
       'POST /settings/setup/complete': () =>
@@ -487,6 +489,17 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     assert.equal(owned.status, 200, 'the own values need no approval');
 
     await releaseDevice(callFn, full, 'admin', s);
+    // The device approval alone is not the proof: as with POST /settings, the file writes values for everyone.
+    for (const proof of [{}, { code: '000000' }, { passkey: '{"id":"x"}' }]) {
+      const r = await restoreIt(proof);
+      assert.ok(r.status >= 400 && r.body?.step_up, `import with ${JSON.stringify(proof)}: ${JSON.stringify(r)}`);
+    }
+    assert.equal((await restoreIt({ passkey: 'x' })).status, 400, 'a passkey answer that is no JSON');
+    assert.equal(
+      (await db.get(`SELECT value FROM global_settings WHERE key = 'default_price_condition'`))?.value,
+      undefined,
+      'without a proof the import writes nothing',
+    );
     /** @type {Record<string, unknown[]>} */
     const expected = {
       'POST /settings': [200, undefined],
