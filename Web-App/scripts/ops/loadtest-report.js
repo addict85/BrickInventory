@@ -125,4 +125,21 @@ function checkPass(label, pass, budget, over, latency) {
   }
 }
 
-module.exports = { PATHS, LATENCY_PATHS, percentile, errorText, printPass, checkPass };
+/**
+ * The errors of every pass, or the line that there were none. The pass beside the import belongs here too: its
+ * errors would otherwise stand above a line denying them.
+ * @param {{ error: Record<string, number> }[]} passes
+ * @returns {boolean} whether all passes went without an error
+ */
+function printErrors(passes) {
+  const errors = passes.flatMap(p => Object.entries(p.error));
+  if (!errors.length) {
+    console.log('\n✅ No errors; every response HTTP 200.');
+    return true;
+  }
+  console.log('\n⚠️  Errors:');
+  for (const [k, n] of errors) console.log(`  ${n}× ${k}`);
+  return false;
+}
+
+module.exports = { PATHS, LATENCY_PATHS, percentile, errorText, printPass, checkPass, printErrors };

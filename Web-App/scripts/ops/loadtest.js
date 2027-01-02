@@ -93,7 +93,7 @@ const { config } = require(path.join(ROOT, 'dist/src/infra/config.js'));
 const wiring = require(path.join(ROOT, 'dist/startup/wiring.js'));
 const { catalogImport } = require('./loadtest-import');
 const { rolesFor, freshDatabase, dropRoles, environmentOf } = require('./loadtest-db');
-const { PATHS, LATENCY_PATHS, percentile, errorText, printPass, checkPass } = require('./loadtest-report');
+const { PATHS, LATENCY_PATHS, percentile, errorText, printPass, checkPass, printErrors } = require('./loadtest-report');
 const ROLES = rolesFor(DB_URL);
 
 /** The measured account, set once it is seeded. */
@@ -309,16 +309,9 @@ async function measure(db) {
   const pass = await concurrentPass(base, CONCURRENT?.duration_s ?? DURATION_S);
   printPass(pass, alone);
 
-  if (CONCURRENT) await concurrentBudget(base, pass, alone, CONCURRENT);
-  const errorList = Object.entries(pass.error);
-  if (errorList.length) {
-    // A run with errors does not measure what it claims to: red, also for the test that starts the script.
-    process.exitCode = 1;
-    console.log('\n⚠️  Errors:');
-    for (const [k, n] of errorList) console.log(`  ${n}× ${k}`);
-  } else {
-    console.log('\n✅ No errors; every response HTTP 200.');
-  }
+  const during = CONCURRENT ? await concurrentBudget(base, pass, alone, CONCURRENT) : null;
+  // A run with errors does not measure what it claims to: red, also for the test that starts the script.
+  if (!printErrors(during ? [pass, during] : [pass])) process.exitCode = 1;
   console.log('\nReading aid: "factor" is p50 divided by "alone". Close to 1 = the');
   console.log('endpoint carries the load; clearly above = it becomes the bottleneck.');
 
@@ -331,6 +324,7 @@ async function measure(db) {
  * @param {Awaited<ReturnType<typeof concurrentPass>>} pass
  * @param {Record<string, number>} alone
  * @param {NonNullable<typeof CONCURRENT>} budget
+ * @returns the pass beside the import
  */
 async function concurrentBudget(base, pass, alone, budget) {
   /** @type {string[]} */
@@ -349,6 +343,7 @@ async function concurrentBudget(base, pass, alone, budget) {
     console.log('\n⚠️  Over the concurrent budget (scripts/ops/loadtest-budget.json, `concurrent`):');
     for (const line of over) console.log(`  ${line}`);
   } else console.log('\n✅ Lists, error rate and event loop within the concurrent budget.');
+  return during;
 }
 
 /** A person reads before the next click; without a pause the pass measures saturation, not latency. */
