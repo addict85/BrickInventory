@@ -72,7 +72,12 @@ export function accountGate(kind: Gate) {
     if (!own)
       failDomain('too_many', BUSY_CODE[kind], BUSY_CODE[kind] === 'too_many_requests' ? { minutes: 1 } : undefined);
     const wide = INSTANCE_WIDE[kind];
-    const all = wide ? await claimAccountSlot(kind, ALL_ACCOUNTS, wide) : () => {};
+    const all = wide
+      ? await claimAccountSlot(kind, ALL_ACCOUNTS, wide).catch((e: unknown) => {
+          own();
+          throw e;
+        })
+      : () => {};
     if (!all) {
       own();
       res.setHeader('Retry-After', '60');

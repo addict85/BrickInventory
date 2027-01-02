@@ -9,17 +9,21 @@
  *   B  the release without pg_advisory_unlock → red: “a released slot is free for the other process” (the other
  *      session does not get the lock)
  *   C  lockKey() without the account (second value 0) → red: “another account is not affected” (null)
+ *   D  (02.01.2027) ownConnection() ignoring its limit → red: “a database that no longer answers …” (no answer)
+ *   E  (02.01.2027) dropConnection() not called after a failed query → red: the same test (the next claim fails too)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const net = require('node:net');
 const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
+const { portOf } = require('../helpers/server');
 const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'));
 const { claimAccountSlot, shareAccountSlots, closeAccountSlots, CONCURRENT } = _req('src/http/accountLimit.js');
 const { LOCKS } = _req('src/infra/lockNamespaces.js');
@@ -69,5 +73,37 @@ test('account slots across processes', { concurrency: 1 }, async t => {
       if (!ok) await new Promise(r => setTimeout(r, 20));
     }
     assert.equal(ok, true);
+  });
+
+  await t.test('a database that no longer answers costs seconds and a 503, then the slots work again', async () => {
+    await closeAccountSlots();
+    // Between the server and the database; while `silent`, nothing comes back, as after a lost route.
+    let silent = false;
+    const target = new URL(process.env.DATABASE_URL ?? '');
+    const port = Number(target.port || 5432);
+    const line = net.createServer(c => {
+      const up = net.connect(port, target.hostname);
+      c.pipe(up);
+      up.on('data', d => silent || c.write(d));
+      for (const [a, b] of [
+        [c, up],
+        [up, c],
+      ])
+        a.on('error', () => b.destroy()).on('close', () => b.destroy());
+    });
+    await new Promise(r => line.listen(0, '127.0.0.1', () => r(null)));
+    t.after(() => line.close());
+    target.port = String(portOf(line));
+    const through = _req('db/database.js').createDb({ connection: { connectionString: String(target) }, pool: {} });
+    shareAccountSlots(() => through.ownConnection(1_000));
+    (await claimAccountSlot('upload', ACCOUNT + 2))?.();
+    silent = true;
+    const since = performance.now();
+    await assert.rejects(claimAccountSlot('upload', ACCOUNT + 2), { kind: 'unavailable', code: 'server_busy' });
+    assert.ok(performance.now() - since < 30_000, 'the limit ends the wait');
+    silent = false;
+    const free = await claimAccountSlot('upload', ACCOUNT + 2);
+    assert.ok(free, 'a new connection, and no slot left behind');
+    free();
   });
 });

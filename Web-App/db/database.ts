@@ -315,8 +315,11 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Data
   }
 
   /** An OWN connection that does NOT come from the pool. */
-  async function ownConnection() {
-    const c = new Client({ ...k.connection });
+  async function ownConnection(queryTimeoutMs?: number) {
+    const c = new Client({
+      ...k.connection,
+      ...(queryTimeoutMs && { query_timeout: queryTimeoutMs, connectionTimeoutMillis: queryTimeoutMs }),
+    });
     await c.connect();
     return c;
   }

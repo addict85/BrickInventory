@@ -5,6 +5,7 @@
 import { processWide } from '../infra/processWide';
 import { LOCKS } from '../infra/lockNamespaces';
 import { reportError } from '../infra/error';
+import { failDomain } from '../infra/errorTexts';
 
 /** @internal only tests read it */
 export const CONCURRENT = { upload: 2, voucherPdf: 1, stream: 6, dataExport: 1, voucherExport: 1 } as const;
@@ -15,6 +16,10 @@ const GATES = Object.keys(CONCURRENT) as Gate[];
 export const INSTANCE_WIDE: Partial<Record<Gate, number>> = { dataExport: 2 };
 /** No account has id 0 (serial from 1), so its slots are the instance-wide ones. */
 export const ALL_ACCOUNTS = 0;
+
+/** Every upload, stream and export waits for this one connection: a database that no longer answers must cost each
+ * of them seconds, not its whole time. Taking a lock without waiting for it is a matter of milliseconds. */
+export const SLOT_QUERY_MS = 5_000;
 
 /** The part of a pg Client the slots need: its own session, so the locks live as long as it does. */
 export interface SlotConnection {
@@ -71,10 +76,20 @@ function lockConnection(s: ReturnType<typeof slots>): Promise<SlotConnection> | 
   return s.connection;
 }
 
+/** After a failed query the connection's state is unknown, and a query that got no answer would hold up every later
+ * one. Ending it frees its locks in the database, so the slots counted here go with it. */
+function dropConnection(s: ReturnType<typeof slots>, broken: Promise<SlotConnection>): void {
+  if (s.connection !== broken) return;
+  s.connection = null;
+  s.held.clear();
+  void broken.then(c => c.end()).catch(e => reportError('account-slots:drop', e));
+}
+
 /** First key: the namespace plus gate and slot; second: the account. */
 const lockKey = (kind: Gate, slot: number) => LOCKS.ACCOUNT_SLOT + GATES.indexOf(kind) * 100 + slot;
 
-/** @returns the release (callable several times), or null if the account is already at the limit. */
+/** @returns the release (callable several times), or null if the account is already at the limit. Without the
+ * database nobody knows, which is the server's trouble and not the account's: 503. */
 export async function claimAccountSlot(
   kind: Gate,
   account: number,
@@ -99,12 +114,15 @@ export async function claimAccountSlot(
       }
     } catch (e) {
       reportError('account-slots:lock', e);
-      won = false;
+      held.delete(slot);
+      if (!held.size && s.held.get(key) === held) s.held.delete(key);
+      if (connection) dropConnection(s, connection);
+      failDomain('unavailable', 'server_busy');
     }
     if (won) return releaseOnce(s, key, held, slot, connection, kind, account);
     held.delete(slot);
   }
-  if (!held.size) s.held.delete(key);
+  if (!held.size && s.held.get(key) === held) s.held.delete(key);
   return null;
 }
 
@@ -129,7 +147,10 @@ function releaseOnce(
     // The local slot stays taken until the database has let go, so the next request cannot meet its own lock.
     void connection
       .then(c => c.query('SELECT pg_advisory_unlock($1, $2)', [lockKey(kind, slot), account]))
-      .catch(e => reportError('account-slots:unlock', e))
+      .catch(e => {
+        reportError('account-slots:unlock', e);
+        dropConnection(s, connection);
+      })
       .finally(drop);
   };
 }
