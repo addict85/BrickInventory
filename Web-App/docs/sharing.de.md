@@ -44,7 +44,8 @@ wieder auf. Eine Gastsitzung endet nach 30 Tagen ohne Nutzung, eine App-Sitzung 
 Geräteschlüssel (ältere App) nach 7 Tagen. Sperrlink, Passwortwechsel,
 „Passwort vergessen“, Deaktivieren und jedes andere Beenden aller Zugänge des Kontos widerrufen
 alle seine Freigaben; ein deaktiviertes Besitzerkonto beendet die Freigabe auch für die Gastprüfung
-(410 `share_revoked`).
+(410 `share_revoked`). Eine widerrufene Freigabe verschwindet sofort aus der Liste des Besitzers; ihre
+Zeile bleibt 90 Tage, damit ein Gast, der den Link noch öffnet, den Widerruf liest.
 
 ## API
 
@@ -52,7 +53,7 @@ Besitzer (angemeldet, Sitzung oder Token):
 
 | Route | Wirkung |
 |---|---|
-| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; je Freigabe Status (`active`/`expired`/`revoked`), zuletzt geöffnet, Geräte, letzte Zugriffe (`code_sent`/`confirmed`/`opened`, `web`/`app`): die zehn neuesten Anmeldeereignisse und daneben die zehn neuesten Öffnungen |
+| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; je Freigabe Status (`active`/`expired`), zuletzt geöffnet, Geräte, letzte Zugriffe (`code_sent`/`confirmed`/`opened`, `web`/`app`): die zehn neuesten Anmeldeereignisse und daneben die zehn neuesten Öffnungen |
 | `POST /api/v2/shares` | `{ email, invitee_name, owner_name?, views[], show_purchase_prices?, valid_days?, language?, password?, code?, passkey? }` → `{ share }`, mailt den Link; Step-up (400 `current_password_required`/`second_factor_required` mit `step_up`), Namen sonst 400 `share_name_invalid`/`share_owner_name_invalid` |
 | `POST /api/v2/shares/:id/extend` | `{ valid_days?, password?, code?, passkey? }` (Vorgabe 90) → `{ share }`; Step-up wie oben |
 | `POST /api/v2/shares/:id/revoke` | → `{ share }` |

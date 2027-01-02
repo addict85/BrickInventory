@@ -1,0 +1,16 @@
+Counter-check K of Web-App/test/shares/shares-owner-ui.test.js
+Breaks: the list stays as it was after a revocation
+Red: extend, resend and revoke report and reload
+
+diff --git a/Web-App/public/js/views/shares/shares.js b/Web-App/public/js/views/shares/shares.js
+index 25371fef9..8ab282c2f 100644
+--- a/Web-App/public/js/views/shares/shares.js
++++ b/Web-App/public/js/views/shares/shares.js
+@@ -151,7 +151,6 @@ async function revokeShare(id, name) {
+     return;
+   }
+   toast(tText('shares.revoked'), 'success');
+-  loadShares();
+ }
+ 
+ /** "Kaufpreise zeigen" only acts under "Finanzen": greyed out while that is not chosen. */

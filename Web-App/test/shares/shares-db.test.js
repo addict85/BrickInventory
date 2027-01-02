@@ -25,7 +25,7 @@
  *   J  view guest_read.part_acquisitions without rows (migration 0157) → red: “parts, minifigs and the
  *      wanted list …” (the part counts without its acquisitions)
  *   I  in src/shares/owner.ts listShares() without dropEnded() → red: “revoking ends the guest at
- *      once, so does expiry” (the ended share stays)
+ *      once, so does expiry” (the row of the ended share stays)
  *   K  (13.12.2026) in routes/api/shareGuest.ts the plain secret as cookie value → red: “the guest
  *      cookie carries the secret encrypted …” (the cookie holds the plain secret)
  *   L  in src/shares/http/guestGuard.ts guestCredential() falling back to the plain cookie value →
@@ -71,6 +71,7 @@
  *      shows the price)
  *   AI (26.12.2026) share_session_open() opening without comparing the link's hash → red: “a new link also ends a
  *      confirmation still running”
+ *   AJ (2.1.2027) sharesOf() listing revoked shares too → red: “revoking ends the guest at once, so does expiry”
  *
  * Counter-checks (planned, verify in test phase):
  *   AE insertShare() stores s.email instead of the sealed value → red: “the share row holds the guest's
@@ -478,6 +479,9 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
   await t.test('revoking ends the guest at once, so does expiry; ended shares go', async () => {
     const g = await shareAndConfirm(`gast5_${P}@example.org`, ['sets']);
     assert.equal((await asOwner('POST', `/api/v2/shares/${g.id}/revoke`, {})).body.share.status, 'revoked');
+    const listed = async () =>
+      (await asOwner('GET', '/api/v2/shares')).body.shares.map((/** @type {{ id: unknown }} */ s) => s.id);
+    assert.ok(!(await listed()).includes(g.id), 'a revoked share is still in the list of the owner');
     const r = await asGuest('GET', '/api/v2/share/sets', undefined, g.auth);
     assert.ok([401, 410].includes(r.status), `after revoking ${r.status}`);
     const again = await asGuest('POST', '/api/v2/share/open', { token: g.token });
@@ -492,8 +496,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     assert.equal((await asGuest('GET', '/api/v2/share/sets', undefined, h.auth)).status, 200);
     // 90 days after its end a share goes, with its address and log.
     await db.run(`UPDATE shares SET revoked_at = now() - interval '91 days' WHERE id = $1`, [g.id]);
-    const ids = (await asOwner('GET', '/api/v2/shares')).body.shares.map((/** @type {{ id: unknown }} */ s) => s.id);
-    assert.ok(!ids.includes(g.id) && ids.includes(h.id), 'the ended share stays');
+    assert.ok((await listed()).includes(h.id), 'an extended share stays in the list');
     assert.equal((await db.get('SELECT count(*)::int AS n FROM shares WHERE id = $1', [g.id])).n, 0);
   });
 

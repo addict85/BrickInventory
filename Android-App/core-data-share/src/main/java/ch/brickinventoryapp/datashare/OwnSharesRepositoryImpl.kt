@@ -33,7 +33,8 @@ internal class OwnSharesRepositoryImpl @Inject constructor(
 
     override suspend fun list(): Outcome<OwnShares> =
         safeCall { api.getOwnShares() }.promised({ it.success }) { r ->
-            OwnShares(r.mailReady, r.shares.map { it.asOwnShare() }, r.languages)
+            // Over is over: a server before 2.8 still lists revoked shares for a while.
+            OwnShares(r.mailReady, r.shares.filter { it.status != ShareStatus.REVOKED }.map { it.asOwnShare() }, r.languages)
         }
 
     override suspend fun invite(invitation: ShareInvitation, proof: StepUpProof): Outcome<OwnShare> = safeCall {

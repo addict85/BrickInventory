@@ -1,0 +1,17 @@
+Counter-check AJ of Web-App/test/shares/shares-db.test.js
+Breaks: the owner still sees revoked shares in the list
+Red: revoking ends the guest at once, so does expiry
+
+diff --git a/Web-App/src/shares/repository/shares.ts b/Web-App/src/shares/repository/shares.ts
+index 90ed35c96..ca44cc2fa 100644
+--- a/Web-App/src/shares/repository/shares.ts
++++ b/Web-App/src/shares/repository/shares.ts
+@@ -43,7 +43,7 @@ export async function sharesOf(
+             (SELECT count(*) FROM share_sessions ss WHERE ss.share_id = s.id) AS devices,
+             (SELECT count(*) FROM share_sessions ss
+               WHERE ss.share_id = s.id AND ss.client = 'app' AND ss.request_key IS NULL) AS unbound_devices
+-       FROM shares s WHERE s.user_id = $1 AND s.revoked_at IS NULL ORDER BY s.created_at DESC, s.id DESC`,
++       FROM shares s WHERE s.user_id = $1 ORDER BY s.created_at DESC, s.id DESC`,
+     [uid],
+   );
+   return rows.map(r => opened({ ...r, devices: Number(r.devices), unbound_devices: Number(r.unbound_devices) }));

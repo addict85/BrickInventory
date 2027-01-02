@@ -128,8 +128,9 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'confirm dialog');
     await b.evaluate(`document.getElementById('cd-confirm').click(); true`);
     await until(
-      `[...document.querySelectorAll('#shares-list li')].find(li => li.innerText.includes('Onkel'))?.innerText.includes('widerrufen')`,
-      'revoked in the list',
+      `document.querySelectorAll('#shares-list li').length === 1 &&
+        !document.getElementById('shares-list').innerText.includes('Onkel')`,
+      'the revoked share gone from the list',
     );
   });
 

@@ -24,6 +24,7 @@ import java.time.Instant
  *   B  recent without the client check (inApp always false) → "the list reads every field …"
  *   C  invite sends invitation.views in the caller's order → "an invitation lists its views in the server's order"
  *   D  invite without `password = proof.password` → "an invitation lists its views …" (no proof in the body)
+ *   E  list() without the filter on REVOKED → "a revoked share of an older server is not listed"
  */
 class OwnSharesRepositoryTest {
 
@@ -59,6 +60,14 @@ class OwnSharesRepositoryTest {
             ),
             s.recent,
         )
+    }
+
+    @Test
+    fun `a revoked share of an older server is not listed`() {
+        val revoked = anna.replace("\"id\":4", "\"id\":5").replace("\"status\":\"expired\"", "\"status\":\"revoked\"")
+        paths.responses["/api/v2/shares"] = """{"success":true,"mail_ready":true,"shares":[$anna,$revoked]}"""
+        val r = runBlocking { shares.list() }
+        assertEquals(listOf(4), (r as Outcome.Success).data.shares.map { it.id })
     }
 
     @Test

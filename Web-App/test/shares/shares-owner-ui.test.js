@@ -23,6 +23,7 @@
  *      “Enter in a field invites” (no POST)
  *   J  (20.12.2026) #share-invite back to type="button" → red: “Enter in a field invites” (the form has
  *      no default button, pressEnter() clicks nothing)
+ *   K  (2.1.2027) revokeShare() without loadShares() → red: “extend, resend and revoke report and reload”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -174,18 +175,19 @@ test('a refused address stands at its field', async () => {
 });
 
 test('extend, resend and revoke report and reload', async () => {
-  const { w, d, calls } = await shares(
-    {
-      '/v2/shares/1/extend': { success: true, share: share(1, { expires_at: '2027-06-01T10:00:00Z' }) },
-      '/v2/shares/1/resend': { success: true, share: share(1) },
-      '/v2/shares/1/revoke': { success: true, share: share(1, { status: 'revoked' }) },
+  let held = [share(1), share(2)];
+  const { w, d, calls } = await shares({
+    '/v2/shares': () => ({ success: true, mail_ready: true, shares: held }),
+    '/v2/shares/1/extend': { success: true, share: share(1, { expires_at: '2027-06-01T10:00:00Z' }) },
+    '/v2/shares/1/resend': { success: true, share: share(1) },
+    '/v2/shares/1/revoke': () => {
+      held = [share(2)];
+      return { success: true, share: share(1, { status: 'revoked', revoked_at: '2026-12-05T10:00:00Z' }) };
     },
-    { shares: [share(1), share(2, { status: 'revoked', revoked_at: '2026-12-05T10:00:00Z' })] },
-  );
+  });
   try {
     const list = d.getElementById('shares-list');
     assert.match(list.textContent, /Gast 1/);
-    assert.equal(list.querySelectorAll('[data-arg="2"]').length, 0, 'a revoked share has no actions');
     const loads = () => calls.filter(c => c.method === 'GET' && c.url.endsWith('/v2/shares')).length;
     const before = loads();
     list.querySelector('[data-click="extendShare"]').click();
@@ -198,6 +200,8 @@ test('extend, resend and revoke report and reload', async () => {
     d.getElementById('cd-confirm').click();
     assert.ok(await waitFor(() => toasts(d).includes('Freigabe widerrufen.')), toasts(d));
     assert.ok(await waitFor(() => loads() >= before + 3), 'each action reloads the list');
+    assert.ok(await waitFor(() => !/Gast 1/.test(d.getElementById('shares-list').textContent)), 'the entry is gone');
+    assert.match(d.getElementById('shares-list').textContent, /Gast 2/);
   } finally {
     w.close();
   }
