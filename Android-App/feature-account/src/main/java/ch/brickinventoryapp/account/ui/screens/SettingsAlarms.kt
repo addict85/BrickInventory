@@ -87,7 +87,7 @@ internal fun PriceAlertsCard(
         }
         for (a in overview.alerts) {
             // No question first: the row leaves at once and the snackbar offers "Undo" (docs/ui-glossary.md, "Löschen").
-            PriceAlertRow(a, currency, overview.marketPricesArrive, actions, imageLoader, serverUrl, onSetClick) {
+            PriceAlertRow(a, AlertAccount(currency, overview.marketPricesArrive), actions, imageLoader, serverUrl, onSetClick) {
                 actions.markAlertForDeletion(a)
             }
         }
@@ -104,8 +104,7 @@ internal fun PriceAlertsCard(
 @Composable
 private fun PriceAlertRow(
     a: PriceAlertView,
-    currency: CurrencyCode,
-    marketPricesArrive: Boolean,
+    account: AlertAccount,
     actions: SettingsActions,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -117,6 +116,7 @@ private fun PriceAlertRow(
     // As an amount like everywhere else ("750.00"), not as a raw number "750.0". An amount in another currency (set
     // before the account's changed) only stands in the line below: the request carries none, so the server would
     // store CHF 750 as EUR 750.
+    val currency = account.currency
     val foreign = a.currencyCode != currency
     var value by rememberSaveable(a.setNumber + a.condition, currency) {
         mutableStateOf(if (foreign) "" else fmtInput(a.threshold))
@@ -142,7 +142,7 @@ private fun PriceAlertRow(
         row.padding(vertical = Spacing.tiny),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
-        AlertRowHeader(a, marketPricesArrive, imageLoader, serverUrl, onDelete)
+        AlertRowHeader(a, account.marketPricesArrive, imageLoader, serverUrl, onDelete)
         // A save model like in the set and watchlist detail: typed text saves on its own
         // after the quiet period (in the ViewModel, so it survives leaving), the
         // row below confirms it. The choice above names the direction; the field is called
@@ -240,6 +240,9 @@ private fun AlertRowHeader(
     }
 }
 
+/** What of the account decides how its alerts read: the currency they are set in, and whether any can fire. */
+private class AlertAccount(val currency: CurrencyCode, val marketPricesArrive: Boolean)
+
 /** What the row shows for an alert; [number] is the typed amount, null while it is not one. */
 private class AlertDraft(
     val direction: AlertDirection,
@@ -281,10 +284,11 @@ private fun AlertThresholdField(
                     Text(stringResource(R.string.vm_saved))
                 }
             } else if (a.currencyCode != draft.currency) {
+                val side = if (a.direction == AlertDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below
                 Text(
                     stringResource(
                         R.string.detail_alert_saved,
-                        stringResource(if (a.direction == AlertDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below),
+                        stringResource(side),
                         fmtMoney(a.threshold, a.currencyCode),
                         stringResource(if (a.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
                     )

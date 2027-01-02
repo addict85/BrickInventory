@@ -175,10 +175,7 @@ internal fun WantedListScreen(
 
     // Taking it over goes through the detail (WantedItemDetailScreen), where quantity, purchase price
     // and condition are chosen; the row shows the market price for that.
-    // ── The filter ──
-    //
-    // The same building blocks in the same order as in the gallery: account filter,
-    // search field, chips. No storage-location filter — what you don't own sits nowhere; but
+    // The filter is built as in the gallery, without storage location (what you don't own sits nowhere) but with
     // the condition, because the same set can stand new and used.
     val scopeMode = glance.scopeModes[ScopeFilter.View.WANTED_LIST] ?: ScopeFilter.ALL
     // The input field holds its own text (typing stays smooth); the

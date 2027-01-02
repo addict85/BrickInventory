@@ -35,6 +35,7 @@ import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.TilePrice
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
@@ -198,7 +199,7 @@ internal fun GalleryScreen(
     LaunchedEffect(uiState.barcode.focusSearch) {
         if (uiState.barcode.focusSearch) {
             // Without a collection there is no search field, and requestFocus throws.
-            runCatching { searchFocus.requestFocus() }
+            catchUnlessCancelled { searchFocus.requestFocus() }
             events.searchFocused()
         }
     }
@@ -229,12 +230,10 @@ internal fun GalleryScreen(
                 GallerySearch(
                     uiState,
                     events,
-                    searchInput,
-                    { searchInput = it },
+                    SearchText(searchInput, searchFocus) { searchInput = it },
                     onSearchBarcode,
                     onFilter = { showFilter = true },
                     record = addText to add::open,
-                    focus = searchFocus,
                 )
             }
 
@@ -304,23 +303,24 @@ internal fun GalleryScreen(
     )
 }
 
+/** The search field's own text, and what puts the cursor there. */
+private class SearchText(val value: String, val focus: FocusRequester, val onValue: (String) -> Unit)
+
 /** Search, filter button, scan and sort above the grid. */
 @Composable
 private fun GallerySearch(
     uiState: GalleryState,
     events: GalleryEvents,
-    searchText: String,
-    onSearchText: (String) -> Unit,
+    search: SearchText,
     onSearchBarcode: () -> Unit,
     onFilter: () -> Unit,
     record: Pair<String, () -> Unit>,
-    focus: FocusRequester,
 ) {
     val gallery = uiState.gallery
     SearchWithFilter(
-        value = searchText,
+        value = search.value,
         onValue = {
-            onSearchText(it)
+            search.onValue(it)
             events.search(it)
         },
         placeholder = stringResource(R.string.gallery_search_placeholder),
@@ -329,7 +329,7 @@ private fun GallerySearch(
         // Scanning here searches the collection; the FAB's scan adds (or opens) a set instead.
         onScanNumber = onSearchBarcode,
         record = record,
-        focus = focus,
+        focus = search.focus,
         active = listOfNotNull(
             accountFilter(uiState.glance.householdMembers, uiState.accountChoice()) { events.account(ScopeFilter.ALL) },
             storageFilter(uiState.storageChoice()) { events.storageLocation("") },

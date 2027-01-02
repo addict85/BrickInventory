@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.ColorView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MemberView
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 import ch.brickinventoryapp.resources.R
@@ -28,6 +29,9 @@ import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.entryInvalid
 import ch.brickinventoryapp.uiinventory.ui.entryValues
 import ch.brickinventoryapp.uistate.withoutNoColor
+
+/** A price as it stands in the field; none is an empty field. */
+internal fun Money?.typed(): String = this?.let { fmtInput(it) }.orEmpty()
 
 @Composable
 internal fun AddPartDialog(
@@ -46,24 +50,23 @@ internal fun AddPartDialog(
     /** Why it came back. */
     problem: String? = null,
 ) {
-    var partNumber by rememberSaveable { mutableStateOf(start?.number.orEmpty()) }
-    var quantity   by rememberSaveable { mutableStateOf((start?.quantity ?: 1).toString()) }
-    var unitPrice  by rememberSaveable { mutableStateOf(start?.unitPrice?.let { fmtInput(it) }.orEmpty()) }
+    val first = start ?: PartEntry("", storageLocation = locationDefault)
+    var partNumber by rememberSaveable { mutableStateOf(first.number) }
+    var quantity   by rememberSaveable { mutableStateOf(first.quantity.toString()) }
+    var unitPrice  by rememberSaveable { mutableStateOf(first.unitPrice.typed()) }
     // The id instead of the color: ColorView does not fit into any bundle, and after a rotation
     // it would otherwise read "keine Farbe" again while everything else stayed.
     var colorId by rememberSaveable { mutableStateOf(start?.colorId) }
     val selectedColor = colors.firstOrNull { it.id == colorId }
-    var condition  by rememberSaveable { mutableStateOf(start?.condition ?: defaultCondition) }
+    var condition  by rememberSaveable { mutableStateOf(first.condition ?: defaultCondition) }
     // The key is the default — the same reasoning as in the gallery dialog:
     // it comes over the network and can arrive after opening.
-    var storageLocation   by rememberSaveable(locationDefault) {
-        mutableStateOf(if (start == null) locationDefault else start.storageLocation.orEmpty())
-    }
+    var storageLocation   by rememberSaveable(locationDefault) { mutableStateOf(first.storageLocation.orEmpty()) }
     // Pre-filled with one's own account: whoever chooses nothing enters for themselves —
     // the same behavior as before the household view.
     val own = householdMembers.firstOrNull { it.isSelf }?.id
     // Only the choice is kept: it outlasts a rotation, and one's own account may arrive later than the dialog.
-    var ownerChoice by rememberSaveable { mutableStateOf(start?.owner) }
+    var ownerChoice by rememberSaveable { mutableStateOf(first.owner) }
     val owner = ownerChoice ?: own
     // As for the set: adding stays tappable with an empty number and marks the field.
     var numberMissing by rememberSaveable { mutableStateOf(false) }

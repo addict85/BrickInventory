@@ -543,8 +543,8 @@ class EntryViewModelTest {
     fun `a scan for the gallery search that finds nothing leads back to the search, not to adding`() {
         paths.codes["/api/v2/sets/barcode/0000"] = 404
         val vm = vm()
-        for (way in listOf({ vm.resolveBarcode("0000", ScannerOrigin.GALLERY_FILTER) }, { vm.manualRecord(ScannerOrigin.GALLERY_FILTER) })) {
-            way()
+        for (scanned in listOf(true, false)) {
+            if (scanned) vm.resolveBarcode("0000", ScannerOrigin.GALLERY_FILTER) else vm.manualRecord(ScannerOrigin.GALLERY_FILTER)
             until("the search takes the focus") { vm.barcodeState.value.focusSearch }
             assertNull("no add form", vm.barcodeState.value.manual)
             vm.searchFocused()
