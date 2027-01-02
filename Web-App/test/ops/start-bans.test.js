@@ -45,10 +45,14 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { startBans } = _req('src/infra/config.js');
 const { composeConfigWith } = require('../helpers/compose');
 
-/** Start the server and wait for its end — at most `ms`, then it counts as running.
+/** Starting takes a second of CPU time and on a busy machine many of the clock's. Every start here ends on its own, so
+ * this only ends one that a broken ban lets through; it says nothing about how fast a start is. */
+const HANGS_AFTER = 60_000;
+
+/** Start the server and wait for its end; one that keeps running is killed and has no exit code.
  * @param {Record<string, string | undefined>} env
  */
-function launch(env, ms = 8000) {
+function launch(env) {
   return new Promise(done => {
     const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
       cwd: ROOT,
@@ -72,7 +76,7 @@ function launch(env, ms = 8000) {
     });
     const clock = setTimeout(() => {
       srv.kill('SIGKILL');
-    }, ms);
+    }, HANGS_AFTER);
     srv.on('exit', code => {
       clearTimeout(clock);
       done({ code, log });
@@ -80,7 +84,7 @@ function launch(env, ms = 8000) {
   });
 }
 
-test('example database password: startup refused', { timeout: 30_000 }, async () => {
+test('example database password: startup refused', { timeout: 3 * HANGS_AFTER }, async () => {
   for (const env of [
     { PGPASSWORD: 'brickinventory_secret', PGHOST: '127.0.0.1', PGPORT: '1' },
     { DATABASE_URL: 'postgres://brickinventory:brickinventory_secret@127.0.0.1:1/x' },
@@ -91,13 +95,13 @@ test('example database password: startup refused', { timeout: 30_000 }, async ()
   }
 });
 
-test('TRUST_PROXY=docker: startup refused', { timeout: 30_000 }, async () => {
+test('TRUST_PROXY=docker: startup refused', { timeout: 3 * HANGS_AFTER }, async () => {
   const { code, log } = await launch({ DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', TRUST_PROXY: 'docker' });
   assert.equal(code, 1, log.slice(-400));
   assert.match(log, /TRUST_PROXY contains «docker/);
 });
 
-test('without NODE_ENV no public session secret', { timeout: 30_000 }, async () => {
+test('without NODE_ENV no public session secret', { timeout: 3 * HANGS_AFTER }, async () => {
   const without = {
     NODE_ENV: /** @type {undefined} */ (undefined),
     DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x',
@@ -115,7 +119,7 @@ test('without NODE_ENV no public session secret', { timeout: 30_000 }, async () 
   assert.match(log, /Database initialisation failed/);
 });
 
-test('example value and too short session secret: startup refused', { timeout: 30_000 }, async () => {
+test('example value and too short session secret: startup refused', { timeout: 3 * HANGS_AFTER }, async () => {
   const env = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', APP_BASE_URL: 'https://lego.example.org' };
   for (const [secret, reason] of /** @type {[string, RegExp][]} */ ([
     ['change-me-to-a-long-random-string', /example value/],
@@ -127,7 +131,9 @@ test('example value and too short session secret: startup refused', { timeout: 3
   }
 });
 
-test('without APP_BASE_URL in production: startup refused, only explicitly allowed', { timeout: 60_000 }, async () => {
+test('without APP_BASE_URL in production: startup refused, only explicitly allowed', {
+  timeout: 6 * HANGS_AFTER,
+}, async () => {
   const db = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x' };
   const without = await launch(db);
   assert.equal(without.code, 1, without.log.slice(-400));
@@ -160,7 +166,7 @@ test('outside production no ban, with an own password none', () => {
 });
 
 test('ROLE=both or no ROLE refuses the start; confirmed, web, jobs and development start', {
-  timeout: 60_000,
+  timeout: 7 * HANGS_AFTER,
 }, async () => {
   const db = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', APP_BASE_URL: 'https://lego.example.org' };
   for (const role of [undefined, 'both']) {

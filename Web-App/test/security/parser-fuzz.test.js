@@ -1,7 +1,7 @@
 /**
- * Mutation fuzzing of the three readers of foreign files, with a fixed seed and a fixed time budget each:
+ * Mutation fuzzing of the three readers of foreign files, with a fixed seed and a fixed budget each:
  * BrickLink wanted XML (readWantedList), the CSV imports (setCsvRows, csvRowsFromRequest) and the voucher
- * PDF (valuesFromPdf, readUploadedPdf). Every input ends within 2.5 s and fails, if at all, only with a
+ * PDF (valuesFromPdf, readUploadedPdf). Every input costs at most 2.5 s of CPU time and fails, if at all, only with a
  * domain error the client is told about (DomainError, PdfTooLarge), never with a crash of the parser.
  * Hand-picked worst cases (open tags, unclosed quotes, thousands of `stream`) run before the random ones.
  * A failing input is printed with its seed and round, so the same run can be repeated.
@@ -9,9 +9,9 @@
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  the try/catch around csvReadIn() in csvRowsFromRequest() removed → red: “CSV imports …” (the parser's
  *      `CSV_QUOTE_NOT_CLOSED` escapes)
+ *   A  (02.01.2027, in CPU time) between() in src/wanted/wantedParser.ts back to a lazy
+ *      `<ITEM>([\s\S]*?)</ITEM>` → red: “wanted XML …” (the open-tag worst case takes longer than the limit)
  * Counter-checks (planned, verify in test phase):
- *   A  between() in src/wanted/wantedParser.ts back to a lazy `<ITEM>([\s\S]*?)</ITEM>` → red: “wanted XML …”
- *      (the open-tag worst case takes longer than the limit)
  *   C  STREAMS_MAX check removed from pdfText() → red: “voucher PDF …” (the many-streams case over the limit)
  *   D  the catch in readUploadedPdf() removed → red: “voucher PDF …” (pdf-lib's parse error escapes)
  */
@@ -28,10 +28,17 @@ const { readUploadedPdf } = _req('src/vouchers/pdfReader.js');
 const { DomainError } = _req('src/infra/errorTexts.js');
 
 const SEED = 0x5eed2026;
-/** Per target: as many rounds as fit, at most this long and this many. */
+/** CPU time of this process, all its threads: on a busy machine the clock also counts what the others do. */
+const cpuMs = () => {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
+};
+/** Only against a reader that never comes back; the clock decides nothing else here. */
+const HANGS_AFTER = 300_000;
+/** Per target: as many rounds as fit, at most this much CPU time and this many. */
 const BUDGET_MS = 8000;
 const ROUNDS_MAX = 400;
-// Measured alone at most 450 ms (a PDF of 40,000 characters), under the full parallel suite up to 1.3 s.
+// Measured alone at most 450 ms (a PDF of 40,000 characters).
 // Coverage counters (test-run.js --coverage) slow pdf-lib's byte-by-byte scan of a broken object by an order
 // of magnitude; the limit still separates a slow input from a runaway one there.
 const PER_INPUT_MS = process.env.NODE_V8_COVERAGE ? 12_500 : 2500;
@@ -94,15 +101,15 @@ async function fuzz(name, read, o) {
   const r = random(SEED);
   /** @type {string[]} */
   const problems = [];
-  const start = Date.now();
+  const start = cpuMs();
   let rounds = 0;
   for (const input of o.worst) await one(input, 'worst case');
-  while (rounds < ROUNDS_MAX && Date.now() - start < BUDGET_MS)
+  while (rounds < ROUNDS_MAX && cpuMs() - start < BUDGET_MS)
     await one(mutate(r, o.seed, o.tokens), `round ${++rounds}`);
 
   /** @param {string} input @param {string} where */
   async function one(input, where) {
-    const t0 = performance.now();
+    const t0 = cpuMs();
     try {
       await read(input);
     } catch (e) {
@@ -111,9 +118,9 @@ async function fuzz(name, read, o) {
           `${name} seed ${SEED} ${where}: ${String(e).slice(0, 200)} — input ${JSON.stringify(input.slice(0, 120))}`,
         );
     }
-    const ms = performance.now() - t0;
+    const ms = cpuMs() - t0;
     if (ms > PER_INPUT_MS)
-      problems.push(`${name} seed ${SEED} ${where}: ${Math.round(ms)} ms for ${input.length} characters`);
+      problems.push(`${name} seed ${SEED} ${where}: ${Math.round(ms)} ms of CPU time for ${input.length} characters`);
   }
   return { problems, rounds };
 }
@@ -124,12 +131,12 @@ const WANTED = `<INVENTORY>
 <ITEM><ITEMTYPE>M</ITEMTYPE><ITEMID>sw0001a</ITEMID><CONDITION>X</CONDITION><NOTIFY>N</NOTIFY></ITEM>
 </INVENTORY>`;
 
-test('wanted XML: only results, within 2.5 s each', { timeout: 60_000 }, async () => {
+test('wanted XML: only results, within 2.5 s of CPU time each', { timeout: HANGS_AFTER }, async () => {
   const { problems, rounds } = await fuzz('wanted XML', async x => readWantedList(x), {
     seed: WANTED,
     tokens: ['<ITEM>', '</ITEM>', '<ITEMID>', '<![CDATA[', ']]>', '&#x110000;', '&#0;', '&amp;', '<', '>', '&'],
     worst: [
-      '<ITEM>'.repeat(50_000),
+      '<ITEM>'.repeat(150_000),
       `<ITEM><ITEMID>${'<![CDATA['.repeat(50_000)}`,
       `<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>${'&#65;'.repeat(100_000)}</ITEMID></ITEM>`,
       '<'.repeat(200_000),
@@ -144,7 +151,7 @@ test('wanted XML: only results, within 2.5 s each', { timeout: 60_000 }, async (
 const CSV =
   'set_number;quantity;purchase_price;condition;acquired_at\n75192-1;1;650;N;01.02.2024\n"10294-1";2;"679,99";U;2024-03-05\n';
 
-test('CSV imports: only domain errors, within 2.5 s each', { timeout: 90_000 }, async () => {
+test('CSV imports: only domain errors, within 2.5 s of CPU time each', { timeout: HANGS_AFTER }, async () => {
   const tokens = ['"', '""', ';', ',', '\n', '\r', '\uFEFF', '__proto__', '=cmd', '\t', '\0'];
   const worst = [
     `${'"'.repeat(100_000)}`,
@@ -177,7 +184,7 @@ function voucherPdf() {
   );
 }
 
-test('voucher PDF: only domain errors, within 2.5 s each', { timeout: 90_000 }, async () => {
+test('voucher PDF: only domain errors, within 2.5 s of CPU time each', { timeout: HANGS_AFTER }, async () => {
   const seed = voucherPdf();
   // The seed is a readable voucher: the fuzzing starts from a file the reader understands.
   assert.equal((await valuesFromPdf(Buffer.from(seed, 'latin1'))).pin, '4711');
