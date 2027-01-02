@@ -13,7 +13,7 @@ import type { Sources } from '../externalSources';
 import * as V0 from '../contract/input';
 import { NewManualPart } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
-import type { ImportJournal } from '../infra/importJournal';
+import { journalForRow, type ImportJournal, type ImportRun } from '../infra/importJournal';
 import type { PartsContext } from './context';
 import { manualPartRow } from './queries';
 
@@ -394,22 +394,28 @@ async function importPartRow(
 }
 
 /** Same pricing rule as when adding by hand; one bad row doesn't abort the rest. */
-export async function importPartsCsv(k: PartsContext, uid: number, text: string, journal?: ImportJournal) {
+export async function importPartsCsv(k: PartsContext, uid: number, text: string, run?: ImportRun) {
   const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
   const reader = speaking(await k.settings.accountLanguage(uid));
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: PartImportResult[] = [];
-  for (const row of cleaned) {
+  for (const [i, row] of cleaned.entries()) {
+    run?.checkpoint();
     const partNumber = String(
       // German on purpose: CSV headers of earlier exports
       csvFirst(row, 'part_number', 'Teilenummer', 'part_num') || Object.values(row)[0] || '',
     ).trim();
     if (!partNumber) continue;
+    const written = run?.written.get(i);
+    if (written !== undefined) {
+      results.push({ part_number: partNumber, action: written ? 'added' : 'updated' });
+      continue;
+    }
     try {
       checkLength(row);
       const number = await k.manualParts.partNumberFromBl(uid, partNumber);
-      results.push(await importPartRow(k, uid, row, number, price, journal));
+      results.push(await importPartRow(k, uid, row, number, price, journalForRow(run, i)));
     } catch (e) {
       results.push({ part_number: partNumber, action: 'error', error: publicError(e, 'parts-csv:row', reader).error });
     }

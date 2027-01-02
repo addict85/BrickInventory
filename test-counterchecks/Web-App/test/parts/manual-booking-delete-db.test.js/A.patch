@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/parts/manual-booking-delete-db.test.js
+Breaks: row and purchase of a part are two writes
+Red: a failed purchase leaves no part
+
+diff --git a/Web-App/src/parts/manualParts.ts b/Web-App/src/parts/manualParts.ts
+--- a/Web-App/src/parts/manualParts.ts
++++ b/Web-App/src/parts/manualParts.ts
+@@ -122,7 +122,7 @@
+   o: { location?: string | null; journal?: ImportJournal | undefined } = {},
+ ): Promise<boolean> {
+   const key = [partNumber, colorId];
+-  return k.transact(
++  return ((f: (t: typeof k) => Promise<boolean>, _o: object) => f(k))(
+     async t => {
+       const created = !(await t.manualParts.lockedPartVersion(uid, partNumber, colorId));
+       if (created) await t.inventory.manual.createRow('part', uid, key);

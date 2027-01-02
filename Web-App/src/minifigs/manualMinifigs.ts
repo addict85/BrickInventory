@@ -12,7 +12,7 @@ import type { Sources } from '../externalSources';
 import * as V from '../contract/input';
 import { NewManualMinifig } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
-import type { ImportJournal } from '../infra/importJournal';
+import { journalForRow, type ImportJournal, type ImportRun } from '../infra/importJournal';
 import type { MinifigsContext } from './context';
 import { readManualMinifigs } from './queries';
 
@@ -319,18 +319,24 @@ async function importMinifigRow(
 }
 
 /** Same pricing rule as adding by hand, estimate from parts included. */
-export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, journal?: ImportJournal) {
+export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, run?: ImportRun) {
   const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
   const reader = speaking(await k.settings.accountLanguage(uid));
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: FigImportResult[] = [];
-  for (const row of cleaned) {
+  for (const [i, row] of cleaned.entries()) {
+    run?.checkpoint();
     const figNumber = String(csvFirst(row, 'fig_number', 'Nummer', 'fig_num') || Object.values(row)[0] || '').trim();
     if (!figNumber) continue;
+    const written = run?.written.get(i);
+    if (written !== undefined) {
+      results.push({ fig_number: figNumber, action: written ? 'added' : 'updated' });
+      continue;
+    }
     try {
       checkLength(row);
-      results.push(await importMinifigRow(k, uid, row, figNumber, price, journal));
+      results.push(await importMinifigRow(k, uid, row, figNumber, price, journalForRow(run, i)));
     } catch (e) {
       results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row', reader).error });
     }

@@ -350,6 +350,7 @@ CREATE TABLE import_journal (
   created boolean NOT NULL,
   previous jsonb,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
+  row_no integer,
   CONSTRAINT import_journal_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT import_journal_pkey PRIMARY KEY (id),
   CONSTRAINT import_journal_quantity CHECK ((quantity > 0)),
@@ -357,6 +358,7 @@ CREATE TABLE import_journal (
   CONSTRAINT import_journal_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX import_journal_owner ON import_journal USING btree (owner_id);
+CREATE UNIQUE INDEX import_journal_row ON import_journal USING btree (user_id, run_id, row_no);
 CREATE INDEX import_journal_run ON import_journal USING btree (user_id, run_id);
 ALTER TABLE import_journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE import_journal FORCE ROW LEVEL SECURITY;

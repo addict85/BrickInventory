@@ -238,6 +238,8 @@ export const EN: Record<keyof typeof DE, string> = {
   server_busy: 'The server is busy',
   database_unreachable: 'Database unreachable',
   import_cancelled: 'The import was cancelled.',
+  import_partly_written:
+    'The import was interrupted after part of the file had been saved. Check your collection before you import the file again.',
   import_failed: 'The import failed — see the server log for details.',
   import_still_running: 'The import continues in the background; the progress bar shows its state.',
   idempotency_key_invalid: 'Idempotency-Key: 1 to 100 characters from A–Z, a–z, 0–9, . _ : -',

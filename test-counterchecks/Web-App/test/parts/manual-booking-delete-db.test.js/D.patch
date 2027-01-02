@@ -1,0 +1,25 @@
+Counter-check D of Web-App/test/parts/manual-booking-delete-db.test.js
+Breaks: the booking of a figure neither locks nor waits
+Red: a figure deleted while a purchase is booked
+
+diff --git a/Web-App/src/minifigs/manualMinifigs.ts b/Web-App/src/minifigs/manualMinifigs.ts
+--- a/Web-App/src/minifigs/manualMinifigs.ts
++++ b/Web-App/src/minifigs/manualMinifigs.ts
+@@ -102,7 +102,7 @@
+   const key = [figNumber];
+   return k.transact(
+     async t => {
+-      const created = !(await t.manualMinifigs.lockedMinifigVersion(uid, figNumber));
++      const created = !(await t.manualMinifigs.manualMinifigRow(uid, figNumber));
+       if (created) await t.inventory.manual.createRow('fig', uid, key);
+       const booked = await t.inventory.bookDailyEntry('fig', uid, key, purchase);
+       if (o.location) await t.storageLocations.setLocation('fig', [uid], key, o.location);
+@@ -116,7 +116,7 @@
+         });
+       return created;
+     },
+-    { locks: [{ account: uid, key: inventoryKey('fig', key) }], repeatAtConflict: true },
++    { repeatAtConflict: true },
+   );
+ }
+ 

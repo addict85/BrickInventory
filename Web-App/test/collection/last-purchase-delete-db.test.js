@@ -86,7 +86,10 @@ test('deleting the last purchase', { concurrency: 1 }, async t => {
 
   await t.test('the last purchase of a set', async () => {
     assert.equal((await call('PUT', `/sets/${SET}/storage`, { storage: 'Kiste 1' })).status, 200);
-    const missing = { parts: [{ part_number: '91003p', color_id: 5, quantity: 2 }], minifigs: /** @type {object[]} */ ([]) };
+    const missing = {
+      parts: [{ part_number: '91003p', color_id: 5, quantity: 2 }],
+      minifigs: /** @type {object[]} */ ([]),
+    };
     const set = await call('PUT', `/sets/${SET}/missing-parts`, missing);
     assert.equal(set.status, 200, JSON.stringify(set.body));
     assert.equal((await holding()).set_missing_parts?.length, 1);

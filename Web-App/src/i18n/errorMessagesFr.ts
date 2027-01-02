@@ -244,6 +244,8 @@ export const FR: Record<keyof typeof DE, string> = {
   server_busy: 'Le serveur est occupé',
   database_unreachable: 'Base de données injoignable',
   import_cancelled: 'L’import a été annulé.',
+  import_partly_written:
+    'L’import a été interrompu alors qu’une partie du fichier était déjà enregistrée. Vérifie ton stock avant de réimporter le fichier.',
   import_failed: 'L’import a échoué — voir le journal du serveur pour les détails.',
   import_still_running: 'L’import continue en arrière-plan ; la barre de progression indique son état.',
   idempotency_key_invalid: 'Idempotency-Key : 1 à 100 caractères parmi A–Z, a–z, 0–9, . _ : -',

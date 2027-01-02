@@ -241,6 +241,8 @@ export const DE = {
   server_busy: 'Server ausgelastet',
   database_unreachable: 'Datenbank nicht erreichbar',
   import_cancelled: 'Der Import wurde abgebrochen.',
+  import_partly_written:
+    'Der Import wurde unterbrochen, als ein Teil der Datei schon gespeichert war. Prüfe deinen Bestand, bevor du die Datei noch einmal einliest.',
   import_failed: 'Der Import ist gescheitert — Einzelheiten stehen im Protokoll.',
   import_still_running: 'Der Import läuft im Hintergrund weiter; den Stand zeigt der Balken.',
   idempotency_key_invalid: 'Idempotency-Key: 1 bis 100 Zeichen aus A–Z, a–z, 0–9, . _ : -',
