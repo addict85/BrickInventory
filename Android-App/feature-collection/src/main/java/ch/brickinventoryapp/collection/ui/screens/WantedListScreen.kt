@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.collection.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -51,6 +52,7 @@ import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
+import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.rememberFormOpening
 import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.searchFieldWidth
@@ -359,17 +361,10 @@ private fun WantedSearchRow(
     actions: WantedListActions,
     onScan: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SearchField(
-            value = searchInput,
-            onValue = onSearch,
-            placeholder = stringResource(R.string.wanted_search),
-            modifier = Modifier.searchFieldWidth(this),
-        )
+    val field: @Composable (Modifier) -> Unit = { modifier ->
+        SearchField(value = searchInput, onValue = onSearch, placeholder = stringResource(R.string.wanted_search), modifier = modifier)
+    }
+    val buttons: @Composable () -> Unit = {
         SortMenu(
             options = WantedSort.entries.map { it to it.label() },
             chosen = sorting,
@@ -378,6 +373,18 @@ private fun WantedSearchRow(
             default = WantedSort.DEFAULT,
         )
         ScanButton({ onScan() }, Modifier.padding(end = 14.dp))
+    }
+    // With large text the buttons go below the field, as in the parts list: beside them „Suchen…“ broke over three lines.
+    if (largeFont()) {
+        Column(Modifier.fillMaxWidth()) {
+            field(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), Arrangement.End, Alignment.CenterVertically) { buttons() }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+            field(Modifier.searchFieldWidth(this))
+            buttons()
+        }
     }
 }
 

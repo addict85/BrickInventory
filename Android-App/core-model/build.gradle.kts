@@ -13,3 +13,8 @@ dependencies {
     implementation(libs.javax.inject)
     testImplementation(libs.junit)
 }
+
+// CompareCodeTest reads the cases shared with the server; a change there must rerun it, not take the cached result.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("../shared/pairing-compare-code.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

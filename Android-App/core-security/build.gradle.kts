@@ -59,6 +59,11 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 
+// ServerProofTest reads the cases shared with the server; a change there must rerun it, not take the cached result.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("../shared/server-proof.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // pitest (build-logic, Mutation.kt): test strength measured 30.11.2026, rounded down; raise it with the score.
 mutation {
     targetClasses.add("ch.brickinventoryapp.security.*")

@@ -29,7 +29,8 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (each seen red):
  *   A  `db.withTransaction` struck in RoomOutbox.accept → red “an accept that dies before its followers move …”
  *      (the follower stays on "v1" and is held as a conflict)
- *   B  `db.withTransaction` struck in RoomOutbox.settle → red “a conflict that dies before it leaves …” (held twice)
+ *   B  `db.withTransaction` struck in RoomOutbox.settle and `atomically` in unaccepted, which each suffice → red
+ *      “a conflict that dies before it leaves …” (held twice)
  *   D  `atomically` struck in OutboxQueue.unaccepted → red “a refusal that dies before its list forgets the tags …”
  *   C  RoomOutbox.accept not recording `created` → red “a set created by a run that died …” (nothing adopted)
  */
