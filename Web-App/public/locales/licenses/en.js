@@ -4,7 +4,7 @@ export default {
   'licenses.title': 'Open-source licences',
   'licenses.intro':
     'BrickInventory is licensed under the AGPL-3.0. The web app ships these components of other projects, each under its own licence.',
-  'licenses.loading': 'Loading the list …',
+  'licenses.loading': 'Loading the list…',
   'licenses.count': '{n} components',
   'licenses.error': 'The list could not be loaded. It is also available at /third-party-licenses.json.',
   'licenses.close': 'Close',

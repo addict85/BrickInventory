@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Verifica la configurazione',
   'es.intro': 'Questa pagina verifica cosa manca ancora per il funzionamento. Non mostra né account né chiavi.',
-  'es.loading': 'Verifica …',
+  'es.loading': 'Verifica…',
   'es.error': 'Non è stato possibile caricare lo stato. Controlla l’indirizzo del server.',
   'es.done': 'La configurazione è completa.',
   'es.open': 'La configurazione non è ancora completa — i punti aperti sono mostrati in rosso.',

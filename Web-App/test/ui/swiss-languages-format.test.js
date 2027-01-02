@@ -161,7 +161,7 @@ test('the startup box and the PDF zoom write percent like fmtPct', async () => {
     viewer.__modules.registry.resolveAction('pdfZoomIn')();
     const zoom = viewer.document.getElementById('pdf-viewer-zoom');
     assert.match(zoom.textContent ?? '', /^\d+\u202f%$/);
-    assert.match(zoom.getAttribute('aria-label') ?? '', /^\d+\u202f% – /);
+    assert.match(zoom.getAttribute('aria-label') ?? '', /^\d+\u202f% — /);
   } finally {
     viewer.close();
   }

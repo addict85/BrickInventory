@@ -41,9 +41,9 @@ export function logRow(r, warnExtra = '') {
       return {
         ok: false,
         kind: /** @type {const} */ ('warn'),
-        text: place + ' – ' + booked + ' — ' + tText('csv.log_unknown'),
+        text: place + ': ' + booked + ' — ' + tText('csv.log_unknown'),
       };
-    return { ok: true, kind: /** @type {const} */ ('ok'), text: place + ' – ' + booked };
+    return { ok: true, kind: /** @type {const} */ ('ok'), text: place + ': ' + booked };
   }
   // `warnExtra` comes from the caller: a note means "timeout" in the CSV import but "no Rebrickable number"
   // in the wanted list import.

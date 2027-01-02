@@ -96,7 +96,7 @@ async function signOut(_t, a, name) {
   assert.equal(dom.live, '');
   assert.equal(dom.theme, 'All themes');
   // The PDF viewer joins with its first opening; a mounted one speaks the new account's language.
-  if (dom.zoom !== null) assert.equal(dom.zoom, '100% – reset zoom (key 0)');
+  if (dom.zoom !== null) assert.equal(dom.zoom, '100% — reset zoom (key 0)');
 
   // Empty collection: one labelled import per width, in the language of the new account — the menu on the
   // desktop, the empty state's button on the phone (where the menu is only •••).

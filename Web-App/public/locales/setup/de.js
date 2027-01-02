@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Einrichtung prüfen',
   'es.intro': 'Diese Seite prüft, was für den Betrieb noch fehlt. Sie zeigt keine Konten und keine Schlüssel.',
-  'es.loading': 'Wird geprüft …',
+  'es.loading': 'Wird geprüft…',
   'es.error': 'Der Stand liess sich nicht abrufen. Bitte die Adresse des Servers prüfen.',
   'es.done': 'Die Einrichtung ist abgeschlossen.',
   'es.open': 'Die Einrichtung ist noch nicht abgeschlossen — offene Punkte sind rot.',

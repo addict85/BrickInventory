@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Check the setup',
   'es.intro': 'This page checks what is still missing for operation. It shows no accounts and no keys.',
-  'es.loading': 'Checking …',
+  'es.loading': 'Checking…',
   'es.error': 'The status could not be loaded. Please check the server address.',
   'es.done': 'The setup is complete.',
   'es.open': 'The setup is not complete yet — open items are shown in red.',

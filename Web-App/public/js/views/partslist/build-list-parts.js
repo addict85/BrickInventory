@@ -40,7 +40,7 @@ const plPartOf = (p, quantity, rbToBlColor) => ({
   part_number: p.part_number,
   bl_part_number: p.bl_part_number || p.part_number,
   part_name: p.part_name || p.part_number,
-  color_name: p.color_name || '–',
+  color_name: p.color_name || '—',
   color_hex: p.color_hex || null,
   color_id: p.color_id || 0,
   bl_color_id: p.bl_color_id ?? rbToBlColor[p.color_id] ?? null,

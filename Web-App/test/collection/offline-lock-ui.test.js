@@ -35,7 +35,7 @@ test('offline: writing buttons locked', async t => {
       assert.equal(add.disabled, true);
       assert.match(add.getAttribute('aria-describedby') || '', /offline-band/);
       assert.equal(filter.disabled, false, 'reading stays possible');
-      assert.match(d.getElementById('offline-band').textContent, /^Offline – .*gesperrt/);
+      assert.match(d.getElementById('offline-band').textContent, /^Offline — .*gesperrt/);
       assert.match(d.querySelector('#offline-band details').textContent, /Wieso\?.*Android-App kann offline/s);
     });
     await t.test('all writing controls, reading stays free', async () => {

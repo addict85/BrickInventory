@@ -178,10 +178,10 @@ test('result list with rows, colors and read rows', async () => {
         `${row.className.replace('csv-log-line ', '')}|${row.querySelector('use')?.getAttribute('href')}|${row.textContent}`,
     );
     assert.deepEqual(lines, [
-      'ok|#i-ok|Erfolg: Zeile 2 · 10200-1 – hinzugefügt',
+      'ok|#i-ok|Erfolg: Zeile 2 · 10200-1: hinzugefügt',
       'er|#i-error|Fehler: Zeile 4 · abc: Das ist keine Setnummer',
       'er|#i-error|Fehler: Zeile 5 · 10312-1: Anzahl «x» ungültig',
-      'warn|#i-warning|Hinweis: Zeile 6 · 99999-1 – hinzugefügt — nicht im Katalog',
+      'warn|#i-warning|Hinweis: Zeile 6 · 99999-1: hinzugefügt — nicht im Katalog',
       'er|#i-error|Fehler: Zeile 7: keine Setnummer',
     ]);
     assert.match(d.getElementById('prog-footer').textContent, /8 Zeilen gelesen · 1 ok, 1 Warnung, 3 Fehler/);
@@ -271,7 +271,7 @@ test('after reloading: the last import in the menu', async () => {
   try {
     const button = d.getElementById('last-import');
     assert.ok(await waitFor(() => !button.hidden), 'Entry visible');
-    assert.match(button.textContent, /Letzter Import: 1 ok, 1 Warnung, 3 Fehler – ansehen/);
+    assert.match(button.textContent, /Letzter Import: 1 ok, 1 Warnung, 3 Fehler — ansehen/);
     button.click();
     assert.ok(await waitFor(() => d.getElementById('progress-overlay').classList.contains('open')));
     assert.ok(d.getElementById('csv-log').textContent.includes('abc'), 'Result list contains abc');

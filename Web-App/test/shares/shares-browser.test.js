@@ -205,7 +205,7 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     await settle();
     assert.equal(
       await b.evaluate(`document.getElementById('share-banner-text').textContent`),
-      'Geteilt von Lukas – nur ansehen',
+      'Geteilt von Lukas — nur ansehen',
     );
     const bar = `[...document.querySelectorAll('nav .ntab')].filter(x => x.checkVisibility())`;
     assert.deepEqual(await b.evaluate(`${bar}.map(x => x.textContent.trim())`), ['Sammlung', 'Merkliste']);

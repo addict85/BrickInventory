@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Vérifier la configuration',
   'es.intro': 'Cette page vérifie ce qui manque encore pour l’exploitation. Elle n’affiche ni comptes ni clés.',
-  'es.loading': 'Vérification …',
+  'es.loading': 'Vérification…',
   'es.error': 'Le statut n’a pas pu être chargé. Vérifie l’adresse du serveur.',
   'es.done': 'La configuration est complète.',
   'es.open': 'La configuration n’est pas encore complète — les points ouverts sont affichés en rouge.',

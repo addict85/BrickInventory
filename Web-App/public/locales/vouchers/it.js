@@ -8,7 +8,7 @@ export default {
   'vouchers.add': 'Aggiungi buono',
   'vouchers.edit': 'Modifica buono',
   'vouchers.required_hint': '* Obbligatorio, a meno che un PDF scelto contenga il valore.',
-  'vouchers.required_missing': 'Compila il campo – oppure scegli un PDF che contiene il valore.',
+  'vouchers.required_missing': 'Compila il campo — oppure scegli un PDF che contiene il valore.',
   'vouchers.copy_number': 'Copia numero del buono',
   'vouchers.copy_pin': 'Copia PIN',
   'vouchers.short_copy': 'Copia',

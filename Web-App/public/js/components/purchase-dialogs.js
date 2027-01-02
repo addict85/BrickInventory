@@ -29,7 +29,7 @@ export function openAcqModal(sn) {
   acquisition.sn = sn;
   // Header
   byId('acq-modal-tit').textContent = tText('detail.purchase_price');
-  byId('acq-modal-sub').textContent = sn + (openSet?.name ? ' – ' + openSet.name : '');
+  byId('acq-modal-sub').textContent = sn + (openSet?.name ? ' — ' + openSet.name : '');
   setHtml(byId('acq-modal-body'), html`<div class="text-medium">${tText('common.loading')}</div>`);
   byId('set-modal').classList.remove('open');
   saved.clear();

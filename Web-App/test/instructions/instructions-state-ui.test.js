@@ -57,7 +57,7 @@ for (const [fetch, expected, label] of [
     'Anleitungen gerade nicht abrufbar (Quelle nicht erreichbar). Später «Anleitungen neu laden».',
     'unreachable …',
   ],
-  ['pending', 'Anleitungen werden gesucht …', 'still searching …'],
+  ['pending', 'Anleitungen werden gesucht…', 'still searching …'],
   ['none', 'Keine automatischen Anleitungen gefunden.', 'none found'],
 ])
   test(`instructions in the set detail: ${label}`, async () => {

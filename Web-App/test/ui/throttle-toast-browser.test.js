@@ -66,7 +66,7 @@ async function throttle(_t, a) {
       await b.evaluate(`(() => { const t = [...document.querySelectorAll('#toasts .toast')].find(x => /Zu viele/.test(x.textContent));
       const r = t.getBoundingClientRect(), z = t.querySelector('.toast-close').getBoundingClientRect();
       return { text: t.querySelector('.toast-text').textContent, upper: z.top - r.top, right: r.right - z.right }; })()`);
-    assert.match(t.text, /^Zu viele Anfragen – in 4 Min\. wieder möglich\./);
+    assert.match(t.text, /^Zu viele Anfragen — in 4 Min\. wieder möglich\./);
     assert.ok(t.upper < 12 && t.right < 12, `✕ not at the top right (${width} px): ${JSON.stringify(t)}`);
     await b.evaluate(`document.querySelectorAll('#toasts .toast').forEach(x => x.remove()); true`);
   }
