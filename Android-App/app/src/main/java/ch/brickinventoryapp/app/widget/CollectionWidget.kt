@@ -43,6 +43,7 @@ import ch.brickinventoryapp.app.LegacyNames
 import ch.brickinventoryapp.app.link.LinkEntryPoint
 import ch.brickinventoryapp.app.link.appStart
 import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
@@ -101,6 +102,7 @@ interface WidgetAccess {
     fun appearance(): AppearanceStore
     fun widgetStatusStore(): WidgetStatusStore
     fun appLanguage(): LocalizedLanguage
+    fun appPin(): AppPinMode
     fun json(): Json
 }
 
@@ -177,6 +179,12 @@ internal class WidgetContent(
 )
 
 /**
+ * Whether a lock covers the amounts. Without a screen lock the app lock is off and the PIN takes its place; it closes
+ * as the app leaves the front, so a home screen in view means hidden.
+ */
+internal fun hiddenByLock(lock: AppLock.Store, pin: AppPinMode): Boolean = AppLock.hiddenWidget(lock) || pin.locked.value
+
+/**
  * Where a tap on the widget leads: to the finances, as a link like the launcher shortcuts, so the app's lock and
  * sign-in stand in front as for every link. Signed out the widget shows no numbers, and the tap just opens the app.
  */
@@ -199,7 +207,7 @@ class CollectionWidget : GlanceAppWidget() {
         val loggedIn = catchUnlessCancelled { access?.credentials()?.tokenNow()?.isNotBlank() == true }.getOrDefault(false)
         // Money values only if the user allows them on the home screen and the app lock does not apply.
         val show = access?.appearance()?.showWidgetValues() == true &&
-            !AppLock.hiddenWidget(AppLockStore(context))
+            !hiddenByLock(AppLockStore(context), access.appPin())
         val numbers = widgetDisplay(WidgetStore.read(context), loggedIn)
         // The texts in the app's language, not the system's; without Hilt (a broken install) the system's.
         val ctx = access?.appLanguage()?.localizedContext(context) ?: context

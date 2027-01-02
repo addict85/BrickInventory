@@ -282,7 +282,8 @@ going to the background first, the next start locks as well: there is no time to
 clock and starts over with the device, so setting the clock forward skips nothing. After the tenth,
 no PIN opens any more: the app renews the store key, puts the revocation of the token into the queue, deletes the
 token without waiting for the server, clears the rest and removes the PIN last (`AppPinSwitch`). If the
-process ends in between, the app stays locked and the next start finishes (`AppPinSwitchTest`).
+process ends in between, the app stays locked and the next start finishes (`AppPinSwitchTest`). While the
+PIN is due, the widget hides its amounts (`hiddenByLock`).
 
 <a id="strict-lock"></a>
 **Strict lock (on for a fresh install with a screen lock):** Settings → “Also lock the data”. The
