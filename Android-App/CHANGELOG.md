@@ -8,6 +8,44 @@ the date of its tag `android-v…` ([`docs/ANDROID-RELEASE.md`](../docs/ANDROID-
 
 ## [Unreleased]
 
+## [2027.1.2.1] - 2027-01-02
+
+Update the server first: some points below need version 2.8.0.
+
+### Added
+
+- While a set is being created you can continue in the background; the old *Cancel* there cancelled nothing.
+- While the server's address is being checked the field is locked, and the check can be cancelled.
+- With a server from version 2.8.0 on, a renewed certificate no longer has to be confirmed on every device, if the
+  server can prove it.
+
+### Changed
+
+- Gallery and minifigures ask the server every time they are opened, so what was added on the web or another device
+  appears at once.
+- The finance lists load in pages, which keeps them complete with large collections.
+- Signing out and removing a received share no longer wait for the other server.
+- A server that does not answer no longer keeps the app waiting without end.
+- Long words are hyphenated at a large font size, and the wishlist's buttons move below the search.
+- French and Italian address you informally everywhere and name the web app's menu as it is called there.
+
+### Fixed
+
+- One piece fewer or more changes only the quantity. Until now the price and condition shown could replace those of
+  another purchase.
+- Changes made offline are no longer lost when a proxy answers in place of the server.
+- A refused entry or a failed scan comes back into its form, with what you typed and the reason.
+- A revoked share disappears from the list of your shares.
+- The field for a price alert is empty after the account's currency has changed; until now the old amount could be
+  saved in the new currency.
+- The chosen owner stays when you turn the device.
+
+### Security
+
+- The widget hides its amounts as soon as the app's PIN is due, also on a device without a screen lock.
+- The app's settings no longer go into a backup of the device or to a new device.
+- A sign-out the system interrupts is finished at the next start, so no data of the account stays behind.
+
 ## [2027.1.1.1] - 2027-01-01
 
 ### Fixed
@@ -97,6 +135,7 @@ update, sign in once more; changes not yet sent stay on the device.
   the app being killed.
 
 [Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2027.1.1.1...HEAD
+[2027.1.2.1]: https://github.com/addict85/BrickInventory/compare/android-v2027.1.1.1...android-v2027.1.2.1
 [2027.1.1.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.31.1...android-v2027.1.1.1
 [2026.12.31.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.30.1...android-v2026.12.31.1
 [2026.12.30.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...android-v2026.12.30.1
