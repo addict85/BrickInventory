@@ -2,14 +2,14 @@ Breaks: a connection that stopped answering is kept
 Red: a database that no longer answers costs seconds and a 503, then the slots work again
 
 diff --git a/Web-App/src/http/accountLimit.ts b/Web-App/src/http/accountLimit.ts
-index 9117438e4..2299cf267 100644
+index 9d5d9b789..1af6fac90 100644
 --- a/Web-App/src/http/accountLimit.ts
 +++ b/Web-App/src/http/accountLimit.ts
-@@ -116,7 +116,6 @@ export async function claimAccountSlot(
+@@ -124,7 +124,6 @@ export async function claimAccountSlot(
+     } catch (e) {
        reportError('account-slots:lock', e);
-       held.delete(slot);
-       if (!held.size && s.held.get(key) === held) s.held.delete(key);
+       giveBack(slot);
 -      if (connection) dropConnection(s, connection);
        failDomain('unavailable', 'server_busy');
      }
-     if (won) return releaseOnce(s, key, held, slot, connection, kind, account);
+     if (won) return releaseOnce(() => giveBack(slot), slot, connection, kind, account);
