@@ -68,8 +68,8 @@ services:
     # The official image by tag, so `docker compose pull` brings PostgreSQL's fixes without waiting for a
     # release of ours. Stay on `18-alpine`: `latest` would one day be a new major version, and it is Debian,
     # whose other user id and sort order do not fit this data. The roles come from the app image (db-roles).
+    # Without `pull_policy: missing`, unlike our digests: with it, `pull` skips a tag this machine already has.
     image: postgres:18-alpine
-    pull_policy: missing
     container_name: db-brickinventory
     logging: *logging
     restart: unless-stopped

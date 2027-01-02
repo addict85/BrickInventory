@@ -28,6 +28,7 @@
  *   N  in the script the container of cosign started by tag instead of digest, or without its answer being
  *      checked (`|| true`) → red: “without cosign its container checks …”
  *   P  the branch for the remaining Caddy container deleted → red: “the container of an earlier release …”
+ *   Q  in compose.yaml `pull_policy: missing` back on postgres → red: “without BRICK_IMAGE compose does not start”
  *   O  the comparison with package.json deleted → red: “files of another release are named”
  */
 const test = require('node:test');
@@ -277,6 +278,8 @@ test('without BRICK_IMAGE compose does not start, with a digest every service of
   // Only what is signed is pulled; self-built only with `--build` and an own name.
   const { postgres, ...ours } = JSON.parse(withIt.stdout).services;
   assert.equal(postgres.image, 'postgres:18-alpine');
+  // `docker compose pull` skips a tag that is already there under `missing`: PostgreSQL's fixes would never arrive.
+  assert.ok([undefined, 'always'].includes(postgres.pull_policy), `postgres: pull_policy ${postgres.pull_policy}`);
   assert.deepEqual(
     Object.entries(ours).filter(([, d]) => d.image !== `addict85/brickinventory@${D1}` || d.pull_policy !== 'missing'),
     [],

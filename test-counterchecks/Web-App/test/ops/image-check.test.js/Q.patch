@@ -1,0 +1,15 @@
+Counter-check Q of Web-App/test/ops/image-check.test.js
+Breaks: PostgreSQL never gets its fixes, because the pull skips the tag already there
+Red: without BRICK_IMAGE compose does not start
+
+diff --git a/Web-App/compose.yaml b/Web-App/compose.yaml
+--- a/Web-App/compose.yaml
++++ b/Web-App/compose.yaml
+@@ -70,6 +70,7 @@
+     # whose other user id and sort order do not fit this data. The roles come from the app image (db-roles).
+     # Without `pull_policy: missing`, unlike our digests: with it, `pull` skips a tag this machine already has.
+     image: postgres:18-alpine
++    pull_policy: missing
+     container_name: db-brickinventory
+     logging: *logging
+     restart: unless-stopped
