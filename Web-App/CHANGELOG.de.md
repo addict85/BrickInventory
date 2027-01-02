@@ -23,6 +23,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.8.0] - 2027-01-02
+
 ### Sicherheit
 
 - **Verlangt vielleicht einen Handgriff:** Der Betrieb verweigert den Start, wenn `TRUST_PROXY` das Docker-Gateway nennt oder `METRICS_TOKEN` kürzer als 24 Zeichen ist ([UPGRADE](docs/ops/UPGRADE.de.md#gateway-und-metrik-token)).
@@ -42,6 +44,12 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ### Behoben
 
+- Eine widerrufene oder gelöschte Freigabe verschwindet sofort aus «Deine Freigaben»; bisher blieb sie in der Liste stehen.
+- Jeder CSV-Import nennt jede abgelehnte Zeile mit dem Grund, und gescheiterte Zeilen des Set-Imports behalten ihre Werte.
+- Eine leere Liste sagt, warum sie leer ist (Katalog, Finanzen, Bauliste), und gescheiterte Seiten laden nach, sobald die Verbindung zurück ist.
+- Ohne Mailserver sagt das Formular für Freigaben das von Anfang an, statt erst beim Senden zu scheitern.
+- Die Prüfung der Einrichtung und die Dialoge lassen sich allein mit der Tastatur bedienen, und Meldungen verdecken den Titel eines Dialogs nicht mehr.
+- Die Teilelisten grosser Haushalte antworten schneller.
 - Die Android-App fragt nicht mehr auf jedem Gerät nach, wenn ein Zertifikat mit neuem Schlüssel erneuert wurde: Der Server weist ihn aus, indem er bei deinem Reverse-Proxy nachschaut (`PROXY_IP`, Port 443), ohne Einstellung. Wer TLS anderswo enden lässt, findet den Handgriff in einer Tabelle ([UPGRADE](docs/ops/UPGRADE.de.md#schluessel-behalten)).
 - Der QR-Code nennt den Schlüssel des Servers auch dort, wo der Router den öffentlichen Namen nicht wieder nach innen führt, und die Seite der App zeigt Schlüssel und Prüfcode auch unter einem öffentlichen Zertifikat.
 - Fusszeile und Link-Hinweis einer Mail kommen in der Sprache der Empfängerin oder des Empfängers.
@@ -559,7 +567,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/addict85/BrickInventory/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/addict85/BrickInventory/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/addict85/BrickInventory/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1

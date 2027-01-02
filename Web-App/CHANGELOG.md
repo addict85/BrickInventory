@@ -23,6 +23,8 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.8.0] - 2027-01-02
+
 ### Security
 
 - **May need a step by hand:** production refuses to start if `TRUST_PROXY` names the Docker gateway or `METRICS_TOKEN` is shorter than 24 characters ([UPGRADE](docs/ops/UPGRADE.md#gateway-und-metrik-token)).
@@ -42,6 +44,12 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ### Fixed
 
+- A revoked or deleted share disappears from “Your shares” at once; until now it stayed in the list.
+- Every CSV import names each refused row with its reason, and rows of the set import that failed keep their values.
+- An empty list says why it is empty (catalog, finances, build list), and pages that failed load once the connection is back.
+- Without a mail server the form for shares says so from the start instead of failing on sending.
+- The setup check and the dialogs work by keyboard alone, and messages no longer cover a dialog's title.
+- The parts lists of large households answer faster.
 - The Android app no longer asks on every device after a certificate renewed with a new key: the server proves it by looking at your reverse proxy (`PROXY_IP`, port 443) without a setting. Whoever ends TLS elsewhere finds the step in a table ([UPGRADE](docs/ops/UPGRADE.md#schluessel-behalten)).
 - The QR code names the server's key also where the router does not lead the public name back inside, and the page of the app shows the key and the check code under a public certificate too.
 - Footer and link hint of a mail come in the language of the recipient.
@@ -542,7 +550,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/addict85/BrickInventory/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/addict85/BrickInventory/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/addict85/BrickInventory/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1
