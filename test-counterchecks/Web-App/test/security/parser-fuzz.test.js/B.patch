@@ -5,7 +5,7 @@ Red: CSV imports
 diff --git a/Web-App/src/contract/csvFormat.ts b/Web-App/src/contract/csvFormat.ts
 --- a/Web-App/src/contract/csvFormat.ts
 +++ b/Web-App/src/contract/csvFormat.ts
-@@ -201,13 +201,7 @@
+@@ -208,13 +208,7 @@
    /** Refuses a row of `cleaned` that has more fields than the header. */
    checkLength: (row: CsvRow) => void;
  }> {
@@ -17,6 +17,6 @@ diff --git a/Web-App/src/contract/csvFormat.ts b/Web-App/src/contract/csvFormat.
 -    failDomain('invalid', 'csv_parse_error', { reason: e instanceof Error ? e.message : String(e) });
 -  }
 +  const read = await csvReadIn(text);
+   const columns = readColumns(read.header, file);
    // The apostrophe before formula characters is set by the own export; it is removed here.
    const cleaned = csvRowsClean(read.records);
-   const tooLong = new Set(cleaned.filter((_, i) => read.overlong.has(read.records[i]!)));

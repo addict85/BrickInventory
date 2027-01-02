@@ -134,9 +134,9 @@ const ENTRY_KEY: KeyColumn[] = [
 export function entries(
   db: DbInterface,
   uids: number[],
-  o: { search: string | null; after: KeyValue[] | null; limit: number; retentionDays: number },
+  o: { search: string | null; after: KeyValue[] | null; limit: number; offset: number; retentionDays: number },
 ) {
-  const params: unknown[] = [uids, o.search, o.retentionDays, o.limit];
+  const params: unknown[] = [uids, o.search, o.retentionDays, o.limit, o.offset];
   const after = o.after ? `AND ${afterKey(ENTRY_KEY, o.after, params)}` : '';
   return db.all<TrashRow & { at: string }>(
     // Older part labels end in " · <English colour>"; cut it off so the colour shows once, translated.
@@ -151,7 +151,7 @@ export function entries(
             ${DELETED_AT}::text AS at
        ${FROM}
       WHERE ${FOUND} ${after}
-      ORDER BY t.deleted_at DESC, t.id DESC LIMIT $4`,
+      ORDER BY t.deleted_at DESC, t.id DESC LIMIT $4 OFFSET $5`,
     params,
   );
 }

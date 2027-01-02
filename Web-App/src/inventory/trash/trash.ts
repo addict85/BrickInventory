@@ -127,7 +127,7 @@ const PAGE_AT_MOST = 500;
 export async function listTrash(
   k: InventoryContext,
   uidsChoice: Writer | number[],
-  w: { search?: string | undefined; page_size?: number | undefined } & KeysetQuery = {},
+  w: { search?: string | undefined; page?: number | undefined; page_size?: number | undefined } & KeysetQuery = {},
 ): Promise<{ entries: TrashEntry[]; total: number; next_cursor?: string | null }> {
   const uids = await k.household.writeScopeFrom(uidsChoice);
   const keyset = keysetRequest(w.cursor, 2, w.with_total);
@@ -137,6 +137,8 @@ export async function listTrash(
     search,
     after: keyset?.after ?? null,
     limit,
+    // The cursor already says where the page begins.
+    offset: keyset ? 0 : limit * (Math.max(1, w.page || 1) - 1),
     retentionDays: RETENTION_DAYS,
   });
   const total = keyset?.knownTotal ?? (await k.trash.countEntries(uids, search));
