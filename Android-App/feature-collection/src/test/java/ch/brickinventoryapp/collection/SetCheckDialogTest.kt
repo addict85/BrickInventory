@@ -23,12 +23,14 @@ import org.robolectric.annotation.Config
 import java.lang.reflect.Proxy
 
 /**
- * The check between scan and entry names the step it is on for the set at hand and offers only cancelling;
+ * The check between scan and entry names the step it is on for the set at hand and offers only leaving:
+ * cancelling while it looks up, going on in the background once the server creates the set;
  * without a check nothing stands there.
  *
  * Counter-checks (15.12.2026, each alone, then reverted):
  *   A  the cancel button with onClick = {} → red „each step names the set …“ (cancelCheck not called)
  *   B  CheckPhase.STOCK showing the barcode sentence → red: the same test
+ *   D  the button always with common_cancel → red „once the server creates the set …“
  *   C  SetCheckDialog without `?: return` for a missing check (check!!) → red „without a check …“ (crash)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -69,6 +71,15 @@ class SetCheckDialogTest {
             compose.onNodeWithText(compose.activity.getString(sentence, "75192")).assertExists()
         }
         compose.onNodeWithText(compose.activity.getString(R.string.common_cancel)).performClick()
+        assertEquals(listOf("cancelCheck"), calls)
+    }
+
+    @Test
+    fun `once the server creates the set the button no longer promises to cancel`() {
+        val creating = EntryUiState(check = CheckStep("75192", CheckPhase.CREATE_IMAGE, writing = true))
+        compose.setContent { BrickInventoryManagerTheme { SetCheckDialog(creating, actions) } }
+        compose.onNodeWithText(compose.activity.getString(R.string.common_cancel)).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.check_background)).performClick()
         assertEquals(listOf("cancelCheck"), calls)
     }
 

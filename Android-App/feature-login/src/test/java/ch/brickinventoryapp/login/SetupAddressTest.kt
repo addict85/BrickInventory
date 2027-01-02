@@ -4,6 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.network.util.NetworkAddressRules
@@ -31,6 +34,8 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (seen red):
  *   AddressCard showing the error regardless of `touched` → red “no error while typing”
  *   CheckResult without the „Trotzdem speichern“ button → red “an unreachable address can be saved anyway”
+ *   the field enabled during the check, or no button for onCancelCheck → red “a running check holds the address …”
+ *   setupError() back to addressError() → red “a scheme on its way …” (it is asked as a host named https)
  *   `touched` starting at false for a stored address → red “a stored http address says at once why it no longer works”
  */
 @RunWith(RobolectricTestRunner::class)
@@ -43,6 +48,7 @@ class SetupAddressTest {
     private var check by mutableStateOf<SetupCheck>(SetupCheck.Idle)
     private val asked = mutableListOf<String>()
     private val anyway = mutableListOf<String>()
+    private var cancelled = 0
 
     private fun showSetup(stored: String = "") = compose.setContent {
         BrickInventoryManagerTheme {
@@ -53,7 +59,8 @@ class SetupAddressTest {
                 development = false,
                 check = check,
                 onSaveAnyway = { anyway += it },
-                onEdit = { check = SetupCheck.Idle }
+                onEdit = { check = SetupCheck.Idle },
+                onCancelCheck = { cancelled++ }
             )
         }
     }
@@ -101,5 +108,33 @@ class SetupAddressTest {
         compose.onNodeWithText(ctx.getString(R.string.setup_change_address)).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals("changing clears the finding", SetupCheck.Idle, check)
+    }
+
+    @Test
+    fun `a running check holds the address and can be cancelled`() {
+        showSetup()
+        compose.onNode(hasSetTextAction()).performTextInput("brick.example.org")
+        check = SetupCheck.Running
+        compose.waitForIdle()
+        compose.onNodeWithText("brick.example.org", substring = true).assertIsNotEnabled()
+        compose.onNodeWithText(ctx.getString(R.string.common_cancel)).performScrollTo().performClick()
+        assertEquals(1, cancelled)
+        check = SetupCheck.Idle
+        compose.waitForIdle()
+        compose.onNodeWithText("brick.example.org", substring = true).assertIsEnabled()
+        assertEquals("no way to cancel without a check", false, exists(R.string.common_cancel))
+    }
+
+    @Test
+    fun `a scheme on its way to an address is not asked`() {
+        showSetup()
+        val field = compose.onNode(hasSetTextAction())
+        for (half in listOf("https", "https:", "https://", "http:/")) {
+            field.performTextReplacement(half)
+            field.performImeAction()
+            compose.waitForIdle()
+            assertEquals("“$half” says what is wrong", true, exists(R.string.setup_url_unreadable))
+        }
+        assertEquals(emptyList<String>(), asked)
     }
 }

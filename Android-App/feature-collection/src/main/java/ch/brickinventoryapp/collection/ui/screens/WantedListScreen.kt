@@ -27,6 +27,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.resources.R
@@ -38,6 +39,7 @@ import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.BarcodeSymbol
 import ch.brickinventoryapp.ui.components.ButtonStack
 import ch.brickinventoryapp.ui.components.FabSpace
+import ch.brickinventoryapp.ui.components.FormOpening
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.components.LoadState
@@ -49,6 +51,7 @@ import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
+import ch.brickinventoryapp.ui.components.rememberFormOpening
 import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.searchFieldWidth
 import ch.brickinventoryapp.ui.components.secondaryButtonBorder
@@ -62,6 +65,7 @@ import ch.brickinventoryapp.uiinventory.ui.ScopeFilterRow
 import ch.brickinventoryapp.uiinventory.wanted.WANTED_COLUMN
 import ch.brickinventoryapp.uiinventory.wanted.WantedItemRow
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.Returned
 import ch.brickinventoryapp.uistate.errorAction
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
@@ -97,14 +101,19 @@ public fun WantedRoute(
     addresses: AddressRules,
     /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
     outbox: OutboxNotice = OutboxNotice.None,
+    /** What the scanner hands back to enter by hand (EntryViewModel); acknowledged once the form is open. */
+    scanned: Returned<EntryRequest>? = null,
+    onScannedTaken: () -> Unit = {},
 ) {
+    val refused by vm.returned.collectAsStateWithLifecycle()
+    val form = rememberFormOpening(refused ?: scanned) { if (refused != null) vm.returnedTaken() else onScannedTaken() }
     val appState by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val list by vm.wantedState.collectAsStateWithLifecycle()
     val detail by vm.wantedItemDetailState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     val view = WantedListState(appState, glance, list, detail, storageUiState)
-    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, addresses, onOpenPriceAlerts, outbox)
+    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, addresses, onOpenPriceAlerts, outbox, form)
 }
 
 /** "removed from watchlist" with "Undo"; the timing lives in [UndoMessage]. */
@@ -155,6 +164,8 @@ internal fun WantedListScreen(
     /** Set number and condition of the watchlist item whose detail is open next to it. */
     chosen: Pair<String, Condition>? = null,
     outbox: OutboxNotice = OutboxNotice.None,
+    /** The add form, opened by a button, a failed scan or an item the server refused. */
+    form: FormOpening<EntryRequest> = rememberFormOpening(null) {},
 ) {
     val condition = view.list
     // The image addresses point to one's own server (proxy), not raw at the
@@ -164,12 +175,7 @@ internal fun WantedListScreen(
 
     // Taking it over goes through the detail (WantedItemDetailScreen), where quantity, purchase price
     // and condition are chosen; the row shows the market price for that.
-    var openForm by rememberSaveable { mutableStateOf(false) }
-
-    // ── The filter ──
-    //
-    // The same building blocks in the same order as in the gallery: account filter,
-    // search field, chips. No storage-location filter — what you don't own sits nowhere; but
+    // The filter is built as in the gallery, without storage location (what you don't own sits nowhere) but with
     // the condition, because the same set can stand new and used.
     val scopeMode = glance.scopeModes[ScopeFilter.View.WANTED_LIST] ?: ScopeFilter.ALL
     // The input field holds its own text (typing stays smooth); the
@@ -233,7 +239,7 @@ internal fun WantedListScreen(
                     onAgain = { actions.loadWanted() },
                     // Like the empty gallery: say what the list is for, and offer both paths
                     // to the first entry — the same ones as the buttons at the bottom right.
-                    empty = { WantedEmpty(onAdd = { openForm = true }, onScan) },
+                    empty = { WantedEmpty(onAdd = form::open, onScan) },
                     noHits = { NoHitsHint(stringResource(R.string.wanted_no_results)) },
                     errorClass = condition.fetch.errorKind,
                     errorAction = condition.fetch.errorAction,
@@ -248,22 +254,24 @@ internal fun WantedListScreen(
         if (display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
             AddFab(
                 stringResource(R.string.wanted_add_title),
-                { openForm = true },
+                form::open,
                 Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
             )
         }
     }
 
-    if (openForm) {
+    if (form.open) {
         WantedItemAddDialog(
             householdMembers = glance.householdMembers,
             defaultCondition = appState.userDefaultCondition ?: Condition.NEW,
-            onDismiss = { openForm = false },
+            onDismiss = form::close,
             onCreate = { number, stateChoice, owner ->
                 actions.createWantedItem(number, stateChoice, owner)
-                openForm = false
+                form.close()
             },
             suggest = actions::suggestSets,
+            start = form.start,
+            problem = form.reason,
         )
     }
 }
@@ -284,6 +292,7 @@ internal fun WantedAndDetail(
     addresses: AddressRules,
     onOpenPriceAlerts: (() -> Unit)? = null,
     outbox: OutboxNotice = OutboxNotice.None,
+    form: FormOpening<EntryRequest> = rememberFormOpening(null) {},
 ) {
     var open by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val selection = open?.let { it[0] to (Condition.from(it[1]) ?: Condition.NEW) }
@@ -295,7 +304,8 @@ internal fun WantedAndDetail(
             onScan = onScan,
             onOpen = { sn, z -> if (sideBySide) open = listOf(sn, z.identifier) else onOpenSingle(sn, z) },
             chosen = selection.takeIf { sideBySide },
-            outbox = outbox
+            outbox = outbox,
+            form = form
         )
     }
     if (sideBySide && selection != null) {

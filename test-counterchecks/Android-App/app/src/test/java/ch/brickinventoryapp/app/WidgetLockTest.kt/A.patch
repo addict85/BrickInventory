@@ -1,0 +1,16 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/WidgetLockTest.kt
+Breaks: the app PIN does not hide the widget's amounts
+Red: the app PIN hides the amounts as soon as the app leaves the front
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/widget/CollectionWidget.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/widget/CollectionWidget.kt
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/widget/CollectionWidget.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/widget/CollectionWidget.kt
+@@ -182,7 +182,7 @@
+  * Whether a lock covers the amounts. Without a screen lock the app lock is off and the PIN takes its place; it closes
+  * as the app leaves the front, so a home screen in view means hidden.
+  */
+-internal fun hiddenByLock(lock: AppLock.Store, pin: AppPinMode): Boolean = AppLock.hiddenWidget(lock) || pin.locked.value
++internal fun hiddenByLock(lock: AppLock.Store, pin: AppPinMode): Boolean = AppLock.hiddenWidget(lock)
+ 
+ /**
+  * Where a tap on the widget leads: to the finances, as a link like the launcher shortcuts, so the app's lock and

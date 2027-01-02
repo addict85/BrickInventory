@@ -50,6 +50,8 @@ public fun PriceAlertsRoute(
     reportToggle: @Composable () -> Unit = { PriceAlertToggleRoute() },
 ) {
     val overview by vm.alertOverview.collectAsStateWithLifecycle()
+    // Observing it fetches the settings: a currency changed in the web app must not meet the old thresholds here.
+    val app by vm.state.collectAsStateWithLifecycle()
     val alertGone = vm.alertDelete.value.collectAsStateWithLifecycle().value
     UndoMessage(
         alertGone,
@@ -65,7 +67,7 @@ public fun PriceAlertsRoute(
         width = ReadingWidth.form
     ) {
         reportToggle()
-        PriceAlertsCard(overview, vm, imageLoader, serverUrl, onSetClick)
+        PriceAlertsCard(overview, app.currency, vm, imageLoader, serverUrl, onSetClick)
     }
 }
 

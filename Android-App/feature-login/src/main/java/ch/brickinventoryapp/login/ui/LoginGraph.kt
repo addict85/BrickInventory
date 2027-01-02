@@ -88,6 +88,7 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
             currentUrl = state.serverUrl,
             addresses = navigation.addressRules,
             onSave = { url -> loginVm.checkServerUrl(url) },
+            onCancelCheck = loginVm::cancelCheck,
             check = login.setup,
             onSaveAnyway = { url -> loginVm.saveServerUrl(url) },
             onEdit = loginVm::setupSeen,

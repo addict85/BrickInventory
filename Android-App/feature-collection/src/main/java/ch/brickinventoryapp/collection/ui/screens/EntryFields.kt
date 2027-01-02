@@ -18,6 +18,7 @@ import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.util.NumericInput
+import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
@@ -69,6 +70,17 @@ internal class EntryForm(start: EntryDefaults) {
         defaults = late
     }
 
+    /** A refused entry again as it was typed. One without a condition never was in this form (a scan's number). */
+    fun fill(entry: EntryRequest) {
+        condition = entry.condition ?: return
+        quantity = entry.quantity
+        price = entry.purchasePrice?.let { fmtInput(it) }.orEmpty()
+        paidIn = (entry.currency ?: defaults.currency).code
+        day = entry.purchaseDate?.toString()
+        owner = entry.owner ?: defaults.owner
+        storageLocation = entry.storageLocation.orEmpty()
+    }
+
     /** The entry for [setNumber]; null on an unreadable price: the field shows the error, nothing is sent. */
     fun request(setNumber: String): EntryRequest? {
         if (NumericInput.priceInvalid(price)) return null
@@ -105,10 +117,10 @@ internal class EntryForm(start: EntryDefaults) {
     }
 }
 
-/** Survives a rotation; new for each [scanned] set. */
+/** Survives a rotation; new for each [scanned] set. [start]: an entry that came back, as it was typed. */
 @Composable
-internal fun rememberEntryForm(defaults: EntryDefaults, scanned: String? = null): EntryForm {
-    val form = rememberSaveable(scanned, saver = EntryForm.saver(defaults)) { EntryForm(defaults) }
+internal fun rememberEntryForm(defaults: EntryDefaults, scanned: String? = null, start: EntryRequest? = null): EntryForm {
+    val form = rememberSaveable(scanned, saver = EntryForm.saver(defaults)) { EntryForm(defaults).apply { start?.let(::fill) } }
     LaunchedEffect(form, defaults.members, defaults.currency, defaults.condition, defaults.storageLocation) { form.take(defaults) }
     return form
 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.model.address.AddressError
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.RequiredField
@@ -60,6 +61,9 @@ internal class AddressInput(
 ) {
     /** No usable address yet: scanning the QR code is the main action. */
     val scanFirst: Boolean get() = url.isBlank() || error != null
+
+    /** The server is being asked: another address in the field would not be the one that gets saved. */
+    val running: Boolean get() = check == SetupCheck.Running
 }
 
 /**
@@ -73,6 +77,7 @@ internal fun AddressCard(
     buttonInCard: Boolean,
     onUrl: (String) -> Unit,
     save: () -> Unit,
+    onCancelCheck: () -> Unit,
     result: @Composable () -> Unit
 ) {
     val shown = input.error.takeIf { input.field.showsError || input.atOnce }
@@ -92,6 +97,7 @@ internal fun AddressCard(
                 label = { Text(stringResource(R.string.setup_url_label)) },
                 placeholder = { Text(stringResource(R.string.setup_url_placeholder)) },
                 modifier = Modifier.fillMaxWidth().focusRequester(input.focus).checked(input.field),
+                enabled = !input.running,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
@@ -100,7 +106,7 @@ internal fun AddressCard(
             )
             if (buttonInCard) {
                 Spacer(Modifier.height(Spacing.large))
-                ContinueButton(input, save)
+                ContinueButton(input, save, onCancelCheck)
             }
             result()
         }
@@ -110,18 +116,24 @@ internal fun AddressCard(
 /**
  * „Weiter“. Filled once an address stands there; before, the QR code is the recommended way and the one filled
  * button (ScanChoice). Then outlined, not tonal: that sat almost invisible on the card (1.02:1). It stays tappable
- * without a valid address and then says at the field what is wrong; only a running check locks it.
+ * without a valid address and then says at the field what is wrong; only a running check locks it, and brings the way
+ * out with it: an unreachable server answers only after the time limit.
  */
 @Composable
-internal fun ContinueButton(input: AddressInput, save: () -> Unit) {
-    val running = input.check == SetupCheck.Running
-    ChoiceButton(filled = !input.scanFirst, save, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !running) {
+internal fun ContinueButton(input: AddressInput, save: () -> Unit, onCancelCheck: () -> Unit) {
+    val running = input.running
+    Column {
+        ChoiceButton(filled = !input.scanFirst, save, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !running) {
+            if (running) {
+                CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
+                Spacer(Modifier.width(Spacing.small))
+                Text(stringResource(R.string.setup_checking), fontWeight = FontWeight.Bold)
+            } else {
+                Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
+            }
+        }
         if (running) {
-            CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
-            Spacer(Modifier.width(Spacing.small))
-            Text(stringResource(R.string.setup_checking), fontWeight = FontWeight.Bold)
-        } else {
-            Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
+            TextButton(onCancelCheck, Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel)) }
         }
     }
 }
@@ -162,6 +174,15 @@ internal fun CheckResult(check: SetupCheck, onChange: () -> Unit, onAnyway: () -
             }
         }
     }
+}
+
+/**
+ * The address rules, and one more for the field: „https:“ on the way to an address would count as a host of that
+ * name and be asked.
+ */
+internal fun AddressRules.setupError(url: String, development: Boolean): AddressError? {
+    val bareScheme = url.trim().trimEnd('/', ':').lowercase().let { it == "http" || it == "https" }
+    return if (bareScheme) AddressError.UNREADABLE else addressError(url, development)
 }
 
 /** The sentence for the address field: what is wrong with it, or how it should look. */

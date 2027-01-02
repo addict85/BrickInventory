@@ -51,7 +51,9 @@ internal fun CatalogAddDialog(
     var storageLocation      by rememberSaveable(locationDefault) { mutableStateOf(locationDefault) }
     // Pre-filled with one's own account, exactly as in the gallery dialog.
     val own = householdMembers.firstOrNull { it.isSelf }?.id
-    var owner         by remember(householdMembers) { mutableStateOf(own) }
+    // Only the choice is kept: it outlasts a rotation, and one's own account may arrive later than the dialog.
+    var ownerChoice by rememberSaveable { mutableStateOf<Int?>(null) }
+    val owner = ownerChoice ?: own
 
     // The shared frame (AddDialog): title as heading and window name, scrollable
     // and full-screen at large font sizes; both were missing before.
@@ -79,7 +81,7 @@ internal fun CatalogAddDialog(
     ) {
         Text(setName, fontWeight = FontWeight.SemiBold)
         // Hides itself with fewer than two members.
-        OwnerPicker(householdMembers, owner, { owner = it })
+        OwnerPicker(householdMembers, owner, { ownerChoice = it })
         // Quantity and price as in the gallery's entry dialog: filtered and with the matching keyboard.
         OutlinedTextField(
             shape = Shapes.field,
@@ -133,9 +135,8 @@ internal fun WantedItemDialog(
     var direction by rememberSaveable { mutableStateOf(AlertDirection.BELOW) }
     var threshold by rememberSaveable { mutableStateOf("") }
     // Pre-filled with one's own account, exactly as in the entry dialog next to it.
-    var account    by remember(householdMembers) {
-        mutableStateOf(householdMembers.firstOrNull { it.isSelf }?.id)
-    }
+    var accountChoice by rememberSaveable { mutableStateOf<Int?>(null) }
+    val account = accountChoice ?: householdMembers.firstOrNull { it.isSelf }?.id
 
     // The same frame as "Watchlist set" in the watchlist and every entry.
     AddDialog(
@@ -157,7 +158,7 @@ internal fun WantedItemDialog(
         Text(setName, style = MaterialTheme.typography.bodyMedium)
         // Target account as when entering; hides itself with fewer than
         // two members.
-        OwnerPicker(householdMembers, account, { account = it })
+        OwnerPicker(householdMembers, account, { accountChoice = it })
         ConditionRow(condition = condition, onConditionChange = { condition = it })
         HorizontalDivider()
         Text(

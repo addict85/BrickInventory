@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.ColorView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MemberView
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 import ch.brickinventoryapp.resources.R
@@ -22,11 +23,15 @@ import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
+import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.uiinventory.ui.EntryFields
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.entryInvalid
 import ch.brickinventoryapp.uiinventory.ui.entryValues
 import ch.brickinventoryapp.uistate.withoutNoColor
+
+/** A price as it stands in the field; none is an empty field. */
+internal fun Money?.typed(): String = this?.let { fmtInput(it) }.orEmpty()
 
 @Composable
 internal fun AddPartDialog(
@@ -40,22 +45,29 @@ internal fun AddPartDialog(
     storageLocations: List<String> = emptyList(),
     /** The preselected storage location (starred in settings). Empty means: no default. */
     locationDefault: String = "",
+    /** An entry the server refused: the fields start with it. */
+    start: PartEntry? = null,
+    /** Why it came back. */
+    problem: String? = null,
 ) {
-    var partNumber by rememberSaveable { mutableStateOf("") }
-    var quantity   by rememberSaveable { mutableStateOf("1") }
-    var unitPrice  by rememberSaveable { mutableStateOf("") }
+    val first = start ?: PartEntry("", storageLocation = locationDefault)
+    var partNumber by rememberSaveable { mutableStateOf(first.number) }
+    var quantity   by rememberSaveable { mutableStateOf(first.quantity.toString()) }
+    var unitPrice  by rememberSaveable { mutableStateOf(first.unitPrice.typed()) }
     // The id instead of the color: ColorView does not fit into any bundle, and after a rotation
     // it would otherwise read "keine Farbe" again while everything else stayed.
-    var colorId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var colorId by rememberSaveable { mutableStateOf(start?.colorId) }
     val selectedColor = colors.firstOrNull { it.id == colorId }
-    var condition  by rememberSaveable { mutableStateOf(defaultCondition) }
+    var condition  by rememberSaveable { mutableStateOf(first.condition ?: defaultCondition) }
     // The key is the default — the same reasoning as in the gallery dialog:
     // it comes over the network and can arrive after opening.
-    var storageLocation   by rememberSaveable(locationDefault) { mutableStateOf(locationDefault) }
+    var storageLocation   by rememberSaveable(locationDefault) { mutableStateOf(first.storageLocation.orEmpty()) }
     // Pre-filled with one's own account: whoever chooses nothing enters for themselves —
     // the same behavior as before the household view.
     val own = householdMembers.firstOrNull { it.isSelf }?.id
-    var owner by remember(householdMembers) { mutableStateOf(own) }
+    // Only the choice is kept: it outlasts a rotation, and one's own account may arrive later than the dialog.
+    var ownerChoice by rememberSaveable { mutableStateOf(first.owner) }
+    val owner = ownerChoice ?: own
     // As for the set: adding stays tappable with an empty number and marks the field.
     var numberMissing by rememberSaveable { mutableStateOf(false) }
 
@@ -84,8 +96,9 @@ internal fun AddPartDialog(
         confirmEnabled = !entryInvalid(quantity, unitPrice),
         changed = partNumber.isNotBlank() || quantity != "1" || unitPrice.isNotEmpty() || colorId != null ||
             condition != defaultCondition || storageLocation != locationDefault || owner != own,
+        problem = problem,
     ) {
-        OwnerPicker(householdMembers, owner, { owner = it })
+        OwnerPicker(householdMembers, owner, { ownerChoice = it })
         NumberField(
             partNumber,
             { partNumber = it },

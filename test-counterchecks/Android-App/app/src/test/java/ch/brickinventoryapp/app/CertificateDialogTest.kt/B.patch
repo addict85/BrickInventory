@@ -1,0 +1,16 @@
+Counter-check B of Android-App/app/src/test/java/ch/brickinventoryapp/app/CertificateDialogTest.kt
+Breaks: the field asks for the check code of a server that moved to a public certificate authority
+Red: after a move to a public CA the field names the browser
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
+@@ -164,7 +164,7 @@
+                             finding = null
+                         },
+                         needed = Transcript.NEEDED,
+-                        help = stringResource(inputHelp(question)),
++                        help = stringResource(R.string.cert_changed_input),
+                         error = { counted -> transcriptError(finding, counted) },
+                     )
+                     if (scan == null) Text(stringResource(R.string.cert_changed_qr), style = MaterialTheme.typography.bodySmall)

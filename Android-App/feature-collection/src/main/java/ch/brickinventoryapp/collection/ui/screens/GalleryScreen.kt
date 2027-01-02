@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -34,6 +35,7 @@ import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.TilePrice
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
@@ -53,6 +55,7 @@ import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.largeFont
+import ch.brickinventoryapp.ui.components.rememberFormOpening
 import ch.brickinventoryapp.ui.components.rememberTabletopFold
 import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.secondaryButtonBorder
@@ -102,6 +105,7 @@ internal class GalleryEvents(
     val manualEntryAcknowledged: () -> Unit,
     /** Catalog sets for what is typed in the add dialog; without, it takes numbers only. */
     val suggest: (suspend (String) -> List<CatalogSetView>)? = null,
+    val searchFocused: () -> Unit = {},
 )
 
 /** "deleted" with "Undo" for the gallery's pending deletion; the timing lives in [UndoMessage]. */
@@ -158,6 +162,7 @@ public fun GalleryRoute(
             setRecord = entryVm::addSet,
             manualEntryAcknowledged = { entryVm.acknowledgeManualEntry() },
             suggest = entryVm::suggestSets,
+            searchFocused = entryVm::searchFocused,
         )
     }
     GalleryScreen(
@@ -185,18 +190,17 @@ internal fun GalleryScreen(
     outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val gallery = uiState.gallery
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    // An unsuccessful scan and a refused entry open the form by themselves, with what was read or typed.
+    val add = rememberFormOpening(uiState.barcode.manual, events.manualEntryAcknowledged)
     var showAddMenu by rememberSaveable { mutableStateOf(false) }
 
-    // ── An unsuccessful scan opens manual entry ──
-    //
-    // The unsuccessful paths (EAN not resolvable, no set number, text recognition with no
-    // hit) report via a field in the state; collected and acknowledged here,
-    // otherwise the dialog would open again on the next recomposition.
-    LaunchedEffect(uiState.barcode.requestManualEntry) {
-        if (uiState.barcode.requestManualEntry) {
-            showAddDialog = true
-            events.manualEntryAcknowledged()
+    // The scan for the search found no number: typing goes on in the field the scan was started from.
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(uiState.barcode.focusSearch) {
+        if (uiState.barcode.focusSearch) {
+            // Without a collection there is no search field, and requestFocus throws.
+            catchUnlessCancelled { searchFocus.requestFocus() }
+            events.searchFocused()
         }
     }
     // The input field holds its own text (typing stays smooth); the
@@ -226,11 +230,10 @@ internal fun GalleryScreen(
                 GallerySearch(
                     uiState,
                     events,
-                    searchInput,
-                    { searchInput = it },
+                    SearchText(searchInput, searchFocus) { searchInput = it },
                     onSearchBarcode,
                     onFilter = { showFilter = true },
-                    record = addText to { showAddDialog = true },
+                    record = addText to add::open,
                 )
             }
 
@@ -252,7 +255,7 @@ internal fun GalleryScreen(
                         events.search("")
                         uiState.resetFilters(events)
                     },
-                    empty = { GalleryEmpty(onAdd = { showAddDialog = true }, onScanBarcode, admin = uiState.app.isAdmin) },
+                    empty = { GalleryEmpty(onAdd = add::open, onScanBarcode, admin = uiState.app.isAdmin) },
                 ) { GalleryRaster(uiState, imageLoader, gridState, onSetClick) }
             }
         }
@@ -273,7 +276,7 @@ internal fun GalleryScreen(
                         leadingIcon = { Icon(Icons.Default.Add, null) },
                         onClick = {
                             showAddMenu = false
-                            showAddDialog = true
+                            add.open()
                         },
                     )
                     DropdownMenuItem(
@@ -290,36 +293,34 @@ internal fun GalleryScreen(
     }
 
     if (showFilter) GalleryFilter(uiState, events, onClose = { showFilter = false })
-    if (showAddDialog) {
-        GalleryRecord(
-            uiState,
-            events,
-            imageLoader,
-            onClose = { showAddDialog = false },
-            onScan = {
-                showAddDialog = false
-                onScanBarcode()
-            }
-        )
-    }
+    GalleryRecord(
+        RecordAccount(uiState.app, uiState.glance, uiState.storage),
+        add,
+        imageLoader,
+        onRecord = events.setRecord,
+        suggest = events.suggest,
+        onScan = onScanBarcode,
+    )
 }
+
+/** The search field's own text, and what puts the cursor there. */
+private class SearchText(val value: String, val focus: FocusRequester, val onValue: (String) -> Unit)
 
 /** Search, filter button, scan and sort above the grid. */
 @Composable
 private fun GallerySearch(
     uiState: GalleryState,
     events: GalleryEvents,
-    searchText: String,
-    onSearchText: (String) -> Unit,
+    search: SearchText,
     onSearchBarcode: () -> Unit,
     onFilter: () -> Unit,
     record: Pair<String, () -> Unit>,
 ) {
     val gallery = uiState.gallery
     SearchWithFilter(
-        value = searchText,
+        value = search.value,
         onValue = {
-            onSearchText(it)
+            search.onValue(it)
             events.search(it)
         },
         placeholder = stringResource(R.string.gallery_search_placeholder),
@@ -328,6 +329,7 @@ private fun GallerySearch(
         // Scanning here searches the collection; the FAB's scan adds (or opens) a set instead.
         onScanNumber = onSearchBarcode,
         record = record,
+        focus = search.focus,
         active = listOfNotNull(
             accountFilter(uiState.glance.householdMembers, uiState.accountChoice()) { events.account(ScopeFilter.ALL) },
             storageFilter(uiState.storageChoice()) { events.storageLocation("") },

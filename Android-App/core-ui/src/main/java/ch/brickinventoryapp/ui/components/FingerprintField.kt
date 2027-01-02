@@ -54,7 +54,8 @@ public fun FingerprintField(
         supportingText = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Text(errorText ?: help, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.cert_input_counter, counted, needed))
+                // The whole fingerprint is accepted too, its end decides: beyond the needed characters the count is full.
+                Text(stringResource(R.string.cert_input_counter, counted.coerceAtMost(needed), needed))
             }
         },
         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),

@@ -10,6 +10,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.resources.R
@@ -99,13 +100,17 @@ internal fun WantedItemAddDialog(
     onCreate: (String, Condition, Int?) -> Unit,
     /** Catalog sets by number or name: the same field and list as in AddSetDialog, as on the web. */
     suggest: suspend (String) -> List<CatalogSetView>,
+    /** An item that came back, or the number a scan read: the fields start with it. */
+    start: EntryRequest? = null,
+    /** Why the dialog opened by itself. */
+    problem: String? = null,
 ) {
-    var number  by rememberSaveable { mutableStateOf("") }
-    var condition by rememberSaveable { mutableStateOf(defaultCondition) }
-    // Pre-filled with one's own account — whoever chooses nothing wants it for themself.
-    var owner by remember(householdMembers) {
-        mutableStateOf(householdMembers.firstOrNull { it.isSelf }?.id)
-    }
+    var number  by rememberSaveable { mutableStateOf(start?.setNumber.orEmpty()) }
+    var condition by rememberSaveable { mutableStateOf(start?.condition ?: defaultCondition) }
+    // Only the choice is kept, so it outlasts a rotation; without one it is one's own account,
+    // which may arrive later than the dialog.
+    var ownerChoice by rememberSaveable { mutableStateOf(start?.owner) }
+    val owner = ownerChoice ?: householdMembers.firstOrNull { it.isSelf }?.id
 
     // "Add to watchlist" stays tappable and then marks the field: gray with no
     // reason left you guessing why nothing happened.
@@ -129,7 +134,9 @@ internal fun WantedItemAddDialog(
             }
         },
         onCancel = onDismiss,
-        changed = number.isNotBlank() || condition != defaultCondition,
+        // A number the scan put there is no work of the user's: leaving it does not ask.
+        changed = number.isNotBlank() && number != start?.takeIf { it.condition == null }?.setNumber || condition != defaultCondition,
+        problem = problem,
     ) {
         SetNumberField(number, { number = it }, numberField, byName = true, onScan = null, focus = numberFocus)
         SetSuggestions(number, suggest) { picked -> number = picked }
@@ -137,6 +144,6 @@ internal fun WantedItemAddDialog(
         ConditionRow(condition, { condition = it })
         // The same picker as when entering a set. On a
         // single account it hides itself (members.size < 2).
-        OwnerPicker(householdMembers, owner, { owner = it })
+        OwnerPicker(householdMembers, owner, { ownerChoice = it })
     }
 }

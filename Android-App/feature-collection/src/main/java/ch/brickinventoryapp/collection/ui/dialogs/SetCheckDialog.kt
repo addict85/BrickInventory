@@ -73,11 +73,10 @@ internal fun SetCheckDialog(entryVm: EntryUiState, actions: EntryActions) {
             }
         },
         confirmButton = {
-            // No "OK": there's nothing to confirm. The only sensible
-            // way out is canceling — and that belongs where
-            // one expects it.
+            // No "OK": there's nothing to confirm, the only way out is leaving. Once the server is creating the
+            // set that stops nothing, and "Cancel" would promise an entry that then appears anyway.
             TextButton(onClick = { actions.cancelCheck() }) {
-                Text(stringResource(R.string.common_cancel))
+                Text(stringResource(if (step.writing) R.string.check_background else R.string.common_cancel))
             }
         }
     )

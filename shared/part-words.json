@@ -1,5 +1,5 @@
 {
-  "_note": "Rebrickable part names word by word in German, for the display only: data, search and BrickLink keep the English names, and every card shows the part number beside the name. Measures (2 x 4, 45°) and unknown words stay as they are. Generated into Web-App/public/part-words.js and the app's PartWords.kt by Web-App/scripts/generate/generate-word-lists.js. Adjectives that Rebrickable puts before a noun (\"with Open Stud\") are left out: word by word they would read \"mit offen Noppe\"; those after the noun (\"Slope Curved\", \"Brick Round\") read naturally.",
+  "_note": "Rebrickable part names word by word in German, for the display only: data, search and BrickLink keep the English names, and every card shows the part number beside the name. Measures (2 x 4, 45°) and unknown words stay as they are. Generated into Web-App/public/part-words.js and the app's PartWords.kt by Web-App/scripts/generate/generate-word-lists.js. Adjectives that Rebrickable puts before a noun (\"with Open Stud\") are left out as single words: word by word they would read \"mit offen Noppe\". Where such a pair is common it is an entry of its own (\"open stud\") and gives one German word; those after the noun (\"Slope Curved\", \"Brick Round\") read naturally.",
   "words": {
     "brick": "Stein",
     "bricks": "Steine",
@@ -24,6 +24,12 @@
     "holes": "Löcher",
     "stud": "Noppe",
     "studs": "Noppen",
+    "open stud": "Hohlnoppe",
+    "open studs": "Hohlnoppen",
+    "hollow stud": "Hohlnoppe",
+    "hollow studs": "Hohlnoppen",
+    "solid stud": "Vollnoppe",
+    "solid studs": "Vollnoppen",
     "inverted": "umgekehrt",
     "curved": "gebogen",
     "corner": "Ecke",

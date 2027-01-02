@@ -104,8 +104,14 @@ public fun AddDialog(
     confirmEnabled: Boolean = true,
     /** Whether something has already been entered; if so, a misstep doesn't close the dialog (see [addClosable]). */
     changed: Boolean = false,
+    /** Why the entry came back ([FormOpening.reason]); above the fields, because a snackbar lies below the dialog. */
+    problem: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val fields: @Composable ColumnScope.() -> Unit = {
+        problem?.let { ErrorMessage(it) }
+        content()
+    }
     var discardAsk by rememberSaveable { mutableStateOf(false) }
     // Back, tapping outside, Cancel and the X all end up here: whichever way out, typed input is not lost silently.
     val close: () -> Unit = { if (changed) { discardAsk = true } else { onCancel() } }
@@ -122,7 +128,7 @@ public fun AddDialog(
         )
     }
     if (addFullscreen()) {
-        FullscreenAdd(title, AddConfirm(confirm, onConfirm, confirmEnabled), close, changed, content)
+        FullscreenAdd(title, AddConfirm(confirm, onConfirm, confirmEnabled), close, changed, fields)
         return
     }
     AlertDialog(
@@ -137,7 +143,7 @@ public fun AddDialog(
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-            ) { content() }
+            ) { fields() }
         },
         confirmButton = {
             Button(onClick = onConfirm, enabled = confirmEnabled, colors = mainButtonColors()) { Text(confirm) }

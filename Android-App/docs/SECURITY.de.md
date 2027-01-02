@@ -284,7 +284,8 @@ zweites Mal (`AppPin`, `PinVault`). Ab dem dritten Fehlversuch wartet der nächs
 monotonen Uhr und beginnt mit dem Gerät neu, die Uhr vorzustellen überspringt also nichts. Nach dem zehnten
 öffnet keine PIN mehr: Die App erneuert den Ablage-Schlüssel, legt die Entwertung des Tokens in die Warteschlange, löscht das
 Token, ohne auf den Server zu warten, räumt den Rest auf und entfernt zuletzt die PIN (`AppPinSwitch`). Endet der
-Prozess dazwischen, bleibt die App gesperrt, und der nächste Start macht fertig (`AppPinSwitchTest`).
+Prozess dazwischen, bleibt die App gesperrt, und der nächste Start macht fertig (`AppPinSwitchTest`). Solange die
+PIN fällig ist, verdeckt das Widget seine Beträge (`hiddenByLock`).
 
 **Strenge Sperre (neu installiert mit Displaysperre: an):** Einstellungen → „Auch die Daten sperren“. Der
 Ablage-Schlüssel (SQLCipher-Bestand, verschlüsselte Dateien) liegt dann zusätzlich unter einem
