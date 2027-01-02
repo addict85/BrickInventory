@@ -757,7 +757,9 @@ sets both the same way.
   account: `routes/api/sets.ts`, `src/http/fileUpload.ts` — `upload-limits-db`.
 - Quota per account and overall limit also with concurrent uploads: every row that owns a file
   carries its size (`instructions.file_bytes`, `vouchers.pdf_bytes`, migration 0252), in
-  the same transaction as the row; the overall limit reads `upload_bytes_total()`. `reserveUpload()`
+  the same transaction as the row; the overall limit reads `upload_bytes_total()`. The file of an instruction
+  whose set is in the trash stays and counts (`trash.files`, migration 0330) until the entry is purged;
+  `upload_file_used()` then tells across accounts whether anyone still names it — `trash-complete-db`. `reserveUpload()`
   reads these sums, checks them together with open bookings and books the size without further waiting before
   writing; no folder is read, and uploads of different accounts do not wait for each other.
   A slot, a booking and an event stream end with the response, also when the client left while the server
@@ -924,7 +926,8 @@ sets both the same way.
 ### Data at rest
 - The fingerprint of an `Idempotency-Key` contains no password, code,
   PIN or key fields and is an HMAC with its own subkey of the
-  data key — `idempotency-secret-db`.
+  data key — `idempotency-secret-db`. An upload is not part of it, so a key on
+  one is refused — `idempotency-db`.
 - Secrets and voucher PDFs with the data key: `src/infra/secret.ts`
   — `secrets-encrypted-db`, `account-files-db`. If the key is missing, the start creates
   a new one only for a database that never had one (marker `data_key_in_use`

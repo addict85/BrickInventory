@@ -59,6 +59,7 @@ public data class CsvImportUndone(
 public data class DeleteWithQuantityResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("new_quantity") val newQuantity: Int = 0,
+    @SerialName("trash") val trash: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -184,6 +185,8 @@ public data class StoragesResponse(
 public data class Trash(
     @SerialName("success") val success: Boolean,
     @SerialName("entries") val entries: List<TrashEntry>,
+    @SerialName("total") val total: Int = 0,
+    @SerialName("next_cursor") val nextCursor: String? = null,
 )
 
 @Serializable

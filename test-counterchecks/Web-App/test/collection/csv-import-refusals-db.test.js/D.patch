@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/collection/csv-import-refusals-db.test.js
+Breaks: a file of another import is read by its first column
+Red: a file of another import
+
+diff --git a/Web-App/src/contract/csvColumns.ts b/Web-App/src/contract/csvColumns.ts
+--- a/Web-App/src/contract/csvColumns.ts
++++ b/Web-App/src/contract/csvColumns.ts
+@@ -35,7 +35,7 @@
+   if (has(of)) return;
+   for (const kind of ['part', 'fig', 'set'] as const) {
+     const column = has(kind);
+-    if (column) failDomain('invalid', 'csv_wrong_file', { column });
++    if (column && kind !== kind) failDomain('invalid', 'csv_wrong_file', { column });
+   }
+ }
+ 

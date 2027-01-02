@@ -84,13 +84,17 @@ export async function renameStorage(
 /** Refusal as long as something is still in it: silent clearing would lose assignments
  * the deleting user did not have in view, with no way back. */
 export async function deleteStorage(k: InventoryContext, userId: number, id: number): Promise<void> {
-  const location = await places.locationName(k.db, id, userId);
-  if (!location) failDomain('not_found', 'storage_unknown');
-  // All three tables, via the ID: otherwise a place could be deleted that
-  // only holds figures or is assigned with a different spelling.
-  const occupied = await places.locationOccupancy(k.db, k.readContract, userId, id);
-  if (parseInt(String(occupied?.n ?? 0), 10) > 0) failDomain('conflict', 'storage_in_use');
-  await places.removeLocation(k.db, id, userId);
+  await k.transact(async t => {
+    // Locked first: whoever is putting something there at this moment is waited for, and then counts. Without the
+    // lock the deletion would empty that assignment (the reference is SET NULL).
+    const location = await places.lockedLocation(t.db, id, userId);
+    if (!location) failDomain('not_found', 'storage_unknown');
+    // All three tables, via the ID: otherwise a place could be deleted that
+    // only holds figures or is assigned with a different spelling.
+    const occupied = await places.locationOccupancy(t.db, t.readContract, userId, id);
+    if (parseInt(String(occupied?.n ?? 0), 10) > 0) failDomain('conflict', 'storage_in_use');
+    await places.removeLocation(t.db, id, userId);
+  });
 }
 
 /** ONE query over all tables, so that not every UI merges by itself. */

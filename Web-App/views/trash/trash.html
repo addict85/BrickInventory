@@ -3,7 +3,12 @@
   <div class="ssec full">
     <div>
       <p class="hint-paragraph" data-i18n="trash.hint">Hierher kommen gelöschte Sets, manuell erfasste Teile und Minifiguren. Nach Ablauf der Frist werden sie endgültig entfernt.</p>
+      <div class="filter-bar" id="trash-search-row" hidden>
+        <input type="text" class="si search-field" id="trash-search" data-server-search placeholder="Papierkorb durchsuchen…" data-i18n="trash.search" data-i18n-attr="placeholder" data-i18n-aria="trash.search_aria" aria-label="Papierkorb durchsuchen" />
+        <span class="text-small text-mut" id="trash-count" hidden></span>
+      </div>
       <div id="trash-list" class="trash-list"></div>
+      <div class="load-dot" id="trash-end"></div>
       <div class="space-top-06">
         <button class="btn btn-secondary btn-sm" id="trash-empty" data-click="emptyTrash" data-i18n="trash.clear" hidden>Papierkorb leeren</button>
       </div>

@@ -1126,9 +1126,11 @@ fun testDefaultConditionResponse(
 fun testDeleteWithQuantityResponse(
     success: Boolean = false,
     newQuantity: Int = 0,
+    trash: List<Int> = emptyList(),
 ): DeleteWithQuantityResponse = DeleteWithQuantityResponse(
     success = success,
     newQuantity = newQuantity,
+    trash = trash,
 )
 
 fun testDeleted(
@@ -1490,6 +1492,7 @@ fun testGenericAdminResponse(
 fun testGenericResponse(
     success: Boolean = false,
     newQuantity: Int = 0,
+    trash: List<Int> = emptyList(),
     fromUserId: Int = 0,
     toUserId: Int = 0,
     merged: Boolean = false,
@@ -1502,16 +1505,17 @@ fun testGenericResponse(
     sourceEmptied: Boolean = false,
     quantity: Int? = null,
     degraded: List<String> = emptyList(),
-    trash: List<Int> = emptyList(),
     linkedTo: AccountName? = null,
     removed: Int = 0,
     instruction: InstructionUploadedInstruction? = null,
+    ignored: List<String> = emptyList(),
     version: String = "",
     updated: Int = 0,
     deleted: Int = 0,
 ): GenericResponse = GenericResponse(
     success = success,
     newQuantity = newQuantity,
+    trash = trash,
     fromUserId = fromUserId,
     toUserId = toUserId,
     merged = merged,
@@ -1524,10 +1528,10 @@ fun testGenericResponse(
     sourceEmptied = sourceEmptied,
     quantity = quantity,
     degraded = degraded,
-    trash = trash,
     linkedTo = linkedTo,
     removed = removed,
     instruction = instruction,
+    ignored = ignored,
     version = version,
     updated = updated,
     deleted = deleted,
@@ -5452,9 +5456,13 @@ fun testTotals(
 fun testTrash(
     success: Boolean = false,
     entries: List<TrashEntry> = emptyList(),
+    total: Int = 0,
+    nextCursor: String? = null,
 ): Trash = Trash(
     success = success,
     entries = entries,
+    total = total,
+    nextCursor = nextCursor,
 )
 
 fun testTrashEmptied(

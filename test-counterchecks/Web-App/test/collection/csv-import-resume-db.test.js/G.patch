@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/collection/csv-import-resume-db.test.js
+Breaks: an entry without a row counts as none
+Red: entries of a version that did not count rows
+
+diff --git a/Web-App/src/collection/importJobs.ts b/Web-App/src/collection/importJobs.ts
+--- a/Web-App/src/collection/importJobs.ts
++++ b/Web-App/src/collection/importJobs.ts
+@@ -81,7 +81,7 @@
+     const written = new Map<number, boolean>();
+     for (const { row_no, created } of before) {
+       // Without the row there is no telling what is still missing, and starting over would double the rest.
+-      if (row_no === null) failDomain('conflict', 'import_partly_written');
++      if (row_no === null) continue;
+       written.set(row_no, created);
+     }
+     const checkpoint = () => {

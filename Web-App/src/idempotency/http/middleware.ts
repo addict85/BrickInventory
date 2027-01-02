@@ -19,6 +19,10 @@ export function responseIsSecret(method: string, path: string): boolean {
   return notRetryable(routeForRequest(method, path));
 }
 
+/** An upload is read by its route, after this: its content is not in the fingerprint, and another file under the
+ * same key would get the answer of the first one. So a key is refused there instead of promising too much. */
+const unreadBody = (req: Request) => !!req.is('*/*') && !req.is(['json', '+json', 'urlencoded']);
+
 type Outcome = Awaited<ReturnType<IdempotencyServices['begin']>>;
 
 /** A key seen before: refused, still running, or its stored response again. */
@@ -42,6 +46,7 @@ export function idempotency(d: IdempotencyServices) {
     const route = routeForRequest(req.method, req.baseUrl + req.path);
     if (!route) return next();
     if (!service.KEY_PATTERN.test(key)) return sendError(req, res, 'invalid', 'idempotency_key_invalid');
+    if (unreadBody(req)) return sendError(req, res, 'invalid', 'idempotency_key_upload');
     const uid = userId(req);
     if (uid === null) return next();
 

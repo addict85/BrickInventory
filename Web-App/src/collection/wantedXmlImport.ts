@@ -1,7 +1,8 @@
 /** The Wanted XML import as a job: it creates parts, figures and sets and
  * asks Rebrickable on request — neither belongs in the web process. */
-import type { Payload, JobContext } from '../jobQueue';
+import { JobInterrupted, type Payload, type JobContext } from '../jobQueue';
 import { logAndContinue } from '../infra/error';
+import { failDomain } from '../infra/errorTexts';
 import type { CollectionContext } from './context';
 import { parsedInput } from '../contract/input';
 import { NewManualPart, NewManualMinifig } from '../contract/manualInput';
@@ -87,8 +88,12 @@ async function importWantedXml(
   uid: number,
   e: WantedXmlInput,
   job: JobContext,
+  run: string,
 ): Promise<Record<string, unknown>> {
+  // Every item tops up what is there and the file has no journal: a second pass would book all of it again.
+  if (e.write && (await k.jobTracking.wasStarted(run, uid))) failDomain('conflict', 'import_partly_written');
   const bar = progressBar(k, uid, e, job);
+  let writing = false;
   try {
     const report = await k.wanted.importWantedList(uid, e.xml, {
       preview: !e.write,
@@ -100,7 +105,19 @@ async function importWantedXml(
           ? k.bricklink.rememberOwnBlNumber(uid, kind, rbId, blId)
           : k.bricklink.rememberBlNumber(kind, rbId, blId),
       progress: bar.progress,
-      ...(e.write ? { cancellation: bar.cancellation } : {}),
+      ...(e.write
+        ? {
+            cancellation: bar.cancellation,
+            // Ends with a report of what is there instead of leaving the rest to an attempt that may not write.
+            stopping: () => writing && job.ended,
+            beforeItem: async () => {
+              if (writing) return;
+              if (job.ended) throw new JobInterrupted();
+              await k.jobTracking.markStarted(run);
+              writing = true;
+            },
+          }
+        : {}),
       creator: creators(k),
     });
     await bar.close(

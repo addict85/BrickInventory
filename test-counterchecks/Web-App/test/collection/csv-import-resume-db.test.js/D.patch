@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/collection/csv-import-resume-db.test.js
+Breaks: a new import forgets the entries of a waiting one
+Red: another import keeps the entries
+
+diff --git a/Web-App/src/collection/repository/importJournal.ts b/Web-App/src/collection/repository/importJournal.ts
+--- a/Web-App/src/collection/repository/importJournal.ts
++++ b/Web-App/src/collection/repository/importJournal.ts
+@@ -57,7 +57,7 @@
+   return db.run(
+     `DELETE FROM import_journal j WHERE j.user_id = $1 AND j.run_id <> $2
+         AND NOT EXISTS (SELECT 1 FROM ${jobsTable()} a
+-                         WHERE a.id::text = j.run_id AND a.user_id = $1 AND a.status IN ('pending', 'running'))`,
++                         WHERE a.id::text = j.run_id AND a.user_id = $1 AND a.status = 'gone')`,
+     [userId, run],
+   );
+ }

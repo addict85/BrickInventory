@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parse } from 'csv-parse';
 import { errorText, failDomain, type Language } from '../infra/errorTexts';
+import { readColumns, type CsvFileKind } from './csvColumns';
 
 /** Tab and carriage return belong to it: Excel reads them as separators
  * and treats the following field as a formula again. Also after whitespace and in
@@ -132,6 +133,7 @@ async function* pieces(text: string): AsyncGenerator<string> {
 /** `rows[i]` is the line of the file in which `records[i]` stands: blank lines would otherwise shift the count.
  * `overlong` holds the records with more fields than the header, each with the fields left over. */
 export async function csvReadIn(csvText: string): Promise<{
+  header: string[];
   records: CsvRow[];
   delimiter: string;
   skipped: number[];
@@ -173,7 +175,7 @@ export async function csvReadIn(csvText: string): Promise<{
     if (extra.length) overlong.set(record, extra);
   }
 
-  return { records: usable, delimiter, skipped, rows, overlong };
+  return { header: header ?? [], records: usable, delimiter, skipped, rows, overlong };
 }
 
 /** At most ten line numbers, otherwise the message gets longer than helpful. */
@@ -195,10 +197,15 @@ export const csvFirst = (row: CsvRow, ...headers: string[]): string | undefined 
   headers.map(h => row[h]).find(v => !!v);
 
 /** `records` stays separate from `cleaned`: `total` names the rows of the file. */
-export async function csvRowsFromRequest(text: string): Promise<{
+export async function csvRowsFromRequest(
+  text: string,
+  file: CsvFileKind,
+): Promise<{
   records: CsvRow[];
   cleaned: CsvRow[];
   skipped: number[];
+  /** What the sender should know about the file as a whole: skipped rows, columns nobody read. */
+  hint: (language: Language) => string | undefined;
   /** Refuses a row of `cleaned` that has more fields than the header. */
   checkLength: (row: CsvRow) => void;
 }> {
@@ -209,6 +216,7 @@ export async function csvRowsFromRequest(text: string): Promise<{
     // A file the parser gives up on is the sender's error, as for the set import, not a server fault.
     failDomain('invalid', 'csv_parse_error', { reason: e instanceof Error ? e.message : String(e) });
   }
+  const columns = readColumns(read.header, file);
   // The apostrophe before formula characters is set by the own export; it is removed here.
   const cleaned = csvRowsClean(read.records);
   const tooLong = new Set(cleaned.filter((_, i) => read.overlong.has(read.records[i]!)));
@@ -216,6 +224,7 @@ export async function csvRowsFromRequest(text: string): Promise<{
     records: read.records,
     cleaned,
     skipped: read.skipped,
+    hint: language => [skippedHint(read.skipped, language), columns(language)].filter(Boolean).join(' — ') || undefined,
     checkLength: row => {
       if (tooLong.has(row)) failDomain('invalid', 'csv_too_many_fields');
     },
@@ -238,6 +247,7 @@ export function csvImportReport(d: {
   records: unknown[];
   results: ImportRowsResult[];
   skipped: number[];
+  hint?: string | undefined;
 }) {
   return {
     added: d.added,
@@ -246,7 +256,7 @@ export function csvImportReport(d: {
     total: d.records.length,
     results: d.results,
     skipped: d.skipped.length || undefined,
-    skipped_hint: skippedHint(d.skipped) || undefined,
+    skipped_hint: d.hint,
   };
 }
 export type CsvImportReport = ReturnType<typeof csvImportReport>;

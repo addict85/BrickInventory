@@ -9,6 +9,9 @@ const only = (accounts?: AccountFilter) => (accounts ? ` WHERE ${onAccounts('use
 export const instructions = (accounts?: AccountFilter) =>
   `(SELECT user_id, set_number FROM instructions${only(accounts)})`;
 
+/** The whole rows, for the trash entry of a deleted set (src/inventory/repository/trash.ts). */
+export const instructionsTable = () => 'instructions';
+
 /** The number a set was renumbered from (migration 0145) finds it too; `param` holds a containsPattern. */
 export function aliasMatches(setNumberColumn: string, param: string): string {
   return `EXISTS (SELECT 1 FROM set_aliases sa WHERE sa.set_number = ${setNumberColumn}

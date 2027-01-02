@@ -1,0 +1,15 @@
+Counter-check C of Web-App/test/parts/quantity-keeps-purchases-db.test.js
+Breaks: every edit counts as a new quantity
+Red: price and condition alone are written
+
+diff --git a/Web-App/src/inventory/manualQuantity.ts b/Web-App/src/inventory/manualQuantity.ts
+--- a/Web-App/src/inventory/manualQuantity.ts
++++ b/Web-App/src/inventory/manualQuantity.ts
+@@ -47,7 +47,6 @@
+   edit: Record<string, unknown>,
+ ): Promise<{ edit: Record<string, unknown>; ignored: { ignored?: CarriedField[] } }> {
+   if (!CARRIED.some(f => edit[f] !== undefined)) return { edit, ignored: {} };
+-  if (!changesQuantity(edit, await k.manualQuantities.sumEntries(kind, uid, key))) return { edit, ignored: {} };
+   const { unit_price: _price, condition: _condition, ...rest } = edit;
+   const ignored = CARRIED.filter(f => edit[f] != null);
+   return { edit: rest, ignored: ignored.length ? { ignored } : {} };

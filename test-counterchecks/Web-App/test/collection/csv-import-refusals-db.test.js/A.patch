@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/csv-import-refusals-db.test.js
+Breaks: a purchase date may lie in the future
+Red: a day to come is refused
+
+diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
+--- a/Web-App/src/contract/csvValues.ts
++++ b/Web-App/src/contract/csvValues.ts
+@@ -153,7 +153,7 @@
+   const value = String(raw ?? '').trim();
+   const day = csvDate(value);
+   if (value && !day) failDomain('invalid', 'csv_date_invalid', { value: value.slice(0, 20) });
+-  if (day && day > latestToday(now)) failDomain('invalid', 'csv_date_future', { value: value.slice(0, 20) });
++  if (day && day < latestToday(now) && day > latestToday(now)) failDomain('invalid', 'csv_date_future', { value: value.slice(0, 20) });
+   return day;
+ }
+ 

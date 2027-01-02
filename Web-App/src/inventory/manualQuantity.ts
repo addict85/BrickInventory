@@ -26,6 +26,33 @@ export function quantityRequest(body: { quantity?: unknown; quantity_delta?: unk
   return null;
 }
 
+/** What the newest purchase holds and a client may send along with a new quantity. */
+export type CarriedField = 'unit_price' | 'condition';
+const CARRIED: readonly CarriedField[] = ['unit_price', 'condition'];
+
+/** Whether the edit changes the quantity. A step of 0 or the quantity as it stands changes nothing: that is how
+ * the apps send an edit of the price alone. */
+export const changesQuantity = (edit: { quantity?: unknown; quantity_delta?: unknown }, now: number): boolean =>
+  edit.quantity_delta != null
+    ? Number(edit.quantity_delta) !== 0
+    : edit.quantity != null && Number(edit.quantity) !== now;
+
+/** With a new quantity the apps send the price and condition they show along, an average over all purchases.
+ * Written, they would replace those of a purchase the user never touched, so they are not; the answer names them. */
+export async function withoutCarriedFields(
+  k: InventoryContext,
+  kind: ManualKind,
+  uid: number,
+  key: (string | number)[],
+  edit: Record<string, unknown>,
+): Promise<{ edit: Record<string, unknown>; ignored: { ignored?: CarriedField[] } }> {
+  if (!CARRIED.some(f => edit[f] !== undefined)) return { edit, ignored: {} };
+  if (!changesQuantity(edit, await k.manualQuantities.sumEntries(kind, uid, key))) return { edit, ignored: {} };
+  const { unit_price: _price, condition: _condition, ...rest } = edit;
+  const ignored = CARRIED.filter(f => edit[f] != null);
+  return { edit: rest, ignored: ignored.length ? { ignored } : {} };
+}
+
 const target = (w: QuantityRequest, previous: number) =>
   'absolute' in w ? w.absolute : Math.max(AT_LEAST, previous + w.delta);
 

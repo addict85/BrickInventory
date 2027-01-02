@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/collection/last-purchase-delete-db.test.js
+Breaks: every purchase counts as the last one
+Red: one of two purchases
+
+diff --git a/Web-App/src/collection/acquisitions.ts b/Web-App/src/collection/acquisitions.ts
+--- a/Web-App/src/collection/acquisitions.ts
++++ b/Web-App/src/collection/acquisitions.ts
+@@ -262,7 +262,7 @@
+       const acq = await rowInWriteScope(t, kind, await t.household.writeScope(uid), id, keys);
+       const ownerId = Number(acq.user_id);
+       const left = ((await holdingQuantity(t, kind, ownerId, keys)) ?? 0) - Number(acq.quantity);
+-      if (left <= 0) return { left: 0, trash: await a.removeItem(t, ownerId, keys) };
++      if (left <= 99) return { left: 0, trash: await a.removeItem(t, ownerId, keys) };
+       await t.inventory.acquisition.remove(kind, id, ownerId);
+       return { left, trash: null };
+     },

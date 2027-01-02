@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/collection/csv-import-refusals-db.test.js
+Breaks: a column nobody reads is not named
+Red: columns nobody reads are named
+
+diff --git a/Web-App/src/contract/csvColumns.ts b/Web-App/src/contract/csvColumns.ts
+--- a/Web-App/src/contract/csvColumns.ts
++++ b/Web-App/src/contract/csvColumns.ts
+@@ -50,7 +50,7 @@
+   return language =>
+     [
+       first && errorText('csv_first_column', language, { column: shortened(first) }),
+-      unread.length &&
++      unread.length < 0 &&
+         errorText('csv_columns_unread', language, { columns: unread.slice(0, 10).map(shortened).join(', ') }),
+     ]
+       .filter(Boolean)

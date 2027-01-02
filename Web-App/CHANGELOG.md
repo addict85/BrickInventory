@@ -47,6 +47,13 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 - Footer and link hint of a mail come in the language of the recipient.
 - A guest opens the details of every shared set, not only of those among the first hits.
 - Old names of settings in `.env` reach the server again when Compose starts it.
+- A CSV import of parts or minifigures that a restart interrupts continues where it stopped instead of booking the rows before it a second time. An interrupted wanted list (BrickLink XML) stops and reports what it created.
+- The trash keeps what a set had: its instructions come back with it, and so does the storage location. It lists every entry, in pages with a total and a search, instead of the first ones only. Files in the trash count towards the storage quota.
+- Deleting the last purchase of a set, part or minifigure moves the whole item to the trash, and the question says so. Until now it was gone for good.
+- A new quantity leaves the price and condition of existing purchases alone, also when an older app sends them along; the answer names them in `ignored`. Price and condition are changed on their own or in the purchases.
+- A part or minifigure and its purchase are saved together or not at all, also when the same item is deleted at that moment. A storage location is no longer deleted while something is being put there.
+- CSV imports name what they cannot read instead of guessing: an unreadable quantity, colour ID or set number and a purchase date in the future are errors of their row, a file of another import is refused, and columns nobody reads are listed.
+- An `Idempotency-Key` on a file upload is refused: a second file under the same key got the answer of the first ([UPGRADE](docs/ops/UPGRADE.md#api-strenger)).
 
 ## [2.7.0] - 2027-01-01
 

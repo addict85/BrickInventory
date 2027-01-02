@@ -13,6 +13,10 @@ import {
   query,
   queryField,
   CALLERS,
+  added,
+  NEXT_CURSOR,
+  PAGE,
+  KEYSET,
 } from './base';
 import { DEGRADED, AcquisitionReply } from './shared';
 import { ENGLISH_TRASH_KINDS_FROM, TRASH_DELETE_STEP_UP_FROM } from './version';
@@ -58,6 +62,8 @@ export const AcquisitionsResponse = z.looseObject({
 export const DeleteWithQuantityResponse = z.looseObject({
   success: z.boolean(),
   new_quantity: z.number().int().optional(),
+  /** With its last purchase the part or figure itself went to the trash: the entries an undo restores. */
+  trash: z.array(z.number().int()).optional(),
 });
 
 export const Storage = z.looseObject({
@@ -121,7 +127,13 @@ export const TrashEntry = z.looseObject({
   deleted_at: time,
   purge_at: time,
 });
-export const Trash = z.looseObject({ success: z.literal(true), entries: z.array(TrashEntry) });
+export const Trash = z.looseObject({
+  success: z.literal(true),
+  entries: z.array(TrashEntry),
+  /** How many entries the trash (or the search) has in all: without `cursor` at most the newest 500 come. */
+  ...added({ total: whole }),
+  ...NEXT_CURSOR,
+});
 export const Restored = z.looseObject({
   success: z.literal(true),
   type: TrashKind,
@@ -304,8 +316,8 @@ export const routes = {
   },
   'GET /api/v2/trash': {
     access: 'login',
-    small: true,
     response: Trash,
+    query: query({ search: queryField.text(), ...PAGE, ...KEYSET }),
     // compat: trash-kinds-old-app
     legacy: { entry: 'trash-kinds-old-app', appBelow: ENGLISH_TRASH_KINDS_FROM },
   },

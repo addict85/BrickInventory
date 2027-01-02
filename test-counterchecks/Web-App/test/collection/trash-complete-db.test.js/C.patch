@@ -1,0 +1,14 @@
+Counter-check C of Web-App/test/collection/trash-complete-db.test.js
+Breaks: upload_file_used() looks only at the instructions
+Red: an uploaded instruction comes back with its set
+
+diff --git a/Web-App/db/migrations/0330-trash-files.sql b/Web-App/db/migrations/0330-trash-files.sql
+--- a/Web-App/db/migrations/0330-trash-files.sql
++++ b/Web-App/db/migrations/0330-trash-files.sql
+@@ -38,5 +38,5 @@
+   AS $$
+   SELECT EXISTS (SELECT 1 FROM public.instructions i WHERE i.local_path = p_path)
+       OR EXISTS (SELECT 1 FROM public.trash t
+-                  WHERE t.files @> jsonb_build_array(jsonb_build_object('path', p_path)))
++                  WHERE t.files @> jsonb_build_array(jsonb_build_object('path', p_path || '-')))
+ $$;

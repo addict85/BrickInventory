@@ -11,9 +11,19 @@ import { amountFromField, quantityFromField, purchaseDateValid } from '../generi
 import { toast, showError } from '../generic/messages.js';
 import { loggedInAccount } from '../core/state.js';
 import { deleteFinal } from './deletion.js';
+import { deletedWithUndo } from './trash.js';
 import { acqSummary, summaryMan } from './purchase-price-display.js';
 import { renderMarketRows } from './charts.js';
-import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
+import {
+  acquisition,
+  saved,
+  setWithFocus,
+  isoTag,
+  dateField,
+  savedBrand,
+  showSaved,
+  purchaseDeleteText,
+} from './entry-state.js';
 import { closeAcqModal } from './purchase-dialogs.js';
 import { closeManDetail, manualItem, manualMinifigs, manualParts } from './manual-items.js';
 import { jumpTo } from '../core/targets.js';
@@ -21,16 +31,18 @@ import { reportTo } from '../generic/error-capture.js';
 /** @typedef {import('../../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../../frontend-types/contract').Acquisition} Acquisition */
 
+/** @param {string} type @param {string} id */
+const entryName = (type, id) =>
+  (type === 'fig'
+    ? manualMinifigs().find(f => f.fig_number === id)?.fig_name
+    : manualParts().find(p => p.part_number === id)?.part_name) || id;
+
 // Opens the shared acquisition-editing dialog for manual parts and minifigs
 function openManAcqModal() {
   if (!manualItem.current) return;
   const { type, id, colorId } = manualItem.current;
-  const title =
-    type === 'fig'
-      ? manualMinifigs().find(f => f.fig_number === id)?.fig_name || id
-      : manualParts().find(p => p.part_number === id)?.part_name || id;
   byId('acq-modal-tit').textContent = tText('detail.edit_prices');
-  byId('acq-modal-sub').textContent = title;
+  byId('acq-modal-sub').textContent = entryName(type, id);
   setHtml(byId('acq-modal-body'), html`<div class="text-medium">${tText('common.loading')}</div>`);
   byId('man-detail-modal').classList.remove('open');
   saved.clear();
@@ -75,6 +87,7 @@ async function loadManAcqModal(type, id, colorId) {
  * @param {AcquisitionTotals | undefined} totals
  */
 export function renderManAcqBody(type, id, colorId, acqs, totals) {
+  acquisition.list = acqs;
   // Same table builder, with save and delete per kind
   if (!acqs.length) {
     setHtml(byId('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
@@ -249,26 +262,35 @@ async function manAcqDelete(type, id, colorId, acqId) {
       : `/v2/parts/${encodeURIComponent(id)}/${colorId}/acquisitions`;
   const d = await deleteFinal({
     title: tText('acq.delete_title'),
-    text: tText('acq.delete_text'),
+    text: purchaseDeleteText(acqId, entryName(type, id)),
     icon: 'delete',
     request: () => api('DELETE', delUrl),
   });
   if (!d) return;
+  if (d.trash?.length) deletedWithUndo(tText(type === 'fig' ? 'figs.deleted' : 'parts.deleted'), d);
+  reloadManualTable(type);
+  emit('financesLoad');
   // Update the quantity field in the detail dialog
   const qEl = byId('man-det-qty');
   if (qEl && d.new_quantity !== undefined) qEl.value = d.new_quantity;
   const ad = await api('GET', listUrl);
-  const acqs = ad?.acquisitions || [];
+  // Only an empty list closes the dialog, not an error while reloading.
+  if (!ad?.success) {
+    showError(ad);
+    return;
+  }
+  const acqs = ad.acquisitions || [];
   // Refresh the summary in the detail dialog
   const sumEl = byId('man-acq-summary');
   if (sumEl) setHtml(sumEl, summaryMan(acqs, type, id, colorId));
   if (!acqs.length) {
+    // Nothing of the entry is left: its dialogs close instead of leading back to it.
+    acquisition.back = null;
     closeAcqModal();
+    closeManDetail();
     return;
   }
-  renderManAcqBody(type, id, colorId, acqs, ad?.totals);
-  if (type === 'fig') emit('figsChanged');
-  else emit('manualPartsChanged');
+  renderManAcqBody(type, id, colorId, acqs, ad.totals);
 }
 
 registerActions({ manAcqDelete, manAcqSave, openManAcqModal });

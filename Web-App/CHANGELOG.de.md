@@ -47,6 +47,13 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 - Fusszeile und Link-Hinweis einer Mail kommen in der Sprache der Empfängerin oder des Empfängers.
 - Ein Gast öffnet die Einzelheiten jedes freigegebenen Sets, nicht nur der ersten Treffer.
 - Alte Namen von Einstellungen in `.env` erreichen den Server wieder, wenn Compose ihn startet.
+- Ein CSV-Import von Teilen oder Minifiguren, den ein Neustart unterbricht, macht dort weiter, wo er stand, statt die Zeilen davor ein zweites Mal zu buchen. Eine unterbrochene Merkliste (BrickLink-XML) hält an und meldet, was sie angelegt hat.
+- Der Papierkorb behält, was ein Set hatte: Anleitungen und Lagerort kommen mit ihm zurück. Er zeigt alle Einträge, seitenweise mit Gesamtzahl und Suche, statt nur die ersten. Dateien im Papierkorb zählen zum Speicherplatz.
+- Wer den letzten Kauf eines Sets, Teils oder einer Minifigur löscht, legt den ganzen Eintrag in den Papierkorb, und die Rückfrage sagt das. Bisher war er endgültig weg.
+- Eine neue Menge lässt Preis und Zustand vorhandener Käufe in Ruhe, auch wenn eine ältere App sie mitschickt; die Antwort nennt sie in `ignored`. Preis und Zustand ändert man für sich oder bei den Käufen.
+- Ein Teil oder eine Minifigur und der Kauf dazu werden zusammen gespeichert oder gar nicht, auch wenn derselbe Eintrag gerade gelöscht wird. Ein Lagerort wird nicht mehr gelöscht, während etwas hineingelegt wird.
+- CSV-Importe nennen, was sie nicht lesen können, statt zu raten: Eine unlesbare Anzahl, Farb-ID oder Setnummer und ein Kaufdatum in der Zukunft sind Fehler ihrer Zeile, eine Datei eines anderen Imports wird abgelehnt, und nicht gelesene Spalten werden aufgezählt.
+- Ein `Idempotency-Key` bei einem Datei-Upload wird abgelehnt: Eine zweite Datei unter demselben Schlüssel bekam die Antwort der ersten ([UPGRADE](docs/ops/UPGRADE.de.md#api-strenger)).
 
 ## [2.7.0] - 2027-01-01
 

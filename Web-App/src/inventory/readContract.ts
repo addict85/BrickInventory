@@ -8,6 +8,8 @@ export interface InventoryReadContract {
   partAcquisitions(accounts?: AccountFilter): string;
   figAcquisitions(accounts?: AccountFilter): string;
   instructions(accounts?: AccountFilter): string;
+  /** The name of their table: a set's trash entry holds the whole rows. */
+  instructionsTable(): string;
   setQuantityJoin(basis: string, alias?: string, accounts?: AccountFilter): string;
   quantityJoin(basis: string, kind: 'part' | 'fig', alias?: string, accounts?: AccountFilter): string;
 }

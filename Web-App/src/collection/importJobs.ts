@@ -2,12 +2,12 @@
  * The route submits and waits (runImport). */
 import { csvImportReport } from '../contract/csvFormat';
 import { WantedCorrection } from '../contract/wanted';
-import { DomainError } from '../infra/errorTexts';
+import { DomainError, failDomain } from '../infra/errorTexts';
 import { z } from 'zod';
-import type { JobRow, JobContext, Progress } from '../jobQueue';
+import { JobInterrupted, type JobRow, type JobContext, type Progress } from '../jobQueue';
 import { SetCsvPayload } from '../sets';
 import { importWantedXml } from './wantedXmlImport';
-import type { ImportJournal } from '../infra/importJournal';
+import type { ImportJournal, ImportRun } from '../infra/importJournal';
 import { journalEntry, type JournalSource } from './repository/importJournal';
 import type { CollectionContext } from './context';
 
@@ -74,7 +74,22 @@ async function journalledRun(k: CollectionContext, uid: number, run: string, sou
     entries++;
     return journalEntry(db, uid, run, source, e);
   };
-  return { journal, offer: () => (entries ? { import_id: run } : {}) };
+  /** For an import whose rows add up (ImportRun). */
+  const continued = async (job: JobContext): Promise<ImportRun> => {
+    const before = await k.importJournal.rowsOfRun(uid, run);
+    entries += before.length;
+    const written = new Map<number, boolean>();
+    for (const { row_no, created } of before) {
+      // Without the row there is no telling what is still missing, and starting over would double the rest.
+      if (row_no === null) failDomain('conflict', 'import_partly_written');
+      written.set(row_no, created);
+    }
+    const checkpoint = () => {
+      if (job.ended) throw new JobInterrupted();
+    };
+    return { journal, written, checkpoint };
+  };
+  return { journal, continued, offer: () => (entries ? { import_id: run } : {}) };
 }
 
 async function resultFrom(
@@ -84,13 +99,16 @@ async function resultFrom(
   run: string,
 ): Promise<Record<string, unknown>> {
   const uid = n.user_id;
-  if (n.source === 'wanted_xml') return importWantedXml(k, uid, n.input, job);
-  const { journal, offer } = await journalledRun(k, uid, run, n.source);
+  if (n.source === 'wanted_xml') return importWantedXml(k, uid, n.input, job, run);
+  const { journal, continued, offer } = await journalledRun(k, uid, run, n.source);
   switch (n.source) {
     case 'parts_csv':
-      return { ...csvImportReport(await k.parts.importPartsCsv(uid, n.input.text, journal)), ...offer() };
+      return { ...csvImportReport(await k.parts.importPartsCsv(uid, n.input.text, await continued(job))), ...offer() };
     case 'minifigs_csv':
-      return { ...csvImportReport(await k.minifigs.importMinifigsCsv(uid, n.input.text, journal)), ...offer() };
+      return {
+        ...csvImportReport(await k.minifigs.importMinifigsCsv(uid, n.input.text, await continued(job))),
+        ...offer(),
+      };
     case 'wanted_csv':
       return {
         ...csvImportReport(await k.wanted.importWantedListCsv(n.input.owner, n.input.text, journal)),

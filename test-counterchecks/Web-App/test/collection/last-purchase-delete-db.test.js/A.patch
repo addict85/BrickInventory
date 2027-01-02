@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/last-purchase-delete-db.test.js
+Breaks: the last purchase takes the set along without a trash entry
+Red: the last purchase of a set
+
+diff --git a/Web-App/src/collection/acquisitions.ts b/Web-App/src/collection/acquisitions.ts
+--- a/Web-App/src/collection/acquisitions.ts
++++ b/Web-App/src/collection/acquisitions.ts
+@@ -27,7 +27,7 @@
+     // Same as explicit deletion: the set's parts and minifigs would otherwise
+     // sit in the parts/minifigs list and finance totals without a set.
+     removeItem: async (t, ownerId, [sn]) => {
+-      const entry = await t.inventoryTrash.putInTrash('set', ownerId, String(sn));
++      const entry = null;
+       await t.sets.deleteSetRows([ownerId], String(sn));
+       return entry;
+     },

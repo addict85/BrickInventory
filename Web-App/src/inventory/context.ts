@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import type { Database } from '../../db/database';
+import type { Database, DbInterface } from '../../db/database';
 import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { InventoryReadContract } from './readContract';
 import * as holdingExport from './repository/inventoryExport';
@@ -29,6 +29,8 @@ export interface InventoryDependencies {
   catalogSync: CatalogSyncServices;
   finances: FinancesServices;
   readContract: InventoryReadContract;
+  /** Writes the instructions of a restored set back; their table belongs to the sets (src/sets), which sit above. */
+  restoreInstructions: (tx: DbInterface, rows: Record<string, unknown>[]) => Promise<void>;
 }
 
 export const access = (db: Database, l: InventoryReadContract) => ({
@@ -58,7 +60,7 @@ export const access = (db: Database, l: InventoryReadContract) => ({
     ...bindAllWithContract(db, l, backfill),
   },
   trash: {
-    ...bindAll(db, trash, ['entries', 'removeOlder', 'removeAll', 'removeEntryOfAccount']),
+    ...bindAll(db, trash, ['entries', 'countEntries', 'removeOlder', 'removeAll', 'removeEntryOfAccount']),
   },
 });
 export type InventoryContext = Context<InventoryDependencies, ReturnType<typeof access>>;

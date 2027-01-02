@@ -3,9 +3,9 @@
 import { reportError, publicError, speaking } from '../infra/error';
 import { errorText, failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
-import { csvChunks, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
+import { csvChunks, csvRowsFromRequest, csvFirst } from '../contract/csvFormat';
 import { amountForCsv, amountReader, csvCondition, type AmountReader } from '../contract/csvValues';
-import { normalizeSetNumber } from '../contract/setNumber';
+import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
 import * as repo from './repository/priceAlerts';
 import type { ImportJournal } from '../infra/importJournal';
 import { z } from 'zod';
@@ -306,6 +306,7 @@ async function importAlertRow(
   const divergent = fileCurrency !== '' && fileCurrency !== currency.toUpperCase();
   try {
     checkLength(row);
+    if (!possibleSetNumber(sn)) failDomain('invalid', 'set_number_invalid');
     const alert = alertFromRow(row, amount);
     const before = already.find(a => a.condition === alert.condition);
     await k.transact(async t => {
@@ -338,7 +339,7 @@ export async function alertsFromCsv(
   text: string,
   journal?: ImportJournal,
 ) {
-  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
+  const { records, cleaned, skipped, hint, checkLength } = await csvRowsFromRequest(text, 'alerts');
   // The import runs as a job without a request: its texts speak the account's language.
   const language = await k.settings.accountLanguage(uid);
   const into = {
@@ -363,7 +364,7 @@ export async function alertsFromCsv(
     total: records.length,
     results,
     skipped: skipped.length || undefined,
-    skipped_hint: skippedHint(skipped, language) || undefined,
+    skipped_hint: hint(language),
     ...(foreignCurrency
       ? {
           currency_note: errorText('alerts_currency_moved', language, { count: foreignCurrency, currency }),

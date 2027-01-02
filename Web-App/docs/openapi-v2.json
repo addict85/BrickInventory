@@ -18666,6 +18666,58 @@
             "token": []
           }
         ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -18687,8 +18739,7 @@
               }
             }
           }
-        },
-        "x-small": true
+        }
       },
       "delete": {
         "tags": [
@@ -20881,6 +20932,14 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "trash": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
           "from_user_id": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -22949,6 +23008,14 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "trash": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           }
         },
         "required": [
@@ -23135,7 +23202,12 @@
           "csv_price_too_high",
           "csv_price_currency",
           "csv_condition_unknown",
+          "csv_color_invalid",
           "csv_date_invalid",
+          "csv_date_future",
+          "csv_wrong_file",
+          "csv_first_column",
+          "csv_columns_unread",
           "csv_too_many_fields",
           "import_timeout",
           "import_quota",
@@ -23204,10 +23276,12 @@
           "server_busy",
           "database_unreachable",
           "import_cancelled",
+          "import_partly_written",
           "import_failed",
           "import_still_running",
           "idempotency_key_invalid",
           "idempotency_key_mismatch",
+          "idempotency_key_upload",
           "idempotency_running",
           "idempotency_not_repeatable",
           "too_many_connections",
@@ -32651,6 +32725,16 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "ignored": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "unit_price",
+                "condition"
+              ]
+            }
+          },
           "version": {
             "type": "string"
           },
@@ -36425,6 +36509,17 @@
             "items": {
               "$ref": "#/components/schemas/TrashEntry"
             }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

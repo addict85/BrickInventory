@@ -237,8 +237,8 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
 
   await t.test('in the system context the cleanup sees all accounts', async () => {
     const { trash } = buildWith(app).contexts.inventory;
-    assert.equal(await trash.removeOlder(30), 0);
-    assert.equal(await inSystemContext('test', () => trash.removeOlder(30)), 3);
+    assert.equal((await trash.removeOlder(30)).entries, 0);
+    assert.equal((await inSystemContext('test', () => trash.removeOlder(30))).entries, 3);
     assert.deepEqual(await su.all('SELECT id FROM trash'), []);
   });
 

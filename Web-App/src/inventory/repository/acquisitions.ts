@@ -4,6 +4,7 @@ import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from 
 export type EntryInScope = {
   id: number;
   user_id: number;
+  quantity: number;
   condition: string | null;
   price: number | null;
   price_estimated: boolean;
@@ -24,7 +25,7 @@ export function entryInWriteScope(
   const s = SHAPES[kind];
   const columns = s.keys.map((k, i) => ` AND ${k}=$${i + 3}`).join('');
   return tx.get<EntryInScope>(
-    `SELECT id, user_id, condition, ${s.price} AS price, price_estimated, currency, (${acquisitionDaySql()})::text AS purchase_day
+    `SELECT id, user_id, quantity, condition, ${s.price} AS price, price_estimated, currency, (${acquisitionDaySql()})::text AS purchase_day
        FROM ${s.table} WHERE id=$1 AND user_id = ANY($2)${columns}`,
     [id, wids, ...key.slice(0, s.keys.length)],
   );

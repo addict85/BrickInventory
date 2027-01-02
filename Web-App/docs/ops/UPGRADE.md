@@ -680,7 +680,16 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
   `passkey` as JSON text) as a form field **before** the file of `POST /api/v2/settings/import`; without it they get
   403. The voucher export names unreadable cards in the header `X-Voucher-Findings` (JSON: `total`, `open`, `ids`)
   instead of `X-Gutschein-Befunde`.
-
+<a id="api-strenger"></a>
+- **Stricter for own tools that call the API (2.8.0):** nothing to do for the web app and the Android app.
+  - `PUT` on a part or minifigure with a new `quantity` or `quantity_delta` ignores `unit_price` and `condition` of the
+    same request and names them in `ignored`. Send them in a request of their own, without a new quantity.
+  - Deleting the last purchase moves the item to the trash; the answer names the entry in `trash`.
+  - `Idempotency-Key` on an upload answers 400 (`idempotency_key_upload`).
+  - CSV imports refuse a file of another import (`csv_wrong_file`) and rows with an unreadable quantity, colour ID or set
+    number or a purchase date in the future; such a row counts in `errors`.
+  - An import that runs during this update and is interrupted by it may end with “interrupted after part of the file had
+    been saved”: the old version did not note which rows it had booked. Check the collection before importing again.
 <a id="eigenes-postgres-image"></a>
 - **The image `brickinventory-postgres` is no longer built (2.8.0):** it only served compose files from before 2.7.0.
   Whoever uses the `compose.yaml` of 2.7.0 or later has nothing to do. An own `compose.yaml` that names

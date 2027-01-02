@@ -167,7 +167,12 @@ export const DE = {
   csv_price_too_high: 'Preis «{value}» ist unplausibel hoch',
   csv_price_currency: 'Preis «{value}» ist nicht in deiner Währung {currency}',
   csv_condition_unknown: 'Zustand «{value}» unbekannt; erlaubt sind N (neu) und U (gebraucht)',
+  csv_color_invalid: 'Farb-ID «{value}» ist keine Zahl',
   csv_date_invalid: 'Datum «{value}» nicht lesbar',
+  csv_date_future: 'Datum «{value}» liegt in der Zukunft',
+  csv_wrong_file: 'Diese Datei gehört zu einem anderen Import: Ihre Nummern stehen in der Spalte «{column}»',
+  csv_first_column: 'Die Spalte «{column}» wurde als Nummern gelesen; die Datei hat keine Kopfzeile, die sie benennt',
+  csv_columns_unread: 'Nicht gelesene Spalten: {columns}',
   csv_too_many_fields: 'mehr Felder als die Kopfzeile; ein Betrag mit Komma gehört in Anführungszeichen',
   import_timeout: 'Zeitüberschreitung',
   import_quota: 'Abruflimit erreicht',
@@ -241,10 +246,14 @@ export const DE = {
   server_busy: 'Server ausgelastet',
   database_unreachable: 'Datenbank nicht erreichbar',
   import_cancelled: 'Der Import wurde abgebrochen.',
+  import_partly_written:
+    'Der Import wurde unterbrochen, als ein Teil der Datei schon gespeichert war. Prüfe deinen Bestand, bevor du die Datei noch einmal einliest.',
   import_failed: 'Der Import ist gescheitert — Einzelheiten stehen im Protokoll.',
   import_still_running: 'Der Import läuft im Hintergrund weiter; den Stand zeigt der Balken.',
   idempotency_key_invalid: 'Idempotency-Key: 1 bis 100 Zeichen aus A–Z, a–z, 0–9, . _ : -',
   idempotency_key_mismatch: 'Dieser Idempotency-Key gehört zu einer anderen Anfrage.',
+  idempotency_key_upload:
+    'Ein Upload nimmt keinen Idempotency-Key an: Nur JSON-Anfragen lassen sich damit wiederholen.',
   idempotency_running: 'Die Anfrage mit diesem Idempotency-Key läuft noch.',
   idempotency_not_repeatable:
     'Diese Änderung wurde schon einmal gesendet; ihr Ergebnis wird aus Sicherheitsgründen nicht wiederholt. Bitte den Stand prüfen und sie bei Bedarf neu ausführen.',

@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/storage-delete-race-db.test.js
+Breaks: the location is read without a lock
+Red: a part put there while the place is deleted
+
+diff --git a/Web-App/src/inventory/storage/storageLocation.ts b/Web-App/src/inventory/storage/storageLocation.ts
+--- a/Web-App/src/inventory/storage/storageLocation.ts
++++ b/Web-App/src/inventory/storage/storageLocation.ts
+@@ -87,7 +87,7 @@
+   await k.transact(async t => {
+     // Locked first: whoever is putting something there at this moment is waited for, and then counts. Without the
+     // lock the deletion would empty that assignment (the reference is SET NULL).
+-    const location = await places.lockedLocation(t.db, id, userId);
++    const location = await places.locationName(t.db, id, userId);
+     if (!location) failDomain('not_found', 'storage_unknown');
+     // All three tables, via the ID: otherwise a place could be deleted that
+     // only holds figures or is assigned with a different spelling.

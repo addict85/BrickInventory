@@ -51,7 +51,7 @@ function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<Invento
       },
       setManualCondition: bound(k)(sharedService.setManualCondition),
       inventoryMetrics: bound(k)(metricsService.getStats),
-      ...bindAll(k, manualQuantity, ['quantityMarketPrice', 'adjustManualQuantity']),
+      ...bindAll(k, manualQuantity, ['quantityMarketPrice', 'adjustManualQuantity', 'withoutCarriedFields']),
       backfillPurchasePrices: bound(k)(purchasePriceBackfill.run),
       ...writePaths(k),
     }),

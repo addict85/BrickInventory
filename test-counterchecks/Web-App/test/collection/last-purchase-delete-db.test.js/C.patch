@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/collection/last-purchase-delete-db.test.js
+Breaks: the last purchase takes the figure along without a trash entry
+Red: the last purchase of a figure
+
+diff --git a/Web-App/src/collection/acquisitions.ts b/Web-App/src/collection/acquisitions.ts
+--- a/Web-App/src/collection/acquisitions.ts
++++ b/Web-App/src/collection/acquisitions.ts
+@@ -53,7 +53,7 @@
+       ),
+     removeItem: async (t, ownerId, keys) => {
+       // German on purpose: stored trash kind, read by the released app
+-      const entry = await t.inventoryTrash.putInTrash('figur', ownerId, String(keys[0]));
++      const entry = null;
+       await t.inventory.deleteManual('fig', ownerId, keys);
+       return entry;
+     },
