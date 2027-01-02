@@ -30,6 +30,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  *   I  in data_extraction_rules.xml under device-transfer `database` removed → red
  *      “account data does not leave the device”
  *   K  in backup_rules.xml `root` removed → red, the same test
+ *   L  in data_extraction_rules.xml both `sharedpref` removed → red, the same test
  */
 class NetworkSecurityTest {
 
@@ -107,7 +108,9 @@ class NetworkSecurityTest {
     @Test
     fun `account data does not leave the device`() {
         // Whole domains: a new store does not travel just because it is missing here.
-        val needed = setOf("root:.", "file:.", "database:.", "external:.", "device_root:.")
+        val domains = listOf("root", "file", "database", "sharedpref", "external")
+        val device = listOf("device_root", "device_file", "device_database", "device_sharedpref")
+        val needed = (domains + device).map { "$it:." }.toSet()
         val r = rules("data_extraction_rules.xml")
         val lists = mapOf(
             "cloud-backup" to r.all("cloud-backup").single().excepted(),
