@@ -38,7 +38,15 @@ internal fun gramQuery(search: String?): String? {
     return (0..s.length - GRAM).map { s.substring(it, it + GRAM) }.distinct().take(MAX_PIECES).joinToString(" ", transform = ::hexToken)
 }
 
-private fun hexToken(piece: String): String = "g" + piece.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it) }
+/** By table: adopting a large stock makes hundreds of thousands of pieces, and a format call per byte held the write lock. */
+private fun hexToken(piece: String): String {
+    val bytes = piece.toByteArray(Charsets.UTF_8)
+    val token = StringBuilder(1 + 2 * bytes.size).append('g')
+    for (b in bytes) token.append(HEX[b.toInt() shr 4 and 0xf]).append(HEX[b.toInt() and 0xf])
+    return token.toString()
+}
+
+private const val HEX = "0123456789abcdef"
 
 private const val GRAM = 3
 private const val MAX_PIECES = 12
