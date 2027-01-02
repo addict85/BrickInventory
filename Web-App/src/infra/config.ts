@@ -24,6 +24,7 @@ import {
   legacyKeyUntil,
   patchMonth,
   percent,
+  type ProofAddress,
   proofAddress,
   role,
   secondFactorScope,
@@ -123,8 +124,11 @@ export interface HttpConfig {
 export interface TlsConfig {
   /** PEM; null: no own CA. */
   caCertificate: string | null;
-  /** Where the server asks for its own certificate before it proves itself to an app; null: it cannot. */
-  tlsProofAddress: { host: string; port: number } | null;
+  /** Where the server asks for its own certificate before it proves itself to an app; null: it cannot. `guessed`: the
+   * address of the trusted proxy, not named by the operator (src/infra/ownLeaf.ts). */
+  tlsProofAddress: ProofAddress | null;
+  /** The operator said TLS_PROOF_ADDRESS=off: nothing is missing. */
+  tlsProofOff: boolean;
   /** SPKI SHA-256 (Base64) of the next TLS keys; the Android app accepts them silently once announced. */
   tlsNextSpki: string[];
 }
@@ -366,6 +370,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     jobDeadlineSec: int('JOB_DEADLINE_SEC', DEFAULT.jobDeadlineSec, 1, 86_400),
     caCertificate: text('CA_CERTIFICATE'),
     tlsProofAddress: proofAddress(env, basis, f),
+    tlsProofOff: env.TLS_PROOF_ADDRESS?.trim() === 'off',
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
     queryBudget: env.QUERY_BUDGET?.trim() === '1' || (nodeEnv === 'test' && env.QUERY_BUDGET?.trim() !== '0'),

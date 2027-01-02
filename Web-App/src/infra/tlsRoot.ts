@@ -18,6 +18,12 @@ export interface TlsState {
 
 const Z = processWide('tlsState', () => ({ v: null as { path: string; mtimeMs: number; state: TlsState } | null }));
 
+/** An SPKI SHA-256 as it is read aloud. @param hash the bytes, or their Base64 */
+export const spkiHex = (hash: Buffer | string) =>
+  (
+    (typeof hash === 'string' ? Buffer.from(hash, 'base64') : hash).toString('hex').toUpperCase().match(/../g) ?? []
+  ).join(':');
+
 /** @internal only tests read it */
 export function tlsStatusFrom(pem: string): TlsState {
   const cert = new crypto.X509Certificate(pem);
@@ -25,7 +31,7 @@ export function tlsStatusFrom(pem: string): TlsState {
   const raw = crypto.createHash('sha256').update(spki).digest();
   return {
     fp: raw.toString('base64'),
-    fp_hex: (raw.toString('hex').toUpperCase().match(/../g) ?? []).join(':'),
+    fp_hex: spkiHex(raw),
     cert_sha256: cert.fingerprint256,
     subject: cert.subject,
     valid_until: new Date(cert.validTo).toISOString(),

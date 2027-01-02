@@ -36141,6 +36141,9 @@
           "fp_hex": {
             "type": "string"
           },
+          "leaf_hex": {
+            "type": "string"
+          },
           "cert_sha256": {
             "type": "string"
           },

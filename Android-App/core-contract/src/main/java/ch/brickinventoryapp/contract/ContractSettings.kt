@@ -136,6 +136,7 @@ public data class TlsState(
     @SerialName("pairing_available") val pairingAvailable: Boolean,
     @SerialName("fp") val fp: String?,
     @SerialName("fp_hex") val fpHex: String = "",
+    @SerialName("leaf_hex") val leafHex: String = "",
     @SerialName("cert_sha256") val certSha256: String = "",
     @SerialName("subject") val subject: String = "",
     @SerialName("valid_until") val validUntil: String = "",

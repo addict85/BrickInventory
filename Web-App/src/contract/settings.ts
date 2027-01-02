@@ -142,6 +142,8 @@ export const TlsState = z.looseObject({
   pairing_available: z.boolean(),
   fp: z.string().nullable(),
   fp_hex: z.string().optional(),
+  /** Under a public CA: the server's own key, which the app remembers and may ask to compare. */
+  leaf_hex: z.string().optional(),
   cert_sha256: z.string().optional(),
   subject: z.string().optional(),
   valid_until: time.optional(),
