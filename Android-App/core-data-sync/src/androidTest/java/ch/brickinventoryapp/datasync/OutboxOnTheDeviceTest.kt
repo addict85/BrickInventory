@@ -113,7 +113,7 @@ class OutboxOnTheDeviceTest {
             val store = testOfflineStore(room.stock, room.outbox, { "a" })
             val held = Reconcile(store, room.outbox, ServerSender(api, api, store, BrickJson, testSession)).held().first()
             assertEquals("the held edit survives reopening", 1, held.size)
-            assertEquals(EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW), held.single().mine)
+            assertEquals("the step alone, without price and condition", EntryValues(quantity = 4), held.single().mine)
         }
     }
 }
