@@ -59,6 +59,15 @@ if [ "$ASSETS" != "$ATTACHED" ]; then
   echo "::error::$SOURCE carries “${ASSETS:-nothing}” instead of exactly ${ATTACHED:-nothing}. Delete that release and set a new tag."
   exit 1
 fi
+# The name says nothing about the build: a rerun signs another APK of the same name, and the attestation is made for
+# that one. An older attachment would fail `gh attestation verify` at the user's.
+if [ -n "$ATTACHED" ]; then
+  KEPT=$(gh release download "$SOURCE" --pattern "$ATTACHED" --output - | sha256sum | cut -d' ' -f1)
+  if [ "$KEPT" != "$FOSS_SUM" ]; then
+    echo "::error::$ATTACHED at $SOURCE has SHA-256 $KEPT instead of $FOSS_SUM. Delete that release and set a new tag."
+    exit 1
+  fi
+fi
 {
   echo "## Release entry"
   echo ""
