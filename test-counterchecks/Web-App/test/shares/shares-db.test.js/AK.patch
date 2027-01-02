@@ -1,0 +1,16 @@
+Breaks: one address may use up every code of the hour
+Red: whoever has only the link cannot keep the invited person out
+
+diff --git a/Web-App/src/shares/guest.ts b/Web-App/src/shares/guest.ts
+index bc20583ae..a81f382e9 100644
+--- a/Web-App/src/shares/guest.ts
++++ b/Web-App/src/shares/guest.ts
+@@ -60,7 +60,7 @@ const CONFIRM_PER_ADDRESS = { max: 30, windowMin: 60 };
+ // Of one share, an address that never had the right code gets less than all codes of an hour and less than the tries
+ // of one code (CODE_ATTEMPTS, CODE_TTL_MS): whoever has the forwarded link but not the mailbox could otherwise keep
+ // the invited person out for as long as he likes.
+-const OPEN_PER_SHARE_AND_ADDRESS = { max: 3, windowMin: 60 };
++const OPEN_PER_SHARE_AND_ADDRESS = { max: 300, windowMin: 60 };
+ const CONFIRM_PER_SHARE_AND_ADDRESS = { max: 4, windowMin: 15 };
+ 
+ function refuseIfEnded(k: SharesContext, s: ShareRow): void {
