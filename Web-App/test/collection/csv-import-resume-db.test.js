@@ -73,9 +73,10 @@ test('an import across a restart', { concurrency: 1 }, async t => {
     );
     assert.equal(Number((await db.get('SELECT is_called::int AS v FROM import_resume_once')).v), 1, 'stopped in the row');
     await first.stop(5000);
+    const left = await db.get(`SELECT status FROM jobs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [uid]);
     const second = worker();
     try {
-      return await answer;
+      return { ...(await answer), leftAs: left.status };
     } finally {
       await second.stop();
       await db.pool.query(`DROP TRIGGER import_resume_probe ON ${table}`);
@@ -109,8 +110,7 @@ test('an import across a restart', { concurrency: 1 }, async t => {
         numbers.map(n => `${n} 2`),
       );
       assert.deepEqual([r.added, r.updated, r.errors], [ROWS, 0, 0], 'the report covers both halves');
-      const run = await db.get('SELECT attempts, status FROM jobs WHERE id = $1', [r.import_id]);
-      assert.equal(run.status, 'done');
+      assert.equal(r.leftAs, 'pending', 'the first worker left the rest to the second');
       const undone = await S.asAccount(uid, () => services.collection.undoCsvImport(uid, r.import_id));
       assert.equal(undone.removed, ROWS);
       assert.deepEqual(await quantities(kind.table, kind.column, `${kind.prefix}%`), []);
@@ -175,6 +175,7 @@ test('an import across a restart', { concurrency: 1 }, async t => {
   await t.test('a wanted list stops at the restart and reports what it wrote', async () => {
     const r = await acrossRestart('part_acquisitions', `NEW.part_number = '${parts[1]}'`, 'wanted_xml', input);
     assert.equal(r.aborted, true, JSON.stringify(r));
+    assert.equal(r.leftAs, 'done');
     assert.equal(r.created, 2);
     assert.deepEqual(await quantities('part_acquisitions', 'part_number', 'rsx%'), [`${parts[0]} 2`, `${parts[1]} 2`]);
   });
