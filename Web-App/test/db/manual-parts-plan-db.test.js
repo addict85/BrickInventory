@@ -51,6 +51,12 @@ test('the statistics find the manual parts without reading the set parts', { tim
      SELECT $1, 'mpm' || k, k % 5, 'manual' FROM generate_series(1, 20) k`,
     [id],
   );
+  // One of the manual parts is in a set as well, and one part only there: each counts once.
+  await db.run(
+    `INSERT INTO parts_summary (user_id, part_key, color_id, part_number, total_quantity)
+     VALUES ($1, 'mpm1', 1, 'mpm1', 4), ($1, 'mpp9', 9, 'mpp9', 3)`,
+    [id],
+  );
   await db.exec('ANALYZE parts');
 
   /** @type {[string, unknown[]][]} */
@@ -65,7 +71,7 @@ test('the statistics find the manual parts without reading the set parts', { tim
         : Reflect.get(target, name),
   });
   const stats = await _req('src/parts/repository/partsFacets.js').stats(recorder, [id], true);
-  assert.equal(stats.unique_parts, 20, 'the manual parts are counted');
+  assert.deepEqual([stats.unique_parts, stats.unique_colors, stats.total_parts], [21, 6, 7]);
   assert.equal(sent.length, 2);
   for (const [sql, params] of sent) {
     /** @type {any} */

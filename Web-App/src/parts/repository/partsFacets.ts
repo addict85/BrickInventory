@@ -141,17 +141,22 @@ export async function stats(db: DbInterface, uids: number[], fromSummary: boolea
   // Part types and colors count set parts AND individually logged parts, because the
   // list below shows both. The total stays without individual parts;
   // those are added as manual_parts (breakdown in the tile).
-  // Grouped per source before the union: the sorts then hold a few thousand kinds, not every row of a household.
-  const kinds = (column: 'part_number' | 'color_id') =>
-    `SELECT COUNT(${column})::int FROM (
-       SELECT ${column} FROM parts_summary WHERE user_id = ANY($1) GROUP BY ${column}
-       UNION SELECT ${column} FROM ${partsTable()} parts WHERE user_id = ANY($1) AND source = 'manual' GROUP BY ${column}) k`;
+  // One pass over the summary for both counts and the total: a household's holds more than a hundred thousand rows.
+  const kinds = (column: 'part_number' | 'color_id', byColor: 0 | 1) =>
+    `SELECT COUNT(${column})::int FROM (SELECT ${column} FROM held WHERE by_color = ${byColor}
+       UNION SELECT ${column} FROM individual) k`;
   const r = fromSummary
     ? await db.get<Raw>(
         `
-      SELECT (${kinds('part_number')}) AS unique_parts,
-             (${kinds('color_id')}) AS unique_colors,
-             (SELECT COALESCE(SUM(total_quantity), 0) FROM parts_summary WHERE user_id = ANY($1)) AS total_parts`,
+      WITH held AS MATERIALIZED (
+             SELECT GROUPING(part_number) AS by_color, part_number, color_id, SUM(total_quantity) AS quantity
+               FROM parts_summary WHERE user_id = ANY($1) GROUP BY GROUPING SETS ((part_number), (color_id))),
+           individual AS (
+             SELECT DISTINCT part_number, color_id FROM ${partsTable()} parts
+              WHERE user_id = ANY($1) AND source = 'manual')
+      SELECT (${kinds('part_number', 0)}) AS unique_parts,
+             (${kinds('color_id', 1)}) AS unique_colors,
+             (SELECT COALESCE(SUM(quantity), 0) FROM held WHERE by_color = 0) AS total_parts`,
         [uids],
       )
     : await db.get<Raw>(
