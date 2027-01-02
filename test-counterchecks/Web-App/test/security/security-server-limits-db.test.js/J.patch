@@ -1,0 +1,16 @@
+Breaks: an answer that went out before the body keeps its connection
+Red: slow headers and bodies do not hold the server
+
+diff --git a/Web-App/src/http/bodyDeadline.ts b/Web-App/src/http/bodyDeadline.ts
+index 934f41187..67b22a279 100644
+--- a/Web-App/src/http/bodyDeadline.ts
++++ b/Web-App/src/http/bodyDeadline.ts
+@@ -13,7 +13,7 @@ export function bodyDeadline(req: Request, res: Response, next: NextFunction): v
+   const clock = setTimeout(() => {
+     if (req.complete || req.socket.destroyed) return;
+     // An answer that did not wait for the body (404, 401) leaves the connection waiting for the rest of it.
+-    if (res.headersSent) return void req.socket.destroy();
++    if (res.headersSent) return;
+     res.setHeader('Connection', 'close');
+     sendError(req, res, 'request_timeout', 'request_too_slow');
+   }, BODY_DEADLINE_MS);

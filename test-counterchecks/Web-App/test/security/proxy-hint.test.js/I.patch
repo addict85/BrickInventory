@@ -1,0 +1,16 @@
+Breaks: the gateway as TRUST_PROXY starts without a word
+Red: TRUST_PROXY with the gateway refuses the start unless confirmed
+
+diff --git a/Web-App/src/infra/configChecks.ts b/Web-App/src/infra/configChecks.ts
+index 8272a0885..b62cf28e7 100644
+--- a/Web-App/src/infra/configChecks.ts
++++ b/Web-App/src/infra/configChecks.ts
+@@ -189,7 +189,7 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined, gatewa
+         '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
+         'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
+     });
+-  if (trustsGateway(env.TRUST_PROXY, env.PROXY_NETWORK_CONFIRMED?.trim() === '1', gateway))
++  if (false && trustsGateway(env.TRUST_PROXY, env.PROXY_NETWORK_CONFIRMED?.trim() === '1', gateway))
+     off.push({
+       name: 'TRUST_PROXY',
+       risk:

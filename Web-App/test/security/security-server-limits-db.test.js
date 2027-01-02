@@ -208,6 +208,8 @@ test('server limits: slow requests, error texts, foreign hosts', {
       ),
     }));
     const all = [without, ...elsewhere.map(e => e.c)];
+    // A byte now and then keeps Node's own idle limit from ending the connection.
+    const drip = setInterval(() => elsewhere.forEach(e => e.c.closed === null && e.c.socket.write(' ')), 2_000);
     try {
       for (const end = Date.now() + 14_000; all.some(c => c.closed === null) && Date.now() < end; ) await sleep(200);
       for (const { path, c } of elsewhere)
@@ -228,6 +230,7 @@ test('server limits: slow requests, error texts, foreign hosts', {
       const r = await fetch(`${basis}/api/v2/health/live`);
       assert.equal(r.status, 200);
     } finally {
+      clearInterval(drip);
       for (const v of [head, withIt, ...all]) v.socket.destroy();
     }
   });
