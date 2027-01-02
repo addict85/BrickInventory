@@ -142,8 +142,8 @@ function deviceOffline() {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-/** Offline the worker only holds the signed-out start page: collection data is not kept on the device
- * (a shared or lost device would hand it out unencrypted), so the card says so instead of an empty app. */
+/** Without the server the session cannot be checked, and no list may show before it is: the copies the worker keeps
+ * for an open app (src/profile/serviceWorker.ts) could be another account's. The card says so. */
 function deviceOfflineTexts() {
   return { title: tText('startup.device_offline_title'), text: tText('startup.device_offline_text') };
 }

@@ -1,6 +1,6 @@
 import { tText } from '../../i18n.js';
 import { loggedInAccount } from '../core/state.js';
-import { byId, ico, phoneWidth, setHtml } from './dom.js';
+import { byId, ico, phoneWidth, queryAll, setHtml } from './dom.js';
 import { viewState } from '../core/view-state.js';
 
 // Toasts: short messages at the bottom of the screen. Identical messages count instead of stacking, so that a repeated
@@ -178,12 +178,29 @@ function countAgain(same) {
   startDeadline(same);
 }
 
+/** Over a dialog the toasts hang from the top, where a phone shows the dialog's title and ✕: they go below its head,
+ * unless that hides the focused control. Only a variable: the rule in mobile.css ends with the dialog.
+ * @param {HTMLElement} c */
+function belowDialogHead(c) {
+  c.style.removeProperty('--toasts-top');
+  const head = queryAll('.ovl.open').at(-1)?.querySelector('.mhd');
+  if (!head || !phoneWidth() || !c.children.length) return;
+  const t = c.getBoundingClientRect(),
+    h = head.getBoundingClientRect();
+  if (h.top >= t.bottom || h.bottom <= t.top) return;
+  const top = h.bottom + 8;
+  const f = c.contains(document.activeElement) ? null : document.activeElement?.getBoundingClientRect();
+  if (f && f.height && f.top < top + t.height && f.bottom > top && !head.contains(document.activeElement)) return;
+  c.style.setProperty('--toasts-top', `${Math.round(top)}px`);
+}
+
 /** On a phone the toasts move to the top while they would cover the focused control; measured at the
  * bottom position so the choice does not flip-flop. */
 function placeToasts() {
   const c = byId('toasts');
   if (!c) return;
   c.classList.remove('toasts-top');
+  belowDialogHead(c);
   const focus = document.activeElement;
   if (!c.children.length || !focus || focus === document.body || c.contains(focus)) return;
   if (!phoneWidth()) return;

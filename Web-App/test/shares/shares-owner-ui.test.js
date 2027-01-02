@@ -25,6 +25,7 @@
  *      no default button, pressEnter() clicks nothing)
  *   K  (02.01.2027) class admin-only and hidden removed from .operator-details in views/shares/shares.html → red:
  *      “without mail … (user)”
+ *   L  (02.01.2027) loadShares() without hiding the form → red: both “without mail …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -72,6 +73,7 @@ for (const admin of [true, false])
     const { w, d } = await shares(admin ? {} : { '/v2/auth/me': USER }, { mail: false });
     try {
       assert.equal(d.getElementById('shares-form').disabled, true);
+      assert.equal(d.getElementById('shares-form').hidden, true, 'a long form nobody can send');
       assert.equal(d.getElementById('shares-mail-missing').hidden, false);
       assert.equal(
         d.querySelector('#shares-mail-missing .operator-details').hidden,

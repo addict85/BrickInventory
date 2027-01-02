@@ -26,9 +26,10 @@ async function loadShares() {
   if (list && !list.childElementCount) frameLoading(list, { kind: 'rows', count: 2 });
   const d = await api('GET', '/v2/shares');
   if (frameFailed(list, d, { again: 'loadShares', keep: !list?.querySelector('.skeleton-list') })) return;
-  // Without mail the code cannot reach the guest: the form stays, but disabled and explained.
+  // Without mail the code cannot reach the guest: a long form nobody can send gives way to the explanation.
   byId('shares-mail-missing').hidden = d.mail_ready;
   byId('shares-form').disabled = !d.mail_ready;
+  byId('shares-form').hidden = !d.mail_ready;
   for (const o of document.querySelectorAll('#share-days option'))
     o.textContent = tText('shares.days', { n: o.getAttribute('value') });
   renderShares(d.shares ?? []);

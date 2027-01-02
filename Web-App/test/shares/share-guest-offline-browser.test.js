@@ -5,7 +5,8 @@
  *
  * Counter-checks (02.01.2027, each alone, bundle rebuilt):
  *   A  share-main.js without offlineStart() → red: “a reload without a network …” (no worker)
- *   B  shareWorker.ts without the chunks of share-precache.json → red: the same test (the page stays at loading)
+ *   B  shareWorker.ts without the chunks of share-precache.json → red: the same test (no chunk kept; the browser's own
+ *      cache hides it here, a phone may have dropped it)
  *   C  shareWorkerText() ignoring its switch → red: “SERVICE_WORKER=0 …”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -72,8 +73,8 @@ test('the guest page without a network', { concurrency: 1, timeout: 240_000 }, a
       assert.equal(await b.evaluate(`document.getElementById('share-unreachable-title').checkVisibility()`), true);
       const kept = await b.evaluate(`(async () => { const all = [];
         for (const k of (await caches.keys()).filter(n => n.startsWith('bim-share-'))) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname);
-        return { page: all.includes('/share'), data: all.filter(p => p.startsWith('/api') || p.startsWith('/images')) }; })()`);
-      assert.deepEqual(kept, { page: true, data: [] }, 'nothing of the share itself is kept');
+        return { page: all.includes('/share'), chunks: all.some(p => p.startsWith('/js/chunks/share-')), data: all.filter(p => p.startsWith('/api') || p.startsWith('/images')) }; })()`);
+      assert.deepEqual(kept, { page: true, chunks: true, data: [] }, 'nothing of the share itself is kept');
     } finally {
       await b.tab('Network.emulateNetworkConditions', { ...OFFLINE, offline: false });
       await b.send('Network.emulateNetworkConditions', { ...OFFLINE, offline: false }, sessionId).catch(() => {});
