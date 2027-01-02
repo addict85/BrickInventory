@@ -1311,7 +1311,7 @@ L2 measures where account data lies (sec17 B-N11):
 - **First contact and a new server key under a public CA** (review
   476e4a4, M1; in-depth review A-S-5): on every Android version only with a confirmation
   from a second source — the web app's QR code from the signed-in screen (certificate code
-  under Settings → Server certificate or a sign-in code with `leaf`, both over all
+  in the menu under the name → Android app → Server certificate or a sign-in code with `leaf`, both over all
   32 bytes) or the typed-in fingerprint (last 32 hex characters). When pairing with
   a code whose `fp` the app does not know yet, a short comparison is enough: after the scan the app draws
   six random digits, and the web app answers for its own key with

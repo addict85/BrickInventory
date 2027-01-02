@@ -90,10 +90,11 @@ Dateien: `auth/KeyBinding.kt`, `dataremote/account/StepBindingImpl.kt`,
 
 **Ein OkHttp-Stack.** Ausserhalb von core-data-remote und core-data-share kein eigener `OkHttpClient.Builder()`: Er
 liefe am Wächter vorbei (Token, Klartext-Verbot, 401). Abweichende Zeiten über `newBuilder()`
-des injizierten Clients (so die Bild- und Strom-Clients in core-data). core-data-remote baut zwei Grundlagen: Server
-(mit Wächter) und Entwertung (ohne Wächter, mit dem Token des Auftrags); core-data-share die dritte, Gast-Freigabe
+des injizierten Clients (so die Bild- und Strom-Clients in core-data). core-data-remote baut drei Grundlagen: Server
+(mit Wächter), Entwertung (ohne Wächter, mit dem Token des Auftrags) und der Nachweis des Servers (ohne Wächter, nennt
+das Token nur als Hash, sechs Sekunden); core-data-share die vierte, Gast-Freigabe
 (ohne Wächter und ohne Token, eigener Pin je Host, mit den TLS-Regeln von core-data-remote).
-Dateien: `finances/ui/pdf/InstructionLoader.kt`, `dataremote/client/ServerClient.kt`, `datashare/ShareClients.kt` · Test: `InstructionDownloadTest`
+Dateien: `finances/ui/pdf/InstructionLoader.kt`, `dataremote/client/ServerClient.kt`, `dataremote/client/ServerProofClient.kt`, `datashare/ShareClients.kt` · Test: `InstructionDownloadTest`
 
 **Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.

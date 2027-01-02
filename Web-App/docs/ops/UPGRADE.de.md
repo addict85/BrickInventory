@@ -429,9 +429,9 @@ openssl x509 -in data/root-ca.crt -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
 ```
 
-Derselbe Wert steht in der Web-App unter Einstellungen → Sicherheit und als
-`fp` im QR-Code. Die Android-App pinnt ihn und braucht keine Installation im
-System.
+Derselbe Wert steht in der Web-App im Menü unter dem Namen → Android-App →
+Server-Zertifikat und als `fp` im QR-Code. Die Android-App pinnt ihn und braucht keine
+Installation im System.
 
 <a id="schluessel-behalten"></a>
 **Schlüssel behalten:** Unter einer öffentlichen CA pinnt die Android-App den Schlüssel des Zertifikats. Der Proxy soll
