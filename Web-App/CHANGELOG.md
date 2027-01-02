@@ -23,6 +23,15 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Security
+
+- **May need a step by hand:** production refuses to start if `TRUST_PROXY` names the Docker gateway or `METRICS_TOKEN` is shorter than 24 characters ([UPGRADE](docs/ops/UPGRADE.md#gateway-und-metrik-token)).
+- Importing the settings file asks for the password or a passkey ([UPGRADE](docs/ops/UPGRADE.md#einstellungen-import-step-up)).
+- Somebody with a share link can no longer use up the invited person's codes from one address.
+- Every request body must arrive within 10 seconds until the sign-in is known, also on paths that do not exist; the exchange rates of the ECB unpack to at most 64 MiB, and a discarded answer of another server ends its connection.
+- The voucher export names unreadable cards by their id instead of a card number in a response header.
+- At most two voucher documents per account are processed at a time, and a database that does not answer for the limits per account no longer holds requests.
+
 ### Changed
 
 - PostgreSQL follows the official tag `postgres:18-alpine` instead of a fixed digest: `docker compose pull` brings its fixes without a new release ([UPGRADE](docs/ops/UPGRADE.md#postgres-image)).
@@ -30,6 +39,14 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 ### Removed
 
 - The image `brickinventory-postgres` is no longer built. Only an own `compose.yaml` from before 2.7.0 still used it; `check-image.sh` refuses such a file and says what to do ([UPGRADE](docs/ops/UPGRADE.md#eigenes-postgres-image)).
+
+### Fixed
+
+- The Android app no longer asks on every device after a certificate renewed with a new key: the server proves it by looking at your reverse proxy (`PROXY_IP`, port 443) without a setting. Whoever ends TLS elsewhere finds the step in a table ([UPGRADE](docs/ops/UPGRADE.md#schluessel-behalten)).
+- The QR code names the server's key also where the router does not lead the public name back inside, and the page of the app shows the key and the check code under a public certificate too.
+- Footer and link hint of a mail come in the language of the recipient.
+- A guest opens the details of every shared set, not only of those among the first hits.
+- Old names of settings in `.env` reach the server again when Compose starts it.
 
 ## [2.7.0] - 2027-01-01
 

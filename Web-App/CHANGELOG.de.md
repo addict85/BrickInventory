@@ -23,6 +23,15 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Sicherheit
+
+- **Verlangt vielleicht einen Handgriff:** Der Betrieb verweigert den Start, wenn `TRUST_PROXY` das Docker-Gateway nennt oder `METRICS_TOKEN` kürzer als 24 Zeichen ist ([UPGRADE](docs/ops/UPGRADE.de.md#gateway-und-metrik-token)).
+- Der Import der Einstellungsdatei verlangt Passwort oder Passkey ([UPGRADE](docs/ops/UPGRADE.de.md#einstellungen-import-step-up)).
+- Wer einen Freigabe-Link hat, kann von einer Adresse aus nicht mehr die Codes der eingeladenen Person aufbrauchen.
+- Jeder Rumpf einer Anfrage muss innert 10 Sekunden da sein, bis die Anmeldung feststeht, auch auf Pfaden, die es nicht gibt; die Wechselkurse der EZB entpacken sich auf höchstens 64 MiB, und eine verworfene Antwort eines fremden Servers beendet ihre Verbindung.
+- Der Gutschein-Export nennt unlesbare Karten im Antwortkopf mit ihrer Kennung statt mit einer Kartennummer.
+- Je Konto werden höchstens zwei Gutschein-Dokumente zugleich verarbeitet, und eine Datenbank, die für die Grenzen je Konto nicht antwortet, hält keine Anfragen mehr fest.
+
 ### Geändert
 
 - PostgreSQL folgt dem offiziellen Tag `postgres:18-alpine` statt einem festen Digest: `docker compose pull` holt dessen Korrekturen ohne neues Release ([UPGRADE](docs/ops/UPGRADE.de.md#postgres-image)).
@@ -30,6 +39,14 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 ### Entfernt
 
 - Das Image `brickinventory-postgres` wird nicht mehr gebaut. Nur eine eigene `compose.yaml` von vor 2.7.0 nutzte es noch; `check-image.sh` lehnt eine solche Datei ab und sagt, was zu tun ist ([UPGRADE](docs/ops/UPGRADE.de.md#eigenes-postgres-image)).
+
+### Behoben
+
+- Die Android-App fragt nicht mehr auf jedem Gerät nach, wenn ein Zertifikat mit neuem Schlüssel erneuert wurde: Der Server weist ihn aus, indem er bei deinem Reverse-Proxy nachschaut (`PROXY_IP`, Port 443), ohne Einstellung. Wer TLS anderswo enden lässt, findet den Handgriff in einer Tabelle ([UPGRADE](docs/ops/UPGRADE.de.md#schluessel-behalten)).
+- Der QR-Code nennt den Schlüssel des Servers auch dort, wo der Router den öffentlichen Namen nicht wieder nach innen führt, und die Seite der App zeigt Schlüssel und Prüfcode auch unter einem öffentlichen Zertifikat.
+- Fusszeile und Link-Hinweis einer Mail kommen in der Sprache der Empfängerin oder des Empfängers.
+- Ein Gast öffnet die Einzelheiten jedes freigegebenen Sets, nicht nur der ersten Treffer.
+- Alte Namen von Einstellungen in `.env` erreichen den Server wieder, wenn Compose ihn startet.
 
 ## [2.7.0] - 2027-01-01
 

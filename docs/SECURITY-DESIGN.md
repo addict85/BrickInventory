@@ -267,13 +267,15 @@ sets both the same way.
   argon2 once and bcrypt once (at the highest old cost factor, against the
   real hash and a placeholder of the other kind): otherwise the
   response time would reveal dormant accounts with an old hash — `login-time-equal-db`.
-- Slow clients do not hold the app: headers must arrive within 15 s, the whole request within 5 min (uploads), a body
-  without sign-in within 10 s (otherwise 408 `request_too_slow`): `src/infra/httpDeadlines.ts`,
-  `bodyDeadline` in `src/account/http/requestLimits.ts` — `security-server-limits-db`.
+- Slow clients do not hold the app: headers must arrive within 15 s, the whole request within 5 min (uploads), every body within
+  10 s until the sign-in is known, on unknown paths and for CSP reports too (otherwise 408 `request_too_slow`):
+  `src/infra/httpDeadlines.ts`, `src/http/bodyDeadline.ts` — `security-server-limits-db`.
 - With a certificate authority of the operator's own the app pins the SPKI fingerprint of its root from the QR code
   (`fp`); the server reads it from `CA_CERTIFICATE`: `src/infra/tlsRoot.ts`, `routes/auth.ts` — `tls-root-db`.
 - In addition, the QR code (optionally) carries `leaf`, the SPKI fingerprint of the
-  certificate the server shows under its own address. The server
+  certificate the server shows: asked at `TLS_PROOF_ADDRESS` or the trusted proxy, because many routers do not lead
+  the public name back inside, otherwise under that name (`shownLeaf()` in `src/infra/ownLeaf.ts`). The page of the app
+  shows the same key under a public CA to read and compare. The server
   includes it only if the chain holds against the public roots or the
   internal CA; otherwise the field is missing. The app
   compares it at the first contact and aborts on a mismatch
@@ -292,9 +294,14 @@ sets both the same way.
     `brickinventory-server-proof:v1`, nonce, host, port and that fingerprint. Host, port and fingerprint are the
     server's own (`APP_BASE_URL`, its certificate) and never come from the request; an app that uses another
     address does not accept the proof.
-  - The server looks up its certificate at the machine that ends TLS (`TLS_PROOF_ADDRESS`), never under the public name: whoever controls that name's DNS holds a valid
-    certificate and would answer there too, and the server would vouch for them. Without a known address there is
-    no proof (503).
+  - The server looks up its certificate at the machine that ends TLS (`TLS_PROOF_ADDRESS`), never under the public
+    name: whoever controls that name's DNS holds a valid certificate and would answer there too, and the server would
+    vouch for them. Without a value it asks the one address of `TRUST_PROXY` on port 443 (`provenLeaf()` in
+    `src/infra/ownLeaf.ts`): the server already believes this machine about every client. Such a guess may have a tunnel
+    or CDN in front, whose key the app sees instead, and a proof for ours would block the app for good. So the public
+    name has a veto there, never a vote: if it shows another key, there is no proof. Whoever controls DNS can thus only
+    take the proof away, which leaves the question on the device. Without a known address there is no proof either
+    (503); the setup check names that, and the log the first refusal.
   - The database computes the HMAC (`sys_token_server_proof`) over this fixed layout only, so K still never reaches
     the web process. An unknown, expired, revoked or locked access is answered the same way under a key nobody
     knows; content and work are the same. Asking changes nothing: it does not end the overlap of a swapped token.
@@ -683,7 +690,9 @@ sets both the same way.
 
 ### Origin of the client address (1)
 - `TRUST_PROXY` trusts only explicitly named addresses or small
-  networks; default loopback, `docker`/`true`/hop counts refuse the start:
+  networks; default loopback, `docker`/`true`/hop counts refuse the start. So does the gateway of the Docker network
+  (found in the container's default route), unless `PROTECTION_OFF_CONFIRMED` names `TRUST_PROXY`: every client of a
+  published port arrives from there and could state any address, past each lock per address:
   `src/infra/proxyTrust.ts` — `login-lock-db`, `proxy-hint`, `start-bans`.
 - `compose.yaml`: fixed network `172.28.73.0/24`; a reverse proxy gets
   a fixed address in it, and exactly that one is in `TRUST_PROXY` — `compose-hardening`.
@@ -760,14 +769,23 @@ sets both the same way.
 - At most 2 uploads, one voucher PDF and 6 event streams at the same time per account, across all
   web processes: every slot is an advisory lock on a separate connection per process
   (`src/http/accountLimit.ts`); a crashed process releases its slots with the connection —
-  `upload-limit-db`, `account-slots-shared-db`.
+  `upload-limit-db`, `account-slots-shared-db`. That connection gives up after five seconds without an answer; the
+  request then ends with 503 `server_busy` instead of waiting, or blaming the account.
+- What a foreign server makes this one receive is bounded too: a redirect or an unused answer ends its connection
+  (`src/infra/fetch.ts`), and the archive of the ECB unpacks to at most 64 MiB, off the main thread
+  (`src/finances/exchangeRates.ts`) — `fetch-helper`, `clients-background`.
+- `/metrics` counts no failed attempts, so a `METRICS_TOKEN` of fewer than 24 characters refuses the start unless
+  `PROTECTION_OFF_CONFIRMED` names it — `protection-off`.
+- Importing the settings file takes a fresh proof (password or passkey) like every other step of an administrator that
+  changes addresses and keys: a session left open could otherwise replace the mail server — `step-protection-db`.
 - The API reads only JSON bodies (no `urlencoded` parser): a form of a foreign page that can be
   submitted without a CORS preflight arrives as an empty body (400) —
   `form-body-ignored-db`.
 - Voucher PDF at most 2 MB, read and exported in a process of its own (`src/vouchers/pdfProcess.ts`: no
   secrets, memory and time limit; Node's permission model lets it read only `dist`, `assets` and `node_modules`, no network
-  and no further process, so injected code cannot reach the data key the server's user may read), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts` —
-  `voucher-pdf-bomb-db`.
+  and no further process, so injected code cannot reach the data key the server's user may read), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts`.
+  At most two jobs per account wait or run there, counted until the work ends and not until the client leaves: one
+  account could otherwise fill the queue by cancelling — `voucher-pdf-bomb-db`.
 - Voucher PDFs encrypted; deleting an account removes uploads and
   vouchers: `src/vouchers/voucherFiles.ts` — `account-files-db`.
 
@@ -1017,7 +1035,8 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
   code nor session; only `POST /api/v2/share/open` does that. The response says the same for an
   unknown token as for a valid one.
 - **Throttles**: requesting a code 20/h per address and 5/h per share (no flooding of the mailbox via
-  a forwarded link), confirming 30/h per address (`src/throttle`, `rate_limit_attempts`).
+  a forwarded link), confirming 30/h per address; in addition per share **and** address 3 codes/h and 4 wrong codes in
+  15 minutes, forgotten after a right one, so that one stranger with the link cannot use up the guest's codes (`src/throttle`, `rate_limit_attempts`).
   Invitation mails (creation and “Send again” together) 10/h and 30/day per account, “Send again”
   additionally 3/day per share; otherwise the mail server would be a relay to freely chosen addresses
   (429 `too_many_requests`, `src/shares/owner.ts` — `shares-db`).
@@ -1311,7 +1330,7 @@ L2 measures where account data lies (sec17 B-N11):
 - **First contact and a new server key under a public CA** (review
   476e4a4, M1; in-depth review A-S-5): on every Android version only with a confirmation
   from a second source — the web app's QR code from the signed-in screen (certificate code
-  under Settings → Server certificate or a sign-in code with `leaf`, both over all
+  under Android app → Server certificate or a sign-in code with `leaf`, both over all
   32 bytes) or the typed-in fingerprint (last 32 hex characters). When pairing with
   a code whose `fp` the app does not know yet, a short comparison is enough: after the scan the app draws
   six random digits, and the web app answers for its own key with
@@ -1390,6 +1409,9 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   (forwarded mail including the code, shared mailbox, taken-over account) sees the
   shared areas until revocation or expiry. The access log and “Devices” in the
   list show the owner new devices; the share is read-only.
+- **Share: the guest shut out**: whoever has the link and several addresses can still use up the five codes per hour or
+  the five attempts of a code, and the invited person waits. Nothing is opened that way. “Send again” makes a new link
+  and ends the old one.
 - **Share: server on the internet**: so that guests can open from outside, the server must be reachable under
   `APP_BASE_URL` from the internet. Sign-in and API are then reachable from there as well;
   the throttles, the second factor and `TRUST_PROXY` (operation) then act as
@@ -1419,8 +1441,8 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   it (a decrypted backup, for instance) and also redirects the connection with a valid certificate for the name can
   prove themselves to the app and then receives its token. Before, the dialog stood in the way. After such a
   theft revoke the app accesses; a new sign-in makes a new key.
-- **Server proof and the inside of the network**: the proof trusts whoever answers at `TLS_PROOF_ADDRESS`. In the
-  Docker network of `compose.yaml` that is the fixed address of the reverse proxy. An address the operator names must not lead over a
+- **Server proof and the inside of the network**: the proof trusts whoever answers at `TLS_PROOF_ADDRESS`, without a value
+  at the address in `TRUST_PROXY`. In the Docker network of `compose.yaml` that is the fixed address of the reverse proxy. An address the operator names must not lead over a
   network others can redirect, and it must be the machine whose certificate the app sees, or the app reports another
   server.
 - **Plain text**: whoever publishes port 3000 again sends
