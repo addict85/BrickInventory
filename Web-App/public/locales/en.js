@@ -1029,7 +1029,11 @@ window.I18N_EN = {
   'pl.empty_text':
     'Parts lists come from the Rebrickable catalogue, which the server loads regularly. If Rebrickable is not reachable or the key is missing (More → Server administration → Rebrickable API), the list stays empty. Try again later.',
   'pl.empty_error_title': 'The build list could not be loaded',
-  'pl.empty_error_text': 'The server reported an error while loading. Check the connection and try again.',
+  'pl.empty_error_text':
+    'The server could not fetch the parts list, for example because Rebrickable is not responding right now. Try again in a few minutes.',
+  'pl.empty_key_text_admin': 'The server has no Rebrickable key. Without one, no parts lists can be fetched.',
+  'pl.empty_key_text':
+    'The server has no Rebrickable key. Without one, no parts lists can be fetched. Ask the administrator to add it.',
   'pl.condition.any': 'Any',
   'pl.condition.new': 'New',
   'pl.condition.used': 'Used',

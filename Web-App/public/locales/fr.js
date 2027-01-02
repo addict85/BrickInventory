@@ -1008,7 +1008,12 @@ window.I18N_FR = {
   'pl.empty_text':
     'Les listes de pièces proviennent du catalogue Rebrickable, que le serveur charge régulièrement. Si Rebrickable n’est pas joignable ou si la clé manque (Plus → Administration du serveur → API Rebrickable), la liste reste vide. Réessaie plus tard.',
   'pl.empty_error_title': 'La liste de montage n’a pas pu être chargée',
-  'pl.empty_error_text': 'Le serveur a signalé une erreur lors du chargement. Vérifie la connexion et réessaie.',
+  'pl.empty_error_text':
+    'Le serveur n’a pas pu récupérer la liste de pièces, par exemple parce que Rebrickable ne répond pas en ce moment. Réessaie dans quelques minutes.',
+  'pl.empty_key_text_admin':
+    'Aucune clé Rebrickable n’est enregistrée sur le serveur. Sans elle, aucune liste de pièces ne peut être récupérée.',
+  'pl.empty_key_text':
+    'Aucune clé Rebrickable n’est enregistrée sur le serveur. Sans elle, aucune liste de pièces ne peut être récupérée. Demande à l’administrateur de l’ajouter.',
   'pl.condition.any': 'Indifférent',
   'pl.condition.new': 'Neuf',
   'pl.condition.used': 'Occasion',

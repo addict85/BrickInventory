@@ -1044,7 +1044,11 @@ window.I18N_DE = {
     'Die Teilelisten stammen aus dem Rebrickable-Katalog, den der Server regelmässig lädt. Ist Rebrickable nicht erreichbar oder fehlt der Schlüssel (Mehr → Server-Verwaltung → Rebrickable API), bleibt sie leer. Später erneut versuchen.',
   'pl.empty_error_title': 'Die Bauliste konnte nicht geladen werden',
   'pl.empty_error_text':
-    'Der Server hat beim Abruf einen Fehler gemeldet. Prüfe die Verbindung und versuche es erneut.',
+    'Der Server konnte die Teileliste nicht holen, zum Beispiel weil Rebrickable gerade nicht antwortet. Versuche es in ein paar Minuten erneut.',
+  'pl.empty_key_text_admin':
+    'Auf dem Server ist kein Rebrickable-Schlüssel eingetragen. Ohne ihn lassen sich keine Teilelisten holen.',
+  'pl.empty_key_text':
+    'Auf dem Server ist kein Rebrickable-Schlüssel eingetragen. Ohne ihn lassen sich keine Teilelisten holen. Bitte den Administrator, ihn einzutragen.',
   'pl.condition.any': 'Beliebig',
   'pl.condition.new': 'Neuware',
   'pl.condition.used': 'Gebraucht',

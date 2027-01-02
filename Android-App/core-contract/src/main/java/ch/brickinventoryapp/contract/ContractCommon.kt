@@ -432,6 +432,7 @@ public data class PartsResponse(
     @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("changes_cursor") val changesCursor: String? = null,
     @SerialName("error") val error: String = "",
+    @SerialName("code") val code: String = "",
 )
 
 @Serializable

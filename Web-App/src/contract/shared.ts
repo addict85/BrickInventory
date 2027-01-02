@@ -313,6 +313,8 @@ export const SetPartsResponse = z.looseObject({
   page_size: z.number().int(),
   parts: z.array(SetPart),
   error: z.string().optional(),
+  /** With `error`: rebrickable_key_missing when the server has no key to ask with. */
+  code: z.string().optional(),
 });
 
 const UsingSet = z.looseObject({

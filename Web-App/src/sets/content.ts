@@ -119,7 +119,11 @@ async function partListForSet(k: SetsContext, setNum: string, enrich: (sn: strin
       // Nobody to ask: the parts stored when the set was imported still are its list.
       parts = (await catalogForSet(k, setNum)).filter(p => !p.is_spare);
       source = 'db';
-      if (!parts.length) return { parts: [], source: SOURCE_DISRUPTED, error: rb.error.reason, ...onePage(0) };
+      if (!parts.length) {
+        // Trying again never helps without a key: the page then names the remedy instead.
+        const code = (await k.externalSources.sources.getRbKey()) ? {} : { code: 'rebrickable_key_missing' };
+        return { parts: [], source: SOURCE_DISRUPTED, error: rb.error.reason, ...code, ...onePage(0) };
+      }
     }
   }
   if (!parts.length) return { parts: [], source: 'not_found', ...onePage(0) };

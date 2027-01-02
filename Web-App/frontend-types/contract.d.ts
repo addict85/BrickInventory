@@ -3162,6 +3162,7 @@ export type SetPartsResponse = {
     [field: string]: unknown;
   }>;
   error?: string;
+  code?: string;
   [field: string]: unknown;
 };
 export type SetPriceResponse = {
