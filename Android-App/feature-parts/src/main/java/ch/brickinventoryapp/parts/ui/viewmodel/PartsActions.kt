@@ -4,10 +4,8 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.FigureOrder
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.parts.ui.PartsFilter
@@ -62,8 +60,6 @@ internal interface PartEditActions {
         partNumber: String,
         colorId: Int,
         quantity: Int,
-        unitPrice: Money?,
-        condition: Condition? = null,
         owner: Int? = null
     )
 
@@ -91,9 +87,6 @@ internal interface FiguresActions : SetItemActions {
     fun updateMinifig(
         figNumber: String,
         quantity: Int,
-        unitPrice: Money?,
-        blFigNumber: String? = null,
-        condition: Condition? = null,
         owner: Int? = null
     )
 

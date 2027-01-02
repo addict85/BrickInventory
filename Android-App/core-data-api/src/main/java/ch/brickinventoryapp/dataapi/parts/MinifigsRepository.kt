@@ -39,12 +39,10 @@ public interface MinifigsRepository {
         storage: String? = null
     ): Outcome<Recorded>
 
+    /** Only the quantity, like PartsRepository.updatePart. */
     public suspend fun updateMinifig(
         figNumber: String,
         quantity: Int,
-        unitPrice: Money?,
-        blFigNumber: String? = null,
-        condition: Condition? = null,
         owner: Int? = null,
     ): Outcome<Unit>
 

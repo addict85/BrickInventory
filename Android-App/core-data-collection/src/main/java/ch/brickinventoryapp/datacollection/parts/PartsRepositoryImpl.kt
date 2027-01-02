@@ -121,7 +121,12 @@ internal class PartsRepositoryImpl @Inject constructor(
     }
 
     /** A list without pages: the total is the length of the response. */
-    override suspend fun refreshManualParts(): Outcome<Unit> =
+    override suspend fun refreshManualParts(): Outcome<Unit> = refreshManualParts(retry)
+
+    /** After a write, one attempt: the person waits for it, and on failure the tab fetches the list when it is shown. */
+    private suspend fun reloadManualParts(): Outcome<Unit> = refreshManualParts(retry.atMost(1))
+
+    private suspend fun refreshManualParts(retry: RetryPolicy): Outcome<Unit> =
         store.refreshTagged(Slots.MANUAL_PARTS, { r -> r.parts.map { it.asView() } }, { it.parts.size }, retry) { _, tag ->
             api.getManualParts(null, null, null, tag = tag)
         }
@@ -155,10 +160,11 @@ internal class PartsRepositoryImpl @Inject constructor(
             }
 
     /** Set a part's storage location; an empty text deletes it. */
-    override suspend fun setPartStorage(partNumber: String, colorId: Int, location: String): Outcome<String?> =
-        store.caughtUp({ r -> FollowUp.PartLocation(partNumber, colorId, r.storage).takeIf { r.success } }) {
+    override suspend fun setPartStorage(partNumber: String, colorId: Int, location: String): Outcome<String?> = store.serialized {
+        store.caughtUp({ r -> FollowUp.PartLocation(partNumber, colorId, r.storage).takeIf { r.success } }, ::reloadManualParts) {
             safeCall { api.setPartStorage(partNumber, colorId, StorageRequest(storage = location)) }
-        }.promised({ it.success }) { it.storage }
+        }
+    }.promised({ it.success }) { it.storage }
 
     /**
      * Which storage locations are occupied. Without cache: the list is small and
@@ -195,10 +201,11 @@ internal class PartsRepositoryImpl @Inject constructor(
             safeCall { api.createLocation(StorageNameRequest(name = name)) }
         }.promised({ it.success }) { }
 
-    override suspend fun renameLocation(id: Int, old: String, name: String): Outcome<Unit> =
-        store.caughtUp({ r -> r.location?.takeIf { r.success }?.let { FollowUp.LocationRenamed(old, it.asView()) } }) {
+    override suspend fun renameLocation(id: Int, old: String, name: String): Outcome<Unit> = store.serialized {
+        store.caughtUp({ r -> r.location?.takeIf { r.success }?.let { FollowUp.LocationRenamed(old, it.asView()) } }, ::reloadManualParts) {
             safeCall { api.renameLocation(id, StorageNameRequest(name = name)) }
-        }.promised({ it.success }) { }
+        }
+    }.promised({ it.success }) { }
 
     override suspend fun deleteLocation(id: Int): Outcome<Unit> =
         store.caughtUp({ r -> FollowUp.LocationDeleted(id).takeIf { r.success } }) { safeCall { api.deleteLocation(id) } }
@@ -248,7 +255,7 @@ internal class PartsRepositoryImpl @Inject constructor(
         return store.write(
             Editing.RecordPart(entry),
             { AddPartResponse(success = true, action = "gepuffert", partNumber = partNumber) },
-            ::refreshManualParts
+            ::reloadManualParts
         ) { key ->
             safeCall { api.addPart(request, key) }
         }.promised({ it.success }) { Recorded(it.action == "added", it.partNumber, it.priceFromCondition) }
@@ -262,21 +269,14 @@ internal class PartsRepositoryImpl @Inject constructor(
         partNumber: String,
         colorId: Int,
         quantity: Int,
-        unitPrice: Money?,
-        condition: Condition?,
         owner: Int?
     ): Outcome<Unit> = store.serialized {
         // The base row and its version are read in the same turn as the write, so a second edit builds on the first.
         val row = manualRow(partNumber, colorId, owner)
-        val change = QuantityChange(
-            quantity = quantity,
-            step = row?.quantity?.let { quantity - it },
-            unitPrice = unitPrice,
-            condition = condition
-        )
+        val change = QuantityChange(quantity = quantity, step = row?.quantity?.let { quantity - it })
         val editing = Editing.EditPart(partNumber, colorId, change, owner, row?.version)
-        val r = store.write(editing, { GenericResponse(success = true) }, ::refreshManualParts) { key ->
-            store.directWithPrecondition(json, editing, Json::partConflict, ::refreshManualParts) {
+        val r = store.write(editing, { GenericResponse(success = true) }, ::reloadManualParts) { key ->
+            store.directWithPrecondition(json, editing, Json::partConflict, ::reloadManualParts) {
                 api.updatePart(partNumber, colorId, change.asRequest(), owner, key, ifMatch(editing.base))
             }
         }
@@ -287,8 +287,8 @@ internal class PartsRepositoryImpl @Inject constructor(
     /** Offline too: the part disappears from the list immediately, the server learns of it later. */
     override suspend fun deletePart(partNumber: String, colorId: Int, owner: Int?): Outcome<Unit> = store.serialized {
         val editing = Editing.DeletePart(partNumber, colorId, owner, manualRow(partNumber, colorId, owner)?.version)
-        store.write(editing, { GenericResponse(success = true) }, ::refreshManualParts) { key ->
-            store.directWithPrecondition(json, editing, Json::partConflict, ::refreshManualParts) {
+        store.write(editing, { GenericResponse(success = true) }, ::reloadManualParts) { key ->
+            store.directWithPrecondition(json, editing, Json::partConflict, ::reloadManualParts) {
                 api.deletePart(partNumber, colorId, owner, key, ifMatch(editing.base))
             }
         }.done()
@@ -323,14 +323,12 @@ internal class PartsRepositoryImpl @Inject constructor(
     ): Outcome<Unit> {
         val name = colorName.takeUnless { newColor == NO_COLOR }
         val hex = colorHex.takeUnless { newColor == NO_COLOR }
-        return store.caughtUp({ r -> FollowUp.PartColor(partNumber, colorId, newColor, name, hex, owner).takeIf { r.success } }) {
-            safeCall {
-                api.setPartColor(
-                    partNumber,
-                    colorId,
-                    PartColorRequest(colorId = newColor, colorName = name, colorHex = hex),
-                    owner
-                )
+        val effect = FollowUp.PartColor(partNumber, colorId, newColor, name, hex, owner)
+        return store.serialized {
+            store.caughtUp({ r -> effect.takeIf { r.success } }, ::reloadManualParts) {
+                safeCall {
+                    api.setPartColor(partNumber, colorId, PartColorRequest(colorId = newColor, colorName = name, colorHex = hex), owner)
+                }
             }
         }.promised({ it.success }) { }
     }

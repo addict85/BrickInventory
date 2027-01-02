@@ -10,7 +10,6 @@ import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.MissingParts
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.QuantityChange
@@ -39,14 +38,13 @@ import org.junit.Test
  * Counter-checks (run locally, each on its own):
  *   M kindAndAmount: SetMissing → null → red “every waiting edit names its kind and amount”
  *   kindAndAmount: EditFigure → FIGURE_DELETED → red “every waiting edit names its kind and amount”
- *   values(): EditFigure without blNumber → red “a held edit carries what it would set”
+ *   values(): DeleteFigure without `deleted` → red “a held edit carries what it would set”
  *   discard() without `outbox.remove(id)` → red “discarding a waiting edit removes it and reloads its list”
  *   scheduleLeftover() without the waiting check → red “leftovers are scheduled only when something waits”
  */
 class ReconcileListsTest {
 
     private val bench = OutboxBench()
-    private val price = Money(12_5000)
 
     private val editings = listOf(
         Editing.RecordSet(EntryRequest("10305-1", quantity = 2)) to (Kind.SET_ADDED to 2),
@@ -75,10 +73,8 @@ class ReconcileListsTest {
     @Test
     fun `a held edit carries what it would set`() = runBlocking {
         val edits = listOf(
-            Editing.EditPart("3001", 5, QuantityChange(4, unitPrice = price, condition = Condition.USED), null)
-                to EntryValues(4, price, Condition.USED),
-            Editing.EditFigure("sw0001", QuantityChange(2, unitPrice = price, condition = Condition.NEW, blNumber = "sw0001a"), null)
-                to EntryValues(2, price, Condition.NEW, "sw0001a"),
+            Editing.EditPart("3001", 5, QuantityChange(4), null) to EntryValues(4),
+            Editing.EditFigure("sw0001", QuantityChange(2), null) to EntryValues(2),
             Editing.DeletePart("3001", 5, null) to EntryValues(deleted = true),
             Editing.DeleteFigure("sw0001", null) to EntryValues(deleted = true),
             Editing.DeleteWantedItem("21330-1", Condition.NEW, null) to EntryValues(deleted = true),

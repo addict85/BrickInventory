@@ -27,6 +27,7 @@ import org.junit.Test
  *
  * Counter-checks (by hand):
  *   A  adoptVersion without the store write → red „a figure edit sends the change as a step and keeps the new version“;
+ *   F  `unit_price` of UpdateManualItemRequest sent as null again → red „a quantity step carries neither price nor condition“;
  *   B  updateMinifig computing `step` as `it - quantity` → red on the same test („quantity_delta“:2);
  *   C  addPart keeping the color name for NO_COLOR → red „a part without color sends no color“;
  *   D  getLocationStock sending an empty owner list as `owner=` → red „every read reaches its address“;
@@ -43,6 +44,9 @@ class PieceAddressesTest {
     private val figures = testMinifigsRepository(api, store)
     private val parts = testPartsRepository(api)
 
+    /** The body of the last entry; the list fetched after it has none. */
+    private fun added() = paths.bodyBytes.last { it.isNotEmpty() }
+
     @After
     fun tearDown() {
         paths.checkReadIn()
@@ -57,25 +61,34 @@ class PieceAddressesTest {
         assertTrue(paths.requests.containsAll(listOf("GET /api/v2/minifigs?source=set&changes=1", "GET /api/v2/minifigs/manual")))
         assertEquals(emptyList<Any>(), figures.observeMinifigs("").first().list)
 
-        assertTrue(figures.updateMinifig("sw0001", 3, Money(5000), null, Condition.USED, owner = 3) is Outcome.Success)
+        assertTrue(figures.updateMinifig("sw0001", 3, owner = 3) is Outcome.Success)
         assertEquals("PUT /api/v2/minifigs/sw0001?owner=3", paths.requests.last())
-        assertTrue(paths.bodyBytes.last(), "\"quantity\":3" in paths.bodyBytes.last() && "\"quantity_delta\":2" in paths.bodyBytes.last())
+        assertEquals("""{"quantity":3,"quantity_delta":2}""", paths.bodyBytes.last())
         assertEquals("v2", figures.observeManualMinifigs(null).first().list.single().version)
 
         assertTrue(figures.deleteMinifig("sw0001", 3) is Outcome.Success)
         assertEquals("DELETE /api/v2/minifigs/sw0001?owner=3", paths.requests.last())
     }
 
+    /** What is not in the body the server leaves alone; a null it would read as „clear“, a price as the newest purchase's. */
+    @Test
+    fun `a quantity step carries neither price nor condition`() = runBlocking {
+        bodies["/api/v2/parts/manual"] =
+            """{"success":true,"parts":[{"part_number":"3001","color_id":5,"quantity":4,"unit_price":9.0,"condition":"U","user_id":3}]}"""
+        val shelf = testPartsRepository(api, store)
+        assertTrue(shelf.refreshManualParts() is Outcome.Success)
+        assertTrue(shelf.updatePart("3001", 5, 3, owner = 3) is Outcome.Success)
+        assertEquals("PUT /api/v2/parts/3001/5?owner=3", paths.requests.last())
+        assertEquals("""{"quantity":3,"quantity_delta":-1}""", paths.bodyBytes.last())
+    }
+
     @Test
     fun `a part without color sends no color, a coloured one its name`() = runBlocking {
         bodies["/api/v2/parts"] = """{"success":true,"action":"added","part_number":"3001"}"""
         assertTrue(parts.addPart("3001", NO_COLOR, "Red", "C91A09", 2, null, null, null, "Box A") is Outcome.Success)
-        assertFalse(paths.bodyBytes.last(), "Red" in paths.bodyBytes.last() || "C91A09" in paths.bodyBytes.last())
+        assertFalse(added(), "Red" in added() || "C91A09" in added())
         parts.addPart("3001", 5, "Red", "C91A09", 2, Money(1000), Condition.NEW, 3, null)
-        assertTrue(
-            paths.bodyBytes.last(),
-            "\"color_name\":\"Red\"" in paths.bodyBytes.last() && "\"unit_price\":0.1" in paths.bodyBytes.last()
-        )
+        assertTrue(added(), "\"color_name\":\"Red\"" in added() && "\"unit_price\":0.1" in added())
         assertTrue(parts.deletePart("3001", 5, 3) is Outcome.Success)
         assertEquals("DELETE /api/v2/parts/3001/5?owner=3", paths.requests.last())
     }
@@ -123,7 +136,7 @@ class PieceAddressesTest {
         assertEquals("Regal", (shelves.setPartStorage("3001", 5, "Regal") as Outcome.Success).data)
         assertEquals(
             listOf("PUT /api/v2/storage/locations/5", "PUT /api/v2/storage/default", "PUT /api/v2/parts/3001/5/storage"),
-            paths.requests.takeLast(3),
+            paths.requests.filter { it.startsWith("PUT") },
         )
     }
 }

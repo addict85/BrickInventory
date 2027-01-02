@@ -321,8 +321,8 @@ internal class RoomOutbox @Inject constructor(
     private val stock get() = db.stock()
 
     override suspend fun rememberDiscarded(area: String, v: DiscardedItem) {
-        val content = json.encodeToString(DiscardedRow.serializer(), DiscardedRow(v.target, v.message, v.httpCode, v.unreadable))
-        remember(area, DISCARDED, v.id, content)
+        val row = DiscardedRow(v.target, v.message, v.httpCode, v.unreadable, v.alreadySent)
+        remember(area, DISCARDED, v.id, json.encodeToString(DiscardedRow.serializer(), row))
     }
 
     /** One row of an outbox [kind] in `stock`, behind the ones already there. */
@@ -333,7 +333,7 @@ internal class RoomOutbox @Inject constructor(
         stock.observe(area, DISCARDED).map { rows ->
             rows.mapNotNull { row ->
                 runCatching { json.decodeFromString(DiscardedRow.serializer(), row.content) }.getOrNull()
-                    ?.let { DiscardedItem(row.key, it.target, it.message, it.httpCode, it.unreadable) }
+                    ?.let { DiscardedItem(row.key, it.target, it.message, it.httpCode, it.unreadable, it.alreadySent) }
             }
         }.acrossDeviceLock(gate)
 
@@ -376,6 +376,7 @@ internal data class DiscardedRow(
     @SerialName("meldung") val message: String,
     val httpCode: Int? = null,
     @SerialName("unlesbar") val unreadable: Boolean = false,
+    @SerialName("already_sent") val alreadySent: Boolean = false,
 )
 
 /** The kind under which sets created from the outbox wait in `stock` until their tile is replaced. */

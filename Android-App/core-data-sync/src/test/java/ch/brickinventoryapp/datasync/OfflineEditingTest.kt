@@ -288,8 +288,8 @@ class OfflineEditingTest {
     fun `a quantity change on part and figure travels as quantity and step`() = runBlocking {
         parts.refreshParts()
         figures.refreshMinifigs()
-        assertTrue(parts.updatePart("3001", 5, quantity = 7, unitPrice = null) is Outcome.Success)
-        assertTrue(figures.updateMinifig("sw0001", quantity = 1, unitPrice = null) is Outcome.Success)
+        assertTrue(parts.updatePart("3001", 5, quantity = 7) is Outcome.Success)
+        assertTrue(figures.updateMinifig("sw0001", quantity = 1) is Outcome.Success)
         val part = s.requests.single { it.startsWith("PUT /api/v2/parts/3001/5") }
         assertTrue(part, "\"quantity\":7" in part && "\"quantity_delta\":2" in part)
         val figure = s.requests.single { it.startsWith("PUT /api/v2/minifigs/sw0001") }
@@ -306,8 +306,8 @@ class OfflineEditingTest {
         parts.refreshParts()
         figures.refreshMinifigs()
         s.offline = true
-        assertTrue(parts.updatePart("3001", 5, quantity = 7, unitPrice = null).let { it is Outcome.Success && it.buffered })
-        assertTrue(figures.updateMinifig("sw0001", quantity = 1, unitPrice = null).let { it is Outcome.Success && it.buffered })
+        assertTrue(parts.updatePart("3001", 5, quantity = 7).let { it is Outcome.Success && it.buffered })
+        assertTrue(figures.updateMinifig("sw0001", quantity = 1).let { it is Outcome.Success && it.buffered })
         s.codes["PUT /api/v2/parts/3001/5"] = 200 to """{"success":true,"version":"p2"}"""
         s.codes["PUT /api/v2/minifigs/sw0001"] = 200 to """{"success":true,"version":"f2"}"""
         s.offline = false

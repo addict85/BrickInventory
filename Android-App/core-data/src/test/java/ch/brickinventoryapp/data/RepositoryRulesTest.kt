@@ -159,16 +159,10 @@ class RepositoryRulesTest {
                 part.storage
             )
         )
-        val change = QuantityChange(
-            quantity = 3,
-            step = -1,
-            unitPrice = Money(5000),
-            condition = Condition.NEW,
-            blNumber = "sw0001"
-        ).asRequest()
+        // The JSON, not the object: a null that is written means „clear“ to the server.
         assertEquals(
-            listOf<Any?>(3, -1, 0.5, Condition.NEW, "sw0001"),
-            listOf(change.quantity, change.quantityDelta, change.unitPrice, change.condition, change.blFigNumber)
+            """{"quantity":3,"quantity_delta":-1}""",
+            BrickJson.encodeToString(QuantityChange(quantity = 3, step = -1).asRequest())
         )
         val totals = SetAggregate("75192-1", Condition.NEW, 2, 1, listOf(Condition.NEW, Condition.USED), 799.99, 650.5, 1300.0).asSummary()
         assertEquals(Money(799_9900), totals.highestPurchasePrice)

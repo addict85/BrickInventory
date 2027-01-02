@@ -11,9 +11,7 @@ import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -248,12 +246,10 @@ public class PartsViewModel @Inject constructor(
         partNumber: String,
         colorId: Int,
         quantity: Int,
-        unitPrice: Money?,
-        condition: Condition?,
         owner: Int?
     ): Unit =
         applyChangeTo(writes, messages, messages.text(R.string.vm_saved)) {
-            repo.updatePart(partNumber, colorId, quantity, unitPrice, condition, owner)
+            repo.updatePart(partNumber, colorId, quantity, owner)
         }
 
     override fun markPartForDeletion(partNumber: String, colorId: Int, owner: Int?, name: String): Unit =

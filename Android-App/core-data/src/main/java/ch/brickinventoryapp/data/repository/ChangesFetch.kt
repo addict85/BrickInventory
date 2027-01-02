@@ -4,6 +4,7 @@ import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.OfflineStore
+import ch.brickinventoryapp.offline.adoptSince
 
 /**
  * What the server changed since a cursor. [reset]: the cursor no longer applies, the list must come whole.
@@ -24,22 +25,15 @@ public suspend fun <T : Any> OfflineStore.refreshByChanges(
     retry: RetryPolicy,
     changes: suspend (since: String) -> Outcome<ListChanges<T>>,
     whole: suspend () -> Outcome<WholeList<T>>,
-): Outcome<Unit> {
-    val before = area() ?: return Outcome.Success(Unit)
-    val since = tags.changesCursor(domain, before)
-    if (since != null) {
-        val r = retry.retry { changes(since) }
-        if (r is Outcome.Failure) return r
-        val c = (r as Outcome.Success).data
-        val cursor = c.cursor
-        if (!c.reset && cursor != null) {
-            if (area() == before) adoptChanges(domain, c.changed, c.removed, cursor, before)
-            return Outcome.Success(Unit)
-        }
+): Outcome<Unit> = takenOver(domain) { before, writes ->
+    val held = tags.changesCursor(domain, before)
+    val feed = held?.let { retry.retry { changes(it) } }
+    if (feed is Outcome.Failure) return@takenOver feed
+    val c = (feed as? Outcome.Success)?.data?.takeIf { !it.reset }
+    val cursor = c?.cursor
+    if (c != null && cursor != null) {
+        Outcome.Success(area() != before || adoptChanges(domain, c.changed, c.removed, cursor, before, writes))
+    } else {
+        whole().mapData { area() != before || adoptSince(writes, domain, it.list, before, changesCursor = it.cursor) }
     }
-    val all = whole()
-    if (all is Outcome.Failure) return all
-    val w = (all as Outcome.Success).data
-    if (area() == before) adopt(domain, w.list, area = before, changesCursor = w.cursor)
-    return Outcome.Success(Unit)
 }

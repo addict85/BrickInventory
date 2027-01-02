@@ -1,0 +1,16 @@
+Counter-check S of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ServerSenderTest.kt
+Breaks: a reverse proxy's 404 counts as „no batch route“
+Red: a proxy's refusal is no verdict
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/ServerSender.kt
+@@ -61,7 +61,7 @@
+             // An older server without the route: the items go one by one. It says so in its own sentence; a 404 without
+             // one is the proxy's, and sending the items alone would only ask it once per item.
+             is Outcome.Failure.Server ->
+-                if (r.status == HTTP_NOT_FOUND && r.message.isNotBlank()) null else List(items.size) { SendOutcome.Later }
++                if (r.status == HTTP_NOT_FOUND) null else List(items.size) { SendOutcome.Later }
+             // No verdict on any item: a refused or lost batch must not discard edits the server never judged.
+             is Outcome.Failure -> List(items.size) { SendOutcome.Later }
+         }

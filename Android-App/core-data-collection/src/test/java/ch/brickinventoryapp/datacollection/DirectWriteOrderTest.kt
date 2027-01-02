@@ -8,7 +8,6 @@ import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.ManualPartView
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
@@ -93,8 +92,8 @@ class DirectWriteOrderTest {
         )
         val parts = testPartsRepository(api, store)
 
-        val first = async { parts.updatePart("3001", 5, 4, Money.from(1.5), Condition.NEW, null) }
-        val second = async { parts.updatePart("3001", 5, 5, Money.from(1.5), Condition.NEW, null) }
+        val first = async { parts.updatePart("3001", 5, 4) }
+        val second = async { parts.updatePart("3001", 5, 5) }
 
         assertTrue(first.await() is Outcome.Success)
         assertTrue("the second is no conflict against the device's own first edit", second.await() is Outcome.Success)

@@ -17,14 +17,15 @@ public interface OutboxState : OutboxRuns, UnsentStore {
     /**
      * An edit the server refused. Not a transient event: it lies in the
      * store until its hint has been shown. [target] names it for the hint („10001-1“);
-     * [unreadable]: no longer readable after an update, never sent.
+     * [unreadable]: no longer readable after an update, never sent; [alreadySent]: the server had taken it before.
      */
     public data class DiscardedChange(
         val id: String,
         val target: String,
         val message: String,
         val httpCode: Int?,
-        val unreadable: Boolean = false
+        val unreadable: Boolean = false,
+        val alreadySent: Boolean = false,
     )
 
     /**

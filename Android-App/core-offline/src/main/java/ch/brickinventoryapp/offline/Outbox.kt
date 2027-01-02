@@ -32,7 +32,8 @@ public data class OutboxItem(
 public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, StartedItems {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).
-     * [unreadable]: the item could no longer be read after an update and never went out.
+     * [unreadable]: the item could no longer be read after an update and never went out. [alreadySent]: the server
+     * had taken it before and cannot repeat its answer.
      */
     public data class DiscardedItem(
         val id: String,
@@ -40,6 +41,7 @@ public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, 
         val message: String,
         val httpCode: Int?,
         val unreadable: Boolean = false,
+        val alreadySent: Boolean = false,
     )
 
     /** Edits of the same [Editing.replaces] still waiting or held go: the new one carries everything they said. */

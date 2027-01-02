@@ -6,16 +6,12 @@ package ch.brickinventoryapp.model.domain
 public data class WantedRequest(val setNumber: String, val condition: Condition = Condition.NEW, val owner: Int? = null)
 
 /**
- * What is changed on a manual part or a figure. With [step] two devices add
+ * The new quantity of a manual part or a figure. With [step] two devices add
  * up (quantity_delta); a server without it takes [quantity], then the last one wins.
+ * Only the quantity: the server books a price or condition sent along on the newest remaining purchase, so a „−“
+ * that removed a purchase would overwrite the price of an older one. Both change on the purchase itself.
  */
-public data class QuantityChange(
-    val quantity: Int,
-    val step: Int? = null,
-    val unitPrice: Money? = null,
-    val condition: Condition? = null,
-    val blNumber: String? = null,
-)
+public data class QuantityChange(val quantity: Int, val step: Int? = null)
 
 /**
  * What a manual part or figure carries that an edit can overwrite — the own edit or the server's state
