@@ -139,6 +139,16 @@ export function insertInstruction(
   );
 }
 
+/** The rows of a set that comes back from the trash, as its entry held them. */
+export async function restoreInstructions(db: DbInterface, rows: Record<string, unknown>[]): Promise<void> {
+  const columns = 'id, user_id, set_number, url, description, local_path, downloaded_at, file_bytes';
+  await db.run(
+    `INSERT INTO instructions (${columns})
+     SELECT ${columns} FROM jsonb_populate_recordset(NULL::instructions, $1::jsonb)`,
+    [JSON.stringify(rows)],
+  );
+}
+
 /** The account's own uploads and voucher PDFs (migration 0290). */
 export async function uploadedBytes(db: DbInterface, uid: number): Promise<number> {
   return Number((await db.get<{ n: string }>('SELECT upload_bytes_own($1) AS n', [uid]))?.n ?? 0);
@@ -170,8 +180,4 @@ export function instructionPath(db: DbInterface, id: number, uid: number) {
 
 export function deleteInstructionRow(db: DbInterface, id: number, uid: number) {
   return db.run('DELETE FROM instructions WHERE id = $1 AND user_id = $2', [id, uid]);
-}
-
-export function instructionFileUsed(db: DbInterface, path: string) {
-  return db.get<Hit>('SELECT 1 AS ok FROM instructions WHERE local_path = $1 LIMIT 1', [path]);
 }

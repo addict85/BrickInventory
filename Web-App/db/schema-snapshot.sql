@@ -1639,6 +1639,7 @@ CREATE TABLE trash (
   label text,
   rows jsonb NOT NULL,
   deleted_at timestamp with time zone NOT NULL DEFAULT now(),
+  files jsonb,
   CONSTRAINT trash_pkey PRIMARY KEY (id),
   CONSTRAINT trash_type_check CHECK ((type = ANY (ARRAY['set'::text, 'teil'::text, 'figur'::text]))),
   CONSTRAINT trash_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -5106,6 +5107,9 @@ CREATE OR REPLACE FUNCTION upload_bytes_own(p_uid integer)
 AS $function$
   SELECT ((SELECT COALESCE(sum(i.file_bytes), 0) FROM instructions i
             WHERE i.user_id = p_uid AND i.local_path LIKE '/data/uploads/' || p_uid || '/%')
+        + (SELECT COALESCE(sum((f.value ->> 'bytes')::bigint), 0)
+             FROM trash t, jsonb_array_elements(t.files) f
+            WHERE t.user_id = p_uid AND f.value ->> 'path' LIKE '/data/uploads/' || p_uid || '/%')
         + (SELECT COALESCE(sum(v.pdf_bytes), 0) FROM vouchers v WHERE v.user_id = p_uid))::bigint
 $function$;
 
@@ -5115,9 +5119,25 @@ CREATE OR REPLACE FUNCTION upload_bytes_total()
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  SELECT ((SELECT COALESCE(sum(u.file_bytes), 0)
-             FROM (SELECT DISTINCT ON (i.local_path) i.file_bytes FROM instructions i
-                    WHERE i.local_path LIKE '/data/uploads/%' AND i.file_bytes IS NOT NULL
-                    ORDER BY i.local_path) u)
+  SELECT ((SELECT COALESCE(sum(u.bytes), 0)
+             FROM (SELECT DISTINCT ON (a.path) a.bytes
+                     FROM (SELECT i.local_path AS path, i.file_bytes AS bytes FROM instructions i
+                            WHERE i.local_path LIKE '/data/uploads/%'
+                           UNION ALL
+                           SELECT f.value ->> 'path', (f.value ->> 'bytes')::bigint
+                             FROM trash t, jsonb_array_elements(t.files) f) a
+                    WHERE a.bytes IS NOT NULL
+                    ORDER BY a.path) u)
         + (SELECT COALESCE(sum(v.pdf_bytes), 0) FROM vouchers v))::bigint
+$function$;
+
+CREATE OR REPLACE FUNCTION upload_file_used(p_path text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM instructions i WHERE i.local_path = p_path)
+      OR EXISTS (SELECT 1 FROM trash t
+                  WHERE t.files @> jsonb_build_array(jsonb_build_object('path', p_path)))
 $function$;

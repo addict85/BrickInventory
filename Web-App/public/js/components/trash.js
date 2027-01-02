@@ -2,12 +2,15 @@ import { genuine, registerActions } from '../core/registry.js';
 import { tText } from '../../i18n.js';
 import { colorName } from '../core/foreign-words.js';
 import { api } from '../generic/api.js';
-import { ico, byId, setHtml, queryOne } from '../generic/dom.js';
+import { ico, byId, insertHtml, reportHits, setHtml, queryOne } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { withStepUp } from '../generic/confirm-prompt.js';
 import { emit } from '../core/events.js';
+import { loadGuard } from '../core/load-guard.js';
+import { viewState } from '../core/view-state.js';
+import { listPager } from './list-pager.js';
 import { frameEmpty, frameFailed } from './view-frame.js';
 
 // Trash: the server keeps a snapshot on deletion (src/inventory/trash/trash.ts); shown, restored or removed here.
@@ -48,6 +51,57 @@ async function accountsNames() {
   );
 }
 
+const TRASH_PAGE_SIZE = 100;
+/** The most entries the server sends at once (src/inventory/trash/trash.ts). */
+const TRASH_AT_MOST = 500;
+const trashState = viewState(() => ({
+  /** Name per account for the rows of a further page. @type {Map<number, string>} */
+  accounts: new Map(),
+}));
+const trashGuard = loadGuard();
+/** @typedef {import('../../../frontend-types/contract').TrashEntry} TrashEntry */
+/** @param {TrashEntry[]} entries */
+const rows = entries => joinHtml(entries.map(e => row(e, trashState.accounts)));
+const query = () => byId('trash-search')?.value.trim() ?? '';
+
+/** @param {URLSearchParams} page @param {AbortSignal} signal */
+function requestTrash(page, signal) {
+  const p = new URLSearchParams(page);
+  if (query()) p.set('search', query());
+  return api('GET', `/v2/trash?${p}`, null, { signal });
+}
+
+const trashPager = listPager({
+  view: 'trash',
+  list: 'trash-list',
+  end: 'trash-end',
+  size: TRASH_PAGE_SIZE,
+  guard: trashGuard,
+  request: requestTrash,
+  entries: d => d.entries ?? [],
+  arrived: d => insertHtml(byId('trash-list'), 'beforeend', rows(d.entries ?? [])),
+  spinner: true,
+});
+
+/** How many there are in all: a full trash loads in pages, and its end is far down. @param {number} total */
+function showTotal(total) {
+  const searched = query();
+  const count = byId('trash-count');
+  if (count) {
+    count.hidden = !total;
+    count.textContent = tText(searched ? 'match.entries' : 'trash.total', { n: total });
+  }
+  if (searched) {
+    reportHits(total ? tText('match.entries', { n: total }) : tText('common.no_hits', { query: searched }));
+    return;
+  }
+  // "Empty the trash" clears every entry, so it only follows the whole list.
+  for (const id of ['trash-empty', 'trash-search-row']) {
+    const el = byId(id);
+    if (el) el.hidden = !total;
+  }
+}
+
 /** @param {string} [focusAfter] identifier of the entry just removed: the focus goes to its neighbor. */
 export async function loadTrash(focusAfter) {
   const list = byId('trash-list');
@@ -55,18 +109,41 @@ export async function loadTrash(focusAfter) {
   const before = focusAfter
     ? [...list.querySelectorAll('.pk-row')].findIndex(el => el.getAttribute('data-pk-id') === focusAfter)
     : -1;
-  const [d, accounts] = await Promise.all([api('GET', '/v2/trash'), accountsNames()]);
-  const empty = byId('trash-empty');
+  // After one entry left, the list comes back as long as it was, or the reader would lose the place.
+  const size =
+    before < 0 ? TRASH_PAGE_SIZE : Math.min(TRASH_AT_MOST, Math.max(TRASH_PAGE_SIZE, trashPager.state.shown));
+  trashGuard.start();
+  trashPager.reset();
+  const answer = await trashGuard.whenCurrent(
+    Promise.all([requestTrash(trashPager.nextPage(size), trashGuard.signal()), accountsNames()]),
+  );
+  if (!answer) return;
+  const [d, accounts] = answer;
   if (frameFailed(list, d, { again: 'loadTrash', title: tText('trash.load_error') })) return;
+  trashState.accounts = accounts;
   const entries = d.entries || [];
-  if (entries.length) setHtml(list, joinHtml(entries.map(e => row(e, accounts))));
+  if (entries.length) setHtml(list, rows(entries));
+  else if (query())
+    frameEmpty(list, { ico: 'search', title: tText('common.no_hits', { query: query() }), compact: true });
   else frameEmpty(list, { ico: 'delete', titleKey: 'trash.empty', compact: true });
-  if (empty) empty.hidden = !entries.length;
+  trashPager.took(d);
+  showTotal(d.total ?? entries.length);
+  trashPager.watch();
   if (before < 0) return;
-  const rows = list.querySelectorAll('.pk-row');
-  const neighbor = rows[Math.min(before, rows.length - 1)];
+  const shown = list.querySelectorAll('.pk-row');
+  const neighbor = shown[Math.min(before, shown.length - 1)];
   const next = neighbor?.querySelector('button') ?? list.querySelector('.voucher-empty');
   if (next instanceof HTMLElement) next.focus();
+}
+
+/** The field comes with the page's markup, after this file; debounced like the other lists' search. */
+export function wireTrashSearch() {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let clock;
+  byId('trash-search')?.addEventListener('input', () => {
+    clearTimeout(clock);
+    clock = setTimeout(() => loadTrash(), 250);
+  });
 }
 
 /** Reload everything a restore may have changed. */

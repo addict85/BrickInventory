@@ -7,9 +7,7 @@ import { mergeInstructions } from '../../instructions';
 import { findSetInScope } from '../addSet';
 import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
 import { failDomain, notFound } from '../../infra/errorTexts';
-import { inSystemContext } from '../../infra/accountContext';
 import * as repo from '../repository/setDetail';
-import { attempt, valueOr } from '../../infra/result';
 import type { SetsContext } from '../context';
 
 /** @param bytes the file's size: the row books it for the upload quota (migration 0252). */
@@ -52,26 +50,11 @@ export async function measureUploads(k: SetsContext): Promise<number> {
   return n;
 }
 
-/** The file stays as long as another row points to it. */
+/** The file stays as long as another row or a trash entry points to it. */
 export async function deleteInstruction(k: SetsContext, uid: number, id: number): Promise<void> {
   const instr = (await repo.instructionPath(k.db, id, uid)) ?? notFound();
   await repo.deleteInstructionRow(k.db, id, uid);
-  if (!instr.local_path?.startsWith('/data/uploads/')) return;
-  // If the database does not know whether anyone still needs the file, it stays. Another
-  // account's row is hidden by row security; that is why the question is asked in the system frame.
-  const filePath = instr.local_path;
-  const rest = valueOr(
-    await attempt(
-      'sets:instruction-still-used',
-      inSystemContext('shared instruction file', () => repo.instructionFileUsed(k.db, filePath)),
-    ),
-    { ok: 1 },
-  );
-  // The entry is already gone; a leftover file only costs space.
-  if (!rest)
-    await fs.promises
-      .unlink(path.join(APP_ROOT, instr.local_path.slice(1)))
-      .catch(withoutMissingFile('instructions:delete-file'));
+  if (instr.local_path) await k.inventoryTrash.removeUnusedUploads([instr.local_path]);
 }
 
 /** The instructions are shared: only the admin may replace them (an empty

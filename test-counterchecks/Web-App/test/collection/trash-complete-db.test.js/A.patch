@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/trash-complete-db.test.js
+Breaks: a set's trash entry holds no instructions
+Red: an uploaded instruction comes back with its set
+
+diff --git a/Web-App/src/inventory/repository/trash.ts b/Web-App/src/inventory/repository/trash.ts
+--- a/Web-App/src/inventory/repository/trash.ts
++++ b/Web-App/src/inventory/repository/trash.ts
+@@ -48,7 +48,7 @@
+     rows[key] = r?.z ?? [];
+   };
+   for (const { table, where } of TABLES[kind]) await read(table, table, where);
+-  if (kind === 'set') await read(INSTRUCTIONS, l.instructionsTable(), 'user_id = $1 AND set_number = $2');
++  if (kind === 'never') await read(INSTRUCTIONS, l.instructionsTable(), 'user_id = $1 AND set_number = $2');
+   return rows;
+ }
+ 

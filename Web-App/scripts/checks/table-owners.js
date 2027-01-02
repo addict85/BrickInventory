@@ -137,7 +137,15 @@ const DYNAMIC_WRITES = [
   },
   {
     file: 'src/inventory/repository/trash.ts',
-    tables: ['sets', 'parts', 'minifigs', 'set_acquisitions', 'part_acquisitions', 'minifig_acquisitions'],
+    tables: [
+      'sets',
+      'parts',
+      'minifigs',
+      'set_acquisitions',
+      'part_acquisitions',
+      'minifig_acquisitions',
+      'set_missing_parts',
+    ],
     reason: 'restoring writes the rows back into the tables the entry came from (TABLES)',
   },
   {

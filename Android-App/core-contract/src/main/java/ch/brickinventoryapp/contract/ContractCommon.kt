@@ -183,6 +183,7 @@ public data class GenericAdminResponse(
 public data class GenericResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("new_quantity") val newQuantity: Int = 0,
+    @SerialName("trash") val trash: List<Int> = emptyList(),
     @SerialName("from_user_id") val fromUserId: Int = 0,
     @SerialName("to_user_id") val toUserId: Int = 0,
     @SerialName("merged") val merged: Boolean = false,
@@ -195,7 +196,6 @@ public data class GenericResponse(
     @SerialName("source_emptied") val sourceEmptied: Boolean = false,
     @SerialName("quantity") val quantity: Int? = null,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
-    @SerialName("trash") val trash: List<Int> = emptyList(),
     @SerialName("linked_to") val linkedTo: AccountName? = null,
     @SerialName("removed") val removed: Int = 0,
     @SerialName("instruction") val instruction: InstructionUploadedInstruction? = null,

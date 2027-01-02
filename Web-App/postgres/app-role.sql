@@ -36,7 +36,7 @@ INSERT INTO pg_temp.read_columns (table_name, column_names) VALUES
   ('minifig_price_history', ARRAY['id', 'fig_number', 'condition', 'currency_code', 'avg_price', 'qty_avg_price', 'recorded_at', 'estimated', 'coverage', 'source']),
   ('minifigs', ARRAY['id', 'user_id', 'set_number', 'fig_number', 'source', 'storage_id']),
   ('minifigs_catalog', ARRAY['fig_number', 'fig_name', 'image_url', 'image_local', 'updated_at']),
-  ('trash', ARRAY['id', 'user_id', 'type', 'number', 'color_id', 'label', 'rows', 'deleted_at']),
+  ('trash', ARRAY['id', 'user_id', 'type', 'number', 'color_id', 'label', 'rows', 'deleted_at', 'files']),
   ('part_acquisitions', ARRAY['id', 'user_id', 'part_number', 'color_id', 'quantity', 'unit_price', 'condition', 'created_at', 'currency', 'price_estimated', 'day']),
   ('part_catalog', ARRAY['part_number', 'part_name', 'category_name', 'updated_at']),
   ('part_color_catalog', ARRAY['part_number', 'color_id', 'color_name', 'color_hex', 'image_url', 'image_local', 'updated_at']),

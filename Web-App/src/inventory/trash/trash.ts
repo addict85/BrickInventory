@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import type { Writer } from '../../household';
 import type { DbInterface } from '../../../db/database';
 import * as repo from '../repository/trash';
@@ -6,6 +7,10 @@ import type { TrashKind } from '../repository/trash';
 import type { InventoryContext } from '../context';
 import type { InventoryReadContract } from '../readContract';
 import { failDomain, notFound } from '../../infra/errorTexts';
+import { withoutMissingFile } from '../../infra/error';
+import { attempt, valueOr } from '../../infra/result';
+import { safeDataPath } from '../../infra/dataPath';
+import { keysetRequest, nextCursor } from '../../infra/keyset';
 import { ENGLISH_TRASH_KINDS_FROM } from '../../contract/version';
 
 export type Kind = TrashKind;
@@ -25,13 +30,6 @@ export function kindForClient<T extends { type: Kind }>(
 }
 const RETENTION_DAYS = 30;
 
-const ACQUISITIONS: Record<Kind, string> = {
-  set: 'set_acquisitions',
-  teil: 'part_acquisitions',
-  // German on purpose: stored trash kinds, read by the released app
-  figur: 'minifig_acquisitions',
-};
-
 function parameter(kind: Kind, userId: number, number: string, colorId: number | null) {
   return kind === 'teil' ? [userId, number, colorId] : [userId, number];
 }
@@ -47,7 +45,7 @@ export async function putInTrash(
   colorId: number | null = null,
 ): Promise<number | null> {
   const p = parameter(kind, userId, number, colorId);
-  const rows = await repo.inventoryRows(k.db, kind, p);
+  const rows = await repo.inventoryRows(k.db, k.readContract, kind, p);
   const master = repo.kindTables(kind)[0] ?? '';
   if (!rows[master]?.length) return null;
 
@@ -59,7 +57,7 @@ export async function putInTrash(
  * the caller's transaction instead of one savepoint per item. Each item still gets its own entry, so each
  * can be restored on its own. */
 export async function trashEverything(k: InventoryContext, uid: number) {
-  const ids = await repo.trashEverything(k.db, uid);
+  const ids = await repo.trashEverything(k.db, k.readContract, uid);
   return {
     sets: ids.sets.length,
     parts: ids.parts.length,
@@ -122,15 +120,33 @@ export interface TrashEntry {
   purge_at: string;
 }
 
-export async function listTrash(k: InventoryContext, uidsChoice: Writer | number[]): Promise<TrashEntry[]> {
+/** Without paging the released app and older callers get the newest ones up to this many, as before. */
+const PAGE_AT_MOST = 500;
+
+/** `total` counts every entry the search finds, so that a list that ends early says so. */
+export async function listTrash(
+  k: InventoryContext,
+  uidsChoice: Writer | number[],
+  w: { search?: string | undefined; page_size?: number | undefined } & KeysetQuery = {},
+): Promise<{ entries: TrashEntry[]; total: number; next_cursor?: string | null }> {
   const uids = await k.household.writeScopeFrom(uidsChoice);
-  const rows = await k.trash.entries(uids, RETENTION_DAYS);
-  return rows.map(r => {
-    const acquisitions = r.rows?.[ACQUISITIONS[r.type]] ?? [];
-    const { rows: _z, ...rest } = r;
-    return { ...rest, count: acquisitions.reduce((s, e) => s + (Number(e.quantity) || 0), 0) };
+  const keyset = keysetRequest(w.cursor, 2, w.with_total);
+  const limit = Math.min(PAGE_AT_MOST, Math.max(1, w.page_size || PAGE_AT_MOST));
+  const search = w.search?.trim() || null;
+  const rows = await k.trash.entries(uids, {
+    search,
+    after: keyset?.after ?? null,
+    limit,
+    retentionDays: RETENTION_DAYS,
   });
+  const total = keyset?.knownTotal ?? (await k.trash.countEntries(uids, search));
+  return {
+    entries: rows.map(({ at: _at, ...entry }) => entry),
+    total,
+    ...(keyset ? { next_cursor: nextCursor(rows, limit, total, r => [r.at, r.id]) } : {}),
+  };
 }
+type KeysetQuery = { cursor?: string | undefined; with_total?: boolean | undefined };
 
 export type Restoration = { type: Kind; number: string; user_id: number };
 
@@ -151,6 +167,7 @@ export async function restore(k: InventoryContext, uidsChoice: Writer | number[]
         return { type: kind, number: e.number, user_id: e.user_id };
       }
       await repo.writeBack(t.db, kind, e.rows ?? {});
+      if (e.rows?.instructions?.length) await t.restoreInstructions(t.db, e.rows.instructions);
       await repo.removeTrashEntry(t.db, id);
       return { type: kind, number: e.number, user_id: e.user_id };
     });
@@ -160,16 +177,39 @@ export async function restore(k: InventoryContext, uidsChoice: Writer | number[]
   }
 }
 
+/** The file of an uploaded instruction, as the database names it ("/data/uploads/<account>/<file>"). */
+const uploadedFile = (stored: string) =>
+  stored.startsWith('/data/uploads/')
+    ? safeDataPath('uploads', stored.slice('/data/uploads/'.length).split('/'))
+    : null;
+
+/** Removes uploaded files that no instruction and no trash entry of any account names any more. After the
+ * commit: a file deleted before a rollback would be missing for good, one left over only costs space. */
+export async function removeUnusedUploads(k: InventoryContext, paths: string[]): Promise<void> {
+  for (const stored of paths) {
+    const file = uploadedFile(stored);
+    if (!file) continue;
+    // If the database does not say whether someone still needs the file, it stays.
+    const used = valueOr(await attempt('trash:file-still-used', repo.fileUsed(k.db, stored)), true);
+    if (!used) await fs.promises.unlink(file).catch(withoutMissingFile('trash:delete-file'));
+  }
+}
+
+async function purged(k: InventoryContext, gone: repo.Purged): Promise<number> {
+  await removeUnusedUploads(k, gone.files);
+  return gone.entries;
+}
+
 export async function deleteFinal(k: InventoryContext, uidsChoice: Writer | number[], id: number): Promise<void> {
   const uids = await k.household.writeScopeFrom(uidsChoice);
-  if (!(await k.trash.removeEntryOfAccount(id, uids))) notFound();
+  if (!(await purged(k, await k.trash.removeEntryOfAccount(id, uids)))) notFound();
 }
 
 export async function emptyTrash(k: InventoryContext, uidsChoice: Writer | number[]): Promise<number> {
   const uids = await k.household.writeScopeFrom(uidsChoice);
-  return k.trash.removeAll(uids);
+  return purged(k, await k.trash.removeAll(uids));
 }
 
 export async function cleanUpTrash(k: InventoryContext): Promise<number> {
-  return k.trash.removeOlder(RETENTION_DAYS);
+  return purged(k, await k.trash.removeOlder(RETENTION_DAYS));
 }

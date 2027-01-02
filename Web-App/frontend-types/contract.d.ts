@@ -43,6 +43,7 @@ export type Acquisition = {
 export type AcquisitionReply = {
   success: boolean;
   new_quantity?: number;
+  trash?: number[];
   from_user_id?: number;
   to_user_id?: number;
   merged?: boolean;
@@ -483,6 +484,7 @@ export type Deleted = {
 export type DeleteWithQuantityResponse = {
   success: boolean;
   new_quantity?: number;
+  trash?: number[];
   [field: string]: unknown;
 };
 export type Diagnose = Record<string, unknown>;
@@ -3452,6 +3454,8 @@ export type Totals = {
 export type Trash = {
   success: true;
   entries: TrashEntry[];
+  total?: number;
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type TrashEmptied = {

@@ -787,6 +787,7 @@ export interface Tables {
     label: string | null;
     rows: unknown;
     deleted_at: Date;
+    files: unknown | null;
   };
   user_sessions: {
     sid: string;

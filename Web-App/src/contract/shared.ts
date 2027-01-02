@@ -178,6 +178,8 @@ export const GenericResponse = z.looseObject({ success: z.boolean() });
  * quantity, deletion; for the set the condition aggregate), hence they are optional. */
 export const AcquisitionReply = GenericResponse.extend({
   new_quantity: z.number().int().optional(),
+  /** With its last purchase the item itself went to the trash: the entries an undo restores. */
+  trash: z.array(z.number().int()).optional(),
   from_user_id: z.number().int().optional(),
   to_user_id: z.number().int().optional(),
   merged: z.boolean().optional(),

@@ -29,8 +29,8 @@ export function buildTrashRouter(
   };
 
   router.endpoint('GET /api/v2/trash', async req => {
-    const entries = await d.inventoryTrash.listTrash({ writer: req.apiUser.user_id });
-    return { entries: entries.map(e => kindForClient(e, appApiLevel(req))) };
+    const { entries, ...page } = await d.inventoryTrash.listTrash({ writer: req.apiUser.user_id }, req.queryArgs);
+    return { entries: entries.map(e => kindForClient(e, appApiLevel(req))), ...page };
   });
 
   router.endpoint('POST /api/v2/trash/:id/restore', async req => {
