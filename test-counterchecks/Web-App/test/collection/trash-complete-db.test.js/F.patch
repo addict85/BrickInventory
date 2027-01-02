@@ -5,8 +5,8 @@ Red: the list says how many there are and pages to the last one
 diff --git a/Web-App/src/inventory/trash/trash.ts b/Web-App/src/inventory/trash/trash.ts
 --- a/Web-App/src/inventory/trash/trash.ts
 +++ b/Web-App/src/inventory/trash/trash.ts
-@@ -139,7 +139,7 @@
-     limit,
+@@ -141,7 +141,7 @@
+     offset: keyset ? 0 : limit * (Math.max(1, w.page || 1) - 1),
      retentionDays: RETENTION_DAYS,
    });
 -  const total = keyset?.knownTotal ?? (await k.trash.countEntries(uids, search));
