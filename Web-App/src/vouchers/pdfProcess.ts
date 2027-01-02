@@ -28,10 +28,29 @@ export const LIMITS = {
   /** Children at once; further documents wait, up to `waiting`. */
   running: 2,
   waiting: 20,
+  /** Of one account, running and waiting together: one PDF being read and one export. */
+  perAccount: 2,
 };
 const WATCH_MS = 25;
 
-const queue = () => processWide('pdfProcess', () => ({ running: 0, waiting: [] as (() => void)[] }));
+const queue = () =>
+  processWide('pdfProcess', () => ({ running: 0, waiting: [] as (() => void)[], accounts: new Map<number, number>() }));
+
+/** The account's own places, apart from those of accountGate(): that gate opens again as soon as the client hangs up,
+ * while its document stays in line here. Sending and hanging up in a loop would fill the line for every account. */
+async function asAccount<T>(account: number, work: () => Promise<T>): Promise<T> {
+  const { accounts } = queue();
+  const taken = accounts.get(account) ?? 0;
+  if (taken >= LIMITS.perAccount) failDomain('too_many', 'upload_running');
+  accounts.set(account, taken + 1);
+  try {
+    return await work();
+  } finally {
+    const left = (accounts.get(account) ?? 1) - 1;
+    if (left) accounts.set(account, left);
+    else accounts.delete(account);
+  }
+}
 
 async function inTurn<T>(work: () => Promise<T>): Promise<T> {
   const q = queue();
@@ -51,8 +70,11 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** @returns null if the child gave no answer: over its limit, or it broke on the document */
-export function inPdfProcess<K extends PdfTask['kind']>(task: PdfTask & { kind: K }): Promise<PdfAnswers[K] | null> {
-  return inTurn(() => runChild(task)) as Promise<PdfAnswers[K] | null>;
+export function inPdfProcess<K extends PdfTask['kind']>(
+  account: number,
+  task: PdfTask & { kind: K },
+): Promise<PdfAnswers[K] | null> {
+  return asAccount(account, () => inTurn(() => runChild(task))) as Promise<PdfAnswers[K] | null>;
 }
 
 const ENTRY = __filename.replace(/pdfProcess(\.[jt]s)$/, 'pdfWorker$1');
