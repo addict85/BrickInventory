@@ -8,7 +8,10 @@ const BODY_DEADLINE_MS = 10_000;
 const clocks = new WeakMap<Request, NodeJS.Timeout>();
 
 export function bodyDeadline(req: Request, res: Response, next: NextFunction): void {
-  if (req.headers['transfer-encoding'] === undefined && !Number(req.headers['content-length'])) return next();
+  if (req.headers['transfer-encoding'] === undefined && !Number(req.headers['content-length'])) {
+    next();
+    return;
+  }
   // Exception to the error path: the clock runs after next(), the chain has already moved on.
   const clock = setTimeout(() => {
     if (req.complete || req.socket.destroyed) return;

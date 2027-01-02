@@ -88,6 +88,16 @@ function dropConnection(s: ReturnType<typeof slots>, broken: Promise<SlotConnect
 /** First key: the namespace plus gate and slot; second: the account. */
 const lockKey = (kind: Gate, slot: number) => LOCKS.ACCOUNT_SLOT + GATES.indexOf(kind) * 100 + slot;
 
+/** Whether the database grants the slot; without one (`connection` null) the count of this process is enough. */
+async function lockSlot(connection: Promise<SlotConnection> | null, kind: Gate, slot: number, account: number) {
+  if (!connection) return true;
+  const { rows } = await (await connection).query('SELECT pg_try_advisory_lock($1, $2) AS ok', [
+    lockKey(kind, slot),
+    account,
+  ]);
+  return rows[0]?.ok === true;
+}
+
 /** @returns the release (callable several times), or null if the account is already at the limit. Without the
  * database nobody knows, which is the server's trouble and not the account's: 503. */
 export async function claimAccountSlot(
@@ -99,27 +109,25 @@ export async function claimAccountSlot(
   const key = `${kind}:${account}`;
   const held = s.held.get(key) ?? new Set<number>();
   s.held.set(key, held);
+  const giveBack = (slot: number) => {
+    held.delete(slot);
+    if (!held.size && s.held.get(key) === held) s.held.delete(key);
+  };
   const connection = lockConnection(s);
   for (let slot = 0; slot < limit; slot++) {
     if (held.has(slot)) continue;
     // Reserved before the await, so two requests of this process never try the same slot.
     held.add(slot);
-    let won = true;
+    let won: boolean;
     try {
-      if (connection) {
-        const c = await connection;
-        won =
-          (await c.query('SELECT pg_try_advisory_lock($1, $2) AS ok', [lockKey(kind, slot), account])).rows[0]?.ok ===
-          true;
-      }
+      won = await lockSlot(connection, kind, slot, account);
     } catch (e) {
       reportError('account-slots:lock', e);
-      held.delete(slot);
-      if (!held.size && s.held.get(key) === held) s.held.delete(key);
+      giveBack(slot);
       if (connection) dropConnection(s, connection);
       failDomain('unavailable', 'server_busy');
     }
-    if (won) return releaseOnce(s, key, held, slot, connection, kind, account);
+    if (won) return releaseOnce(() => giveBack(slot), slot, connection, kind, account);
     held.delete(slot);
   }
   if (!held.size && s.held.get(key) === held) s.held.delete(key);
@@ -127,9 +135,7 @@ export async function claimAccountSlot(
 }
 
 function releaseOnce(
-  s: ReturnType<typeof slots>,
-  key: string,
-  held: Set<number>,
+  drop: () => void,
   slot: number,
   connection: Promise<SlotConnection> | null,
   kind: Gate,
@@ -139,10 +145,6 @@ function releaseOnce(
   return () => {
     if (free) return;
     free = true;
-    const drop = () => {
-      held.delete(slot);
-      if (!held.size && s.held.get(key) === held) s.held.delete(key);
-    };
     if (!connection) return drop();
     // The local slot stays taken until the database has let go, so the next request cannot meet its own lock.
     void connection

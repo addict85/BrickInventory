@@ -29,6 +29,7 @@ test('under an old compose file with Caddy reached directly, its address is aske
 });
 
 test('without a word from the operator it is the trusted proxy, as a guess', () => {
+  /** @type {Record<string, string | undefined>} */
   const now = { ...DIRECT, UPSTREAM_PROXY: undefined };
   assert.deepEqual(loadConfig(now).tlsProofAddress, { host: '172.28.73.10', port: 443, guessed: true });
   assert.equal(loadConfig(now).tlsProofOff, false);

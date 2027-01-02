@@ -119,6 +119,7 @@
         "!src/infra/secret.ts",
         "!src/infra/assetStamp.ts",
         "!src/infra/targetAddress.ts",
+        "!src/infra/proxyTrust.ts",
         "!src/profile/indexHtml.ts",
         "!src/account/credentials/startPassword.ts",
         "!src/account/credentials/passwordRule.ts",

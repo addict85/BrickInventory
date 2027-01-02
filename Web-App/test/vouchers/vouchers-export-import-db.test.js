@@ -315,6 +315,7 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     const { createVoucher } = testArea('vouchers').vouchers;
     const broken = path.join(DATA_DIR, 'vouchers', String(MAIN), 'broken.pdf');
     await _req('src/vouchers/voucherFiles.js').writeVoucherPdf(broken, Buffer.from('%PDF-1.4\n%%EOF\n'));
+    /** @type {number[]} */
     const ids = [];
     for (let i = 0; i < 120; i++)
       ids.push(

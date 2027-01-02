@@ -48,7 +48,7 @@ test('the import asks for the proof the server wants and sends the file with it'
   const { w, d, calls } = await openUi({
     '/v2/settings/import': () =>
       asked++
-        ? { success: true, imported: 3, scope: 'all', smtp_skipped: [] }
+        ? { success: true, imported: 3, scope: 'all', smtp_skipped: /** @type {string[]} */ ([]) }
         : { $status: 403, success: false, code: 'current_password_required', error: 'Passwort', step_up: 'password' },
   });
   try {

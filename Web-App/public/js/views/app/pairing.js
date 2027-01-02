@@ -280,7 +280,7 @@ async function loadTls() {
 }
 
 /** What the app asks for when it meets a new key: under an own CA the root's, under a public one the server's.
- * @param {string} hex */
+ * @param {string | undefined} hex */
 const keyToCompare = hex => html`<div class="text-small space-top-075">${tText('tls.check_code')}</div>
     <code id="tls-check-code" class="check-code">${checkCode(hex)}</code>
     <div class="text-small space-top-075">${tText('tls.fp_sha256')}</div>
