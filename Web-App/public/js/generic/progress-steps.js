@@ -99,16 +99,6 @@ export function csvLogLine(text, kind) {
   return line;
 }
 
-/**
- * @param {string} text
- * @param {'ok' | 'warn' | 'er'} kind
- */
-export function addCsvLog(text, kind) {
-  const d = byId('csv-log');
-  d.appendChild(csvLogLine(text, kind));
-  d.scrollTop = d.scrollHeight;
-}
-
 /** An event of the stream when capturing; `step` says which fields it carries.
  * @typedef {{ step?: string, set?: string, set_number?: string, action?: string, error?: string, [field: string]: unknown }} SseEvent */
 

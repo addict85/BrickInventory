@@ -98,6 +98,7 @@ public data class CsvImportRow(
     @SerialName("currency_adjusted") val currencyAdjusted: Boolean = false,
     @SerialName("file_currency") val fileCurrency: String = "",
     @SerialName("account_currency") val accountCurrency: String = "",
+    @SerialName("source") val source: Map<String, String> = emptyMap(),
 )
 
 @Serializable

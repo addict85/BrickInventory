@@ -18,6 +18,7 @@ const CsvRowSchema = z.object({
   missing: z.string().optional(),
   // Line of the file and, if it already failed while reading, why: the result then names it in its place.
   row: z.number().int().optional(),
+  source: z.record(z.string(), z.string()).optional(),
   error: z
     .object({
       code: z.enum(Object.keys(ERRORS) as [ErrorCode, ...ErrorCode[]]),
@@ -36,18 +37,22 @@ type CsvRow = CsvPayload['rows'][number];
 
 async function importRow(k: SetsContext, entry: CsvRow, userId: number, run: string): Promise<ImportResult> {
   const where = entry.row ? { row: entry.row } : {};
+  // Only a failed row carries what the file said: it is the one to be corrected and read in again.
+  const source = entry.source ? { source: entry.source } : {};
   if (entry.error) {
     const { code, vars } = entry.error;
     return {
       set_number: entry.sn,
       ...where,
+      ...source,
       success: false,
       code,
       ...(Object.keys(vars).length ? { vars } : {}),
       error: errorText(code, 'de', vars),
     };
   }
-  return { ...(await bookRow(k, entry, userId, run)), ...where };
+  const result = await bookRow(k, entry, userId, run);
+  return { ...result, ...where, ...(result.success ? {} : source) };
 }
 
 /** Without network (acquireSet); the deadline only catches a stuck database. After a
@@ -115,6 +120,8 @@ async function runSetCsvImport(k: SetsContext, n: CsvPayload, job: JobContext): 
   if (state.current && results.length < rows.length) {
     results.push({
       set_number: rows[results.length]!.sn,
+      ...(rows[results.length]!.row ? { row: rows[results.length]!.row } : {}),
+      ...(rows[results.length]!.source ? { source: rows[results.length]!.source } : {}),
       success: false,
       isWarning: true,
       code: 'import_row_interrupted',

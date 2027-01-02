@@ -46,7 +46,10 @@ const { openUi, waitFor, tick } = require('../helpers/ui');
 const RESULTS = [
   { row: 2, set_number: '10200-1', success: true, action: 'added', quantity: 1 },
   { row: 4, set_number: 'abc', success: false, error: 'Das ist keine Setnummer' },
-  { row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Anzahl «x» ungültig' },
+  {
+    ...{ row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Anzahl «x» ungültig' },
+    source: { quantity: 'x', purchase_price: '49.9', condition: 'U', acquired_at: '2024-01-15' },
+  },
   { row: 6, set_number: '99999-1', success: true, action: 'added', quantity: 1, catalog_pending: true },
   { row: 7, set_number: '', success: false, code: 'csv_no_set_number', error: 'keine Setnummer' },
   { success: true, action: 'updated' },
@@ -211,10 +214,10 @@ test('result list with rows, colors and read rows', async () => {
     failed.click();
     assert.equal(files.length, 1, 'no file offered');
     assert.deepEqual((await files[0].text()).trim().split('\n'), [
-      '"set_number","error"',
-      '"abc","Das ist keine Setnummer"',
-      '"10312-1","Anzahl «x» ungültig"',
-      '"","keine Setnummer"',
+      '"set_number","quantity","purchase_price","condition","acquired_at","missing_parts","row","error"',
+      '"abc","","","","","","4","Das ist keine Setnummer"',
+      '"10312-1","x","49.9","U","2024-01-15","","5","Anzahl «x» ungültig"',
+      '"","","","","","","7","keine Setnummer"',
     ]);
   } finally {
     w.close();

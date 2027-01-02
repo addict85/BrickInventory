@@ -105,12 +105,13 @@ const DANGEROUS_COLUMNS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** A record by its column names. `overlong` if values are left over: an unquoted 1,299.00 in a comma file is
  * two fields, and every field behind it would be read as its neighbour. */
-function byColumn(header: string[], values: string[]): { record: CsvRow; overlong: boolean } {
+function byColumn(header: string[], values: string[]): { record: CsvRow; extra: string[] } {
   const record: CsvRow = {};
   values.slice(0, header.length).forEach((value, i) => {
     if (!DANGEROUS_COLUMNS.has(header[i]!)) record[header[i]!] = value;
   });
-  return { record, overlong: values.slice(header.length).some(v => v.trim() !== '') };
+  const extra = values.slice(header.length);
+  return { record, extra: extra.some(v => v.trim() !== '') ? extra : [] };
 }
 
 /** Parsing a file of several megabytes takes a while: in pieces, so the event loop keeps answering
@@ -129,13 +130,13 @@ async function* pieces(text: string): AsyncGenerator<string> {
 }
 
 /** `rows[i]` is the line of the file in which `records[i]` stands: blank lines would otherwise shift the count.
- * `overlong` holds the records with more fields than the header. */
+ * `overlong` holds the records with more fields than the header, each with the fields left over. */
 export async function csvReadIn(csvText: string): Promise<{
   records: CsvRow[];
   delimiter: string;
   skipped: number[];
   rows: number[];
-  overlong: Set<CsvRow>;
+  overlong: Map<CsvRow, string[]>;
 }> {
   const text = String(csvText || '').replace(/^\uFEFF/, '');
   const firstLine = text.split('\n')[0] || '';
@@ -153,7 +154,7 @@ export async function csvReadIn(csvText: string): Promise<{
   });
   const usable: CsvRow[] = [];
   const rows: number[] = [];
-  const overlong = new Set<CsvRow>();
+  const overlong = new Map<CsvRow, string[]>();
   let header: string[] | null = null;
   const lines: AsyncIterable<{ record: string[]; info: { lines: number } }> = Readable.from(pieces(text)).pipe(parser);
   for await (const { record: values, info } of lines) {
@@ -161,15 +162,15 @@ export async function csvReadIn(csvText: string): Promise<{
       header = values.map(name => name.trim());
       continue;
     }
-    const { record, overlong: tooLong } = byColumn(header, values);
+    const { record, extra } = byColumn(header, values);
     // Rows without content count as skipped — that is what `relax_column_count` makes of a crooked row.
-    if (!tooLong && !Object.values(record).some(v => v.trim() !== '')) {
+    if (!extra.length && !Object.values(record).some(v => v.trim() !== '')) {
       skipped.push(info.lines);
       continue;
     }
     usable.push(record);
     rows.push(info.lines);
-    if (tooLong) overlong.add(record);
+    if (extra.length) overlong.set(record, extra);
   }
 
   return { records: usable, delimiter, skipped, rows, overlong };

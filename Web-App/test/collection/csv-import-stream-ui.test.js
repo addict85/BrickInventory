@@ -14,6 +14,10 @@
  *      names the set being processed …”
  *   B  in finishCsvImport() the toast also suppressed when minimized → red: same test
  *   E  the preview fallback (`preflight.preview ?? …`) removed → red: “an old server's check …”
+ *   G  (02.01.2027) importBarToggle() without the way to the last result → red: “the bar after the end …”
+ *   H  (02.01.2027) drawImportLog() without its count of what stands in the list → red: “the stream names …”
+ *      (the bar hears the same results and would add them again)
+ *   I  (02.01.2027) importBarFinished() without dialogShowsImport() → red: “an import that ends beside …”
  *   F  undoSetCsvImport() without showError → red: “a refused undo is reported”
  */
 const test = require('node:test');
@@ -104,6 +108,8 @@ test('the stream names the set being processed; a minimized import reports its e
     s.send(running({}));
     assert.match(o.d.getElementById('prog-set-name').textContent, /Wird verarbeitet: 10305-1 \(1\/3\)/);
     assert.equal(o.d.querySelectorAll('#csv-log .csv-log-line').length, 1);
+    s.send(running({}));
+    assert.equal(o.d.querySelectorAll('#csv-log .csv-log-line').length, 1, 'two listeners, one line');
     o.d.querySelector('#progress-overlay [data-click="hideProgress"]').click();
     s.send(
       running({
@@ -111,6 +117,7 @@ test('the stream names the set being processed; a minimized import reports its e
         done: 3,
         current: null,
         err: 1,
+        finished_at: new Date().toISOString(),
         results: [
           { row: 2, set_number: '10200-1', success: true, action: 'added', quantity: 1 },
           { row: 3, set_number: 'x', success: false, error: null },
@@ -123,6 +130,31 @@ test('the stream names the set being processed; a minimized import reports its e
     );
     assert.ok(await waitFor(() => /Import: /.test(toasts(o.d))), toasts(o.d));
     assert.ok(o.d.querySelector('#toasts .toast.error'), 'an import with errors reports in red');
+
+    // the bar after the end: it stays five seconds, and a click leads to the whole result
+    const bar = o.d.getElementById('import-bar-button');
+    assert.equal(o.d.getElementById('global-import-bar').hidden, false);
+    bar.click();
+    assert.ok(o.d.getElementById('progress-overlay').classList.contains('open'), 'the bar after the end opens');
+    assert.equal(o.d.querySelectorAll('#csv-log .csv-log-line').length, 2, 'the bar after the end shows all rows');
+    assert.equal(o.d.getElementById('btn-undo-import').hidden, false, 'the bar after the end offers the undo');
+    assert.equal(o.d.getElementById('btn-failed-rows').hidden, false);
+  } finally {
+    o.w.close();
+  }
+});
+
+test('an import that ends beside the adding of a single set leaves that dialog alone', async () => {
+  const o = await start({ '/v2/sets/import/csv/status': running({}) });
+  try {
+    assert.ok(await waitFor(() => o.streams().length === 1), 'the bar follows an import of another window');
+    const log = o.d.getElementById('csv-log');
+    assert.equal(log.hidden, true, 'the dialog is not in import mode');
+    const before = o.d.getElementById('prog-footer').textContent;
+    o.d.getElementById('progress-overlay').classList.add('open');
+    o.streams()[0].send(running({ status: 'done', done: 3, current: null, finished_at: new Date().toISOString() }));
+    assert.equal(o.d.getElementById('prog-footer').textContent, before);
+    assert.equal(o.d.getElementById('btn-undo-import').hidden, true);
   } finally {
     o.w.close();
   }
