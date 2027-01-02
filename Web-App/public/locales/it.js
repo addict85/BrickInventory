@@ -1617,7 +1617,9 @@ window.I18N_IT = {
   'shares.intro':
     'Invita una persona via e-mail. Apre il link, la prima volta su un dispositivo riceve un codice a questo indirizzo e poi vede le aree scelte. Non può modificare nulla; i buoni non sono mai inclusi.',
   'shares.mail_missing':
-    'Le condivisioni richiedono l’invio di e-mail: il codice per la prima apertura viene inviato per e-mail alla persona invitata. Un amministratore inserisce il server di posta in Altro → Amministrazione server → E-mail / SMTP (e imposta APP_BASE_URL).',
+    'Le condivisioni richiedono l’invio di e-mail: il codice per la prima apertura viene inviato per e-mail alla persona invitata. Su questo server non è ancora configurato; lo fa un amministratore.',
+  'shares.mail_missing_admin':
+    'Inserisci il server di posta in Altro → Amministrazione server → E-mail / SMTP e imposta APP_BASE_URL: l’indirizzo al quale il server è raggiungibile dall’esterno (.env, poi riavvia).',
   'shares.new_title': 'Invita una persona',
   'shares.email': 'Indirizzo e-mail *',
   'shares.invitee_name': 'Nome della persona *',

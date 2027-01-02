@@ -1662,7 +1662,9 @@ window.I18N_DE = {
   'shares.intro':
     'Lade eine Person per E-Mail ein. Sie öffnet den Link, bekommt beim ersten Öffnen auf einem Gerät einen Code an diese Adresse und sieht danach die gewählten Bereiche. Ändern kann sie nichts; Gutscheine sind nie dabei.',
   'shares.mail_missing':
-    'Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Ein Administrator trägt den Mailserver unter Mehr → Server-Verwaltung → E-Mail / SMTP ein (und setzt APP_BASE_URL).',
+    'Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Auf diesem Server ist er noch nicht eingerichtet; das macht ein Administrator.',
+  'shares.mail_missing_admin':
+    'Trag den Mailserver unter Mehr → Server-Verwaltung → E-Mail / SMTP ein und setze APP_BASE_URL: die Adresse, unter der der Server von aussen erreichbar ist (.env, danach neu starten).',
   'shares.new_title': 'Person einladen',
   'shares.email': 'E-Mail-Adresse *',
   'shares.invitee_name': 'Name der Person *',

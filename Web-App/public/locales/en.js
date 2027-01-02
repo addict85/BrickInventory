@@ -1639,7 +1639,9 @@ window.I18N_EN = {
   'shares.intro':
     'Invite a person by email. They open the link, get a code at this address the first time they open it on a device, and then see the chosen areas. They cannot change anything; vouchers are never included.',
   'shares.mail_missing':
-    'Shares need email delivery: the code for the first open is mailed to the invited person. An administrator enters the mail server under More → Server administration → Email / SMTP (and sets APP_BASE_URL).',
+    'Shares need email delivery: the code for the first open is mailed to the invited person. It is not set up on this server yet; an administrator does that.',
+  'shares.mail_missing_admin':
+    'Enter the mail server under More → Server administration → Email / SMTP and set APP_BASE_URL: the address at which the server is reachable from outside (.env, then restart).',
   'shares.new_title': 'Invite a person',
   'shares.email': 'Email address *',
   'shares.invitee_name': 'Their name *',

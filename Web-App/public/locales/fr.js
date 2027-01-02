@@ -1618,7 +1618,9 @@ window.I18N_FR = {
   'shares.intro':
     'Invite une personne par e-mail. Elle ouvre le lien, reçoit un code à cette adresse la première fois qu’elle l’ouvre sur un appareil, puis voit les domaines choisis. Elle ne peut rien modifier ; les bons ne sont jamais inclus.',
   'shares.mail_missing':
-    'Les partages nécessitent l’envoi d’e-mails : le code de la première ouverture est envoyé par e-mail à la personne invitée. Un administrateur saisit le serveur de messagerie sous Plus → Administration du serveur → E-mail / SMTP (et définit APP_BASE_URL).',
+    'Les partages nécessitent l’envoi d’e-mails : le code de la première ouverture est envoyé par e-mail à la personne invitée. Il n’est pas encore configuré sur ce serveur ; c’est à un administrateur de le faire.',
+  'shares.mail_missing_admin':
+    'Saisis le serveur de messagerie sous Plus → Administration du serveur → E-mail / SMTP et définis APP_BASE_URL : l’adresse à laquelle le serveur est joignable de l’extérieur (.env, puis redémarrer).',
   'shares.new_title': 'Inviter une personne',
   'shares.email': 'Adresse e-mail *',
   'shares.invitee_name': 'Nom de la personne *',
