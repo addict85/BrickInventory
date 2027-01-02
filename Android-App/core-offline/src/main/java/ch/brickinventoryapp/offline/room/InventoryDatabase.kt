@@ -73,7 +73,7 @@ internal data class InventoryTags(val area: String, val kind: String, val tags: 
  * [key] is the item's Idempotency-Key (since version 2). [kind] is the list it changes (since 6), so a run can
  * count what still waits per list; null for an item written before, which then counts for every list.
  * [direct] (since 9): the online attempt of this edit is still running; it waits for nobody and is not shown. Left
- * behind by a dead process, it becomes an ordinary waiting item (Outbox.begun).
+ * behind by a dead process, it becomes an ordinary waiting item (Outbox.started).
  */
 @Entity(tableName = "outbox", indices = [Index("area")])
 internal data class OutboxRow(
@@ -330,7 +330,7 @@ private const val FILTER = """SELECT * FROM stock WHERE area = :area AND kind = 
 
 @Dao
 internal interface OutboxDao {
-    // Everything but begun() leaves out the edits whose online attempt still runs.
+    // Everything but started() leaves out the edits whose online attempt still runs.
     @Query("SELECT COUNT(*) FROM outbox WHERE area = :area AND direct = 0")
     fun count(area: String): Flow<Int>
 
