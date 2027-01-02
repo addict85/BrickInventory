@@ -155,8 +155,8 @@ test('CSV imports: only domain errors, within 2.5 s each', { timeout: 90_000 }, 
   ];
   const allowed = (/** @type {unknown} */ e) => e instanceof DomainError;
   for (const [name, read] of /** @type {const} */ ([
-    ['set CSV', (/** @type {string} */ x) => setCsvRows(x)],
-    ['wanted and figure CSV', (/** @type {string} */ x) => csvRowsFromRequest(x)],
+    ['set CSV', (/** @type {string} */ x) => setCsvRows(x, new Date())],
+    ['wanted and figure CSV', (/** @type {string} */ x) => csvRowsFromRequest(x, 'wanted')],
   ])) {
     const { problems, rounds } = await fuzz(name, read, { seed: CSV, tokens, worst, allowed });
     assert.ok(rounds > 20, `${name}: only ${rounds} rounds`);

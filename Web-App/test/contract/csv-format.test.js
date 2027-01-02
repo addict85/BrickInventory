@@ -64,13 +64,14 @@ test('read in: BOM, semicolon, a dangerous column, blank rows as skipped', async
   assert.equal(comma.delimiter, ',');
   assert.deepEqual(comma.records, [{ a: '1', b: '2' }]);
   assert.deepEqual(await C.csvReadIn(''), {
+    header: [],
     records: [],
     delimiter: ',',
     skipped: [],
     rows: [],
     overlong: new Set(),
   });
-  const own = await C.csvRowsFromRequest("name\n'=SUM(A1)\n");
+  const own = await C.csvRowsFromRequest("name\n'=SUM(A1)\n", 'parts');
   assert.deepEqual(own.records, [{ name: "'=SUM(A1)" }]);
   assert.deepEqual(own.cleaned, [{ name: '=SUM(A1)' }], 'the own export reads back unchanged');
 });
@@ -84,16 +85,20 @@ test('skipped rows, German headers and the import report', () => {
   assert.equal(C.csvFirst({ a: '', b: 'x' }, 'a', 'b'), 'x');
   assert.equal(C.csvAny({}, 'a'), undefined);
   assert.deepEqual(
-    csvSharedInput({ Anzahl: '2', Preis: '1.5', erfassungsdatum: '3.2.2024', zustand: ' u ' }, amountReader([])),
+    csvSharedInput(
+      { Anzahl: '2', Preis: '1.5', erfassungsdatum: '3.2.2024', zustand: ' u ' },
+      amountReader([]),
+      new Date(),
+    ),
     {
-      quantity: '2',
+      quantity: 2,
       unit_price: 1.5,
       acquired_at: '2024-02-03',
       condition: 'U',
     },
   );
-  assert.deepEqual(csvSharedInput({}, amountReader([])), {
-    quantity: undefined,
+  assert.deepEqual(csvSharedInput({}, amountReader([]), new Date()), {
+    quantity: 1,
     unit_price: null,
     acquired_at: null,
     condition: null,
@@ -108,7 +113,7 @@ test('skipped rows, German headers and the import report', () => {
     skipped: undefined,
     skipped_hint: undefined,
   });
-  const withSkipped = C.csvImportReport({ ...base, skipped: [4] });
+  const withSkipped = C.csvImportReport({ ...base, skipped: [4], hint: C.skippedHint([4]) });
   assert.equal(withSkipped.skipped, 1);
   assert.match(withSkipped.skipped_hint, /\b4\b/);
 });

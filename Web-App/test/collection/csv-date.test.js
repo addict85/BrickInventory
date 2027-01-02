@@ -65,15 +65,15 @@ test('every CSV import normalizes the date', async () => {
   const { setCsvRows } = _req('src/sets/csvImport/csvImport.js');
   const { csvSharedInput, amountReader } = _req('src/contract/csvValues.js');
   const price = amountReader([]);
-  const { rows } = await setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n');
+  const { rows } = await setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n', new Date());
   assert.equal(rows[0].acquiredAt, '2026-02-01', 'Sets: 01.02.2026 is 1 February');
   assert.equal(
-    csvSharedInput({ acquired_at: '01.02.2026' }, price).acquired_at,
+    csvSharedInput({ acquired_at: '01.02.2026' }, price, new Date()).acquired_at,
     '2026-02-01',
     'Parts and minifigs: 01.02.2026 is 1 February',
   );
   assert.throws(
-    () => csvSharedInput({ erfassungsdatum: '31.02.2026' }, price),
+    () => csvSharedInput({ erfassungsdatum: '31.02.2026' }, price, new Date()),
     { code: 'csv_date_invalid' },
     'an impossible date is refused, not booked as today and not passed to the database',
   );

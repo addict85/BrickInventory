@@ -168,7 +168,13 @@ export const IT: Record<keyof typeof DE, string> = {
   csv_price_too_high: 'Il prezzo «{value}» è inverosimilmente alto',
   csv_price_currency: 'Il prezzo «{value}» non è nella tua valuta {currency}',
   csv_condition_unknown: 'La condizione «{value}» è sconosciuta; sono ammessi N (nuovo) e U (usato)',
+  csv_color_invalid: 'L’ID colore «{value}» non è un numero',
   csv_date_invalid: 'La data «{value}» non è leggibile',
+  csv_date_future: 'La data «{value}» è nel futuro',
+  csv_wrong_file: 'Questo file appartiene a un’altra importazione: i suoi numeri sono nella colonna «{column}»',
+  csv_first_column:
+    'La colonna «{column}» è stata letta come numeri; il file non ha una riga d’intestazione che li nomini',
+  csv_columns_unread: 'Colonne non lette: {columns}',
   csv_too_many_fields: 'più campi della riga d’intestazione; un importo con la virgola va tra virgolette',
   import_timeout: 'Tempo scaduto',
   import_quota: 'Limite di richieste raggiunto',
@@ -248,6 +254,8 @@ export const IT: Record<keyof typeof DE, string> = {
   import_still_running: 'L’importazione continua in background; la barra di avanzamento ne mostra lo stato.',
   idempotency_key_invalid: 'Idempotency-Key: da 1 a 100 caratteri tra A–Z, a–z, 0–9, . _ : -',
   idempotency_key_mismatch: 'Questa Idempotency-Key appartiene a un’altra richiesta.',
+  idempotency_key_upload:
+    'Un caricamento di file non accetta una Idempotency-Key: solo le richieste JSON si possono ripetere così.',
   idempotency_running: 'La richiesta con questa Idempotency-Key è ancora in corso.',
   idempotency_not_repeatable:
     'Questa modifica è già stata inviata; per sicurezza il suo risultato non viene ripetuto. Controlla lo stato attuale e ripetila se necessario.',

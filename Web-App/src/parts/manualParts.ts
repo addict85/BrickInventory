@@ -5,7 +5,7 @@ import { publicError, speaking } from '../infra/error';
 import { Degradations, attempt } from '../infra/result';
 import { csvRowsFromRequest, csvFirst, csvAny, type CsvRow } from '../contract/csvFormat';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
-import { amountReader, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
+import { amountReader, csvColor, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
 import { quantityRequest, stillAt, withVersionCheck, type CarriedField, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import { NO_COLOR } from '../catalog';
@@ -354,11 +354,11 @@ async function importPartRow(
 ): Promise<PartImportResult> {
   const part = V0.parsedInput(NewManualPart, {
     part_number: partNumber,
-    color_id: csvAny(row, 'color_id', 'Farb-ID'),
+    color_id: csvColor(csvAny(row, 'color_id', 'Farb-ID')),
     // German on purpose: CSV headers of earlier exports (compat: import-old-export-names)
     color_name: csvFirst(row, 'color_name', 'Farbe'),
     part_name: csvFirst(row, 'part_name', 'Name'),
-    ...csvSharedInput(row, price),
+    ...csvSharedInput(row, price, k.clock.date()),
   });
   const colorId = part.color_id ?? NO_COLOR;
   const colorName = part.color_name ?? null;
@@ -395,8 +395,9 @@ async function importPartRow(
 
 /** Same pricing rule as when adding by hand; one bad row doesn't abort the rest. */
 export async function importPartsCsv(k: PartsContext, uid: number, text: string, run?: ImportRun) {
-  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
-  const reader = speaking(await k.settings.accountLanguage(uid));
+  const { records, cleaned, skipped, hint, checkLength } = await csvRowsFromRequest(text, 'parts');
+  const language = await k.settings.accountLanguage(uid);
+  const reader = speaking(language);
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: PartImportResult[] = [];
@@ -421,5 +422,13 @@ export async function importPartsCsv(k: PartsContext, uid: number, text: string,
     }
   }
   const count = (action: string) => results.filter(r => r.action === action).length;
-  return { added: count('added'), updated: count('updated'), errors: count('error'), records, results, skipped };
+  return {
+    added: count('added'),
+    updated: count('updated'),
+    errors: count('error'),
+    records,
+    results,
+    skipped,
+    hint: hint(language),
+  };
 }

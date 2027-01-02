@@ -129,22 +129,42 @@ export function csvCondition(raw: unknown): 'N' | 'U' | null {
   return known;
 }
 
-/** null only for an empty field: a purchase must not get today's date because its own was unreadable. */
-export function csvDateOf(raw: unknown): string | null {
+/** Turning "x" into a 1 and "-2" into a 2 would silently book something other than what is in the file. */
+export function csvQuantity(raw: unknown): number {
+  const s = String(raw ?? '').trim();
+  if (s === '') return 1;
+  if (!/^\d{1,6}$/.test(s) || Number(s) < 1) failDomain('invalid', 'csv_quantity_invalid', { value: s.slice(0, 20) });
+  return Number(s);
+}
+
+/** The form's list knows only numbers; a name here would become "no color" and another part. */
+export function csvColor(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (s && !/^\d{1,6}$/.test(s)) failDomain('invalid', 'csv_color_invalid', { value: s.slice(0, 20) });
+  return s;
+}
+
+/** Today in the time zone furthest ahead: an import runs as a job and does not know where its account is. */
+const latestToday = (now: Date) => new Date(now.getTime() + 14 * 3600_000).toISOString().slice(0, 10);
+
+/** null only for an empty field: a purchase must not get today's date because its own was unreadable. A day to come
+ * is a slip of the pen, as in the forms. */
+export function csvDateOf(raw: unknown, now: Date): string | null {
   const value = String(raw ?? '').trim();
   const day = csvDate(value);
   if (value && !day) failDomain('invalid', 'csv_date_invalid', { value: value.slice(0, 20) });
+  if (day && day > latestToday(now)) failDomain('invalid', 'csv_date_future', { value: value.slice(0, 20) });
   return day;
 }
 
 /** The columns every CSV import shares, under the field names of the input schema: the schema
  * (NewManualPart, NewManualMinifig) checks them like a form. Only what is particular to files happens
  * here: older German headers, the notations of prices, dates and conditions. */
-export function csvSharedInput(row: CsvRow, price: AmountReader) {
+export function csvSharedInput(row: CsvRow, price: AmountReader, now: Date) {
   return {
-    quantity: csvFirst(row, 'quantity', 'Anzahl'),
+    quantity: csvQuantity(csvFirst(row, 'quantity', 'Anzahl')),
     unit_price: price(unitPriceOf(row)),
-    acquired_at: csvDateOf(csvFirst(row, 'acquired_at', 'erfassungsdatum')),
+    acquired_at: csvDateOf(csvFirst(row, 'acquired_at', 'erfassungsdatum'), now),
     condition: csvCondition(csvFirst(row, 'condition', 'zustand')),
   };
 }

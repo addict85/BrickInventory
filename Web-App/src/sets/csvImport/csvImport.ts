@@ -3,7 +3,15 @@ import { textBefore, errorMessage, publicError } from '../../infra/error';
 import { buildJobStatus } from '../../jobQueue';
 import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
 import { csvReadIn, defusingUndo, rowsList, csvAny, csvFirst } from '../../contract/csvFormat';
-import { amountReader, csvCondition, csvDateOf, refusal, type AmountReader } from '../../contract/csvValues';
+import { refuseOtherFile } from '../../contract/csvColumns';
+import {
+  amountReader,
+  csvCondition,
+  csvDateOf,
+  csvQuantity,
+  refusal,
+  type AmountReader,
+} from '../../contract/csvValues';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
 import { errorText, failDomain, type ErrorCode, type Language } from '../../infra/errorTexts';
 import { randomUUID } from 'node:crypto';
@@ -28,14 +36,6 @@ export interface ImportRow {
   error?: { code: ErrorCode; vars: Record<string, string | number> };
 }
 
-/** Turning "x" into a 1 and "-2" into a 2 would silently book something other than what is in the file. */
-function csvQuantity(raw: string): number {
-  const s = raw.trim();
-  if (s === '') return 1;
-  if (!/^\d{1,6}$/.test(s) || Number(s) < 1) failDomain('invalid', 'csv_quantity_invalid', { value: s.slice(0, 20) });
-  return Number(s);
-}
-
 /** Header keys in lower case without BOM; values without the CSV defusing. */
 function normalizedRow(raw: Record<string, unknown>): Record<string, string> {
   const row: Record<string, string> = {};
@@ -52,6 +52,7 @@ function importRowOf(
   line: number | undefined,
   overlong: boolean,
   price: AmountReader,
+  now: Date,
 ): ImportRow {
   const rawSn = csvFirst(row, 'set_number', 'setnummer', 'set') || Object.values(row)[0];
   const sn = rawSn ? textBefore(String(rawSn), ';').trim() : '';
@@ -61,10 +62,10 @@ function importRowOf(
     if (overlong) failDomain('invalid', 'csv_too_many_fields');
     return {
       ...base,
-      qty: csvQuantity(csvAny(row, 'quantity', 'anzahl', 'qty', 'menge') ?? ''),
+      qty: csvQuantity(csvAny(row, 'quantity', 'anzahl', 'qty', 'menge')),
       purchasePrice: price(priceOf(row)),
       condition: csvCondition(csvFirst(row, 'condition', 'zustand', 'kondition')),
-      acquiredAt: csvDateOf(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum')),
+      acquiredAt: csvDateOf(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum'), now),
       ...(row.missing_parts?.trim() ? { missing: row.missing_parts.trim() } : {}),
     };
   } catch (e) {
@@ -73,13 +74,18 @@ function importRowOf(
 }
 
 /** Column names without case and BOM. `currency`: the account's, in which the prices are booked. */
-export async function setCsvRows(text: string, currency?: string): Promise<{ rows: ImportRow[]; skipped: number[] }> {
+export async function setCsvRows(
+  text: string,
+  now: Date,
+  currency?: string,
+): Promise<{ rows: ImportRow[]; skipped: number[] }> {
   let parsed: Awaited<ReturnType<typeof csvReadIn>>;
   try {
     parsed = await csvReadIn(text);
   } catch (e) {
     failDomain('invalid', 'csv_parse_error', { reason: errorMessage(e) });
   }
+  refuseOtherFile(parsed.header, 'set');
   if (!parsed.records.length) {
     if (parsed.skipped.length) failDomain('invalid', 'csv_no_usable_row', { rows: rowsList(parsed.skipped) });
     failDomain('invalid', 'csv_no_data_rows');
@@ -87,7 +93,7 @@ export async function setCsvRows(text: string, currency?: string): Promise<{ row
   const cleaned = parsed.records.map(normalizedRow);
   const price = amountReader(cleaned.map(priceOf), currency ? { currency } : {});
   const rows = cleaned.map((row, i) =>
-    importRowOf(row, parsed.rows[i], parsed.overlong.has(parsed.records[i]!), price),
+    importRowOf(row, parsed.rows[i], parsed.overlong.has(parsed.records[i]!), price, now),
   );
   return { rows, skipped: parsed.skipped };
 }
@@ -142,7 +148,7 @@ export async function startSetCsvImport(
   language: Language = 'en',
 ) {
   const currency = String(await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
-  const { rows, skipped } = await setCsvRows(text, currency);
+  const { rows, skipped } = await setCsvRows(text, k.clock.date(), currency);
   const existing = await alreadyPresent(k, userId, rows);
   if (checkOnly)
     return {

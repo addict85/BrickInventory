@@ -285,7 +285,7 @@ async function importMinifigRow(
     fig_number: figNumber,
     bl_fig_number: csvFirst(row, 'bl_fig_number', 'BrickLink-Nr'),
     fig_name: csvFirst(row, 'fig_name', 'Name'),
-    ...csvSharedInput(row, price),
+    ...csvSharedInput(row, price, k.clock.date()),
   });
   const blFigNumber = fig.bl_fig_number ?? null;
   const qty = fig.quantity ?? 1;
@@ -320,8 +320,9 @@ async function importMinifigRow(
 
 /** Same pricing rule as adding by hand, estimate from parts included. */
 export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, run?: ImportRun) {
-  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
-  const reader = speaking(await k.settings.accountLanguage(uid));
+  const { records, cleaned, skipped, hint, checkLength } = await csvRowsFromRequest(text, 'minifigs');
+  const language = await k.settings.accountLanguage(uid);
+  const reader = speaking(language);
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: FigImportResult[] = [];
@@ -342,5 +343,13 @@ export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: s
     }
   }
   const count = (action: string) => results.filter(r => r.action === action).length;
-  return { added: count('added'), updated: count('updated'), errors: count('error'), records, results, skipped };
+  return {
+    added: count('added'),
+    updated: count('updated'),
+    errors: count('error'),
+    records,
+    results,
+    skipped,
+    hint: hint(language),
+  };
 }
