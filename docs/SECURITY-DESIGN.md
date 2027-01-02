@@ -908,7 +908,8 @@ sets both the same way.
 ### Data at rest
 - The fingerprint of an `Idempotency-Key` contains no password, code,
   PIN or key fields and is an HMAC with its own subkey of the
-  data key — `idempotency-secret-db`.
+  data key — `idempotency-secret-db`. An upload is not part of it, so a key on
+  one is refused — `idempotency-db`.
 - Secrets and voucher PDFs with the data key: `src/infra/secret.ts`
   — `secrets-encrypted-db`, `account-files-db`. If the key is missing, the start creates
   a new one only for a database that never had one (marker `data_key_in_use`

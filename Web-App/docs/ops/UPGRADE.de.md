@@ -646,6 +646,17 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="api-strenger"></a>
+- **Strenger für eigene Werkzeuge, die die API aufrufen (2.8.0):** Für Web-App und Android-App ist nichts zu tun.
+  - `PUT` auf ein Teil oder eine Minifigur mit neuer `quantity` oder `quantity_delta` übergeht `unit_price` und
+    `condition` derselben Anfrage und nennt sie in `ignored`. Schicke sie in einer eigenen Anfrage ohne neue Menge.
+  - Wird der letzte Kauf gelöscht, kommt der Eintrag in den Papierkorb; die Antwort nennt ihn in `trash`.
+  - `Idempotency-Key` bei einem Upload ergibt 400 (`idempotency_key_upload`).
+  - CSV-Importe lehnen eine Datei eines anderen Imports ab (`csv_wrong_file`), ebenso Zeilen mit unlesbarer Anzahl,
+    Farb-ID oder Setnummer oder mit einem Kaufdatum in der Zukunft; eine solche Zeile zählt in `errors`.
+  - Ein Import, den dieses Update unterbricht, kann mit «unterbrochen, als ein Teil der Datei schon gespeichert war»
+    enden: Die alte Fassung hielt nicht fest, welche Zeilen sie gebucht hatte. Prüfe den
+    Bestand, bevor du die Datei noch einmal einliest.
 <a id="eigenes-postgres-image"></a>
 - **Das Image `brickinventory-postgres` wird nicht mehr gebaut (2.8.0):** Es diente nur noch Compose-Dateien von vor 2.7.0.
   Wer die `compose.yaml` ab 2.7.0 nutzt, muss nichts tun. Eine eigene `compose.yaml`, die `POSTGRES_IMAGE` nennt,
