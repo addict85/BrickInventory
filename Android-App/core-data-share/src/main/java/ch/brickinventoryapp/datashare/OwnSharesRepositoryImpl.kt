@@ -70,12 +70,14 @@ internal class OwnSharesRepositoryImpl @Inject constructor(
 
 private fun SharedView.wire(): String = name.lowercase()
 
-private fun ShareView.asView(): SharedView = when (this) {
+/** Null for a view this version has no name for; the share itself is still shown and can be revoked. */
+private fun ShareView.asView(): SharedView? = when (this) {
     ShareView.SETS -> SharedView.SETS
     ShareView.PARTS -> SharedView.PARTS
     ShareView.MINIFIGS -> SharedView.MINIFIGS
     ShareView.WANTED -> SharedView.WANTED
     ShareView.FINANCES -> SharedView.FINANCES
+    ShareView.UNKNOWN -> null
 }
 
 private fun Share.asOwnShare() = OwnShare(
@@ -83,13 +85,14 @@ private fun Share.asOwnShare() = OwnShare(
     email = email,
     inviteeName = inviteeName,
     ownerName = ownerName,
-    views = views.map { it.asView() }.toSet(),
+    views = views.mapNotNull { it.asView() }.toSet(),
     showPurchasePrices = showPurchasePrices,
     createdAt = parseInstant(createdAt),
     expiresAt = parseInstant(expiresAt),
     lastOpenedAt = parseInstant(lastOpenedAt),
     status = when (status) {
-        ShareStatus.ACTIVE -> OwnShareStatus.ACTIVE
+        // A status this version does not know counts as open: the owner must see the share and be able to end it.
+        ShareStatus.ACTIVE, ShareStatus.UNKNOWN -> OwnShareStatus.ACTIVE
         ShareStatus.EXPIRED -> OwnShareStatus.EXPIRED
         ShareStatus.REVOKED -> OwnShareStatus.REVOKED
     },

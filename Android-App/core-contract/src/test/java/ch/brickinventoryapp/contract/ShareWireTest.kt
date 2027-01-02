@@ -13,8 +13,9 @@ import org.junit.Test
  * Counter-checks (each alone, then reverted; ContractShares.kt by hand, then regenerated):
  *   A  ShareConfirmed.guestToken without its default → red „a browser confirm without a guest token reads …“
  *   B  ShareOpenRequest.client without @EncodeDefault(NEVER) → red „the code step sends only what is set“
- *   C  ShareView without @SerialName("minifigs") → red „a guest's share names its views …“
- *   D  ShareStatus without @SerialName("revoked") → red „the owner's list names status and last accesses“
+ *   C  ShareView's serializer without "minifigs" → red „a guest's share names its views …“
+ *   D  ShareStatus's serializer without "revoked" → red „the owner's list names status and last accesses“
+ *   E  OpenEnumSerializer.deserialize() with `first` instead of the fallback → red „a value only a newer …“ (the list fails)
  */
 class ShareWireTest {
 
@@ -78,6 +79,21 @@ class ShareWireTest {
                 """"market_price":null,"purchase_price":null,"pnl_percent":null,"image":null}]}""",
         )
         assertEquals(50 to listOf("Probe"), sets.sets.single().pieces to sets.themes)
+    }
+
+    @Test
+    fun `a value only a newer server knows leaves the rest of the list readable`() {
+        val r = BrickJson.decodeFromString(
+            SharesResponse.serializer(),
+            """{"success":true,"mail_ready":true,"shares":[{"id":7,"email":"gast@example.org","invitee_name":"",""" +
+                """"owner_name":"Anna","views":["sets","vouchers"],"show_purchase_prices":true,"language":"de",""" +
+                """"created_at":"2026-12-01T10:00:00Z","expires_at":"2027-03-01T10:00:00Z","revoked_at":null,""" +
+                """"last_opened_at":null,"status":"paused","devices":0,""" +
+                """"recent":[{"occurred_at":"2026-12-02T10:00:00Z","event":"opened","client":"watch"}]}]}""",
+        )
+        val s = r.shares.single()
+        assertEquals(listOf(ShareView.SETS, ShareView.UNKNOWN), s.views)
+        assertEquals(ShareStatus.UNKNOWN to GuestClient.UNKNOWN, s.status to s.recent.single().client)
     }
 
     @Test

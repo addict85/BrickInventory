@@ -36,11 +36,20 @@ public data class GuestCatalogFacts(
     @SerialName("price_comparison_url") val priceComparisonUrl: String?,
 )
 
-@Serializable
+@Serializable(with = GuestClientSerializer::class)
 public enum class GuestClient {
-    @SerialName("web") WEB,
-    @SerialName("app") APP,
+    WEB,
+    APP,
+
+    /** A value only a newer server knows. */
+    UNKNOWN,
 }
+
+internal object GuestClientSerializer : OpenEnumSerializer<GuestClient>(
+    "GuestClient", GuestClient.UNKNOWN,
+    "web" to GuestClient.WEB,
+    "app" to GuestClient.APP,
+)
 
 @Serializable
 public data class GuestComponent(
@@ -856,21 +865,43 @@ public data class ShareResponse(
     @SerialName("share") val share: Share,
 )
 
-@Serializable
+@Serializable(with = ShareStatusSerializer::class)
 public enum class ShareStatus {
-    @SerialName("active") ACTIVE,
-    @SerialName("expired") EXPIRED,
-    @SerialName("revoked") REVOKED,
+    ACTIVE,
+    EXPIRED,
+    REVOKED,
+
+    /** A value only a newer server knows. */
+    UNKNOWN,
 }
 
-@Serializable
+internal object ShareStatusSerializer : OpenEnumSerializer<ShareStatus>(
+    "ShareStatus", ShareStatus.UNKNOWN,
+    "active" to ShareStatus.ACTIVE,
+    "expired" to ShareStatus.EXPIRED,
+    "revoked" to ShareStatus.REVOKED,
+)
+
+@Serializable(with = ShareViewSerializer::class)
 public enum class ShareView {
-    @SerialName("sets") SETS,
-    @SerialName("parts") PARTS,
-    @SerialName("minifigs") MINIFIGS,
-    @SerialName("wanted") WANTED,
-    @SerialName("finances") FINANCES,
+    SETS,
+    PARTS,
+    MINIFIGS,
+    WANTED,
+    FINANCES,
+
+    /** A value only a newer server knows. */
+    UNKNOWN,
 }
+
+internal object ShareViewSerializer : OpenEnumSerializer<ShareView>(
+    "ShareView", ShareView.UNKNOWN,
+    "sets" to ShareView.SETS,
+    "parts" to ShareView.PARTS,
+    "minifigs" to ShareView.MINIFIGS,
+    "wanted" to ShareView.WANTED,
+    "finances" to ShareView.FINANCES,
+)
 
 @Serializable
 public data class SharesResponse(
