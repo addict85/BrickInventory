@@ -8,6 +8,7 @@ import ch.brickinventoryapp.datacollection.stream.CreateWithStore
 import ch.brickinventoryapp.datacollection.stream.SetCreateSseClient
 import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.Slots
@@ -90,7 +91,7 @@ class NewSetTileTest {
         val creator = CreateWithStore(SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson), store, api)
         var atDone: SetView? = null
         withTimeout(5_000) {
-            creator.create("7820", 1, null, null, null, null).collect { if (it is SetCreateStep.Done) atDone = tile() }
+            creator.create(EntryRequest("7820")).collect { if (it is SetCreateStep.Done) atDone = tile() }
         }
         assertEquals("Mail Van", atDone?.name)
         assertEquals(IMAGE, atDone?.imageUrl)

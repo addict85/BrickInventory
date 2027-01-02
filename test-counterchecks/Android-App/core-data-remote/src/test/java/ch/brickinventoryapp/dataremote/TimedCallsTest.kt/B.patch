@@ -1,0 +1,14 @@
+Counter-check B of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TimedCallsTest.kt
+Breaks: a large export ends at the limit of an ordinary call
+Red: a file has no limit
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt
+@@ -29,5 +29,5 @@
+     }.newCall(request)
+ 
+     private fun Request.carriesFile(): Boolean = tag(Invocation::class.java)?.method()
+-        ?.let { it.isAnnotationPresent(Streaming::class.java) || it.isAnnotationPresent(Multipart::class.java) } == true
++        ?.let { it.isAnnotationPresent(Streaming::class.java) || it.isAnnotationPresent(Multipart::class.java) } == null
+ }

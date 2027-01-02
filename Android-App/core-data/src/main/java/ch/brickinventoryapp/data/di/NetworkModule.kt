@@ -22,6 +22,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.Call
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -125,7 +126,9 @@ internal object NetworkModule {
     @Singleton
     fun provideImageLoader(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
-        @ImageClient client: OkHttpClient
+        @ImageClient client: OkHttpClient,
+        preview: PreviewMemory,
+        prefs: NetworkStores,
     ): coil3.ImageLoader =
         coil3.ImageLoader.Builder(context)
             // ── In Coil 3 the network is a separate component ──
@@ -133,7 +136,7 @@ internal object NetworkModule {
             // Without this fetcher Coil 3 silently loads no images. OkHttpNetworkFetcherFactory(Call.Factory)
             // is a free function; `OkHttpNetworkFetcher.factory` is only the Java view. Via the client,
             // authentication, timeouts and the offline fallback hang on the image path.
-            .components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(client)) }
+            .components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(storedPreviewsFirst(client, preview, prefs))) }
             .memoryCache {
                 // Builder() without Context in Coil 3; the context moves to
                 // maxSizePercent, because only there the device's memory
@@ -153,7 +156,8 @@ internal object NetworkModule {
 
     /**
      * Separate client for server-sent events: readTimeout = 0 (infinite),
-     * so that the open stream connection is not cut after 60s.
+     * so that the open stream connection is not cut after 60s. The call limit
+     * ends with the response headers (EventSource lifts it on opening): it is for a server that never answers.
      * pingInterval keeps the connection alive through NAT/proxies.
      */
     @Provides
@@ -178,10 +182,27 @@ internal object NetworkModule {
         )
             .newBuilder()
             .readTimeout(0, TimeUnit.SECONDS)
+            .callTimeout(STREAM_OPENS_WITHIN_S, TimeUnit.SECONDS)
             .pingInterval(20, TimeUnit.SECONDS)
             .build()
 
     // No unqualified OkHttpClient binding: it silently delivered the api client
     // to the image and SSE paths too. Whoever needs a client names @ApiClient,
     // @ImageClient or @SseClient.
+}
+
+private const val STREAM_OPENS_WITHIN_S = 30L
+
+/**
+ * A stored thumbnail is answered from the device, but only once its call runs: behind six missing ones it waited out
+ * the silence of a server that is out of reach. Calls for stored ones get a queue of their own; they meet the network
+ * only if the file cannot be read.
+ */
+internal fun storedPreviewsFirst(client: OkHttpClient, preview: PreviewMemory, prefs: NetworkStores): Call.Factory {
+    val stored = client.newBuilder().dispatcher(Dispatcher()).build().also { followsTheServer(prefs, it) }
+    return Call.Factory { request ->
+        val address = request.url.toString()
+        val lane = if (preview.isPreview(address) && preview.has(address)) stored else client
+        lane.newCall(request)
+    }
 }

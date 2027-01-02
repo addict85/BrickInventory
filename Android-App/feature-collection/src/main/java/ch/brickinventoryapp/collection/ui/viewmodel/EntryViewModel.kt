@@ -53,7 +53,9 @@ public class EntryViewModel @Inject constructor(
     internal val entryState: StateFlow<EntryUiState> = entryVm.state
 
     private val scan = ScanResolving(lookup, messages, PageState(_barcodeState), entryVm, viewModelScope)
-    private val recording = SetRecording(sets, creator, messages, PageState(_barcodeState), entryVm, viewModelScope)
+
+    /** Not the screen's scope: leaving the tab would drop the input before it reached the server or the outbox. */
+    private val recording = SetRecording(sets, creator, messages, PageState(_barcodeState), entryVm, area.writes)
 
     init {
         // A scanned set waiting for "add" survives a process death: scanning again in a shop

@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.collection
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.collection.ui.CheckPhase
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
@@ -11,7 +12,6 @@ import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
@@ -21,6 +21,8 @@ import ch.brickinventoryapp.uistate.ScannerOrigin
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -75,6 +77,9 @@ import org.junit.Test
  *      set waiting for confirmation survives a process death”
  *   Q  pendingScan() casting to its own type (`as HashMap`, `!!` on a value) → red “state saved by another version …”
  *
+ *   R  byNumber() without refreshSets() on Cancelled → red “a creation that breaks off …”
+ *   S  SetRecording in viewModelScope again → red “a creation goes on …”
+ *
  * Counter-checks, measured red as patches (patch since removed):
  *   capture-cancel-keeps-running  cancelling the check display does not cancel the running fetch
  *       → red “the abort ends the fetch and not only the display”
@@ -107,15 +112,10 @@ class EntryViewModelTest {
     private class Creator(val steps: List<SetCreateStep>) : SetCreator {
         var vm: EntryViewModel? = null
         val seen = mutableListOf<CheckPhase?>()
-        override fun create(
-            setNumber: String,
-            quantity: Int,
-            purchasePrice: Money?,
-            condition: Condition?,
-            ownerUserId: Int?,
-            storage: String?
-        ): Flow<SetCreateStep> = flow {
+        var pause = 0L
+        override fun create(request: EntryRequest): Flow<SetCreateStep> = flow {
             for (s in steps) {
+                delay(pause)
                 emit(s)
                 seen += vm?.entryState?.value?.check?.phase
             }
@@ -125,6 +125,28 @@ class EntryViewModelTest {
     private fun vm(creator: Creator = Creator(emptyList()), saved: SavedStateHandle = SavedStateHandle()) = t.track(
         EntryViewModel(t.area(), t.sets(), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), t.wantedList(), creator, saved)
     ).also { creator.vm = it }
+
+    /** The server creates the set anyway; only the list shows whether it did. */
+    @Test
+    fun `a creation that breaks off reloads the gallery`() {
+        val vm = vm(Creator(listOf(SetCreateStep.MasterData("Falke"), SetCreateStep.Failure(""))))
+        vm.addSet(EntryRequest("75192"))
+        until("the gallery was not asked") {
+            paths.requests.any { it.startsWith("GET /api/v2/sets?") || "/changes" in it }
+        }
+    }
+
+    /** Leaving the tab while the server looks the set up; the input exists nowhere else. */
+    @Test
+    fun `a creation goes on when its screen is gone`() {
+        val creator = Creator(listOf(SetCreateStep.NoConnection)).apply { pause = 5_000 }
+        val vm = vm(creator)
+        vm.addSet(EntryRequest("75192"))
+        vm.viewModelScope.cancel()
+        until("the set did not reach the ordinary way, which keeps it in the outbox") {
+            paths.requests.any { it.startsWith("POST /api/v2/sets") }
+        }
+    }
 
     @Before
     fun setUp() {

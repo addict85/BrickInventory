@@ -9,6 +9,7 @@ import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataremote.api.RotationApi
 import ch.brickinventoryapp.dataremote.client.NetworkStores
 import ch.brickinventoryapp.dataremote.client.ServerProofClient
+import ch.brickinventoryapp.dataremote.client.TimedCalls
 import ch.brickinventoryapp.dataremote.client.buildBaseClient
 import ch.brickinventoryapp.dataremote.client.buildInterceptorClient
 import ch.brickinventoryapp.dataremote.client.buildRedemptionBase
@@ -39,12 +40,12 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal object RemoteNetworkModule {
 
-    /** The shared base: built once from the injected stores, never cached outside the graph. */
     /** One for the clients that sign and the repository that hears the server name it. */
     @Provides
     @Singleton
     fun provideProofOrigin(): ProofOrigin = ProofOrigin()
 
+    /** The shared base: built once from the injected stores, never cached outside the graph. */
     @Provides
     @Singleton
     @BaseClient
@@ -99,7 +100,7 @@ internal object RemoteNetworkModule {
     fun provideRotationApi(json: Json, @RotationClient client: OkHttpClient): RotationApi =
         Retrofit.Builder()
             .baseUrl(PLACEHOLDER_BASE)
-            .client(client)
+            .callFactory(TimedCalls(client))
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(RotationApi::class.java)
@@ -132,7 +133,7 @@ internal object RemoteNetworkModule {
     fun provideRetrofit(json: Json, @ApiClient client: OkHttpClient): Retrofit =
         Retrofit.Builder()
             .baseUrl("http://localhost:3000/")
-            .client(client)
+            .callFactory(TimedCalls(client))
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
 }

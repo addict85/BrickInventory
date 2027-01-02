@@ -17,15 +17,12 @@ import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CatalogSetView
-import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
@@ -33,7 +30,6 @@ import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.uistate.loading
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import java.lang.reflect.Proxy
 
@@ -130,16 +126,7 @@ class MainScreens(private val world: Examples.World, ctx: Context) {
             testSetsRepository(world.t.api),
             ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
             world.t.wantedList(),
-            object : SetCreator {
-                override fun create(
-                    setNumber: String,
-                    quantity: Int,
-                    purchasePrice: Money?,
-                    condition: Condition?,
-                    ownerUserId: Int?,
-                    storage: String?,
-                ): Flow<SetCreateStep> = emptyFlow()
-            },
+            SetCreator { emptyFlow() },
             SavedStateHandle(),
         ),
     )

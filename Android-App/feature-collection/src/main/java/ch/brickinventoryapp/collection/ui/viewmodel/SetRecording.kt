@@ -12,10 +12,9 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
+import ch.brickinventoryapp.state.ui.viewmodel.Writes
 import ch.brickinventoryapp.uistate.Operation
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Entering a set into the collection: from the scan dialog or by number. Apart from the scan, because creating
@@ -27,13 +26,13 @@ internal class SetRecording(
     private val messages: Messages,
     private val state: PageState<BarcodeUiState>,
     private val check: Entry,
-    private val scope: CoroutineScope,
+    private val writes: Writes,
 ) {
     /** The scan dialog's "add": the set number is known from the catalog, so the ordinary call. */
     fun scanned(request: EntryRequest) {
         val setNum = request.setNumber
         state.update { withoutResult(it).copy(add = Operation.Running) }
-        scope.launch {
+        writes.launch {
             val storage = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
             when (val r = sets.addSet(request.copy(quantity = request.quantity.coerceAtLeast(1), storageLocation = storage))) {
                 is Outcome.Success -> if (!r.buffered) {
@@ -54,7 +53,7 @@ internal class SetRecording(
      * check display follows the event stream and closes with the answer, not after a reload.
      */
     fun byNumber(request: EntryRequest) {
-        scope.launch {
+        writes.launch {
             val input = request.setNumber.trim()
             val sent = request.copy(setNumber = input, storageLocation = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
             // Only for display, reduced to the base variant; it is created with the entered value.
@@ -81,7 +80,11 @@ internal class SetRecording(
                         supplementStore(r.data)
                     }
                 }
-                is Outcome.Failure -> reportFailed(sn, messages.message(r))
+                is Outcome.Failure -> {
+                    reportFailed(sn, messages.message(r))
+                    // The stream broke off on the way: the server finishes anyway, and only the list tells whether it did.
+                    if (r == Outcome.Failure.Cancelled) sets.refreshSets()
+                }
             }
         }
     }
@@ -109,7 +112,7 @@ internal class SetRecording(
      * at once for the tile; if its supplement job is still pending, fetch again after it.
      */
     private fun supplementStore(response: SetRecorded) {
-        scope.launch {
+        writes.launch {
             sets.refreshSets()
             if (response.supplementPending) {
                 delay(SUPPLEMENT_AFTER_MS)

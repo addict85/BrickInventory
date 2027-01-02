@@ -32,7 +32,7 @@ import java.time.LocalDate
  *   create-rejection-without-sentence        errorTextFrom() always returns "" → red “a refusal carries …”
  *   create-rejected-as-cancel   sseStream never sets noConnection → red “without a server …”
  *   create-end-without-completion     Beendet without step → red “an end without done …”
- *   (run here) createBody() without the currency line → red “purchase currency and day go along …”
+ *   (run here) createBody() without filterValues → red “purchase currency and day go along …”
  */
 class SetCreateStreamTest {
 
@@ -43,7 +43,7 @@ class SetCreateStreamTest {
 
     private fun steps(): List<SetCreateStep> = runBlocking {
         withTimeout(5_000) {
-            SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson).create("10305", 1, null, null, null, null).toList()
+            SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson).create(EntryRequest("10305")).toList()
         }
     }
 
@@ -101,7 +101,7 @@ class SetCreateStreamTest {
         server.shutdown()
         val s = runBlocking {
             withTimeout(5_000) {
-                SetCreateSseClient(redirected, Dispatchers.IO, BrickJson).create("10305", 1, null, null, null, null).toList()
+                SetCreateSseClient(redirected, Dispatchers.IO, BrickJson).create(EntryRequest("10305")).toList()
             }
         }
         assertEquals(listOf(SetCreateStep.NoConnection), s)

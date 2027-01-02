@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/ServerClientsTest.kt
+Breaks: stored previews wait behind missing ones while the server is silent
+Red: a stored preview does not wait
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt
+@@ -202,7 +202,7 @@
+     val stored = client.newBuilder().dispatcher(Dispatcher()).build().also { followsTheServer(prefs, it) }
+     return Call.Factory { request ->
+         val address = request.url.toString()
+-        val lane = if (preview.isPreview(address) && preview.has(address)) stored else client
+-        lane.newCall(request)
++        check(address.isNotEmpty() && stored !== client && !preview.isPreview(""))
++        client.newCall(request)
+     }
+ }
