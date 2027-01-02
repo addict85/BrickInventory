@@ -1924,6 +1924,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 /* Text in --b700, not --b600: classic light reached only 4.24:1 on --b100; --b700 passes 4.5:1 in every theme, light and dark. */
 .info-note{background:var(--b100);color:var(--b700)}
 .info-note{margin-top:.8rem;padding:.6rem .8rem;border-radius:8px}
+.operator-details > summary{overflow-wrap:break-word;hyphens:auto}
 .list-note{text-align:center;padding:1rem}
 .icon-block{width:1em;height:1em;display:block}
 .icon-inline{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.18em}
