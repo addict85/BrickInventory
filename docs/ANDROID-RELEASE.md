@@ -326,7 +326,7 @@ For everyday builds, [README.md](../Android-App/README.md) is enough.
 (`BRICK_KEYSTORE_PATH`, `BRICK_KEYSTORE_PASSWORD`, `BRICK_KEY_ALIAS`,
 `BRICK_KEY_PASSWORD`) — as environment variables or as Gradle properties in
 `~/.gradle/gradle.properties`. If they are missing, an **unsigned** APK results, which Android does not
-install; the build does not fail because of it. This is the way for your own build on
+install; the build does not fail because of it. A path that is set but names no file stops the build. This is the way for your own build on
 your own devices, not for distribution: signed with your own key, it is a
 different app from the one in Play (no update in either direction, and the server does not accept its
 device key for sensitive steps, because the key attestation names a foreign signature).

@@ -90,8 +90,7 @@ public sealed class Editing : OfflineStore.Effect {
         override fun rebased(version: String?): Editing = copy(base = version)
 
         /** Whether [p] is the row this edit means; without an owner the own one, first in the list. */
-        public fun matches(p: ManualPartView): Boolean =
-            p.partNumber == partNumber && p.colorId == colorId && (owner == null || p.userId == owner)
+        public fun matches(p: ManualPartView): Boolean = samePart(p, partNumber, colorId, owner)
     }
 
     /** Deleting waits like every change; what the server no longer knows counts as deleted. */
@@ -105,6 +104,7 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = partNumber
         override val entryKey: String get() = partEntry(partNumber, colorId, owner)
         override fun rebased(version: String?): Editing = copy(base = version)
+        internal fun matches(p: ManualPartView): Boolean = samePart(p, partNumber, colorId, owner)
     }
 
     public data class RecordFigure(val entry: FigureEntry) : Editing() {
@@ -124,7 +124,7 @@ public sealed class Editing : OfflineStore.Effect {
         override fun rebased(version: String?): Editing = copy(base = version)
 
         /** Whether [f] is the row this edit means; without an owner the own one, first in the list. */
-        public fun matches(f: ManualMinifigView): Boolean = f.figNumber == figNumber && (owner == null || f.userId == owner)
+        public fun matches(f: ManualMinifigView): Boolean = sameFigure(f, figNumber, owner)
     }
 
     public data class DeleteFigure(val figNumber: String, val owner: Int?, override val base: String? = null) : Editing() {
@@ -132,8 +132,16 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = figNumber
         override val entryKey: String get() = figureEntry(figNumber, owner)
         override fun rebased(version: String?): Editing = copy(base = version)
+        internal fun matches(f: ManualMinifigView): Boolean = sameFigure(f, figNumber, owner)
     }
 }
+
+/** Whether [p] is the row an edit names; without an [owner] any account's. */
+internal fun samePart(p: ManualPartView, number: String, colorId: Int, owner: Int?): Boolean =
+    p.partNumber == number && p.colorId == colorId && (owner == null || p.userId == owner)
+
+internal fun sameFigure(f: ManualMinifigView, number: String, owner: Int?): Boolean =
+    f.figNumber == number && (owner == null || f.userId == owner)
 
 private fun partEntry(number: String, colorId: Int, owner: Int?) = "part/$number/$colorId/${owner ?: ""}"
 

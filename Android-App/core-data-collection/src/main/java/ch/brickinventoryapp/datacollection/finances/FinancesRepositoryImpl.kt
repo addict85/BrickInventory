@@ -50,16 +50,24 @@ internal class FinancesRepositoryImpl @Inject constructor(
         safeCall { api.getFigPriceHistory(figNumber) }.history()
 
     override suspend fun getPartsValuation(accounts: AccountSelection?): Outcome<PartsValuationView> =
-        safeCall { api.getPartsValuation(accounts?.request) }.mapData { it.asView() }
+        wholeList({ it.nextCursor }, { all, page -> all.copy(parts = all.parts + page.parts) }) { cursor ->
+            safeCall { api.getPartsValuation(accounts?.request, FINANCE_PAGE, cursor) }
+        }.mapData { it.asView() }
 
     override suspend fun getMinifigsValuation(accounts: AccountSelection?): Outcome<FiguresValuationView> =
-        safeCall { api.getMinifigsValuation(accounts?.request) }.mapData { it.asView() }
+        wholeList({ it.nextCursor }, { all, page -> all.copy(figs = all.figs + page.figs) }) { cursor ->
+            safeCall { api.getMinifigsValuation(accounts?.request, FINANCE_PAGE, cursor) }
+        }.mapData { it.asView() }
 
     override suspend fun getValuation(accounts: AccountSelection?): Outcome<ValuationView> =
-        safeCall { api.getValuation(accounts?.request) }.mapData { it.asView() }
+        wholeList({ it.nextCursor }, { all, page -> all.copy(sets = all.sets + page.sets) }) { cursor ->
+            safeCall { api.getValuation(accounts?.request, FINANCE_PAGE, cursor) }
+        }.mapData { it.asView() }
 
     override suspend fun getPnl(accounts: AccountSelection?): Outcome<ProfitView> =
-        safeCall { api.getPnl(accounts?.request) }.mapData { it.asView() }
+        wholeList({ it.nextCursor }, { all, page -> all.copy(sets = all.sets + page.sets) }) { cursor ->
+            safeCall { api.getPnl(accounts?.request, FINANCE_PAGE, cursor) }
+        }.mapData { it.asView() }
 
     override suspend fun getOverview(period: ChartPeriod, accounts: AccountSelection?): Outcome<FinanceOverviewView> =
         safeCall { api.getFinanceOverview(period.identifier, accounts?.request) }.mapData { it.asView() }
@@ -91,6 +99,30 @@ internal class FinancesRepositoryImpl @Inject constructor(
             getOverview(period, null).mapData { PeriodOverview(period.identifier, it) }
         }
 }
+
+/**
+ * A finance list, page after page by cursor, as one answer: the sums on every page cover the whole list, so the
+ * first page's stay. A server without cursors names no next page and is done after the first.
+ */
+private suspend fun <T> wholeList(
+    next: (T) -> String?,
+    joined: (all: T, page: T) -> T,
+    fetch: suspend (cursor: String) -> Outcome<T>,
+): Outcome<T> {
+    val asked = mutableSetOf("")
+    var all = fetch("")
+    var cursor = (all as? Outcome.Success)?.data?.let(next)
+    // A server that names the same cursor again would otherwise keep the fetch going for ever.
+    while (cursor != null && asked.add(cursor)) {
+        val page = fetch(cursor)
+        all = page.mapData { joined((all as Outcome.Success).data, it) }
+        cursor = (page as? Outcome.Success)?.data?.let(next)
+    }
+    return all
+}
+
+/** The server's largest page: a common collection fits in one request. */
+private const val FINANCE_PAGE = 500
 
 /** A history with success: false has no points that said anything. */
 private fun Outcome<PriceHistoryResponse>.history(): Outcome<PriceHistoryView> =

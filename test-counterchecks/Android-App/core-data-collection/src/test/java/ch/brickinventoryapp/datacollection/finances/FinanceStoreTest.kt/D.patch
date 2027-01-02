@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/finances/FinanceStoreTest.kt
+Breaks: a collection of more than 500 entries shows its first page as the whole
+Red: a long list is asked page by page
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/finances/FinancesRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/finances/FinancesRepositoryImpl.kt
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/finances/FinancesRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/finances/FinancesRepositoryImpl.kt
+@@ -113,7 +113,7 @@
+     var all = fetch("")
+     var cursor = (all as? Outcome.Success)?.data?.let(next)
+     // A server that names the same cursor again would otherwise keep the fetch going for ever.
+-    while (cursor != null && asked.add(cursor)) {
++    while (cursor != null && asked.isEmpty() && asked.add(cursor)) {
+         val page = fetch(cursor)
+         all = page.mapData { joined((all as Outcome.Success).data, it) }
+         cursor = (page as? Outcome.Success)?.data?.let(next)

@@ -72,17 +72,15 @@ internal object LocalApplication {
     fun manualParts(list: List<ManualPartView>, b: Effect): List<ManualPartView> = when (b) {
         is Editing.RecordPart -> partRecorded(list, b)
         is Editing.EditPart -> list.map {
-            if (it.partNumber == b.partNumber && it.colorId == b.colorId && (b.owner == null || it.userId == b.owner)) {
+            if (b.matches(it)) {
                 it.copy(quantity = newQuantity(it.quantity, b.change))
             } else {
                 it
             }
         }
-        is Editing.DeletePart -> list.filterNot {
-            it.partNumber == b.partNumber && it.colorId == b.colorId && (b.owner == null || it.userId == b.owner)
-        }
+        is Editing.DeletePart -> list.filterNot(b::matches)
         is FollowUp.PartLocation -> list.map {
-            if (it.partNumber == b.partNumber && it.colorId == b.colorId) {
+            if (samePart(it, b.partNumber, b.colorId, owner = null)) {
                 it.copy(storage = b.location?.ifBlank { null }, version = null)
             } else {
                 it
@@ -103,7 +101,7 @@ internal object LocalApplication {
     private fun partRecorded(list: List<ManualPartView>, b: Editing.RecordPart): List<ManualPartView> {
         val a = b.entry
         // One row only: in the household another account may hold the same part, and its count does not change.
-        val held = list.firstOrNull { it.partNumber == a.number && it.colorId == a.colorId && (a.owner == null || it.userId == a.owner) }
+        val held = list.firstOrNull { samePart(it, a.number, a.colorId, a.owner) }
         if (held == null) {
             return listOf(
                 ManualPartView(
@@ -117,10 +115,8 @@ internal object LocalApplication {
     }
 
     private fun recolored(list: List<ManualPartView>, b: FollowUp.PartColor): List<ManualPartView> {
-        fun meant(p: ManualPartView, color: Int) =
-            p.partNumber == b.partNumber && p.colorId == color && (b.owner == null || p.userId == b.owner)
-        val old = list.firstOrNull { meant(it, b.colorId) } ?: return list
-        val target = list.firstOrNull { meant(it, b.newColor) }
+        val old = list.firstOrNull { samePart(it, b.partNumber, b.colorId, b.owner) } ?: return list
+        val target = list.firstOrNull { samePart(it, b.partNumber, b.newColor, b.owner) }
         if (target != null) {
             return list.filterNot { it === old }.map {
                 if (it === target) {
@@ -138,7 +134,7 @@ internal object LocalApplication {
     fun manualMinifigs(list: List<ManualMinifigView>, b: Effect): List<ManualMinifigView> = when (b) {
         is Editing.RecordFigure -> {
             val a = b.entry
-            val held = list.firstOrNull { it.figNumber == a.number && (a.owner == null || it.userId == a.owner) }
+            val held = list.firstOrNull { sameFigure(it, a.number, a.owner) }
             if (held != null) {
                 list.map { if (it === held) it.copy(quantity = it.quantity + a.quantity, version = null) else it }
             } else {
@@ -151,15 +147,13 @@ internal object LocalApplication {
             }
         }
         is Editing.EditFigure -> list.map {
-            if (it.figNumber == b.figNumber && (b.owner == null || it.userId == b.owner)) {
+            if (b.matches(it)) {
                 it.copy(quantity = newQuantity(it.quantity, b.change))
             } else {
                 it
             }
         }
-        is Editing.DeleteFigure -> list.filterNot {
-            it.figNumber == b.figNumber && (b.owner == null || it.userId == b.owner)
-        }
+        is Editing.DeleteFigure -> list.filterNot(b::matches)
         is FollowUp.MinifigLocation -> list.map {
             if (it.figNumber == b.figNumber) it.copy(storage = b.location?.ifBlank { null }, version = null) else it
         }
