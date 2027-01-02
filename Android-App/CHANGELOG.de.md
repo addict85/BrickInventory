@@ -8,6 +8,44 @@ hat ihre eigene Liste: [`Web-App/CHANGELOG.de.md`](../Web-App/CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [2027.1.2.1] - 2027-01-02
+
+Aktualisiere zuerst den Server: Einige Punkte unten brauchen Version 2.8.0.
+
+### Neu
+
+- Während ein Set angelegt wird, kannst du im Hintergrund weitermachen; das frühere *Abbrechen* brach dort nichts ab.
+- Solange die Adresse des Servers geprüft wird, ist das Feld gesperrt, und die Prüfung lässt sich abbrechen.
+- Mit einem Server ab Version 2.8.0 musst du ein erneuertes Zertifikat nicht mehr auf jedem Gerät bestätigen, sofern
+  der Server es nachweisen kann.
+
+### Geändert
+
+- Galerie und Minifiguren fragen den Server bei jedem Öffnen. Was im Web oder auf einem anderen Gerät dazukam, erscheint
+  sofort.
+- Die Finanzlisten laden seitenweise und bleiben so auch bei grossen Sammlungen vollständig.
+- Das Abmelden und das Entfernen einer erhaltenen Freigabe warten nicht mehr auf den fremden Server.
+- Antwortet ein Server nicht, wartet die App nicht mehr endlos.
+- Lange Wörter werden bei grosser Schrift getrennt, und die Knöpfe der Merkliste rücken unter die Suche.
+- Französisch und Italienisch duzen dich überall und nennen das Menü der Web-App so, wie es dort heisst.
+
+### Behoben
+
+- Ein Stück weniger oder mehr ändert nur noch die Menge. Bisher konnten der angezeigte Preis und Zustand jene eines
+  anderen Kaufs ersetzen.
+- Offline gemachte Änderungen gehen nicht mehr verloren, wenn ein Proxy anstelle des Servers antwortet.
+- Ein abgelehnter Eintrag oder ein misslungener Scan kommt in sein Formular zurück, mit deinen Eingaben und dem Grund.
+- Eine widerrufene Freigabe verschwindet aus der Liste deiner Freigaben.
+- Das Feld eines Preisalarms ist nach einem Wechsel der Kontowährung leer; bisher konnte der alte Betrag in der neuen
+  Währung gespeichert werden.
+- Der gewählte Besitzer bleibt beim Drehen des Geräts erhalten.
+
+### Sicherheit
+
+- Das Widget verbirgt seine Beträge, sobald die PIN der App fällig ist, auch auf einem Gerät ohne Bildschirmsperre.
+- Die Einstellungen der App gehen nicht mehr in eine Sicherung des Geräts oder auf ein neues Gerät mit.
+- Eine vom System unterbrochene Abmeldung wird beim nächsten Start beendet; es bleiben keine Daten des Kontos zurück.
+
 ## [2027.1.1.1] - 2027-01-01
 
 ### Behoben
@@ -101,6 +139,7 @@ neue Anmeldung, melde dich einmal neu an; noch nicht gesendete Änderungen bleib
   App-PIN-Eingaben übersteht das Beenden der App.
 
 [Unreleased]: https://github.com/addict85/BrickInventory/compare/android-v2027.1.1.1...HEAD
+[2027.1.2.1]: https://github.com/addict85/BrickInventory/compare/android-v2027.1.1.1...android-v2027.1.2.1
 [2027.1.1.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.31.1...android-v2027.1.1.1
 [2026.12.31.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.30.1...android-v2026.12.31.1
 [2026.12.30.1]: https://github.com/addict85/BrickInventory/compare/android-v2026.12.29.2...android-v2026.12.30.1
