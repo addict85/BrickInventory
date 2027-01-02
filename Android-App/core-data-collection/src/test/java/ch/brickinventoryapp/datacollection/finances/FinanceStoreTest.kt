@@ -28,6 +28,8 @@ import java.time.Instant
  *   finance-accounts-into-store      refreshValuation() asks with accounts and stores them → red
  *                                    „selected accounts never reach the store“
  *   D. wholeList(): stop after the first page → red „a long list is asked page by page“
+ *   E. getPartsValuation() keeps the page instead of joining it (`{ _, page -> page }`) → red „sets, parts and
+ *      minifigures are valued to their last page“ (2.1.2027)
  */
 class FinanceStoreTest {
 
@@ -77,6 +79,29 @@ class FinanceStoreTest {
         assertEquals(Outcome.Success(Unit), repo.refreshProfit())
         assertEquals(listOf("75192-1", "10305-1"), repo.observeProfit().first().single?.sets?.map { it.setNumber })
         assertEquals(2, paths.requests.count { "page_size=500" in it })
+    }
+
+    @Test
+    fun `sets, parts and minifigures are valued to their last page`() = runBlocking {
+        fun rows(path: String, first: String, second: String) =
+            if ("cursor=two" in path) """[$second],"next_cursor":null""" else """[$first],"next_cursor":"two""""
+        paths.priority = { _, path ->
+            when {
+                "/finance/parts-valuation" in path ->
+                    rows(path, """{"part_number":"3001","color_id":5}""", """{"part_number":"3002","color_id":5}""").let { """"parts":$it""" }
+                "/finance/minifigs-valuation" in path ->
+                    rows(path, """{"fig_number":"fig-1"}""", """{"fig_number":"fig-2"}""").let { """"figs":$it""" }
+                "/finance/valuation" in path ->
+                    rows(path, """{"set_number":"75192-1"}""", """{"set_number":"10305-1"}""").let { """"sets":$it""" }
+                else -> null
+            }?.let { 200 to """{"success":true,"currency":"CHF",$it}""" }
+        }
+        assertEquals(Outcome.Success(Unit), repo.refreshValuation())
+        assertEquals(Outcome.Success(Unit), repo.refreshPartsValuation())
+        assertEquals(Outcome.Success(Unit), repo.refreshFiguresValuation())
+        assertEquals(listOf("75192-1", "10305-1"), repo.observeValuation().first().single?.sets?.map { it.setNumber })
+        assertEquals(listOf("3001", "3002"), repo.observePartsValuation().first().single?.parts?.map { it.partNumber })
+        assertEquals(listOf("fig-1", "fig-2"), repo.observeFiguresValuation().first().single?.figs?.map { it.figNumber })
     }
 
     @Test

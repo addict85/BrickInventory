@@ -590,7 +590,7 @@ class EntryViewModelTest {
     @Test
     fun `a refused entry comes back with everything that was typed, by number, by scan and for the wishlist`() {
         val typed = EntryRequest("75192-1", 3, 99.5.asMoney(), Condition.USED, storageLocation = "Regal A", currency = CurrencyCode.EUR)
-        val byNumber = vm(Creator(listOf(SetCreateStep.Failure(""))))
+        val byNumber = vm(Creator(listOf(SetCreateStep.Failure("No space left"))))
         byNumber.addSet(typed)
         until("by number") { byNumber.barcodeState.value.requestManualEntry }
         assertEquals(Returned(typed, "t${R.string.vm_add_failed}|75192-1|fehler"), byNumber.barcodeState.value.manual)
