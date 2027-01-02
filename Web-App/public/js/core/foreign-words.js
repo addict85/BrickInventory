@@ -70,6 +70,17 @@ export function categoryName(en) {
   return res;
 }
 
+/** Every word, and before it the pairs of the list („open stud“): one German word stands for both. */
+const PART_WORD = new RegExp(
+  [
+    ...Object.keys(PART_WORDS_DE)
+      .filter(w => w.includes(' '))
+      .map(w => `${w}(?!\\p{L})`),
+    '\\p{L}+',
+  ].join('|'),
+  'giu',
+);
+
 /**
  * Part name in the UI language, word by word like the app's GermanPartNames: „Brick 2 x 4 with Hole“ →
  * „Stein 2 x 4 mit Loch“. Measures, signs and unknown words stay; the data stays English, so search and
@@ -80,7 +91,7 @@ export function categoryName(en) {
 export function partName(en) {
   if (!en) return '';
   if (LANG !== 'de') return en;
-  return String(en).replace(/\p{L}+/gu, w =>
+  return String(en).replace(PART_WORD, w =>
     Object.hasOwn(PART_WORDS_DE, w.toLowerCase()) ? PART_WORDS_DE[w.toLowerCase()] : w,
   );
 }

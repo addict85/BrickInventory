@@ -208,6 +208,22 @@ test('part names: German word by word on the tile, the English name as its toolt
   }
 });
 
+/**
+ * Counter-check: partName() with /\p{L}+/gu instead of PART_WORD → red („Solid Noppe“).
+ */
+test('part names: an adjective before its noun becomes one German word', async () => {
+  const [part] = COLORS['/v2/parts'].parts;
+  const named = { ...COLORS['/v2/parts'], parts: [{ ...part, part_name: 'Plate Round 1 x 1 with Solid Stud' }] };
+  const { w, d } = await openUi({ ...COLORS, '/v2/parts': named }, { language: 'de' });
+  try {
+    await switchTab(w, 'parts');
+    assert.ok(await waitFor(() => d.querySelector('#parts-main .part-name')));
+    assert.match(d.querySelector('#parts-main .part-name').textContent, /Platte rund 1 x 1 mit Vollnoppe/);
+  } finally {
+    w.close();
+  }
+});
+
 test('the purchase price detail dialog loads the part image in full size via the proxy', async () => {
   const CDN = 'https://cdn.rebrickable.com/media/parts/elements/300121.jpg';
   const { w, d } = await openUi({
