@@ -89,8 +89,8 @@ async function copyVoucher(id, field) {
 }
 
 /**
- * All vouchers as one PDF, via fetch instead of a link: the header X-Gutschein-Befunde says where the amount
- * could not be replaced — an <a href> would throw away exactly this information.
+ * All vouchers as one PDF, via fetch instead of a link: the header X-Voucher-Findings names the vouchers whose
+ * amount could not be replaced — an <a href> would throw away exactly this information.
  */
 async function exportVouchers() {
   const f = await pdfTicket('/v2/vouchers/export/pdf-grant');
@@ -106,11 +106,10 @@ async function exportVouchers() {
       return;
     }
     const blob = await r.blob();
-    /** @type {{ kind?: string, reason?: string, number?: string }[]} */
-    let findings = [];
+    /** @type {{ total?: number, open?: number, ids?: number[] }} */
+    let findings = {};
     try {
-      const header = r.headers.get('X-Gutschein-Befunde');
-      if (header) findings = JSON.parse(atob(header));
+      findings = JSON.parse(r.headers.get('X-Voucher-Findings') || '{}');
     } catch {
       /* without findings the PDF is fine anyway */
     }
@@ -129,19 +128,17 @@ async function exportVouchers() {
     a.remove();
     URL.revokeObjectURL(url);
 
-    // The findings: 'unveraendert' now means exactly one thing — it should have been replaced and could not be.
-    // "Was already right" is a kind of its own and no longer an open item.
-    const open = findings.filter(b => b.kind === 'unveraendert' && b.reason);
-    if (!open.length) {
-      toast(tText('vouchers.export_done', { n: findings.length }), 'success');
+    const done = tText('vouchers.export_done', { n: findings.total ?? vouchers().length });
+    if (!findings.open) {
+      toast(done, 'success');
     } else {
+      const ids = new Set(findings.ids);
+      const numbers = vouchers().filter(v => ids.has(v.id));
+      // The header names only the first ones of many.
+      const more = findings.open > numbers.length ? ' …' : '';
       // tText: a toast is plain text, t() would show 9&#39;325.
       toast(
-        tText('vouchers.export_done', { n: findings.length }) +
-          ' — ' +
-          tText('vouchers.export_open', { n: open.length }) +
-          ': ' +
-          open.map(b => b.number).join(', '),
+        `${done} — ${tText('vouchers.export_open', { n: findings.open })}: ${numbers.map(v => v.number).join(', ')}${more}`,
         'info',
       );
     }
