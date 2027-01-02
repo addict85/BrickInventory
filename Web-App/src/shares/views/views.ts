@@ -142,10 +142,9 @@ export async function guestStats(k: SharesContext, g: Guest) {
   };
 }
 
-/** One set of the owner's; the list query by its number, so the detail carries the same fields as the tile. */
+/** One set of the owner's as the list shows it, so the detail carries the same fields as the tile. */
 async function heldSet(k: SharesContext, g: Guest, setNumber: string): Promise<SetRow> {
-  const r = await k.sets.readSets([g.owner], { search: setNumber, page: 1, page_size: 60 });
-  return r.sets.find(x => x.set_number === setNumber) ?? notFound('set_not_found');
+  return (await k.sets.readListedSet([g.owner], setNumber)) ?? notFound('set_not_found');
 }
 
 /** The owner's own instructions after the catalog's, as his set detail lists them (mergeInstructions). */

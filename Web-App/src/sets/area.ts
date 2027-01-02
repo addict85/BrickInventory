@@ -38,7 +38,7 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
     (k: SetsContext) => ({
       ...bindAll(k, acquire, ['setPresent', 'acquireSet', 'enrichSet']),
       ...bindAll(k, service, ['changeSet', 'setsAsCsv', 'setsCsvChunks']),
-      ...bindAll(k, read, ['readSets', 'readSet']),
+      ...bindAll(k, read, ['readSets', 'readSet', 'readListedSet']),
       withSetAggregate: bound(k)(read.withSetAggregate),
       ...bindAll(k, remove),
       ...bindAll(k, setMove),

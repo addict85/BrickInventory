@@ -22,6 +22,7 @@
  *   I  guestValuationSets() sending added_at through ifPrices() → red: the same test (value table)
  *   J  isoTime() returning String(v) for a Date → red: the same test (“Mon Feb 03 2025 …” in the value
  *      table and the figures' set_added_at)
+ *   K  (02.01.2027) heldSet() looking in the first 60 hits of a search → red: “a set whose number …” (404)
  *   Not red alone: guestWantedItem() without the sets check of `owned`, guestStats() counting unshared
  *   parts: the share proof's policies (migration 0156) already hide those rows; the projection keeps
  *   to the rule on its own as well.
@@ -336,5 +337,13 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
     const before = (await jobs()).n;
     await readAll(['finances'], false);
     assert.equal((await jobs()).n, before, 'a guest read queued a price job');
+  });
+
+  await t.test('a set whose number stands in more than a page of others still opens', async () => {
+    for (let i = 10; i < 71; i++) {
+      await catalogSet(db, `${SET}${i}`, { name: 'Nachbar', year: 2024, theme: 'Probe', pieces: 1, minifigs: 0 });
+      await holdsSet(db, owner, `${SET}${i}`, 1);
+    }
+    for (const a of (await readAll(['sets'], false)).filter(x => x.view === 'sets')) assert.equal(a.status, 200, a.url);
   });
 });
