@@ -111,6 +111,13 @@ async function postVouchersExportPdfGrant(
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, null), valid_seconds: TICKET_SEC };
 }
 
+/** What a header may say about an export: proxies write headers into logs and cut them at a few kilobytes, so ids
+ * instead of card numbers (the page knows the numbers) and at most 50 of them, whatever the account holds. */
+function exportFindings(results: Awaited<ReturnType<Deps['vouchers']['exportVouchers']>>['results']) {
+  const open = results.filter(r => r.kind === 'unveraendert' && r.reason);
+  return { total: results.length, open: open.length, ids: open.slice(0, 50).map(r => r.id) };
+}
+
 async function getVouchersExportPdf(
   d: Deps,
   req: ContractRequest<'GET /api/v2/vouchers/export/pdf'>,
@@ -123,9 +130,8 @@ async function getVouchersExportPdf(
   const day = d.clock.date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${day}.pdf"`);
-  // base64: an umlaut in the reason would otherwise break the header line.
-  res.setHeader('X-Gutschein-Befunde', Buffer.from(JSON.stringify(results), 'utf-8').toString('base64'));
-  res.setHeader('Access-Control-Expose-Headers', 'X-Gutschein-Befunde');
+  res.setHeader('X-Voucher-Findings', JSON.stringify(exportFindings(results)));
+  res.setHeader('Access-Control-Expose-Headers', 'X-Voucher-Findings');
   res.end(pdf);
 }
 

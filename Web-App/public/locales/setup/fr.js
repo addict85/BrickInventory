@@ -16,6 +16,7 @@ export default {
   'es.step.basis_url': 'APP_BASE_URL est défini',
   'es.step.https': 'Joignable en HTTPS',
   'es.step.ca': 'Certificat racine présent',
+  'es.step.tls_proof': 'Renouvellement du certificat sans question de l’app',
   'es.step.account': 'Compte créé, mot de passe initial remplacé',
   'es.step.account_exists': 'Compte créé',
   'es.step.source': 'Clé Rebrickable enregistrée',
@@ -26,6 +27,8 @@ export default {
     'Sans TLS, les mots de passe circulent en clair. Place un proxy inverse avec HTTPS devant l’application.',
   'es.hint.ca':
     'CA_CERTIFICATE indique un chemin, mais aucun certificat lisible ne s’y trouve. Places-y le certificat racine de ta propre autorité de certification.',
+  'es.hint.tls_proof':
+    'Le serveur ne trouve aucun certificat valable pour APP_BASE_URL à l’adresse du reverse proxy. Sans cette preuve, l’app pose la question sur chaque appareil dès que le certificat est renouvelé avec une nouvelle clé. Remède : TLS_PROOF_ADDRESS dans .env, avec un tunnel ou un CDN « off ».',
   'es.hint.account':
     'Le premier administrateur est créé au démarrage ; le mot de passe est écrit une fois dans keys/start-password/admin.txt et doit être remplacé.',
   'es.hint.source': 'Sans clé Rebrickable, aucun nouveau set, aucune pièce ni image n’est ajouté. La clé est gratuite.',

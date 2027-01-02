@@ -16,6 +16,7 @@ export default {
   'es.step.basis_url': 'APP_BASE_URL è impostato',
   'es.step.https': 'Raggiungibile tramite HTTPS',
   'es.step.ca': 'Certificato radice presente',
+  'es.step.tls_proof': 'Rinnovo del certificato senza domande nell’app',
   'es.step.account': 'Account creato, password iniziale sostituita',
   'es.step.account_exists': 'Account creato',
   'es.step.source': 'Chiave Rebrickable salvata',
@@ -25,6 +26,8 @@ export default {
   'es.hint.https': 'Senza TLS le password viaggiano in chiaro. Metti un reverse proxy con HTTPS davanti all’app.',
   'es.hint.ca':
     'CA_CERTIFICATE indica un percorso, ma lì non c’è alcun certificato leggibile. Metti lì il certificato radice della tua autorità di certificazione.',
+  'es.hint.tls_proof':
+    'Il server non trova un certificato valido per APP_BASE_URL all’indirizzo del reverse proxy. Senza questa prova l’app chiede conferma su ogni dispositivo appena il certificato viene rinnovato con una nuova chiave. Rimedio: TLS_PROOF_ADDRESS in .env, con un tunnel o una CDN «off».',
   'es.hint.account':
     'Il primo amministratore viene creato all’avvio; la password viene scritta una volta in keys/start-password/admin.txt e deve essere sostituita.',
   'es.hint.source':

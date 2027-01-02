@@ -208,6 +208,7 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
 
   await t.test('the import skips the registration', async () => {
     const fd = new FormData();
+    fd.append('admin_password', PASS);
     fd.append(
       'file',
       new Blob([JSON.stringify({ global: { registration_enabled: '1' } })], { type: 'application/json' }),

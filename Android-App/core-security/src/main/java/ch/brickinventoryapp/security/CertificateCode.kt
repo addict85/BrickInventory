@@ -9,7 +9,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 /**
- * The QR code the web app shows under Settings → App → Server certificate:
+ * The QR code the web app shows under Android app → Server certificate:
  * `brickinventory-cert:v1:spki-sha256:<64 hex>`. Always the whole hash and never a short form:
  * 24 hex digits would already be in reach of someone grinding keys of their own until the end fits.
  */

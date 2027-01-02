@@ -3392,6 +3392,7 @@ export type TlsState = {
   pairing_available: boolean;
   fp: string | null;
   fp_hex?: string;
+  leaf_hex?: string;
   cert_sha256?: string;
   subject?: string;
   valid_until?: string;

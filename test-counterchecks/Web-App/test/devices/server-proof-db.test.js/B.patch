@@ -1,17 +1,16 @@
-Counter-check B of Web-App/test/devices/server-proof-db.test.js
 Breaks: the server asks for its certificate under the public name
 Red: the proof names the certificate inside
 
-diff --git a/Web-App/src/account/deviceAuth/serverProof.ts b/Web-App/src/account/deviceAuth/serverProof.ts
-index 7b3757f..add0256 100644
---- a/Web-App/src/account/deviceAuth/serverProof.ts
-+++ b/Web-App/src/account/deviceAuth/serverProof.ts
-@@ -18,7 +18,7 @@ function ownLeaf(k: AccountContext): Promise<string | null> {
-   const { appBaseUrl, tlsProofAddress, caCertificate } = k.config;
-   if (!tlsProofAddress) return Promise.resolve(null);
-   probe.running ??= tlsState(caCertificate)
--    .then(ca => leafFingerprint(appBaseUrl, ca?.pem ?? null, { dial: tlsProofAddress }))
-+    .then(ca => leafFingerprint(appBaseUrl, ca?.pem ?? null, {}))
-     .finally(() => {
-       probe.running = null;
-     });
+diff --git a/Web-App/src/infra/ownLeaf.ts b/Web-App/src/infra/ownLeaf.ts
+index 080f2163c..1b6c84c14 100644
+--- a/Web-App/src/infra/ownLeaf.ts
++++ b/Web-App/src/infra/ownLeaf.ts
+@@ -19,7 +19,7 @@ export async function provenLeaf(config: LeafConfig): Promise<string | null> {
+   const address = config.tlsProofAddress;
+   if (!address) return null;
+   const ask = await asker(config);
+-  if (!address.guessed) return ask(address);
++  if (!address.guessed) return ask(null);
+   const [inside, outside] = await Promise.all([ask(address), ask(null)]);
+   return outside === null || outside === inside ? inside : null;
+ }

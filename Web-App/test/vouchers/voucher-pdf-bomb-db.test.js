@@ -23,6 +23,7 @@
  *   L) no memory limit in inPdfProcess() → red: “a document over its limits ends its process, not the server”
  *   M) fork() without the permission flags (`...SANDBOX`) → red: “code in the PDF process reaches no file and no
  *      network”
+ *   N) (02.01.2027) asAccount() without its limit → red: “documents one account left behind …” (server_busy)
  *
  * Prerequisite for 7 and 8: test DB via TEST_DATABASE_URL. Without DB: skip,
  * unless REQUIRE_DB=1.
@@ -214,21 +215,34 @@ test('a document over its limits ends its process, not the server', async () => 
   const task = { kind: 'read', data: chain(1) };
   const set = { ...LIMITS, timeMs: { ...LIMITS.timeMs } };
   try {
-    assert.equal((await inPdfProcess(task))?.kind, 'read');
+    assert.equal((await inPdfProcess(1, task))?.kind, 'read');
     LIMITS.memoryKb = 10 * 1024;
-    assert.equal(await inPdfProcess(task), null, 'memory');
+    assert.equal(await inPdfProcess(1, task), null, 'memory');
     LIMITS.memoryKb = set.memoryKb;
     LIMITS.timeMs.read = 1;
-    assert.equal(await inPdfProcess(task), null, 'time');
+    assert.equal(await inPdfProcess(1, task), null, 'time');
   } finally {
     Object.assign(LIMITS, set);
   }
   // Four at once: two run, the others wait their turn.
-  const all = await Promise.all([1, 2, 3, 4].map(() => inPdfProcess(task)));
+  const all = await Promise.all([1, 2, 3, 4].map(account => inPdfProcess(account, task)));
   assert.deepEqual(
     all.map(r => r?.kind),
     ['read', 'read', 'read', 'read'],
   );
+});
+
+test('documents one account left behind do not fill the line for the others', async () => {
+  const { inPdfProcess } = _req('src/vouchers/pdfProcess.js');
+  const task = { kind: 'read', data: chain(1) };
+  // As after hanging up: nobody waits for the answers, the documents stay in line.
+  const left = Array.from({ length: 30 }, () =>
+    inPdfProcess(1, task).catch((/** @type {{ code: string }} */ e) => e.code),
+  );
+  assert.equal((await inPdfProcess(2, task))?.kind, 'read', 'another account gets its turn');
+  const answers = await Promise.all(left);
+  assert.equal(answers.filter(a => a === 'upload_running').length, 28);
+  assert.equal((await inPdfProcess(1, task))?.kind, 'read', 'and afterwards so does the first');
 });
 
 test('code in the PDF process reaches no file and no network', async () => {
@@ -247,7 +261,7 @@ test('code in the PDF process reaches no file and no network', async () => {
     try { await new Promise((_, no) => net.connect(9, '127.0.0.1').on('error', no)); } catch (e) { await denied(e); }`;
   process.execArgv.push(`--import=data:text/javascript,${encodeURIComponent(probe)}`);
   try {
-    const seen = await inPdfProcess({ kind: 'read', data: Buffer.from('%PDF-1.4\n%%EOF\n') });
+    const seen = await inPdfProcess(1, { kind: 'read', data: Buffer.from('%PDF-1.4\n%%EOF\n') });
     const no = 'ERR_ACCESS_DENIED';
     assert.deepEqual(seen, { net: no, read: no, write: no, run: no });
   } finally {

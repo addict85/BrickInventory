@@ -19,6 +19,7 @@ const STEPS = [
   { id: 'base_url', name: 'es.step.basis_url', hint: 'es.hint.basis_url' },
   { id: 'https', name: 'es.step.https', hint: 'es.hint.https' },
   { id: 'ca', name: 'es.step.ca', hint: 'es.hint.ca' },
+  { id: 'tls_proof', name: 'es.step.tls_proof', hint: 'es.hint.tls_proof' },
   // Only an administrator learns whether the start password was replaced (accountConfigured() on the server).
   { id: 'account', name: 'es.step.account_exists', adminName: 'es.step.account', hint: 'es.hint.account' },
   { id: 'source', name: 'es.step.source', hint: 'es.hint.source' },

@@ -25,7 +25,7 @@ declare module 'express-session' {
     onboardingProof?: { step: 'password_change' | 'second_factor_setup'; until: number };
     /** Revealing vouchers stays open until `until` (sliding), never past `max` (src/account/http/revealApproval.ts). */
     voucherRelease?: { until: number; max: number };
-    /** Administrator steps stay open until `until` (sliding), never past `max` (src/account/http/adminRelease.ts). */
+    /** Administrator steps stay open until `until` (sliding), never past `max` (src/account/http/stepUp.ts). */
     adminRelease?: { until: number; max: number };
   }
 }

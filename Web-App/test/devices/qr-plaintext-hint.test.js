@@ -12,10 +12,13 @@
  *      countdown counts from the server's duration”; settings.qr.hint in de.js
  *      again with „30 Minuten“ → red: there (hint does not name 5 minutes).
  *      That the server names 300 seconds is checked by login-rules-db.test.js.
+ *   D  (02.01.2027) `d.leaf_hex` left out of loadTls() → red: “under a public CA the page shows the key …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, view, viewMounted, waitFor } = require('../helpers/ui');
+
+const HEX = Array.from({ length: 16 }, () => 'A1:B2').join(':');
 
 /** @param {string} url */
 async function hintFor(url) {
@@ -54,6 +57,22 @@ test('without HTTPS the TLS area says that the app only connects via HTTPS', asy
     await view(w, 'app');
     await waitFor(() => /HTTPS/.test(d.getElementById('tls-surface')?.textContent || ''));
     assert.match(d.getElementById('tls-surface').textContent, /App verbindet sich nur über HTTPS/);
+  } finally {
+    w.close();
+  }
+});
+
+test('under a public CA the page shows the key the app may ask to compare', async () => {
+  const { w, d } = await openUi({
+    '/v2/settings/tls': { success: true, https: true, pairing_available: true, fp: null, leaf_hex: HEX },
+    '/v2/settings/tokens': { success: true, tokens: [] },
+  });
+  try {
+    await view(w, 'app');
+    await waitFor(() => d.getElementById('tls-check-code'));
+    assert.match(d.getElementById('tls-surface').textContent, /Zu installieren ist nichts|nichts zu installieren/i);
+    assert.equal(d.getElementById('tls-check-code')?.textContent, `${'A1B2 '.repeat(7)}A1B2`);
+    assert.equal(d.getElementById('tls-fp-hex').textContent, HEX);
   } finally {
     w.close();
   }

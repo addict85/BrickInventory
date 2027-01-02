@@ -46,9 +46,10 @@ export function proxyHint(
     if (!warned && req.headers['x-forwarded-for'] && inDockerNetwork(fromValue) && !trusted(fromValue, 0)) {
       warned = true;
       const ip = withoutV4Shell(fromValue);
-      state = { kind: isDockerGateway(fromValue) ? 'gateway' : 'docker_network', vars: { ip } };
+      const gateway = isDockerGateway(fromValue);
+      state = { kind: gateway ? 'gateway' : 'docker_network', vars: { ip } };
       warn(
-        isDockerGateway(fromValue)
+        gateway
           ? `⚠️ [security] X-Forwarded-For arrives via the Docker gateway ${ip} and is dropped. Clients reach the ` +
               'server through the gateway themselves; trusting it would mean believing their own address. Put the ' +
               'reverse proxy with a fixed address into the network brickinventory-net and enter exactly that address ' +

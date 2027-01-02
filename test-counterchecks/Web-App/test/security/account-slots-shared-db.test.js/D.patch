@@ -1,0 +1,16 @@
+Breaks: the connection of the account slots waits for an answer without end
+Red: a database that no longer answers costs seconds and a 503, then the slots work again
+
+diff --git a/Web-App/db/database.ts b/Web-App/db/database.ts
+index 87bc7593a..336dca75e 100644
+--- a/Web-App/db/database.ts
++++ b/Web-App/db/database.ts
+@@ -318,7 +318,7 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Data
+   async function ownConnection(queryTimeoutMs?: number) {
+     const c = new Client({
+       ...k.connection,
+-      ...(queryTimeoutMs && { query_timeout: queryTimeoutMs, connectionTimeoutMillis: queryTimeoutMs }),
++      ...(queryTimeoutMs === -1 && { query_timeout: queryTimeoutMs, connectionTimeoutMillis: queryTimeoutMs }),
+     });
+     await c.connect();
+     return c;

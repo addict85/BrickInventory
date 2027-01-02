@@ -1,0 +1,16 @@
+Breaks: without TLS_PROOF_ADDRESS the server has no address to ask
+Red: without a word from the operator it is the trusted proxy, as a guess
+
+diff --git a/Web-App/src/infra/configFields.ts b/Web-App/src/infra/configFields.ts
+index 5ce1edbf1..22f051547 100644
+--- a/Web-App/src/infra/configFields.ts
++++ b/Web-App/src/infra/configFields.ts
+@@ -89,7 +89,7 @@ function trustedProxy(env: Environment): ProofAddress | null {
+   const proxy = env.TRUST_PROXY?.trim() ?? '';
+   if (!net.isIP(proxy)) return null;
+   const upstream = env.UPSTREAM_PROXY?.trim();
+-  if (upstream === undefined) return { host: proxy, port: 443, guessed: true };
++  if (upstream === undefined) return null;
+   return ['none', 'keiner'].includes(upstream) ? { host: proxy, port: 443 } : null;
+ }
+ 

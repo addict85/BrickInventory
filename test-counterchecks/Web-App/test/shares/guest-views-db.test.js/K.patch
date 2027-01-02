@@ -1,0 +1,17 @@
+Breaks: the guest's set is looked for among the first hits of a search
+Red: a set whose number stands in more than a page of others still opens
+
+diff --git a/Web-App/src/shares/views/views.ts b/Web-App/src/shares/views/views.ts
+index 0c8eccf60..41070e04f 100644
+--- a/Web-App/src/shares/views/views.ts
++++ b/Web-App/src/shares/views/views.ts
+@@ -144,7 +144,8 @@ export async function guestStats(k: SharesContext, g: Guest) {
+ 
+ /** One set of the owner's as the list shows it, so the detail carries the same fields as the tile. */
+ async function heldSet(k: SharesContext, g: Guest, setNumber: string): Promise<SetRow> {
+-  return (await k.sets.readListedSet([g.owner], setNumber)) ?? notFound('set_not_found');
++  const r = await k.sets.readSets([g.owner], { search: setNumber, page: 1, page_size: 60 });
++  return r.sets.find(x => x.set_number === setNumber) ?? notFound('set_not_found');
+ }
+ 
+ /** The owner's own instructions after the catalog's, as his set detail lists them (mergeInstructions). */

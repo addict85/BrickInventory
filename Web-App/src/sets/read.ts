@@ -334,3 +334,13 @@ async function readSetIn(k: SetsContext, userIdChoice: Viewer | Scope, setNumber
     instructions: mergeInstructions(shared, uploaded),
   };
 }
+
+/** One held set as the list shows it, or null. Asked by its exact number: the list's search also matches parts of a
+ * number, a name or a year and ends with the page, so among many hits the set itself could be missing. */
+export function readListedSet(k: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+  return readTogether(k, async t => {
+    const uids = asIds(await t.household.scopeFrom(userIdChoice));
+    const { sets } = await repo.setList(t.db, uids, { only: [setNumber], page: null, themes: false });
+    return (await setResponses(t, uids, viewerOf(userIdChoice, uids), sets, null))[0] ?? null;
+  });
+}

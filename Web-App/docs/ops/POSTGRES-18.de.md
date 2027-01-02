@@ -121,9 +121,8 @@ docker compose logs -f app
 Im Log solltest du sehen:
 
 ```
-✅ Schema aktuell (…)  —  oder die einmalige Migration
-✅ Trigramm-Indizes für die Katalogsuche vorhanden
-[img-migrate] Bilder nach data/images/ verschoben: …
+✅ schema up to date (applied by the migration service)
+🧱 BrickInventory Manager — http://localhost:3000
 ```
 
 ### 7. Aufräumen — frühestens nach ein paar Tagen

@@ -16,7 +16,7 @@ import {
 import { notifyInBackground } from '../accountNotice';
 import { hintWithoutBaseUrl, viaTls } from '../../infra/baseUrl';
 import { tlsState } from '../../infra/tlsRoot';
-import { leafFingerprint } from '../../infra/tlsLeaf';
+import { shownLeaf } from '../../infra/ownLeaf';
 import { failDomain } from '../../infra/errorTexts';
 import { passwordLack } from '../credentials';
 import { attempt, valueOr } from '../../infra/result';
@@ -102,7 +102,7 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
   // `fp` only with TLS: the app pins the root of the internal CA with it. `leaf` names the
   // server's own certificate, which the app compares on first contact; also under a public CA.
   const ca = viaTls(basis) ? await tlsState(k.config.caCertificate) : null;
-  const leaf = viaTls(basis) ? await leafFingerprint(basis, ca?.pem ?? null) : null;
+  const leaf = viaTls(basis) ? await shownLeaf(k.config) : null;
   return {
     token,
     pairing,

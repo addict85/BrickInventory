@@ -4,7 +4,8 @@
  * host, no redirects — a rate from a foreign source would silently falsify
  * every valuation.
  */
-import { inflateRawSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { inflateRaw } from 'node:zlib';
 import { hostAllowed } from '../src/infra/externalAddresses';
 import { fetchHttps } from '../src/infra/fetch';
 
@@ -71,13 +72,17 @@ export function readHistory(csv: string): Rate[] {
   return from;
 }
 
+const unpack = promisify(inflateRaw);
+/** The history unpacks to a few megabytes; a small archive could otherwise name hundreds and fill the container. */
+const HISTORY_MAX_BYTES = 64 * 1024 * 1024;
+
 /**
  * Unpack the first file of a ZIP archive. The ECB puts exactly one CSV
  * in it; a small reader of our own instead of a package, because only "stored"
  * and "deflate" occur. The sizes are in the central directory; the
  * local header may omit them (bit 3).
  */
-export function firstZipFile(zip: Buffer): Buffer {
+export async function firstZipFile(zip: Buffer): Promise<Buffer> {
   const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (end < 0) throw new Error('not a ZIP archive');
   const directory = zip.readUInt32LE(end + 16);
@@ -89,6 +94,6 @@ export function firstZipFile(zip: Buffer): Buffer {
   const data = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
   const raw = zip.subarray(data, data + packed);
   if (method === 0) return Buffer.from(raw);
-  if (method === 8) return inflateRawSync(raw);
+  if (method === 8) return unpack(raw, { maxOutputLength: HISTORY_MAX_BYTES });
   throw new Error(`ZIP: compression ${method} unknown`);
 }

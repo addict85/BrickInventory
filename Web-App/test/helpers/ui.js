@@ -283,7 +283,8 @@ const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
 /** Waits until `condition()` is true (at most `ms`). @param {() => unknown} condition */
 async function waitFor(condition, ms = 3000) {
   const end = Date.now() + ms;
-  while (Date.now() < end) {
+  // On a busy machine the clock runs while the page stands still: it gets its share of turns either way.
+  for (let turns = 0; Date.now() < end || turns < ms / 10; turns++) {
     if (condition()) return true;
     await tick(10);
   }

@@ -42,7 +42,7 @@ export function secretsFromFiles(env: Environment, names: readonly string[] = FI
  * sign-in. Only NODE_ENV=test leaves it opt-in, so tests that are not about it keep their unbound tokens. */
 export const REQUEST_PROOF_DEFAULT_DAY = '2026-12-28';
 
-/** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
+/** Every fallback for a former German name (variables, compose, heartbeat, CSP path) ends with the
  * first version on or after this day, like the yearly cut of old migrations; the start warning names it.
  * The same day stands as promisedUntil in compat.json, where npm run lint holds it. */
 const LEGACY_NAMES_END = '2028-01-01';

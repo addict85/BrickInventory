@@ -14,6 +14,8 @@
  *   D  responseLanguage() back to “en or else de” → red “error messages follow Accept-Language”
  *   E  emailTemplate() with a fixed <html lang="de"> again → red “every mail of a French or Italian
  *      account …” (the HTML names the wrong language)
+ *   I  (02.01.2027) footer and link hint of template.ts fixed in German again → red “every mail of a French, Italian or
+ *      English account …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,10 +29,12 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const mailer = _req('src/mail/mailer.js');
 
-const GERMAN = /[äöüÄÖÜß„]|\b(der|die|das|und|dein|deines|Konto|wurde|nicht|Anmeldung)\b/;
+const GERMAN = /[äöüÄÖÜß„]|\b(der|die|das|und|dein|deines|Konto|wurde|nicht|Anmeldung|automatisch|Oder|diesen)\b/;
 const ENGLISH = /\b(the|your|was|has|been|with)\b/i;
 /** @type {Record<string, RegExp>} */
-const OWN = { fr: /\b(ton|ta|tes|compte|connexion|pour)\b/, it: /\b(tuo|tua|tuoi|account|accesso|per)\b/ };
+const OWN = { fr: /\b(ton|ta|tes|compte|connexion|pour)\b/, it: /\b(tuo|tua|tuoi|account|accesso|per)\b/, en: ENGLISH };
+/** @type {Record<string, RegExp>} */
+const DAY = { fr: /31 janvier 2027/, it: /31 gennaio 2027/, en: /31 January 2027/ };
 const plain = (/** @type {import('../helpers/mail-fake').SentMail} */ m) =>
   `${m.subject}\n${m.text}\n${String(m.html).replace(/<[^>]+>/g, ' ')}`;
 /** @param {string} lang */
@@ -108,8 +112,8 @@ test('mails and start page in French and Italian', { concurrency: 1 }, async t =
     assert.equal(await language(), 'en');
   });
 
-  await t.test('every mail of a French or Italian account speaks its language', async () => {
-    for (const lang of ['fr', 'it']) {
+  await t.test('every mail of a French, Italian or English account speaks its language', async () => {
+    for (const lang of ['fr', 'it', 'en']) {
       const before = sent.length;
       for (const kind of Object.keys(_req(`src/i18n/mailEn.js`).MAIL_EN.notice))
         await mailer.sendAccountNoticeMail(`${kind}-${lang}@example.org`, 'carol', kind, facts(lang));
@@ -130,7 +134,7 @@ test('mails and start page in French and Italian', { concurrency: 1 }, async t =
         views: ['sets', 'finances'],
         expiresAt: new Date('2027-01-31T00:00:00Z'),
       });
-      assert.match(String(sent.at(-1)?.text), lang === 'fr' ? /31 janvier 2027/ : /31 gennaio 2027/);
+      assert.match(String(sent.at(-1)?.text), DAY[lang]);
       await mailer.sendShareCodeMail({ ...share, code: '123456' });
       const alert = await mailer.buildAlertMail({
         lang,
@@ -148,7 +152,8 @@ test('mails and start page in French and Italian', { concurrency: 1 }, async t =
       for (const m of mails) {
         const text = plain(m);
         assert.doesNotMatch(text, GERMAN, `${lang}: ${m.subject}`);
-        assert.doesNotMatch(text.replace(/BrickInventory Manager|Titanic/g, ''), ENGLISH, `${lang}: ${m.subject}`);
+        if (lang !== 'en')
+          assert.doesNotMatch(text.replace(/BrickInventory Manager|Titanic/g, ''), ENGLISH, `${lang}: ${m.subject}`);
         assert.match(String(m.html), new RegExp(`<html lang="${lang}"`), `${lang}: ${m.subject}`);
       }
       assert.match(mails.map(plain).join('\n'), OWN[lang], lang);

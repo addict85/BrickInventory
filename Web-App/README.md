@@ -97,8 +97,8 @@ paths, 16 KB and 10 seconds for a body before the sign-in, and its own compressi
 API responses itself can send `X-Proxy-Encodes: 1`; the app then leaves them as they are. The access log is the
 proxy's: make sure it writes no `Authorization` and no `Cookie` header.
 
-**Never** enter the Docker gateway (`172.x.0.1`) or a whole network as `TRUST_PROXY`: clients themselves also come
-in via the gateway and could give themselves any address. Networks of more than 8 addresses (wider than `/29`,
+**Never** enter the Docker gateway (the first address of a network, `172.28.73.1` in the one of `compose.yaml`) or a whole network as `TRUST_PROXY`: clients themselves also come
+in via the gateway and could give themselves any address; production refuses to start with it. Networks of more than 8 addresses (wider than `/29`,
 IPv6 `/120`) are accepted only with `PROXY_NETWORK_CONFIRMED=1`. Run the proxy on the same machine: the way
 between proxy and app is unencrypted.
 
@@ -108,8 +108,10 @@ front of it. Whoever has already signed in from a device is not locked out by fa
 same address.
 
 **Certificate.** With a public name (Let's Encrypt) there is nothing to install on the devices. The Android app
-remembers the key of the certificate; renew with the same key, announce a new one, or let the server prove itself
-with `TLS_PROOF_ADDRESS` ([UPGRADE.md#schluessel-behalten](docs/ops/UPGRADE.md#schluessel-behalten)). With a
+remembers the key of the certificate and would ask on every device once it changes. The server therefore proves a new
+key itself, by looking at `PROXY_IP`, port 443. If TLS ends elsewhere, set `TLS_PROOF_ADDRESS` (another port or address;
+`off` behind a tunnel or CDN); what each proxy needs is in the table
+[UPGRADE.md#schluessel-behalten](docs/ops/UPGRADE.md#schluessel-behalten). With a
 certificate authority of your own, put its root certificate (only the certificate, never the key) at
 `data/root-ca.crt` and set `CA_CERTIFICATE=/app/data/root-ca.crt`: the app then offers it at
 `https://<BRICK_HOST>/ca.crt` and the QR code carries its fingerprint
@@ -135,7 +137,7 @@ with it every start names the exception in the log (UPGRADE.md#schutz-aus).
 Whoever also switches off HSTS (`HSTS_MAX_AGE=0`) names `HSTS_MAX_AGE` as well.
 Password, session and app token then go readable through the network; passkeys are then
 not available. Browsers then reach the server only under the name from
-`APP_BASE_URL` (or `localhost`); another name or the bare IP address
+`APP_BASE_URL`, under `localhost` or an IP address; another name
 gets 421 (UPGRADE.md#startpruefungen).
 
 ### Adjusting paths
@@ -206,7 +208,8 @@ cluster is described in UPGRADE.md#mehrere-web-prozesse.
 Several `app` processes on the same database are allowed (for example
 `docker compose up --scale app=2` behind a load balancer): request budget,
 PDF tickets and sign-in brakes count in PostgreSQL, caches are cleared
-via `LISTEN/NOTIFY` in all processes (UPGRADE.md#mehrere-web-prozesse).
+via `LISTEN/NOTIFY` in all processes; only the limits of 120 and 3000 requests per minute and address count per
+process (UPGRADE.md#mehrere-web-prozesse).
 
 ### Metrics and log
 Every process counts in the Prometheus text format: HTTP responses per route pattern
@@ -217,7 +220,7 @@ job runs and queue (`jobs_runs_total`, `job_duration_seconds`,
 (`external_requests_total`, `external_request_duration_seconds`). Names, types and labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.md).
 
 - `app` serves them under `/metrics`. Without `METRICS_TOKEN` it only answers a call from the same machine
-  without a proxy, with a token only with `Authorization: Bearer <token>` – this is how a
+  without a proxy, with a token (at least 24 characters: `openssl rand -hex 24`) only with `Authorization: Bearer <token>` – this is how a
   Prometheus in the Docker network queries `http://app:3000/metrics`.
 - `jobs` has no HTTP server; with `METRICS_PORT` (e.g. 9464) it opens only
   `/metrics` on it, with the same rules.
@@ -497,7 +500,7 @@ the session or token of the account), to the schema only as `brickinventory_migr
 
 | Variable | Effect |
 |---|---|
-| `APP_BASE_URL` | The address under which the server is reachable from **outside** (e.g. `https://lego.example.org`). It is part of the links in the emails and of the **QR code for linking the app**. Without it **no links go out by mail** (the address is never derived from the host header — a forged one would otherwise receive the reset link), “Forgot password” answers 503; the QR code is **not even generated** — it would otherwise carry the address from the browser bar, and the app would never find the server again outside the home network. If it is set, the app answers only under this name (otherwise 421; exempt are `localhost`, app tokens, `/ca.crt` and the health paths). |
+| `APP_BASE_URL` | The address under which the server is reachable from **outside** (e.g. `https://lego.example.org`). It is part of the links in the emails and of the **QR code for linking the app**. Without it **no links go out by mail** (the address is never derived from the host header — a forged one would otherwise receive the reset link), “Forgot password” answers 503; the QR code is **not even generated** — it would otherwise carry the address from the browser bar, and the app would never find the server again outside the home network. If it is set, the app answers only under this name (otherwise 421; exempt are `localhost`, IP addresses, app tokens, `/ca.crt` and the health paths). |
 | `ROLE_COMBINED_CONFIRMED` | Only `1`: allows in production a process with `ROLE=both` (also without `ROLE`) that takes over requests and background work at the same time; without it the start refuses with `[start] ROLE=both`. `compose.yaml` separates `web` and `jobs` and does not need it. |
 | `SERVICE_WORKER` | Default `1`: the installed web app starts without a network from a copy of the start page (service worker `/sw.js`: start page and stamped files; plus the collection lists network-first as a copy, so that an open app keeps showing them offline — never tokens, vouchers, settings, accounts, shares or images; the guest page of a share has its own worker `/share-sw.js`, which keeps only the empty page; the copy disappears at every sign-in and sign-out). `0` is the emergency switch: `/sw.js` then delivers a worker that clears its storage and unregisters, and the page unregisters an installed one. |
 | `APP_BASE_URL_MISSING_OK` | Only `1`: in production (`NODE_ENV=production`) the web process otherwise does not start without `APP_BASE_URL`, because the host filter would be missing. `compose.yaml` always sets `APP_BASE_URL`. |

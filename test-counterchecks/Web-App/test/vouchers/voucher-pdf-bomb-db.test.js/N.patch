@@ -1,0 +1,16 @@
+Breaks: documents of one account fill the line of the PDF processes
+Red: documents one account left behind do not fill the line for the others
+
+diff --git a/Web-App/src/vouchers/pdfProcess.ts b/Web-App/src/vouchers/pdfProcess.ts
+index d74550ba3..d8cec27e6 100644
+--- a/Web-App/src/vouchers/pdfProcess.ts
++++ b/Web-App/src/vouchers/pdfProcess.ts
+@@ -41,7 +41,7 @@ const queue = () =>
+ async function asAccount<T>(account: number, work: () => Promise<T>): Promise<T> {
+   const { accounts } = queue();
+   const taken = accounts.get(account) ?? 0;
+-  if (taken >= LIMITS.perAccount) failDomain('too_many', 'upload_running');
++  if (taken >= Infinity) failDomain('too_many', 'upload_running');
+   accounts.set(account, taken + 1);
+   try {
+     return await work();

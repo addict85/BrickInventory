@@ -4,6 +4,7 @@ import { registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { byId, setTone } from '../../generic/dom.js';
+import { withAdminStepUp } from '../../generic/confirm-prompt.js';
 import { toast } from '../../generic/messages.js';
 import { setSettingsSnapshot } from '../../core/state-store.js';
 import { runView } from '../../core/view-hooks.js';
@@ -18,17 +19,27 @@ byId('btn-cfg-export').onclick = async () => {
   document.body.removeChild(a);
 };
 
+/** A form carries only text, so the passkey's answer goes as JSON.
+ * @param {File} file @param {Record<string, unknown>} proof */
+function importForm(file, proof) {
+  const fd = new FormData();
+  for (const [name, value] of Object.entries(proof))
+    fd.append(name, typeof value === 'string' ? value : JSON.stringify(value));
+  fd.append('file', file);
+  return fd;
+}
+
 async function importConfig() {
   const fi = byId('cfg-import-file');
   const file = fi.files?.[0];
   if (!file) return;
   const st = byId('cfg-import-status');
   st.textContent = tText('settings.importing');
-  const fd = new FormData();
-  fd.append('file', file);
   try {
-    const d = await api('POST', '/v2/settings/import', fd);
-    if (d.success) {
+    const d = await withAdminStepUp(proof => api('POST', '/v2/settings/import', importForm(file, proof)));
+    if (!d) {
+      st.textContent = '';
+    } else if (d.success) {
       // Which SMTP values the file carried is shown here: they are only ever set in the form.
       const smtp = (d.smtp_skipped || []).join(', ');
       st.textContent = tText('settings.imported_note', {

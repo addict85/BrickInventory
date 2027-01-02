@@ -118,7 +118,7 @@ export async function sendAccountNoticeMail(
   const link = noticeLink(k.config.appBaseUrl, o, L);
   const text = `${L.hello} ${username},\n\n${said}\n${link ? `\n${link.url}\n` : ''}${household ? `\n${household}\n` : ''}\n${note}\n\n${L.signature}`;
   const html = `<p style="margin:0 0 8px">${L.hello} <strong>${esc(username)}</strong>,</p>
-       <p style="margin:0 0 16px">${esc(said)}</p>${link ? emailBtn(link.url, link.button, theme) : ''}${household ? `<p style="margin:0 0 16px">${esc(household)}</p>` : ''}`;
+       <p style="margin:0 0 16px">${esc(said)}</p>${link ? emailBtn(link.url, link.button, theme, o.lang) : ''}${household ? `<p style="margin:0 0 16px">${esc(household)}</p>` : ''}`;
   return sendMail(k, {
     to,
     subject,
@@ -142,7 +142,7 @@ export async function sendPasswordResetMail(k: MailContext, to: string, token: s
       L.title,
       L.preheader,
       `${L.greetHtml}
-       ${emailBtn(url, L.btn, theme)}
+       ${emailBtn(url, L.btn, theme, lang)}
        ${infoBox(L.box, theme)}
        ${DIVIDER}
        <p style="margin:0;font-size:13px;color:#6b7280">${L.note}</p>`,

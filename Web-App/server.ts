@@ -12,7 +12,7 @@ import { wireProcess, type Services } from './startup/wiring';
 import { buildApp } from './startup/app';
 import { HTTP_DEADLINES } from './src/infra/httpDeadlines';
 import { closeAllSse } from './src/http/sseRegistry';
-import { closeAccountSlots, shareAccountSlots } from './src/http/accountLimit';
+import { closeAccountSlots, shareAccountSlots, SLOT_QUERY_MS } from './src/http/accountLimit';
 
 import { closeBufferAndTicks } from './startup/shutdown';
 import { registerCollectors, startMetricsServer } from './startup/metrics';
@@ -160,7 +160,7 @@ async function start(): Promise<void> {
   await startListeners(services, web);
 
   // Uploads and streams per account count across every web process (src/http/accountLimit.ts).
-  if (web) shareAccountSlots(() => access.ownConnection());
+  if (web) shareAccountSlots(() => access.ownConnection(SLOT_QUERY_MS));
   // Accept requests only after the schema: the session store needs user_sessions.
   const httpServer = web
     ? http

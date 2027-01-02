@@ -1,7 +1,8 @@
 /**
  * Voucher export and import via their real addresses.
  *
- * ── Counter-checks (carried out, findings MEASURED — see commit) ─────────────
+ * Counter-check (02.01.2027, patch in test-counterchecks/):
+ *   A  the whole results again in the header → red: “an export of many vouchers keeps its header small …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL. Without DB: skip, unless
  * REQUIRE_DB=1.
@@ -25,7 +26,7 @@ fs.writeFileSync(path.join(SANDBOX, 'package.json'), '{"name":"sandkasten"}');
 process.env.APP_ROOT = SANDBOX;
 const DATA_DIR = path.join(SANDBOX, 'data');
 
-const { buildAndRequire, testData } = require('../helpers/sources');
+const { buildAndRequire, testData, testArea } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const db = testData();
@@ -81,7 +82,7 @@ async function setup() {
 
   const dir = path.join(DATA_DIR, 'vouchers', String(MAIN));
   await fs.promises.mkdir(dir, { recursive: true });
-  const { createVoucher } = require('../helpers/sources').testArea('vouchers').vouchers;
+  const { createVoucher } = testArea('vouchers').vouchers;
   for (const k of CARDS) {
     const row = await createVoucher(MAIN, { number: k.nr, pin: k.pin, amount: k.app, currency: 'CHF' });
     await _req('src/vouchers/voucherFiles.js').writeVoucherPdf(
@@ -109,8 +110,6 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
 
   /** @type {Buffer} */
   let pdf;
-  /** @type {{ kind: string, reason?: string }[]} */
-  let findings;
   /** First the confirmed release, then the one fetch with the ticket. */
   const release = () =>
     fetch(`${srv.base}/api/v2/vouchers/export/pdf-grant`, {
@@ -133,30 +132,13 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
       'Expected three pages — two with an original, one generated',
     );
 
-    const head = r.headers.get('x-gutschein-befunde');
-    assert.ok(
-      head,
-      'The findings are missing in the header. The body IS the PDF, so the ' +
-        'header is the only place that can say what became of each voucher.',
-    );
-    findings = JSON.parse(Buffer.from(head, 'base64').toString('utf-8'));
-    assert.equal(findings.length, 3, `${findings.length} findings instead of 3`);
+    // The body is the PDF, so the header is the only place that can say what became of the vouchers.
+    assert.deepEqual(JSON.parse(r.headers.get('x-voucher-findings') ?? 'null'), { total: 3, open: 0, ids: [] });
+    const { results } = await testArea('vouchers').exportVouchers(MAIN);
+    // Replaced (400→250), already right (150: no open item, so not 'unveraendert'), and without an original.
     assert.deepEqual(
-      findings.map((/** @type {{ kind: unknown }} */ b) => b.kind),
+      results.map((/** @type {{ kind: unknown }} */ b) => b.kind),
       ['ersetzt', 'stimmte_schon', 'erzeugt'],
-      `The findings read ${JSON.stringify(findings.map((/** @type {{ kind: unknown }} */ b) => b.kind))} — expected: the ` +
-        'first is replaced (400→250), the second is already right (150), the third has ' +
-        'no original',
-    );
-    // „stimmte_schon" is a kind of its own and NOT an open point. Until
-    // 15.10. this case carried `unveraendert` including a reason, and the UI
-    // showed it as a warning — the owner read twice in his export
-    // „⚠ …: Der Betrag im PDF stimmt schon", i.e. a warning about a
-    // success. Here the difference is fixed.
-    assert.equal(
-      findings.filter(b => b.kind === 'unveraendert' && b.reason).length,
-      0,
-      'An „already right" must not count as an open item',
     );
   });
 
@@ -327,5 +309,30 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     assert.equal(b.parsed.number, CARDS[0].nr);
     assert.equal(b.voucher.number, '…' + CARDS[0].nr.slice(-4), 'only the end to the outside');
     assert.equal(b.voucher.has_pdf, true, 'For a single voucher the file is stored as its original');
+  });
+
+  await t.test('an export of many vouchers keeps its header small and free of card numbers', async () => {
+    const { createVoucher } = testArea('vouchers').vouchers;
+    const broken = path.join(DATA_DIR, 'vouchers', String(MAIN), 'broken.pdf');
+    await _req('src/vouchers/voucherFiles.js').writeVoucherPdf(broken, Buffer.from('%PDF-1.4\n%%EOF\n'));
+    /** @type {number[]} */
+    const ids = [];
+    for (let i = 0; i < 120; i++)
+      ids.push(
+        (await createVoucher(MAIN, { number: String(6000000000000000000n + BigInt(i)), amount: 5, currency: 'CHF' }))
+          .id,
+      );
+    await db.run('UPDATE vouchers SET pdf_path=$1 WHERE id = ANY($2)', [`${MAIN}/broken.pdf`, ids.slice(0, 60)]);
+    const r = await exportIt();
+    assert.equal(r.status, 200);
+    await r.arrayBuffer();
+    const all = [...r.headers].map(([k, v]) => `${k}: ${v}`).join('\n');
+    assert.ok(all.length < 4096, `${all.length} bytes of headers; a proxy refuses more than a few kilobytes`);
+    const findings = JSON.parse(r.headers.get('x-voucher-findings') ?? 'null');
+    assert.equal(findings.open, 60);
+    assert.equal(findings.ids.length, 50);
+    assert.ok(findings.ids.every((/** @type {number} */ id) => ids.includes(id)));
+    const decoded = Buffer.from(r.headers.get('x-voucher-findings') ?? '', 'base64').toString('latin1');
+    for (const text of [all, decoded]) assert.doesNotMatch(text, /60000000000000000\d\d/, 'a header lands in logs');
   });
 });

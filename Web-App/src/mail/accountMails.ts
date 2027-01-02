@@ -33,7 +33,7 @@ export async function sendVerificationMail(
       L.preheader,
       `${L.greetHtml}
        ${notice ? `<p style="margin:0 0 20px"><strong>${L.multiple}</strong></p>` : ''}
-       ${emailBtn(url, L.btn, theme)}
+       ${emailBtn(url, L.btn, theme, lang)}
        ${DIVIDER}
        ${L.note}`,
       theme,
@@ -55,7 +55,7 @@ export async function sendEmailChangedMail(
   const L = { ...T.emailChanged(newAddress, esc(newAddress), !!notMeUrl), hello: T.hello };
   const text = `${L.hello} ${username},\n\n${L.said}\n${notMeUrl ? `\n${L.button}: ${notMeUrl}\n` : ''}\n${L.note}\n\nBrickInventory Manager`;
   const html = `<p style="margin:0 0 8px">${L.hello} <strong>${esc(username)}</strong>,</p>
-       <p style="margin:0 0 16px">${L.saidHtml}</p>${notMeUrl ? emailBtn(notMeUrl, L.button, theme) : ''}`;
+       <p style="margin:0 0 16px">${L.saidHtml}</p>${notMeUrl ? emailBtn(notMeUrl, L.button, theme, lang) : ''}`;
   return sendMail(k, {
     to,
     subject: L.subject,
@@ -146,7 +146,7 @@ export async function sendHouseholdLinkedMail(
     html: emailTemplate(
       L.title,
       L.subject,
-      `${L.html}${household ? `<p style="margin:0 0 16px"><a href="${esc(household)}">${esc(H.leave)}</a></p>` : ''}${lock ? emailBtn(lock, button, theme) : ''}${infoBox(L.note, theme)}`,
+      `${L.html}${household ? `<p style="margin:0 0 16px"><a href="${esc(household)}">${esc(H.leave)}</a></p>` : ''}${lock ? emailBtn(lock, button, theme, lang) : ''}${infoBox(L.note, theme)}`,
       theme,
       lang,
     ),

@@ -6,6 +6,7 @@
  * Counter-checks (19.12.2026, each alone, then reverted):
  *   A  legoFetch() sends every request as GET → red “the balance fetch posts …”
  *   B  blColorNumber() reads only `ext_ids` → red “colors carry the BrickLink number …” (null)
+ *   C  (02.01.2027) firstZipFile() without maxOutputLength → red “an archive that unpacks to more …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -186,18 +187,24 @@ function zip(/** @type {Buffer} */ content, method = 8) {
   return Buffer.concat([local, name, data, central, name, end]);
 }
 
-test('the ZIP reader unpacks stored and deflated files and names a broken archive', () => {
+test('the ZIP reader unpacks stored and deflated files and names a broken archive', async () => {
   const csv = Buffer.from('Date,USD\n2026-12-18,1.05\n');
-  assert.equal(firstZipFile(zip(csv, 8)).toString(), csv.toString());
-  assert.equal(firstZipFile(zip(csv, 0)).toString(), csv.toString());
-  assert.throws(() => firstZipFile(zip(csv, 12)), /compression 12 unknown/);
-  assert.throws(() => firstZipFile(Buffer.from('plain text, no archive')), /not a ZIP archive/);
+  assert.equal((await firstZipFile(zip(csv, 8))).toString(), csv.toString());
+  assert.equal((await firstZipFile(zip(csv, 0))).toString(), csv.toString());
+  await assert.rejects(firstZipFile(zip(csv, 12)), /compression 12 unknown/);
+  await assert.rejects(firstZipFile(Buffer.from('plain text, no archive')), /not a ZIP archive/);
   const noDirectory = zip(csv);
   noDirectory.writeUInt32LE(0, noDirectory.length - 22 - 46 - 5);
-  assert.throws(() => firstZipFile(noDirectory), /zentrales Verzeichnis/);
+  await assert.rejects(firstZipFile(noDirectory), /zentrales Verzeichnis/);
   const noLocal = zip(csv);
   noLocal.writeUInt32LE(0, 0);
-  assert.throws(() => firstZipFile(noLocal), /lokaler Kopf/);
+  await assert.rejects(firstZipFile(noLocal), /lokaler Kopf/);
+});
+
+test('an archive that unpacks to more than any history is refused', async () => {
+  const bomb = zip(Buffer.alloc(65 * 1024 * 1024));
+  assert.ok(bomb.length < 100_000, `${bomb.length} bytes`);
+  await assert.rejects(firstZipFile(bomb), { code: 'ERR_BUFFER_TOO_LARGE' });
 });
 
 test('the ECB fetch accepts only HTTPS to the ECB and only a 200', async t => {

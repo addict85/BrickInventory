@@ -14946,11 +14946,48 @@
                   "file": {
                     "type": "string",
                     "format": "binary"
+                  },
+                  "admin_password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "passkey": {
+                    "type": "string",
+                    "maxLength": 16384
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"
@@ -36114,6 +36151,9 @@
             ]
           },
           "fp_hex": {
+            "type": "string"
+          },
+          "leaf_hex": {
             "type": "string"
           },
           "cert_sha256": {

@@ -86,7 +86,7 @@ export async function buildAlertMail(
       L.alert.preheader(d.setNumber, direction, money(d.threshold)),
       `${intro}
        ${numbers}
-       ${url ? emailBtn(url, L.alert.button, theme) : ''}
+       ${url ? emailBtn(url, L.alert.button, theme, d.lang) : ''}
        ${infoBox(L.alert.notice, theme)}
        ${DIVIDER}
        <p style="margin:0;font-size:13px;color:#6b7280">

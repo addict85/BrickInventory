@@ -1,0 +1,17 @@
+Breaks: only the gateways of Docker's own /16 networks are recognised
+Red: the gateway of the shipped network is never named as the proxy to trust
+Red: gateway detection
+
+diff --git a/Web-App/src/infra/proxyTrust.ts b/Web-App/src/infra/proxyTrust.ts
+index b3aeb78f9..8fdb32fe7 100644
+--- a/Web-App/src/infra/proxyTrust.ts
++++ b/Web-App/src/infra/proxyTrust.ts
+@@ -73,7 +73,7 @@ export function isDockerGateway(address: string, gateway = containerGateway()):
+   const a = withoutV4Shell(address);
+   if (a === gateway) return true;
+   if (!inDockerNetwork(a)) return false;
+-  return a.includes(':') ? a.toLowerCase().split(':').pop() === '1' : a.endsWith('.1');
++  return a.includes(':') ? a.toLowerCase().split(':').pop() === '1' : a.endsWith('.0.1');
+ }
+ 
+ /** The default route out of this container, or null outside of one: there it is the home router, which may well be

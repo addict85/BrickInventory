@@ -1,7 +1,8 @@
 /** /api/v2/settings — the account's settings, accesses and household; settingsGlobal.ts hangs behind it. */
 import { bearerToken, accessGuards, requestUserId, perSession, requireStepUp } from '../../src/account/http';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
-import { tlsInfo } from '../../src/infra/tlsRoot';
+import { shownLeaf } from '../../src/infra/ownLeaf';
+import { spkiHex, tlsInfo } from '../../src/infra/tlsRoot';
 import { contractRouter, type ContractRequest, type Reply, type OpenRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
@@ -228,7 +229,9 @@ async function postSettingsHouseholdFormerDismiss(
 /** For manual comparison; the same value is `fp` in the app's QR code. The Android page reads
  * `pairing_available` here, so a missing APP_BASE_URL shows before the password prompt, not after it. */
 async function getSettingsTls(d: Deps) {
-  return { ...(await tlsInfo(d.config)), pairing_available: !!d.config.appBaseUrl };
+  const info = await tlsInfo(d.config);
+  const leaf = info.fp ? null : await shownLeaf(d.config);
+  return { ...info, ...(leaf ? { leaf_hex: spkiHex(leaf) } : {}), pairing_available: !!d.config.appBaseUrl };
 }
 
 // Empty means "the administrator's default".

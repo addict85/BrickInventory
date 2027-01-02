@@ -24,7 +24,7 @@ export async function sendShareInviteMail(
   const said = L.said(m.ownerName, views, day(m.expiresAt, m.lang));
   const text = `${T.hello} ${m.inviteeName},\n\n${said}\n\n${m.url}\n\n${L.note}\n\n${T.signature}`;
   const html = `<p style="margin:0 0 8px">${T.hello} <strong>${esc(m.inviteeName)}</strong>,</p>
-       <p style="margin:0 0 16px">${esc(said)}</p>${emailBtn(m.url, L.button, theme)}`;
+       <p style="margin:0 0 16px">${esc(said)}</p>${emailBtn(m.url, L.button, theme, m.lang)}`;
   return sendMail(k, {
     to: m.to,
     subject: L.subject(m.ownerName),

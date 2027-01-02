@@ -122,6 +122,9 @@ export function excerpt(text: unknown, n = 120): string {
   );
 }
 
+/** Up to here reading a body nobody wants is cheaper than a new TLS connection. */
+const DROPPED_BODY_BYTES = 16 * 1024;
+
 interface Run {
   response: IncomingMessage;
   url: string;
@@ -220,12 +223,13 @@ function run(start: string, o: FetchOptions): Promise<Run> {
       try {
         const atResponse = (r: IncomingMessage) => {
           if (done) {
-            r.resume?.();
+            r.destroy?.();
             return;
           }
           const step = notTaken(r, u, header, o, rest, start);
           if (step) {
-            r.resume?.();
+            // Nobody reads this body, and nothing would bound it: the connection goes, the next hop opens its own.
+            r.destroy?.();
             return 'error' in step ? abort(step.error) : follow(step.next.url, step.next.headers, rest - 1);
           }
           reply = r;
@@ -241,6 +245,16 @@ function run(start: string, o: FetchOptions): Promise<Run> {
     };
     follow(start, o.headers ?? {}, o.redirects ?? REDIRECT_LIMIT);
   });
+}
+
+/** A short error page is read out so the pool can use the connection again, under the same deadline; any other body
+ * could go on without end, so its connection is closed. */
+function dropResponse(r: IncomingMessage, deadline: NodeJS.Timeout): void {
+  const length = r.headers?.['content-length'];
+  const short = r.statusCode === 304 || (length !== undefined && Number(length) <= DROPPED_BODY_BYTES);
+  r.once?.('close', () => clearTimeout(deadline));
+  if (short) r.resume?.();
+  else r.destroy?.();
 }
 
 /** Whole response into memory — for API responses and small images. */
@@ -292,10 +306,7 @@ async function openLimited(url: string, o: FetchOptions): Promise<FetchStream> {
     status: r.statusCode ?? 0,
     head: r.headers ?? {},
     url: end,
-    discard: () => {
-      clearTimeout(deadline);
-      r.resume?.();
-    },
+    discard: () => dropResponse(r, deadline),
     stream: () => {
       const from = new PassThrough();
       let n = 0;

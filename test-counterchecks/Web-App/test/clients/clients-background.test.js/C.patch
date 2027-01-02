@@ -1,0 +1,15 @@
+Breaks: an archive is unpacked without a limit
+Red: an archive that unpacks to more than any history is refused
+
+diff --git a/Web-App/clients/ecb.ts b/Web-App/clients/ecb.ts
+index 809d2b006..6dc9ce75c 100644
+--- a/Web-App/clients/ecb.ts
++++ b/Web-App/clients/ecb.ts
+@@ -94,6 +94,6 @@ export async function firstZipFile(zip: Buffer): Promise<Buffer> {
+   const data = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+   const raw = zip.subarray(data, data + packed);
+   if (method === 0) return Buffer.from(raw);
+-  if (method === 8) return unpack(raw, { maxOutputLength: HISTORY_MAX_BYTES });
++  if (method === 8) return unpack(raw, { maxOutputLength: undefined });
+   throw new Error(`ZIP: compression ${method} unknown`);
+ }

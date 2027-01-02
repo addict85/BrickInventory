@@ -7,6 +7,7 @@ import {
   time,
   legacyConfirmation,
   stepUpProof,
+  stepUpProofInForm,
   WITHOUT_BODY,
   TEXT,
   CONDITION,
@@ -141,6 +142,8 @@ export const TlsState = z.looseObject({
   pairing_available: z.boolean(),
   fp: z.string().nullable(),
   fp_hex: z.string().optional(),
+  /** Under a public CA: the server's own key, which the app remembers and may ask to compare. */
+  leaf_hex: z.string().optional(),
   cert_sha256: z.string().optional(),
   subject: z.string().optional(),
   valid_until: time.optional(),
@@ -244,8 +247,9 @@ export const routes = {
   'POST /api/v2/settings/import': {
     access: 'login',
     clients: CALLERS.webFeature,
-    form: true,
     response: BackupRestored,
+    // Like POST /settings: an administrator's file writes the installation's values.
+    ...stepUpProofInForm('admin_password'),
   },
   'GET /api/v2/health': { access: 'public', clients: CALLERS.operatorAndAdministration, response: Health },
   'GET /api/v2/health/live': { access: 'public', clients: CALLERS.operator, response: Heartbeat },

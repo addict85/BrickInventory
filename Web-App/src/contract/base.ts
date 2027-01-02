@@ -195,6 +195,24 @@ export function stepUpProof<
   return { stepUp: names, ...legacyConfirmation(fields, password, code) };
 }
 
+/** As stepUpProof() for a form with a file: its fields are text, so the passkey's answer comes as JSON. */
+export function stepUpProofInForm<const P extends string>(password: P) {
+  const { stepUp, input } = stepUpProof({}, password);
+  const passkey = z
+    .string()
+    .max(16_384)
+    .transform((text, ctx) => {
+      try {
+        return JSON.parse(text) as unknown;
+      } catch {
+        ctx.addIssue({ code: 'custom', message: 'is not JSON' });
+        return z.NEVER;
+      }
+    })
+    .pipe(factorFields.passkey);
+  return { stepUp, form: true as const, input: input.extend({ passkey: passkey.optional() }) };
+}
+
 export const SIMPLE = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 /** Only simple values and lists: an object ({"$ne":1}) would land as "[object Object]" or slip a check. */
 export const FLAT_INPUT = z.record(z.string(), z.union([SIMPLE, z.array(SIMPLE)]));
