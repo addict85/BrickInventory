@@ -24,6 +24,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.AlertInput
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.resolveThumbUrl
@@ -57,6 +58,8 @@ import coil3.ImageLoader
 @Composable
 internal fun PriceAlertsCard(
     overview: AlertOverviewUiState,
+    /** The account's currency: the server reads every threshold in it. */
+    currency: CurrencyCode,
     actions: SettingsActions,
     imageLoader: ImageLoader,
     serverUrl: String,
@@ -84,10 +87,12 @@ internal fun PriceAlertsCard(
         }
         for (a in overview.alerts) {
             // No question first: the row leaves at once and the snackbar offers "Undo" (docs/ui-glossary.md, "Löschen").
-            PriceAlertRow(a, overview.marketPricesArrive, actions, imageLoader, serverUrl, onSetClick) { actions.markAlertForDeletion(a) }
+            PriceAlertRow(a, currency, overview.marketPricesArrive, actions, imageLoader, serverUrl, onSetClick) {
+                actions.markAlertForDeletion(a)
+            }
         }
         if (overview.marketPricesArrive) {
-            AlertCreate(actions)
+            AlertCreate(overview.created, currency, actions)
         } else {
             HorizontalDivider()
             Text(stringResource(R.string.alerts_no_access), style = MaterialTheme.typography.bodyMedium)
@@ -99,6 +104,7 @@ internal fun PriceAlertsCard(
 @Composable
 private fun PriceAlertRow(
     a: PriceAlertView,
+    currency: CurrencyCode,
     marketPricesArrive: Boolean,
     actions: SettingsActions,
     imageLoader: ImageLoader,
@@ -108,10 +114,16 @@ private fun PriceAlertRow(
 ) {
     // Key is (set, condition) — both, otherwise one alert's field would
     // carry the other's value when a set has both.
-    // As an amount like everywhere else ("750.00"), not as a raw number "750.0".
-    var value by rememberSaveable(a.setNumber + a.condition) {
-        mutableStateOf(fmtInput(a.threshold))
+    // As an amount like everywhere else ("750.00"), not as a raw number "750.0". An amount in another currency (set
+    // before the account's changed) only stands in the line below: the request carries none, so the server would
+    // store CHF 750 as EUR 750.
+    val foreign = a.currencyCode != currency
+    var value by rememberSaveable(a.setNumber + a.condition, currency) {
+        mutableStateOf(if (foreign) "" else fmtInput(a.threshold))
     }
+    // Until there is a new amount, the direction chosen for it waits here instead of going out with the old one.
+    var waiting by rememberSaveable(a.setNumber + a.condition, currency) { mutableStateOf(a.direction) }
+    val direction = if (foreign) waiting else a.direction
     // Only clickable if the detail view even exists. `Modifier`
     // without `clickable` also means: no ripple on tap, so
     // the entry visibly shows there's nothing to go to.
@@ -138,21 +150,19 @@ private fun PriceAlertRow(
         val number = AlertInput.number(value)
         // The direction can be toggled as in the web app; saved right away.
         AlertDirectionChoice(
-            chosen = a.direction,
+            chosen = direction,
             onChoice = { newValue ->
-                if (newValue != a.direction) {
-                    actions.changeAlertThreshold(
-                        a.setNumber,
-                        a.condition,
-                        newValue,
-                        number ?: a.threshold
-                    )
+                waiting = newValue
+                val amount = number ?: a.threshold.takeUnless { foreign }
+                if (newValue != direction && amount != null) {
+                    actions.changeAlertThreshold(a.setNumber, a.condition, newValue, amount)
                 }
             },
             modifier = Modifier.amountWidth(),
         )
-        AlertThresholdField(a, value, number, actions) { value = it }
-        Announcement(if (number == a.threshold) stringResource(R.string.vm_saved) else null)
+        val saved = !foreign && number == a.threshold
+        AlertThresholdField(a, AlertDraft(direction, currency, value, number, saved), actions) { value = it }
+        Announcement(if (saved) stringResource(R.string.vm_saved) else null)
     }
 }
 
@@ -230,30 +240,39 @@ private fun AlertRowHeader(
     }
 }
 
-/** The threshold of one alert; [number] is the typed amount, null while it is not one. */
+/** What the row shows for an alert; [number] is the typed amount, null while it is not one. */
+private class AlertDraft(
+    val direction: AlertDirection,
+    val currency: CurrencyCode,
+    val value: String,
+    val number: Money?,
+    /** The typed amount is what the server holds. */
+    val saved: Boolean,
+)
+
+/** The threshold of one alert, in the account's currency. */
 @Composable
 private fun AlertThresholdField(
     a: PriceAlertView,
-    value: String,
-    number: Money?,
+    draft: AlertDraft,
     actions: SettingsActions,
     onValue: (String) -> Unit,
 ) {
     OutlinedTextField(
-        value = value,
+        value = draft.value,
         onValueChange = { raw ->
             val price = NumericInput.price(raw)
             onValue(price)
-            actions.setAlertThreshold(a.setNumber, a.condition, a.direction, price)
+            actions.setAlertThreshold(a.setNumber, a.condition, draft.direction, price)
         },
         singleLine = true,
         label = { Text(stringResource(R.string.alerts_threshold)) },
         // Prefixed like every amount in the app ("CHF 750.00").
-        prefix = { Text(a.currencyCode.code + " ") },
+        prefix = { Text(draft.currency.code + " ") },
         // Just "Saved": direction, amount and condition already sit in the field and
         // badge, repeating all of it below would double every line.
         supportingText = {
-            if (number == a.threshold) {
+            if (draft.saved) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)
@@ -261,6 +280,15 @@ private fun AlertThresholdField(
                     Icon(Icons.Default.Check, null, Modifier.size(withFont(14.dp)))
                     Text(stringResource(R.string.vm_saved))
                 }
+            } else if (a.currencyCode != draft.currency) {
+                Text(
+                    stringResource(
+                        R.string.detail_alert_saved,
+                        stringResource(if (a.direction == AlertDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below),
+                        fmtMoney(a.threshold, a.currencyCode),
+                        stringResource(if (a.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
+                    )
+                )
             } else {
                 Text(stringResource(R.string.detail_alert_hint))
             }
@@ -268,7 +296,8 @@ private fun AlertThresholdField(
         keyboardOptions = NumericInput.priceKeyboard(),
         // "Done" saves right away, without waiting for the quiet period.
         keyboardActions = KeyboardActions(onDone = {
-            if (number != null && number != a.threshold) actions.changeAlertThreshold(a.setNumber, a.condition, a.direction, number)
+            val number = draft.number
+            if (number != null && !draft.saved) actions.changeAlertThreshold(a.setNumber, a.condition, draft.direction, number)
         }),
         shape = Shapes.field,
         // An amount, not a line of text: doesn't span the whole card on a tablet.
@@ -281,12 +310,13 @@ private fun AlertThresholdField(
  * is missing (INVARIANTS.md, “Interaction”): each field says it when left, and „Create“ moves the focus there.
  */
 @Composable
-private fun AlertCreate(actions: SettingsActions) {
-    var number by rememberSaveable { mutableStateOf("") }
+private fun AlertCreate(created: Int, currency: CurrencyCode, actions: SettingsActions) {
+    // Emptied only once the server has the alert: a refused one (unknown set) stays to be corrected.
+    var number by rememberSaveable(created) { mutableStateOf("") }
     var condition by rememberSaveable { mutableStateOf(Condition.NEW) }
     var direction by rememberSaveable { mutableStateOf(AlertDirection.BELOW) }
-    var threshold by rememberSaveable { mutableStateOf("") }
-    val checks = rememberFormChecks()
+    var threshold by rememberSaveable(created) { mutableStateOf("") }
+    val checks = rememberFormChecks(created)
     val numberField = checks.required(number.isBlank(), stringResource(R.string.alerts_number_missing))
     val thresholdField = checks.required(AlertInput.number(threshold) == null, stringResource(R.string.alerts_threshold_missing))
     HorizontalDivider()
@@ -317,6 +347,7 @@ private fun AlertCreate(actions: SettingsActions) {
         value = threshold,
         onValueChange = { threshold = NumericInput.price(it) },
         label = { Text(stringResource(R.string.alerts_threshold)) },
+        prefix = { Text(currency.code + " ") },
         singleLine = true,
         isError = thresholdField.showsError,
         supportingText = errorBelow(thresholdField),
@@ -326,11 +357,7 @@ private fun AlertCreate(actions: SettingsActions) {
     )
     Button(
         onClick = {
-            if (checks.submit()) {
-                actions.createAlert(number, condition, direction, threshold)
-                number = ""
-                threshold = ""
-            }
+            if (checks.submit()) actions.createAlert(number, condition, direction, threshold)
         },
         modifier = Modifier.amountWidth(),
     ) { Text(stringResource(R.string.alerts_create)) }
