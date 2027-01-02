@@ -204,6 +204,15 @@ function catalogPages() {
   return joinHtml(blocks);
 }
 
+/** "0 sets in the catalog" is true only without a filter; with one, only the filter finds nothing.
+ * @param {number} total @param {boolean} filtered */
+function resultCount(total, filtered) {
+  if (!total && filtered) return tText('catalog.no_results');
+  return tText(total === 1 ? 'catalog.result_count_one' : 'catalog.result_count', {
+    count: total.toLocaleString(locale()),
+  });
+}
+
 async function loadCatalogSets() {
   loadCatalog.start();
   resetPages();
@@ -221,20 +230,12 @@ async function loadCatalogSets() {
   catalogState.total = d.total || 0;
   catalogState.pageCount = Math.max(1, Math.ceil(catalogState.total / CAT_LIMIT));
   catalogState.items = d.sets || [];
-  byId('cat-count').textContent = tText(
-    catalogState.total === 1 ? 'catalog.result_count_one' : 'catalog.result_count',
-    {
-      count: catalogState.total.toLocaleString(locale()),
-    },
-  );
-  reportHits(
-    catalogState.total
-      ? byId('cat-count').textContent
-      : tText('common.no_hits', { query: byId('cat-search')?.value.trim() || '' }),
-  );
+  const filtered = !!(_catState.q || _catState.theme || _catState.yearFrom || _catState.yearTo);
+  byId('cat-count').textContent = resultCount(catalogState.total, filtered);
+  reportHits(byId('cat-count').textContent);
 
   if (!catalogState.items.length) {
-    frameEmpty(grid, catalogEmptyState(!!(_catState.q || _catState.theme || _catState.yearFrom || _catState.yearTo)));
+    frameEmpty(grid, catalogEmptyState(filtered));
     setScrollLabel(null);
     return;
   }

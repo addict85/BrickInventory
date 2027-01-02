@@ -121,6 +121,7 @@ window.I18N_IT = {
   'gallery.add.suggestions_n': '{n} suggerimenti',
   'gallery.add.suggestions_n_one': '{n} suggerimento',
   'gallery.add.suggestions_none': 'Nessun set del catalogo corrisponde.',
+  'gallery.add.suggestions_empty': 'Il catalogo è ancora vuoto. Inserisci il numero di set completo.',
   'gallery.add.suggestions': 'Set dal catalogo',
   'gallery.add.price_hint':
     'Lascia vuoto: il prezzo di mercato di oggi diventa il prezzo d’acquisto, se noto; altrimenti il prezzo d’acquisto resta sconosciuto.',

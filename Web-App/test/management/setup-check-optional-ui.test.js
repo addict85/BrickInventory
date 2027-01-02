@@ -9,8 +9,8 @@
  * although the server has none).
  * Counter-check B: buildRows() writing the administrator's name for every reader again → red: the same test
  * (“Startpasswort ersetzt” signed out, where the server never says it).
- * Counter-check D (02.01.2027): rowId() back to `es-${id}` → red: the same test (es-ca twice, and the section on a
- * root certificate stays although the server has none).
+ * Counter-check D (02.01.2027): rowId() back to `es-${id}` → red: the same test. The id es-ca stood twice then: the
+ * row was hidden instead of the section, and everyone was told to install a root certificate.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -125,6 +125,7 @@ window.I18N_EN = {
   'gallery.add.suggestions_n': '{n} suggestions',
   'gallery.add.suggestions_n_one': '{n} suggestion',
   'gallery.add.suggestions_none': 'No set in the catalogue matches.',
+  'gallery.add.suggestions_empty': 'The catalogue is still empty. Enter the full set number.',
   'gallery.add.suggestions': 'Sets from the catalogue',
   'gallery.add.price_hint':
     "Leave empty: today's market price becomes the purchase price if one is known; otherwise the purchase price stays unknown.",

@@ -120,6 +120,7 @@ window.I18N_FR = {
   'gallery.add.suggestions_n': '{n} suggestions',
   'gallery.add.suggestions_n_one': '{n} suggestion',
   'gallery.add.suggestions_none': 'Aucun set du catalogue ne correspond.',
+  'gallery.add.suggestions_empty': 'Le catalogue est encore vide. Saisis le numéro de set complet.',
   'gallery.add.suggestions': 'Sets du catalogue',
   'gallery.add.price_hint':
     'Laisser vide : le prix du marché du jour devient le prix d’achat s’il est connu ; sinon le prix d’achat reste inconnu.',

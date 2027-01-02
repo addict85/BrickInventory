@@ -27,8 +27,19 @@ function statusLine(list) {
   return {
     clear: () => say(''),
     found: (/** @type {number} */ n) => say(tText('gallery.add.suggestions_n', { n })),
-    none: () => say(tText('gallery.add.suggestions_none'), 'suggest-list suggest-none'),
+    none: (/** @type {boolean} */ emptyCatalog) =>
+      say(
+        tText(emptyCatalog ? 'gallery.add.suggestions_empty' : 'gallery.add.suggestions_none'),
+        'suggest-list suggest-none',
+      ),
   };
+}
+
+/** Before the first sync nothing can match, and "no set matches" sent people looking for a typo. Asked only after
+ * a search without a hit. */
+async function catalogIsEmpty() {
+  const d = await api('GET', '/v2/catalog/sets?page_size=1');
+  return !!d?.success && d.total === 0;
 }
 
 /** What is searched: the whole field, or with `several` what follows the last comma.
@@ -132,7 +143,10 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
       return;
     }
     close();
-    if (d?.success) status.none();
+    if (!d?.success) return;
+    const now = seq;
+    const empty = await catalogIsEmpty();
+    if (now === seq && document.activeElement === field) status.none(empty);
   };
 
   field.addEventListener('input', () => {

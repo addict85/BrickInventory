@@ -127,6 +127,7 @@ window.I18N_DE = {
   'gallery.add.suggestions_n': '{n} Vorschläge',
   'gallery.add.suggestions_n_one': '{n} Vorschlag',
   'gallery.add.suggestions_none': 'Kein Set im Katalog passt dazu.',
+  'gallery.add.suggestions_empty': 'Der Katalog ist noch leer. Gib die ganze Setnummer ein.',
   'gallery.add.suggestions': 'Sets aus dem Katalog',
   'gallery.add.price_hint':
     'Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.',
