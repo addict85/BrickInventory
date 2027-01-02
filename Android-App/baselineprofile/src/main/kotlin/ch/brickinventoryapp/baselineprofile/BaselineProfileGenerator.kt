@@ -13,7 +13,8 @@ import java.util.regex.Pattern
 
 /**
  * The app's Baseline Profile: cold start, then what people do most, signed in: the main tabs, scrolling and searching
- * the gallery, a set's detail and its build list, and once the first start with its sign-in. Without a server the app
+ * the gallery, a set's detail and its build list, wishlist, vouchers, settings and the scanner, and once the first
+ * start with its sign-in. Without a server the app
  * opens setup, so all but the start need one: it comes as instrumentation arguments ([TestAccount]; README), never
  * from the repository. The emulator runs in English, hence the English labels.
  */
@@ -78,6 +79,24 @@ class BaselineProfileGenerator {
         flingList(times = 1)
     }
 
+    @Test
+    fun wishlistVouchersAndSettings() = journey {
+        openTab("Wishlist")
+        device.waitForIdle()
+        visitFromMore("Vouchers")
+        visitFromMore("Account & settings")
+    }
+
+    /** As far as the scanner itself: the emulator's camera shows no barcode, and the permission dialog is Android's. */
+    @Test
+    fun scanner() = journey {
+        device.executeShellCommand("pm grant $PACKAGE android.permission.CAMERA")
+        openTab("Sets")
+        open(By.desc(ADD_SET), shows = By.text(SCAN))
+        open(By.text(SCAN), shows = By.desc("Close"))
+        device.pressBack()
+    }
+
     private fun journey(steps: MacrobenchmarkScope.() -> Unit) {
         val account = TestAccount.fromArguments()
         assumeNotNull(account)
@@ -105,6 +124,10 @@ class BaselineProfileGenerator {
 
         /** Not the whole name, or the filled search field would be found as the set. */
         const val SAMPLE_SEARCH = "Titani"
+
+        /** gallery_add_set and gallery_scan_barcode */
+        const val ADD_SET = "Add set"
+        const val SCAN = "Scan barcode"
 
         /** detail_show_contents */
         const val CONTENTS = "Show parts & minifigures"

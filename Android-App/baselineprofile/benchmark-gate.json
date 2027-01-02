@@ -9,9 +9,15 @@
   },
   "committedRegression": 0.5,
   "committed": {
-    "_why": "Measured on the CI emulator, 2026-12-27. The gallery and the start with a large stock are missing: they have measured 600 sets with images only since then; their limits hold until the history has them.",
+    "_why": "Measured on the CI emulator, 2026-12-27; the gallery and the start with a large stock are the median of the four passing runs from 2026-12-30 to 2027-01-01 (Actions runs 52774920132, 52934248211, 53065006031, 53117939925). searchLargePartsList is missing: no run has measured it yet, and the check warns until the history has it.",
     "StartupBenchmark.startup[COLD] metrics.timeToInitialDisplayMs.median": 2880.7,
     "StartupBenchmark.startup[WARM] metrics.timeToInitialDisplayMs.median": 1261.7,
+    "GalleryScrollBenchmark.scrollGallery sampledMetrics.frameDurationCpuMs.P90": 152.5,
+    "GalleryScrollBenchmark.scrollGallery sampledMetrics.frameOverrunMs.P90": 203.3,
+    "GalleryScrollBenchmark.openSetDetail sampledMetrics.frameDurationCpuMs.P90": 224.6,
+    "GalleryScrollBenchmark.openSetDetail sampledMetrics.frameOverrunMs.P90": 305.4,
+    "LargeStockBenchmark.startupWithLargeStock metrics.timeToInitialDisplayMs.median": 2142.3,
+    "LargeStockBenchmark.startupWithLargeStock metrics.timeToFullDisplayMs.median": 3987.4,
     "LargeStockBenchmark.scrollLargePartsList sampledMetrics.frameDurationCpuMs.P90": 174.6,
     "LargeStockBenchmark.scrollLargePartsList sampledMetrics.frameOverrunMs.P90": 242.2,
     "LargeStockBenchmark.changePartsOrder sampledMetrics.frameDurationCpuMs.P90": 245.9,
@@ -28,11 +34,12 @@
     "LargeStockBenchmark.startupWithLargeStock": ["metrics.timeToInitialDisplayMs.median", "metrics.timeToFullDisplayMs.median"],
     "LargeStockBenchmark.scrollLargePartsList": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
     "LargeStockBenchmark.changePartsOrder": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
+    "LargeStockBenchmark.searchLargePartsList": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
     "LargeStockBenchmark.changeOnePart": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
     "LargeStockBenchmark.partsListMemory": ["metrics.memoryHeapSizeMaxKb.median"]
   },
   "limits": {
-    "_why": "About twice what the CI emulator measured (gallery and detail: more room, not measured with 600 sets yet). Not a goal for a phone, which is many times faster, but the point where something is broken however the history got there.",
+    "_why": "About twice what the CI emulator measured (gallery and detail: more room, set before they were measured; the search: not measured yet, the room of the re-sorting, which builds the same list anew). Not a goal for a phone, which is many times faster, but the point where something is broken however the history got there.",
     "StartupBenchmark.startup[COLD]": {
       "metrics.timeToInitialDisplayMs.median": 6000
     },
@@ -56,6 +63,10 @@
       "sampledMetrics.frameOverrunMs.P90": 550
     },
     "LargeStockBenchmark.changePartsOrder": {
+      "sampledMetrics.frameDurationCpuMs.P90": 550,
+      "sampledMetrics.frameOverrunMs.P90": 1100
+    },
+    "LargeStockBenchmark.searchLargePartsList": {
       "sampledMetrics.frameDurationCpuMs.P90": 550,
       "sampledMetrics.frameOverrunMs.P90": 1100
     },
