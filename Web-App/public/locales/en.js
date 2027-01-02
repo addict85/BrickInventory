@@ -1572,6 +1572,7 @@ window.I18N_EN = {
   'csv.preview_errors_n': '{n} rows with errors',
   'csv.preview_errors_n_one': '{n} row with an error',
   'csv.preview_errors': 'These rows are skipped',
+  'csv.result_errors': 'These rows were not imported',
   'csv.preview_unreadable': 'unreadable',
   'csv.preview_start': 'Import {n} rows',
   'csv.preview_start_one': 'Import {n} row',

@@ -1554,6 +1554,7 @@ window.I18N_FR = {
   'csv.preview_errors_n': '{n} lignes avec des erreurs',
   'csv.preview_errors_n_one': '{n} ligne avec une erreur',
   'csv.preview_errors': 'Ces lignes sont ignorées',
+  'csv.result_errors': 'Ces lignes n’ont pas été importées',
   'csv.preview_unreadable': 'illisible',
   'csv.preview_start': 'Importer {n} lignes',
   'csv.preview_start_one': 'Importer {n} ligne',

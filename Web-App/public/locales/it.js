@@ -1553,6 +1553,7 @@ window.I18N_IT = {
   'csv.preview_errors_n': '{n} righe con errori',
   'csv.preview_errors_n_one': '{n} riga con un errore',
   'csv.preview_errors': 'Queste righe vengono saltate',
+  'csv.result_errors': 'Queste righe non sono state importate',
   'csv.preview_unreadable': 'illeggibile',
   'csv.preview_start': 'Importa {n} righe',
   'csv.preview_start_one': 'Importa {n} riga',

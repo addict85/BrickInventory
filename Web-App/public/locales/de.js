@@ -1593,6 +1593,7 @@ window.I18N_DE = {
   'csv.preview_errors_n': '{n} Zeilen mit Fehlern',
   'csv.preview_errors_n_one': '{n} Zeile mit Fehler',
   'csv.preview_errors': 'Diese Zeilen werden übersprungen',
+  'csv.result_errors': 'Diese Zeilen wurden nicht übernommen',
   'csv.preview_unreadable': 'nicht lesbar',
   'csv.preview_start': '{n} Zeilen importieren',
   'csv.preview_start_one': '{n} Zeile importieren',
