@@ -318,11 +318,9 @@ services:
         condition: service_completed_successfully
     # No published port: from outside only through your own reverse proxy, which joins brickinventory-net
     # with the address PROXY_IP (README.md, “Reverse proxy”).
-    # A deliberate plain-text exception for trying it out: uncomment the two lines,
-    # set COOKIE_SECURE=0 and APP_BASE_URL=http://… in .env
+    # A deliberate plain-text exception for trying it out publishes the port in compose.override.yaml and needs
+    # COOKIE_SECURE=0, PROTECTION_OFF_CONFIRMED=COOKIE_SECURE and APP_BASE_URL=http://… in .env
     # (README.md, “Without HTTPS”). Passwords then cross the LAN readable.
-    # ports:
-    #   - "${APP_BIND:-127.0.0.1}:3000:3000"
     volumes:
       # All images including previews lie under data/ (src/infra/appPaths.ts);
       # a backup of ./data includes them.
@@ -361,8 +359,8 @@ services:
       # Only with a CA of your own: its root certificate for /ca.crt and the fingerprint in the QR code, as
       # a path in the container, e.g. /app/data/root-ca.crt for ./data/root-ca.crt.
       CA_CERTIFICATE: ${CA_CERTIFICATE:-${CA_ZERTIFIKAT:-}}
-      # Where the server asks for its own certificate to prove itself to the app. Only the operator knows which
-      # address shows the certificate the app sees, so nothing is guessed (.env.example).
+      # Where the server asks for its own certificate to prove itself to the app; empty: TRUST_PROXY, port 443
+      # (.env.example).
       TLS_PROOF_ADDRESS: ${TLS_PROOF_ADDRESS:-}
       # A Docker secret, never in a volume (UPGRADE.md#datenschluessel-secret).
       DATA_KEY_FILE: /run/secrets/data_key

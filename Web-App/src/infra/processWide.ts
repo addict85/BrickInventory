@@ -1,5 +1,6 @@
 /** State that belongs to the process, not an access; areas keep the rest in compartments so two accesses
- * in one process do not deceive each other. Each entry names its reason in REASONS. */
+ * in one process do not deceive each other. Each entry names its reason in REASONS. Not in here: the limits per
+ * address of src/http/addressLimit.ts keep their counters in express-rate-limit, so every process counts its own. */
 import { Compartments } from './cache';
 
 export const REASONS = {

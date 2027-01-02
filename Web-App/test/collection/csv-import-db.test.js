@@ -15,7 +15,7 @@
  * EXCLUDING CONSTRAINTS → red: “set numbers without a version suffix get it during the swap” (rb_inventories_set_number_with_version in the shadow table).
  *
  * Counter-checks for “rb_sets reproduces the dump” (10.11.2026, in
- * syncSets(), src/catalogSync/repository/csvSwap.ts, each alone):
+ * syncSets(), src/catalog/csvSwap.ts, each alone):
  *   E  `source='csv'` omitted in the upsert → red: “changed” (B stays 'api')
  *   F  the UPDATE to source='api' removed → red: “with reference” (C stays 'csv')
  *   G  the DELETE removed → red: “without reference” (D and F stay)

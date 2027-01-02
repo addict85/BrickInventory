@@ -41,7 +41,7 @@ siehe [Stichtag 0050](#stichtag-0050).
 | App-Image als signaturgeprüfter Digest; PostgreSQL ist das offizielle `postgres:18-alpine` | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
 | Passwörter als Docker-Secrets | `./secrets/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
 | Datenschlüssel ausserhalb von `data/` | Secret `./secrets/data_key` (neue Installationen); ältere behalten `./keys/data-key`, genannt in `DATA_KEY_SECRET_FILE` | [Datenschlüssel](#datenschluessel-ort) |
-| Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sql` im App-Image (Dienste `db-roles`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
+| Sechs Datenbankrollen: Migration, Laufzeit, Jobs, System-Jobs, Web-System und System (bleibt, kein Dienst bekommt sie); auf Wunsch eine Leserolle | `postgres/app-role.sql` im App-Image (Dienste `db-roles`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
 | HTTPS durch den eigenen Reverse-Proxy an der festen Adresse `PROXY_IP` | `.env` | [Proxy](#vorgelagerter-proxy), [Zertifikat](#ca-einrichten) |
 | `APP_BASE_URL` gesetzt | `.env` | [Startprüfungen](#startpruefungen) |
@@ -89,7 +89,12 @@ Protokoll, wenn:
   Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort));
 - eine Einstellung eine Schutzschicht abschaltet und `PROTECTION_OFF_CONFIRMED`
   sie nicht nennt ([Schutz abschalten](#schutz-aus)), oder
-  `APP_DELETION_STEP_UP_FROM=off` noch gesetzt ist.
+  `APP_DELETION_STEP_UP_FROM=off` noch gesetzt ist;
+- `TRUST_PROXY` das Docker-Gateway nennt oder `METRICS_TOKEN` kürzer als 24
+  Zeichen ist (beides nur mit dem Namen in `PROTECTION_OFF_CONFIRMED`).
+
+Keine Startprüfung, aber dieselbe Variable: Ist `APP_BASE_URL` gesetzt, erreichen Browser die
+App nur unter diesem Namen, `localhost` oder einer IP-Adresse; jeder andere Name bekommt 421.
 
 Der Dienst `keys` legt keinen neuen Schlüssel an, solange `./data` schon
 Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
@@ -97,8 +102,7 @@ und `jobs` nicht.
 
 Laut, aber erlaubt (Warnung bei jedem Start): `DB_ALLOW_SUPERUSER=1`,
 `DB_ALLOW_ROW_SECURITY_BYPASS=1`, `DB_ALLOW_WEB_ACCOUNT_ASSERT=1`,
-`CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel unter seinem alten Namen
-`datenschluessel`, und jede in `PROTECTION_OFF_CONFIRMED` bestätigte Ausnahme.
+ein Datenschlüssel unter seinem alten Namen `datenschluessel`, und jede in `PROTECTION_OFF_CONFIRMED` bestätigte Ausnahme.
 
 <a id="schutz-aus"></a>
 ### Schutz abschalten nur mit Bestätigung
@@ -117,6 +121,8 @@ in `.env` genau diese Einstellung nennt (mehrere durch Komma getrennt):
 | `DB_SUPERUSER_ALLOWED=1` | `DB_SUPERUSER_ALLOWED` |
 | entfernte Datenbank ohne `PGSSLMODE=verify-full` | `PGSSLMODE` |
 | Datenschlüssel (`DATA_KEY_FILE`, `DATA_KEY_ALT_FILE`) in `data/` | `DATA_KEY_FILE` |
+| `TRUST_PROXY` nennt das Docker-Gateway (die erste Adresse des Netzes, z. B. `172.28.73.1`) | `TRUST_PROXY` |
+| `METRICS_TOKEN` unter 24 Zeichen | `METRICS_TOKEN` |
 
 Beispiel für einen Versuchsbetrieb ohne HTTPS:
 `COOKIE_SECURE=0` und `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE`. Jeder Start nennt
@@ -429,14 +435,26 @@ openssl x509 -in data/root-ca.crt -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
 ```
 
-Derselbe Wert steht in der Web-App unter Einstellungen → Sicherheit und als
+Derselbe Wert steht in der Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat und als
 `fp` im QR-Code. Die Android-App pinnt ihn und braucht keine Installation im
 System.
 
 <a id="schluessel-behalten"></a>
 **Schlüssel behalten:** Unter einer öffentlichen CA pinnt die Android-App den Schlüssel des Zertifikats. Der Proxy soll
-deshalb mit demselben Schlüssel erneuern (Caddy: `reuse_private_keys`, certbot: `--reuse-key`); bei einem neuen fragt
-jede App einmal nach, ausser er wurde vorher angekündigt oder der Server weist sich selbst aus (beides unten).
+deshalb mit demselben Schlüssel erneuern, wo er es kann; bei einem neuen fragt jede App einmal nach, ausser er wurde
+vorher angekündigt oder der Server weist sich selbst aus (beides unten).
+
+| Wo TLS endet | Was zu tun ist |
+|---|---|
+| Nginx Proxy Manager | Er macht bei jeder Erneuerung einen neuen Schlüssel. Nichts zu tun, solange er an `PROXY_IP` steht und dort auf Port 443 hört: Der Server weist sich selbst aus |
+| Traefik | Nichts: Er erneuert seine ACME-Zertifikate mit demselben Schlüssel (hier nicht geprüft), und der Nachweis geht wie beim Nginx Proxy Manager |
+| Caddy | `reuse_private_keys` im Block `tls` |
+| certbot mit Nginx oder Apache | einmal `--reuse-key` bei der nächsten Erneuerung |
+| andere Adresse oder anderer Port als `PROXY_IP:443` | nennen: `TLS_PROOF_ADDRESS=<Adresse>:<Port>` |
+| Tunnel oder CDN (TLS endet beim Anbieter) | `TLS_PROOF_ADDRESS=off`; jede App fragt nach einem neuen Schlüssel, die schnelle Antwort ist der QR-Code |
+
+Ob der Nachweis geht, zeigt bei der ersten Einrichtung die Prüfung auf der Anmeldeseite; später nennt das Protokoll
+die erste Absage (`[tls] an app asked for the proof …`).
 
 <a id="schluessel-ankuendigen"></a>
 **Schlüssel ankündigen:** Wer den Schlüssel wechseln muss (certbot ohne
@@ -459,11 +477,13 @@ Wechsel fragt weiter nach dem QR-Code, ausser der Server kann sich selbst auswei
 
 <a id="server-nachweis"></a>
 **Der Server weist sich selbst aus:** Eine angemeldete App bittet zuerst den Server, einen neuen Schlüssel selbst zu
-bestätigen. Dafür schaut der Server sein Zertifikat dort nach, wo TLS endet. Deinen
-Reverse-Proxy dafür in `.env` nennen, so wie ihn der App-Container erreicht: `TLS_PROOF_ADDRESS=172.28.73.10:443` (IP-Adresse oder Containername). Es muss die
-Stelle sein, deren Zertifikat die App sieht; hinter einem Tunnel oder CDN, wo TLS anderswo endet,
+bestätigen. Dafür schaut der Server sein Zertifikat dort nach, wo TLS endet. Ohne Wert fragt er die eine Adresse aus
+`TRUST_PROXY` (`PROXY_IP`) auf Port 443 und gibt keinen Nachweis, wenn der öffentliche Name einen anderen Schlüssel
+zeigt. Hört dein Proxy anderswo, ihn in `.env` nennen, so wie ihn der App-Container erreicht:
+`TLS_PROOF_ADDRESS=172.28.73.10:8443` (IP-Adresse oder Containername). Eine genannte Adresse gilt ohne diesen zweiten
+Blick: Es muss die Stelle sein, deren Zertifikat die App sieht; hinter einem Tunnel oder CDN, wo TLS anderswo endet,
 `TLS_PROOF_ADDRESS=off` setzen, sonst meldet die App einen anderen Server. Der öffentliche Name wird abgelehnt: Wer
-sein DNS kontrolliert, würde sonst bestätigt. Ohne Wert fragt die App wie bisher.
+sein DNS kontrolliert, würde sonst bestätigt.
 
 <a id="vorgelagerter-proxy"></a>
 ### Reverse-Proxy
@@ -569,8 +589,8 @@ Wer die Reparatur erzwingen will (Laufwerk erlaubt chown):
 `postgres` (UID 70) und `brickinv` (UID 101: `db-roles`, `db-grants`, `migration`, `app`, `jobs`), nicht als root. Dafür braucht jeder Ordner vom Einhängepunkt bis zur Datei das
 Recht `x` für diese Benutzer, auch wenn die Datei selbst `777` hat. Manche NAS (beobachtet bei UniFi
 Drive im Isolated Mode) setzen die Wurzel der Freigabe auf `770` und melden die Sperre im Container
-als `Stale file handle` statt `Permission denied`; `db-roles` bricht dann mit
-`cat: can't open '/run/secrets/db_password': Stale file handle` ab. Prüfen und beheben:
+als `Stale file handle` (`ESTALE`) statt `Permission denied`; `db-roles` endet dann mit
+`DB_PASSWORD_FILE="/run/secrets/db_password" is not readable (ESTALE)`. Prüfen und beheben:
 
 ```sh
 sudo docker run --rm --user 70 -v "$PWD/secrets/db_password:/x:ro" alpine cat /x >/dev/null && echo ok
@@ -591,8 +611,10 @@ bleibt dort nur die Buchung eines Uploads, der gerade geschrieben wird; was zwei
 zusammen durchlassen, fängt die Prüfung nach dem Schreiben ab. Mehrere
 `app`-Prozesse hinter einem Lastverteiler teilen das (`docker compose up --scale
 app=2`). Je Prozess bleiben nur Warteschlangen, die dessen eigene Mittel schützen
-(Katalogseiten vor dem eigenen Verbindungspool, CDN-Abrufe des Bild-Proxys) und die
-Drossel der CSP-Berichte, die dessen Protokoll schützt; jede nennt ihren Grund in
+(Katalogseiten vor dem eigenen Verbindungspool, CDN-Abrufe des Bild-Proxys, Gutschein-PDFs), die
+Drossel der CSP-Berichte, die dessen Protokoll schützt, und die Grenzen je Adresse vor den Anmelde- und Freigabepfaden
+(120 und 3000 Anfragen je Minute, `src/http/addressLimit.ts`): Mit `--scale app=2` kommt doppelt so viel durch, die
+Zähler für Fehlversuche bleiben gemeinsam. Ausser diesen Grenzen nennt jede ihren Grund in
 `REASONS` (`src/infra/processWide.ts`). Eine beendete Sitzung sieht ein anderer
 Prozess bis zu 5 s später (Sitzungsversion im Zwischenspeicher).
 
@@ -624,14 +646,15 @@ Namen. Sie fallen gemeinsam mit der ersten Fassung ab dem **1. Januar 2028**, im
 selben Zug wie das jährliche Abschneiden alter Migrationen
 ([MIGRATIONS.md](MIGRATIONS.de.md)). Bis dahin nennt der Start jeden benutzten alten
 Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name works until
-2028-01-01“). Das Datum steht als `promisedUntil`
+2028-01-01“; mit `compose.yaml` sieht der Server den alten Namen nicht, weil Compose den Wert unter dem neuen
+weitergibt, also selbst in `.env` nachsehen). Das Datum steht als `promisedUntil`
 in `compat.json`; ab diesem Tag schlägt `npm run lint` fehl, bis die Ausweichwege entfernt
 sind, auch wenn bis dahin keine Fassung 3.0.0 erschienen ist.
 
 | Alter Name | Neuer Name | Ausweichweg |
 | --- | --- | --- |
 | Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — die eine Liste: `variables` von `env-renamed-variables` in `compat.json`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt; `compose.yaml` und `scripts/ops` nennen genau dieselben Paare (`check-renamed-variables.js`) |
-| `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT}}` in `compose.yaml` |
+| `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEW:-${OLD}}` in `compose.yaml` |
 | Dienste `schluessel`, `daten-rechte`, `db-rolle` | `keys`, `data-permissions`, `db-roles` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.de.md#alte-namen)) |
 | Ordner `./schluessel`, Dateien `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | Dienst `keys` benennt die Dateien um; `check-image.sh` schreibt `DATA_KEY_DIR=./schluessel`, wenn nur der alte Ordner da ist ([Schlüsselordner](#schluessel-ordner)) |
 | Spalte `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` benennt sie einmal um |
@@ -646,6 +669,17 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="gateway-und-metrik-token"></a>
+- **Zwei weitere Einstellungen verweigern den Start (2.8.0):** `TRUST_PROXY` mit dem Gateway des Docker-Netzes (von dort
+  kommt jeder, der einen veröffentlichten Port erreicht, und könnte jede Adresse angeben) und ein `METRICS_TOKEN` unter
+  24 Zeichen. Den Proxy mit der Adresse `PROXY_IP` ins Netz nehmen ([Reverse-Proxy](#vorgelagerter-proxy)); ein neues
+  Token: `openssl rand -hex 24`. Wer es behalten will: [Schutz abschalten](#schutz-aus). Die Vorgabe von Compose ist
+  nicht betroffen.
+<a id="einstellungen-import-step-up"></a>
+- **Der Import der Einstellungsdatei verlangt Passwort oder Passkey (2.8.0):** Eigene Skripte schicken `admin_password`
+  (oder `passkey` als JSON-Text) als Formularfeld **vor** der Datei von `POST /api/v2/settings/import`; ohne bekommen sie
+  403. Der Gutschein-Export nennt unlesbare Karten im Kopf `X-Voucher-Findings` (JSON: `total`, `open`, `ids`) statt in
+  `X-Gutschein-Befunde`.
 <a id="eigenes-postgres-image"></a>
 - **Das Image `brickinventory-postgres` wird nicht mehr gebaut (2.8.0):** Es diente nur noch Compose-Dateien von vor 2.7.0.
   Wer die `compose.yaml` ab 2.7.0 nutzt, muss nichts tun. Eine eigene `compose.yaml`, die `POSTGRES_IMAGE` nennt,
@@ -664,8 +698,8 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
      `X-Forwarded-For` und `X-Forwarded-Proto: https` mitschicken ([README](../../README.de.md#eigener-proxy)).
   4. `sh scripts/ops/check-image.sh`, dann **`docker compose up -d --remove-orphans`**: Ohne die Option läuft der alte
      Caddy-Container weiter, mit Port 80 und 443 und der Adresse `172.28.73.10`.
-  5. Freiwillig: `TLS_PROOF_ADDRESS=<Adresse des Proxys>:443`, damit Apps einen neuen Zertifikatsschlüssel ohne Frage
-     annehmen ([Der Server weist sich selbst aus](#server-nachweis)).
+  5. Dafür sorgen, dass Apps nicht bei jedem erneuerten Zertifikat nachfragen: Was dein Proxy dazu braucht, steht in der
+     Tabelle [Schlüssel behalten](#schluessel-behalten) (ab 2.8.0 meist nichts).
 
   Wer Caddys eigene CA nutzte, installiert die Wurzel des neuen Zertifikats auf den Geräten oder nimmt einen
   öffentlichen Namen; die Android-App fragt einmal nach und wird mit dem QR-Code neu verknüpft. Wer die alte Wurzel behalten

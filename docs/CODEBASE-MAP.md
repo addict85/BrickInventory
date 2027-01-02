@@ -32,7 +32,7 @@ German terms that remain in code and stored values.
 | Path | What |
 | --- | --- |
 | `Web-App/` | Server (Node 26, TypeScript strict, Express 5), browser UI (JavaScript with JSDoc types, no framework), Docker and operation scripts |
-| `Android-App/` | Android app (Kotlin, Jetpack Compose, Hilt, Room with SQLCipher), 24 Gradle modules |
+| `Android-App/` | Android app (Kotlin, Jetpack Compose, Hilt, Room with SQLCipher), 28 Gradle modules |
 | `shared/` | Truths both apps must share: generated API interface, design tokens, color/category word lists, test corpora ([README](../shared/README.md)) |
 | `docs/` | Cross-cutting docs: security model (`SECURITY-DESIGN.md`), flows, ASVS self-assessment, reviewer guide (`REVIEW-GUIDE.md`), Android release, this map |
 | `.github/` | CI workflows, composite actions, the scripts they run, issue/PR templates |

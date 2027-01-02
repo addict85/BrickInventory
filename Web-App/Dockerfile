@@ -1,6 +1,6 @@
 # Node 26: supported until 30.04.2029, a year longer than 24. The same major version
-# stands in both FROM lines, in .github/workflows/web-ci.yml and in .nvmrc;
-# test/build-tooling.test.js keeps them together. After a change, create one preview:
+# stands in both FROM lines, in .github/workflows/web-ci.yml and in .nvmrc; nothing
+# compares them, so change all three. After a change, create one preview:
 # sharp has no fallback, so a missing binary for this version stops the server at start.
 FROM node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS builder
 
@@ -9,7 +9,7 @@ WORKDIR /app
 # No build tools (python3/make/g++): no package builds from C++ sources; sharp, esbuild
 # and @node-rs/argon2 load prebuilt binaries (musl too, without an install script). If a
 # new dependency needs node-gyp, `npm ci` fails with "gyp ERR! find Python" and
-# `RUN apk add --no-cache python3 make g++` comes back (test/dockerfile.test.js warns first).
+# `RUN apk add --no-cache python3 make g++` comes back.
 
 # With the lockfile, otherwise every build resolves the dependencies anew.
 COPY package.json package-lock.json ./
@@ -17,8 +17,7 @@ COPY package.json package-lock.json ./
 COPY scripts/ ./scripts/
 # npm ci stops when package.json and lockfile disagree. With devDependencies, because the
 # build needs esbuild (prune below removes them). Install scripts run for esbuild only:
-# otherwise a compromised package in the tree would run code during the build
-# (test/dockerfile.test.js checks the list).
+# otherwise a compromised package in the tree would run code during the build.
 RUN npm ci --ignore-scripts && npm rebuild esbuild
 
 # ── TypeScript → JavaScript ────────────────────────────────────────────────────

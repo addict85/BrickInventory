@@ -12,14 +12,12 @@ Kommentare in `compose.yaml` verweisen hierher.
 |---|---|---|---|
 | `postgres` | offiziell, `postgres:18-alpine` | dauernd | Datenbank, nur im internen Netz `db-net` |
 | `db-roles` | `BRICK_IMAGE` | einmal je `up` | legt die Datenbankrollen an oder gleicht sie an (`dist/startup/databaseRoles.js` mit `postgres/app-role.sql`), vor den Migrationen |
-| `keys` | `BRICK_IMAGE` | einmal je `up` | legt den Datenschlüssel `./keys/data-key` an (`create-keys.sh`) |
+| `keys` | `BRICK_IMAGE` | einmal je `up` | bereitet `./keys` vor und prüft den Datenschlüssel (Secret `data_key`); er legt nur dort einen an, wo kein Secret gesetzt ist (`create-keys.sh`) |
 | `data-permissions` | `BRICK_IMAGE` | einmal je `up` | übergibt `./data` an `brickinv` (`data-permissions.sh`) |
 | `migration` | `BRICK_IMAGE` | einmal je `up` | Basisschema beim ersten Start, danach offene Migrationen (`dist/startup/migrate.js`) |
 | `db-grants` | `BRICK_IMAGE` | einmal je `up` | derselbe Schritt nach den Migrationen ([Rechte nach den Migrationen](UPGRADE.de.md#rechte-nach-migration)) |
 | `app` | `BRICK_IMAGE` | dauernd | beantwortet Anfragen (`ROLE=web`) |
 | `jobs` | `BRICK_IMAGE` | dauernd | arbeitet die Auftragstabelle ab (`ROLE=jobs`), nimmt keine Anfragen an |
-| `caddy-permissions` | `CADDY_IMAGE` | einmal je `up` | übergibt Caddy (10443:10443) seine Ordner, das Volume `ca-root` und den Schlüssel der eigenen CA |
-| `caddy` | `CADDY_IMAGE` | dauernd | HTTPS vor der App |
 
 Reihenfolge beim Start: `keys` → `data-permissions` und `postgres` → `db-roles`;
 nach beiden `migration` → `db-grants` → `app` und `jobs`. HTTPS macht dein eigener Reverse-Proxy vor `app` an der festen
@@ -30,8 +28,9 @@ Adresse `PROXY_IP`; er gehört nicht zu dieser Datei (README.md, „Reverse-Prox
 Jeder Einmal-Dienst hat genau die Rechte seines Schritts und endet danach; `app`
 und `jobs` laufen dann ohne root und ohne jede Capability.
 
-- `keys` sieht `./keys` schreibend und `./data` nur lesend, ohne Netz. Er legt den
-  Schlüssel einmal an (32 Zufallsbytes, base64, nur für `brickinv` lesbar),
+- `keys` sieht `./keys` schreibend und `./data` nur lesend, ohne Netz. Der
+  Datenschlüssel selbst ist das Secret `./secrets/data_key` aus `setup-secrets.sh`; eine eigene Compose-Datei ohne dieses
+  Secret bekommt ihn hier, einmal (32 Zufallsbytes, base64, nur für `brickinv` lesbar). Er
   benennt ein altes `datenschluessel` um und legt keinen neuen an, solange `./data`
   schon Daten enthält ([Datenschlüssel](UPGRADE.de.md#schluessel-ordner)).
 - `data-permissions` sieht nur `./data`, ohne Netz. Er repariert Eigentümer,
@@ -70,7 +69,7 @@ Namen. Eine bestehende Installation läuft mit ihnen weiter:
 | --- | --- | --- |
 | Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle` | `keys`, `data-permissions`, keiner (Caddy ist weg), `db-roles` | alte Namen als Dienste im Profil `legacy-names`, die nie starten |
 | Ordner `./geheimnisse` | `./secrets` (nur Vorgabe von `compose.yaml`) | der Ordner bleibt, wo er ist; `check-image.sh`/`setup-secrets.sh` tragen `SECRETS_DIR=./geheimnisse` in `.env` ein |
-| Variable `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT:-…}}` in `compose.yaml` |
+| Variable `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEW:-${OLD:-…}}` in `compose.yaml` |
 
 Eine eigene Compose-Datei nach altem Muster (alte Dienst- und Containernamen,
 `./geheimnisse/…`, `./schluessel`, eigener Caddy)
@@ -83,7 +82,7 @@ Die Ausnahme ist eine Datei, die die Datenbank aus `POSTGRES_IMAGE` nimmt: `chec
 Die alten Dienstnamen gibt es nur, damit eine eigene Override-Datei, die einen
 alten Namen nennt, weiter lädt; ohne sie bräche Compose mit „service has neither
 an image nor a build context“ ab. Was eine solche Datei dort einstellt, wirkt
-nicht mehr: auf die neuen Namen umstellen. Die Logzeilen der Skripte sind
-Oberflächentext und bleiben deutsch. `test/ops/compose-legacy-names.test.js`,
+nicht mehr: auf die neuen Namen umstellen. Die Skripte in den
+Containern (`create-keys.sh`, `data-permissions.sh`) melden sich noch deutsch, die aus `scripts/ops` englisch. `test/ops/compose-legacy-names.test.js`,
 `compose-env-settings.test.js`, `secrets-set-up.test.js`, `image-check.test.js`
 und `old-compose-file.test.js` prüfen die Ausweichwege.
