@@ -10,6 +10,7 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
@@ -156,7 +157,12 @@ class AndroidComposeConvention : Plugin<Project> {
      */
     private fun composeCompiler(target: Project) {
         val compose = target.extensions.getByType(ComposeCompilerGradlePluginExtension::class.java)
-        compose.stabilityConfigurationFiles.add(target.rootProject.layout.projectDirectory.file("config/compose-stability.conf"))
+        val stable = target.rootProject.layout.projectDirectory.file("config/compose-stability.conf")
+        compose.stabilityConfigurationFiles.add(stable)
+        // The plugin does not count the file's content as an input: after a change only there the old classes and reports stayed.
+        target.tasks.withType(KotlinJvmCompile::class.java).configureEach {
+            it.inputs.file(stable).withPropertyName("composeStability").withPathSensitivity(PathSensitivity.NONE)
+        }
         if (target.providers.gradleProperty("composeCompilerReports").orNull.toBoolean()) {
             val out = target.layout.buildDirectory.dir("compose-compiler")
             compose.reportsDestination.set(out)
