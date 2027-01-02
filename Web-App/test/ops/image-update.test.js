@@ -15,13 +15,17 @@
  *   G  `null` (still running) counted as done → red „running checks hold the merge back“
  *   H  (26.12.2026) the commit check removed → red „a commit Dependabot did not sign holds the PR back“
  *   I  WAIT_MS = 0 → red „a young PR waits a day“
+ *   J  (02.01.2027) compose.demo.yaml left out of IMAGE_FILE → red „a green Dependabot PR …“
+ *   K  (02.01.2027) one workflow with another digest → red „every place pins the same PostgreSQL“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const { verdict } = require(path.join(__dirname, '..', '..', '..', '.github', 'scripts', 'image-update.js'));
 
+const ROOT = path.join(__dirname, '..', '..', '..');
 const REPO = 'owner/app';
 const SHA = 'abc123';
 const pr = (over = {}) => ({
@@ -43,13 +47,36 @@ const commit = (over = {}, /** @type {object} */ inner = {}) => ({
   commit: { committer: { date: '2026-12-25T05:00:00Z' }, verification: { verified: true }, ...inner },
   ...over,
 });
-const PINS = ['Web-App/Dockerfile', 'Web-App/compose.yaml'];
+const PINS = ['Web-App/Dockerfile', 'Web-App/compose.demo.yaml', 'Web-App/compose.test-db.yaml'];
 const merge = (/** @type {object} */ o) =>
   verdict({ pr: pr(), commits: [commit()], files: PINS, checks: green, sha: SHA, repo: REPO, now: NOW, ...o }).merge;
 
 test('a green Dependabot PR that only moves image pins is merged', () => {
   assert.equal(merge({}), true);
   assert.equal(merge({ files: ['Web-App/compose.yaml'] }), true);
+  assert.equal(merge({ files: ['Web-App/compose.own.yaml'] }), false);
+});
+
+/** Every digest `postgres:18-alpine` is pinned to in these files. @param {string} dir @param {RegExp} name */
+const digests = (dir, name) =>
+  fs
+    .readdirSync(path.join(ROOT, dir))
+    .filter(f => name.test(f))
+    .flatMap(
+      f => fs.readFileSync(path.join(ROOT, dir, f), 'utf8').match(/(?<=postgres:18-alpine@)sha256:\w{64}/g) ?? [],
+    );
+
+test('every place pins the same PostgreSQL', () => {
+  // Compared each on its own: Dependabot raises the compose files together but no service image of a workflow, and a
+  // rule across both would hold back every one of its updates.
+  for (const [dir, name] of /** @type {const} */ ([
+    ['.github/workflows', /\.yml$/],
+    ['Web-App', /^compose.*\.yaml$/],
+  ])) {
+    const found = digests(dir, name);
+    assert.ok(found.length >= 2, dir);
+    assert.deepEqual([...new Set(found)], [found[0]], dir);
+  }
 });
 
 test("a person's PR is never merged", () => {
