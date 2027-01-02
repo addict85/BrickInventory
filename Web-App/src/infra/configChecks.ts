@@ -2,7 +2,7 @@
  * these read process.env directly, because scripts and the worker need them before (or without) it. */
 import path from 'node:path';
 import { roleSettings } from './databaseRoles';
-import { proxyTrust } from './proxyTrust';
+import { containerGateway, proxyTrust, trustsGateway } from './proxyTrust';
 import {
   REQUEST_PROOF_DEFAULT_DAY,
   developmentEnvironment,
@@ -63,7 +63,11 @@ function standardPasswordInUse(env: NodeJS.ProcessEnv = process.env): boolean {
 /** A publicly known database password or a TRUST_PROXY that lets clients
  * state their address themselves should stand out on deploy. `dataDir`: the data volume, which must not
  * hold the data key (server.ts passes DATA_DIR). */
-export function startBans(raw: NodeJS.ProcessEnv = process.env, dataDir?: string): string[] {
+export function startBans(
+  raw: NodeJS.ProcessEnv = process.env,
+  dataDir?: string,
+  gateway = containerGateway(),
+): string[] {
   const env = withRenamedVariables(raw);
   if (developmentEnvironment(env)) return [];
   const reasons: string[] = [];
@@ -110,7 +114,7 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env, dataDir?: string
         'passkey — start refused. The setting is gone: remove the line from .env (docs/ops/UPGRADE.md#schutz-aus).',
     );
   const confirmed = confirmedSwitches(env);
-  for (const p of switchedOff(env, dataDir))
+  for (const p of switchedOff(env, dataDir, gateway))
     if (!confirmed.has(p.name))
       reasons.push(
         `${p.risk} Start refused in operation; to run like this on purpose, name ${p.name} in ` +
@@ -121,11 +125,15 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env, dataDir?: string
 
 /** The switches PROTECTION_OFF_CONFIRMED names; the server logs them at every start, so the decision stays
  * visible. Empty outside operation, where nothing is refused either. */
-export function confirmedExceptions(raw: NodeJS.ProcessEnv = process.env, dataDir?: string): string[] {
+export function confirmedExceptions(
+  raw: NodeJS.ProcessEnv = process.env,
+  dataDir?: string,
+  gateway = containerGateway(),
+): string[] {
   const env = withRenamedVariables(raw);
   if (developmentEnvironment(env)) return [];
   const confirmed = confirmedSwitches(env);
-  return switchedOff(env, dataDir)
+  return switchedOff(env, dataDir, gateway)
     .filter(p => confirmed.has(p.name))
     .map(p => `${p.risk} Confirmed in PROTECTION_OFF_CONFIRMED.`);
 }
@@ -161,8 +169,11 @@ interface ProtectionOff {
   risk: string;
 }
 
+/** Below this a token can be guessed: /metrics counts no failed attempts, and behind the proxy everybody reaches it. */
+const METRICS_TOKEN_MIN = 24;
+
 /** Every setting that turns off a protection layer. A new one belongs here, never into a mere warning. */
-function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): ProtectionOff[] {
+function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined, gateway: string | null): ProtectionOff[] {
   const off: ProtectionOff[] = [];
   if (readVariable(env, 'COOKIE_SECURE', flag, null, []) === false)
     off.push({
@@ -177,6 +188,22 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
       risk:
         '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
         'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
+    });
+  if (trustsGateway(env.TRUST_PROXY, env.PROXY_NETWORK_CONFIRMED?.trim() === '1', gateway))
+    off.push({
+      name: 'TRUST_PROXY',
+      risk:
+        `[proxy] TRUST_PROXY names the Docker gateway ${gateway}: clients come in through it as well and could state ` +
+        'any address, past the sign-in lock and the throttles. Put your reverse proxy into the network with the ' +
+        'fixed address PROXY_IP (README.md, “Reverse proxy”).',
+    });
+  const metricsToken = env.METRICS_TOKEN?.trim();
+  if (metricsToken && metricsToken.length < METRICS_TOKEN_MIN)
+    off.push({
+      name: 'METRICS_TOKEN',
+      risk:
+        `[start] METRICS_TOKEN has fewer than ${METRICS_TOKEN_MIN} characters: /metrics is reachable from outside and ` +
+        'has no lock of its own against guessing. Use a random one (openssl rand -hex 24).',
     });
   // From that day an app access without a request key stops working; `off` keeps copied tokens alive.
   if (env.REQUEST_PROOF_REQUIRED_FROM?.trim() === 'off')

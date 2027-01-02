@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import net from 'node:net';
 
 /** Only explicitly named addresses: every trusted sender can state its client address freely
@@ -66,10 +67,49 @@ export function inDockerNetwork(address: string): boolean {
   return a.includes(':') && first >= 0xfc00 && first <= 0xfdff;
 }
 
-export function isDockerGateway(address: string): boolean {
+/** The first address of a Docker network is its gateway: x.y.0.1 in Docker's own /16 networks, 172.28.73.1 in the
+ * /24 of compose.yaml. An operator can give the gateway another address; then the container's default route names it. */
+export function isDockerGateway(address: string, gateway = containerGateway()): boolean {
   const a = withoutV4Shell(address);
+  if (a === gateway) return true;
   if (!inDockerNetwork(a)) return false;
-  if (a.includes(':')) return a.toLowerCase().split(':').pop() === '1';
-  const [, , o3, o4] = a.split('.');
-  return o3 === '0' && o4 === '1';
+  return a.includes(':') ? a.toLowerCase().split(':').pop() === '1' : a.endsWith('.1');
+}
+
+/** The default route out of this container, or null outside of one: there it is the home router, which may well be
+ * the operator's reverse proxy. Parameters only for tests.
+ * @internal */
+export function containerGateway(
+  inContainer = fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv'),
+  readRoutes = () => fs.readFileSync('/proc/net/route', 'utf8'),
+): string | null {
+  if (!inContainer) return null;
+  try {
+    for (const line of readRoutes().split('\n').slice(1)) {
+      const [, destination, hex] = line.trim().split(/\s+/);
+      // The kernel prints the address as one little-endian number.
+      if (destination === '00000000' && hex && /^[0-9A-F]{8}$/i.test(hex) && hex !== '00000000')
+        return [...Buffer.from(hex, 'hex')].reverse().join('.');
+    }
+  } catch {
+    // No such file outside Linux: the address pattern above still counts.
+  }
+  return null;
+}
+
+/** Everything that reaches a published port arrives from the gateway, so trusting it lets every client choose its own
+ * address and slip past the locks per address. A wide network the operator confirmed includes it knowingly. */
+export function trustsGateway(value: string | undefined, networkConfirmed: boolean, gateway: string | null): boolean {
+  if (!gateway) return false;
+  return (value ?? '')
+    .split(/[\s,]+/)
+    .filter(e => proxyEntryValid(e, networkConfirmed))
+    .some(entry => {
+      const [address = '', prefix] = entry.split('/');
+      if (prefix === undefined) return withoutV4Shell(address) === gateway;
+      if (networkConfirmed || net.isIP(address) !== 4) return false;
+      const list = new net.BlockList();
+      list.addSubnet(address, Number(prefix), 'ipv4');
+      return list.check(gateway, 'ipv4');
+    });
 }

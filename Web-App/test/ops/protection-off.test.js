@@ -162,6 +162,9 @@ test('REQUEST_PROOF_REQUIRED_FROM=off is refused unless confirmed', () => {
   assert.deepEqual(about({ REQUEST_PROOF_REQUIRED_FROM: '' }, 'REQUEST_PROOF_REQUIRED_FROM').bans, [], 'the default');
 });
 
+test('METRICS_TOKEN: a short one is refused unless confirmed', () =>
+  refusedUnlessConfirmed('METRICS_TOKEN', { METRICS_TOKEN: 'x'.repeat(23) }, { METRICS_TOKEN: 'x'.repeat(24) }));
+
 test('REQUIRE_SECOND_FACTOR=admins is refused unless confirmed', () =>
   refusedUnlessConfirmed(
     'REQUIRE_SECOND_FACTOR',
