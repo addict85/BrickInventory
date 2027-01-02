@@ -58,6 +58,7 @@ public fun SetupScreen(
     onSaveAnyway: (url: String) -> Unit = {},
     /** The address is edited again: the previous finding no longer applies. */
     onEdit: () -> Unit = {},
+    onCancelCheck: () -> Unit = {},
     /** „Open a shared collection“: a guest needs no server of their own; null while the device holds no share. */
     onOpenShares: (() -> Unit)? = null,
     /** The app locks of this device; without them (preview, test) the card is missing, as in the settings. */
@@ -77,13 +78,13 @@ public fun SetupScreen(
     // rotation, one simply scans it again.
     var qrSuggestion  by remember { mutableStateOf<QrLoginPayload?>(null) }
     val keyboard     = LocalSoftwareKeyboardController.current
-    val error       = if (url.isBlank()) null else addresses.addressError(url, development)
+    val error       = if (url.isBlank()) null else addresses.setupError(url, development)
     val addressField = checks.required(url.isBlank() || error != null, stringResource(addressHint(error, missing = url.isBlank())))
 
     // Reads the state, not [error]: the keyboard's Done may hold a closure from before the last keystroke.
     fun save() {
         val complete = checks.submit()
-        if (!complete || url.isBlank() || addresses.addressError(url, development) != null || check == SetupCheck.Running) return
+        if (!complete || url.isBlank() || addresses.setupError(url, development) != null || check == SetupCheck.Running) return
         keyboard?.hide()
         onSave(addresses.normalize(url))
     }
@@ -126,10 +127,10 @@ public fun SetupScreen(
         partPadding = Spacing.huge,
         singlePadding = PaddingValues(Spacing.huge),
         header = { SetupHeader(language, onLanguage, legacyUrl = currentUrl.takeIf { addresses.plaintextLegacyStock(it, development) }) },
-        pinned = { ContinueButton(input, ::save) },
+        pinned = { ContinueButton(input, ::save, onCancelCheck) },
     ) { wide ->
         if (!wide) Spacer(Modifier.height(Spacing.huge))
-        ScanChoice(main = input.scanFirst, scanInvalid = scanInvalid) {
+        ScanChoice(main = input.scanFirst, enabled = !input.running, scanInvalid = scanInvalid) {
             scanInvalid = false
             showScanner = true
         }
@@ -139,9 +140,10 @@ public fun SetupScreen(
             buttonInCard = !wide,
             onUrl = {
                 url = it
-                if (check != SetupCheck.Running) onEdit()
+                onEdit()
             },
-            save = ::save
+            save = ::save,
+            onCancelCheck = onCancelCheck,
         ) {
             CheckResult(check, onChange = {
                 onEdit()
@@ -168,11 +170,12 @@ private fun SharesEntry(open: (() -> Unit)?) {
  * is therefore filled, until an address stands there by hand: then „Weiter“ is the path.
  */
 @Composable
-private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) {
+private fun ScanChoice(main: Boolean, enabled: Boolean, scanInvalid: Boolean, onScan: () -> Unit) {
     ChoiceButton(
         filled = main,
         onClick = onScan,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        enabled = enabled,
     ) {
         Icon(Icons.Default.QrCodeScanner, null, Modifier.size(withFont(20.dp)))
         Spacer(Modifier.width(Spacing.small))

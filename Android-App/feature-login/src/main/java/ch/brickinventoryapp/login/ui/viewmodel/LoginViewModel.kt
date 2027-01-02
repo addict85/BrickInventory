@@ -18,6 +18,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.withoutError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,7 +101,10 @@ internal class LoginViewModel @Inject constructor(
         val newValue = addresses.normalize(url)
         if (addresses.addressError(newValue, addresses.development) != null || _loginState.value.setup == SetupCheck.Running) return
         _loginState.update { it.copy(setup = SetupCheck.Running) }
-        viewModelScope.launch {
+        val cancelled = check
+        check = viewModelScope.launch {
+            // A cancelled check still takes its address back; only then may this one set its own.
+            cancelled?.join()
             val found = try {
                 steps.store.pairingTarget(newValue)
                 pins.afterCertificateQuestion(newValue, onDeclined = { _loginState.update { it.copy(setup = SetupCheck.Idle) } }) {
@@ -115,6 +119,14 @@ internal class LoginViewModel @Inject constructor(
                 else -> saveServerUrl(newValue)
             }
         }
+    }
+
+    private var check: Job? = null
+
+    /** The user does not want to wait for the time limit of an unreachable address. */
+    fun cancelCheck() {
+        check?.cancel()
+        setupSeen()
     }
 
     /** The route moved on after [SetupCheck.Saved], or the user edits the address again. */

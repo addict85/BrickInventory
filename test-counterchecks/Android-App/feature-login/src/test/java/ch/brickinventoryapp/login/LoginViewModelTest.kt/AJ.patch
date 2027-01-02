@@ -1,0 +1,15 @@
+Counter-check AJ of Android-App/feature-login/src/test/java/ch/brickinventoryapp/login/LoginViewModelTest.kt
+Breaks: a cancelled address check goes on and saves its address
+Red: a cancelled check saves nothing and leaves the next one its address
+
+diff --git a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt
+--- a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt
++++ b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/viewmodel/LoginViewModel.kt
+@@ -125,7 +125,6 @@
+ 
+     /** The user does not want to wait for the time limit of an unreachable address. */
+     fun cancelCheck() {
+-        check?.cancel()
+         setupSeen()
+     }
+ 

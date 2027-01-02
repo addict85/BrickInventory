@@ -129,6 +129,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   AH afterCertificateQuestion() without `confirmByLeaf` → red “the server key from the QR code
  *      answers the first contact …”; confirmByLeaf adopting without the comparison → red “a QR
  *      code naming a different server key …” (run locally, seen red)
+ *   AJ cancelCheck() without `check?.cancel()`, or checkServerUrl() without `cancelled?.join()` → red “a cancelled
+ *      check saves nothing …” (the first address stored; the second one asked without its pairing target)
  *   AI checkServerUrl() saving without asking (straight to saveServerUrl) → red “Next saves only an
  *      address where a BrickInventory Manager answers …” (seen red)
  *   AJ asSetupCheck() without the transient branch → red “an unreachable address can be saved anyway …”
@@ -720,6 +722,26 @@ class LoginViewModelTest {
         assertEquals("url:https://brick.example.org", store.log.last { it.startsWith("url:") })
         vm.setupSeen()
         assertEquals(SetupCheck.Idle, vm.loginState.value.setup)
+    }
+
+    @Test
+    fun `a cancelled check saves nothing and leaves the next one its address`() {
+        paths.responses["/api/v2/startup-status"] = """{"ready":true,"step_parts":[],"progress":0,"total":0,"sub":null}"""
+        paths.missing += "/api/v2/startup-status"
+        val vm = vm()
+        vm.checkServerUrl("brick.typo.org")
+        assertEquals(SetupCheck.Running, vm.loginState.value.setup)
+        vm.cancelCheck()
+        assertEquals("the page is free again at once", SetupCheck.Idle, vm.loginState.value.setup)
+        vm.checkServerUrl("brick.example.org")
+        paths.release()
+        assertEquals(SetupCheck.Saved, vm.loginState.value.setup)
+        assertEquals(listOf("url:https://brick.example.org"), store.log.filter { it.startsWith("url:") })
+        assertEquals(
+            "each check takes back its own address before the next one sets it",
+            listOf("ziel:https://brick.typo.org", "ziel:null", "ziel:https://brick.example.org", "ziel:null"),
+            store.log.filter { it.startsWith("ziel:") }
+        )
     }
 
     @Test
