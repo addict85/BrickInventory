@@ -892,6 +892,9 @@ main:not(#login-screen){padding-bottom:calc(24px + 44px + var(--sp-6))}
 
 /* Placeholder of a catalog page not loaded yet: same height as real tiles so the list does not jump. */
 .cat-page-ph{border-radius:12px;background:var(--bdr);opacity:.35}
+/* The block keeps the page's height; its message follows the screen through it. */
+.cat-page-ph.cat-page-failed{background:none;border:1px dashed var(--bdr);opacity:1}
+.cat-page-failed .more-failed{position:sticky;top:var(--bar-top,7.5rem)}
 
     /* Replaces former onmouseenter/onmouseleave attributes: hover belongs in the stylesheet, and inline
        handlers would need 'unsafe-inline' in the CSP. */

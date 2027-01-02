@@ -47,6 +47,8 @@ function backOnline() {
   document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
     if (k instanceof HTMLElement) k.click();
   });
+  // So does the next page of a list: the message below it promises that (components/list-pager.js).
+  for (const box of document.querySelectorAll('.tab.active .more-failed')) box.dispatchEvent(new Event('backonline'));
 }
 
 function offlineSince() {

@@ -7,6 +7,8 @@
  *   A  list-pager.js more() without the failure branch → red: all “… a failed page …”
  *   B  near() without `!st.failed` → red: all “… a failed page …” (asks again by itself)
  *   C  offerRetry() without the focus afterwards → red: all “… a failed page …”
+ *   E  (02.01.2027) backOnline() without the lists' next page → red: “… loads by itself once the connection is back”
+ *   F  (02.01.2027) offerRetry() moving the focus also then → red: the same test
  *   D  minifigs.js draws the set figures before the captured ones arrived → red: “figures: both lists …”
  */
 const test = require('node:test');
@@ -123,6 +125,43 @@ for (const l of LISTS)
       w.close();
     }
   });
+
+test('the failed page loads by itself once the connection is back, and leaves the focus alone', async () => {
+  const [l] = LISTS;
+  assert.ok(l);
+  let offline = true;
+  const { w, d, waitFor } = await openUi({
+    [l.path]: (/** @type {string} */ url) => {
+      if (query(url).get('cursor') !== 'c2')
+        return { success: true, [l.key]: many(l.size, l.entry), total: l.size + 1, next_cursor: 'c2' };
+      if (offline) throw new TypeError('Failed to fetch');
+      return { success: true, [l.key]: [l.entry(l.size)], total: l.size + 1, next_cursor: null };
+    },
+  });
+  try {
+    const button = () => d.querySelector(`#${l.end} [role="alert"] button`);
+    // jsdom has no IntersectionObserver: the scroll asks.
+    assert.ok(
+      await waitFor(() => {
+        w.dispatchEvent(new w.Event('scroll'));
+        return button();
+      }),
+      'the end of the list offers the page again',
+    );
+    assert.match(d.getElementById(l.end).textContent, /lädt von selbst/);
+    w.dispatchEvent(new w.Event('offline'));
+    const search = d.getElementById('gs');
+    search.disabled = false;
+    search.focus();
+    offline = false;
+    w.dispatchEvent(new w.Event('online'));
+    assert.ok(await waitFor(() => new RegExp(`Entry ${l.size};`).test(d.getElementById(l.list).textContent)));
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(d.activeElement, search, 'the focus stays where the user is');
+  } finally {
+    w.close();
+  }
+});
 
 test('figures: both lists appear together, with one request each', async () => {
   /** @type {(v?: unknown) => void} */

@@ -125,7 +125,7 @@ test('an empty list names its cause and the way out', async () => {
   };
   const noKey = {
     success: true,
-    parts: [],
+    parts: /** @type {unknown[]} */ ([]),
     source: 'quelle_gestoert',
     error: 'no key',
     code: 'rebrickable_key_missing',
