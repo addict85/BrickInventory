@@ -118,10 +118,23 @@ function updateInert() {
   }
 }
 
-/** @param {HTMLElement} dialog */
-function stateChanged(dialog) {
+/** What opened and closed since the last look. One dialog taking another's place (set detail → purchase
+ * prices → set detail) hands on where the focus came from: its own trigger is gone by the time it closes.
+ * @param {HTMLElement[]} changed */
+function dialogsChanged(changed) {
+  const switched = [...new Set(changed)].filter(d => isOpen(d) !== _wasOpen.get(d));
+  const closed = switched.find(d => !isOpen(d) && _before.has(d));
+  const successor = switched.filter(isOpen).at(-1);
+  const inherited = closed && successor ? { trigger: _before.get(closed), at: _beforeAt.get(closed) } : null;
+  for (const d of switched) stateChanged(d, !!successor);
+  if (!inherited || !successor) return;
+  _before.set(successor, inherited.trigger);
+  _beforeAt.set(successor, inherited.at);
+}
+
+/** @param {HTMLElement} dialog @param {boolean} replaced another one opened in the same breath */
+function stateChanged(dialog, replaced) {
   const open = isOpen(dialog);
-  if (open === _wasOpen.get(dialog)) return;
   _wasOpen.set(dialog, open);
   // Read the trigger before the page goes inert: Chrome blurs a focused element inside an inert subtree.
   const trigger = document.activeElement === document.body ? dialogsState.lastBlurred : document.activeElement;
@@ -133,6 +146,9 @@ function stateChanged(dialog) {
       _beforeAt.set(dialog, location(trigger.closest(ENTRY)));
     }
     focusInto(dialog);
+  } else if (replaced) {
+    _before.delete(dialog);
+    _beforeAt.delete(dialog);
   } else focusBack(dialog);
 }
 
@@ -302,7 +318,7 @@ function tabPressed(ev, dialog) {
 
 function initDialogs() {
   const observer = new MutationObserver(entries => {
-    for (const e of entries) stateChanged(/** @type {HTMLElement} */ (e.target));
+    dialogsChanged(entries.map(e => /** @type {HTMLElement} */ (e.target)));
   });
   const watch = () => {
     for (const el of dialogs()) {

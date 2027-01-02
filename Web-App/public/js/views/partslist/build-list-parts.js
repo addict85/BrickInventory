@@ -16,31 +16,38 @@ import { buildList } from '../../components/build-list-state.js';
  * @returns {Promise<PlFailure | null>} null when the list was read */
 export async function plAddSetParts(combined, setNumber, rbToBlColor) {
   const d = await api('GET', `/v2/sets/${encodeURIComponent(setNumber)}/parts-list`);
-  if (!d.success) return 'networkError' in d && d.networkError ? 'offline' : 'error';
+  if (!d.success) return failureOf(d);
   for (const p of d.parts || []) {
     const key = `${p.part_number}|${p.color_id || 0}`;
     const quantity = parseInt(String(p.total_quantity || 1), 10);
-    if (combined[key]) {
-      combined[key].quantity += quantity;
-      continue;
-    }
-    combined[key] = {
-      part_number: p.part_number,
-      bl_part_number: p.bl_part_number || p.part_number,
-      part_name: p.part_name || p.part_number,
-      color_name: p.color_name || '–',
-      color_hex: p.color_hex || null,
-      color_id: p.color_id || 0,
-      bl_color_id: p.bl_color_id ?? rbToBlColor[p.color_id] ?? null,
-      quantity,
-      image_local: null,
-      image_url: p.image_url || null,
-    };
+    if (combined[key]) combined[key].quantity += quantity;
+    else combined[key] = plPartOf(p, quantity, rbToBlColor);
   }
   // A disrupted source answers with an empty list and names the error.
-  if (!('error' in d && d.error)) return null;
-  return 'code' in d && d.code === 'rebrickable_key_missing' ? 'key' : 'error';
+  return d.error ? failureOf(d) : null;
 }
+
+/** @param {{ networkError?: boolean, code?: unknown }} d @returns {PlFailure} */
+function failureOf(d) {
+  if (d.networkError) return 'offline';
+  return d.code === 'rebrickable_key_missing' ? 'key' : 'error';
+}
+
+/** A row of the catalog's parts list as the build list shows it, with stand-ins for its gaps.
+ * @param {import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/sets/{set_number}/parts-list'>['parts'][number]} p
+ * @param {number} quantity @param {Record<string, number>} rbToBlColor @returns {PlPart} */
+const plPartOf = (p, quantity, rbToBlColor) => ({
+  part_number: p.part_number,
+  bl_part_number: p.bl_part_number || p.part_number,
+  part_name: p.part_name || p.part_number,
+  color_name: p.color_name || '–',
+  color_hex: p.color_hex || null,
+  color_id: p.color_id || 0,
+  bl_color_id: p.bl_color_id ?? rbToBlColor[p.color_id] ?? null,
+  quantity,
+  image_local: null,
+  image_url: p.image_url || null,
+});
 
 /** @param {Record<string, PlPart>} combined @param {string} setNumber
  * @returns {Promise<boolean>} false when the figures could not be read */

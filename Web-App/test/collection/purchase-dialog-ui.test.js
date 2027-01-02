@@ -8,7 +8,9 @@
  *      along and closes the dialog”
  *   B  in acqDelete() the `!ad.acquisitions?.length` close removed → red: “deleting the last row closes the
  *      dialog, deleting one of two redraws it”
- *   C  in loadAcqModal() the `!ad.success` early end removed → red: “a read error is shown, not an empty list”
+ *   C  in loadAcqModal() the early end on a read error removed → red: “a read error is shown in the dialog …”
+ *      (02.01.2027; also red with showError() alone: “Loading…” stays)
+ *   H  (02.01.2027) backOnline() without the open dialogs → red: “without connection …”
  *   D  in acqSave() the reload after a rejected date removed → red: “a rejected date is reset to the stored
  *      value”
  *   E  in afterOwnerChange() the reload after a refusal removed → red: “a refused move is reported and the
@@ -153,11 +155,38 @@ test('deleting the last row closes the dialog, deleting one of two redraws it', 
   }
 });
 
-test('a read error is shown, not an empty list', async () => {
-  const o = await dialog({ read: () => ({ $status: 500, success: false, error: 'Database away', code: 'internal' }) });
+test('a read error is shown in the dialog, not an empty list, and can be tried again', async () => {
+  let broken = true;
+  const o = await dialog({
+    read: () => (broken ? { $status: 500, success: false, error: 'Database away', code: 'internal' } : list([ROW])),
+  });
   try {
-    assert.ok(await waitFor(() => /Database away/.test(o.toasts())), o.toasts());
-    assert.doesNotMatch(o.d.getElementById('acq-modal-body').textContent, /^—$/);
+    const body = o.d.getElementById('acq-modal-body');
+    assert.ok(await waitFor(() => body.querySelector('[role="alert"]')), body.textContent);
+    assert.match(body.textContent, /Database away/);
+    assert.doesNotMatch(body.textContent, /Loading|^—$/);
+    broken = false;
+    body.querySelector('[role="alert"] button').click();
+    assert.ok(await waitFor(() => o.d.getElementById('acq-price-7')), 'the rows after trying again');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('without connection the dialog says so, and loads once it is back', async () => {
+  let offline = true;
+  const o = await dialog({
+    read: () => {
+      if (offline) throw new TypeError('Failed to fetch');
+      return list([ROW]);
+    },
+  });
+  try {
+    const body = o.d.getElementById('acq-modal-body');
+    assert.ok(await waitFor(() => /No connection to the server/.test(body.textContent)), body.textContent);
+    offline = false;
+    o.w.dispatchEvent(new o.w.Event('online'));
+    assert.ok(await waitFor(() => o.d.getElementById('acq-price-7')), 'the rows without a click');
   } finally {
     o.w.close();
   }

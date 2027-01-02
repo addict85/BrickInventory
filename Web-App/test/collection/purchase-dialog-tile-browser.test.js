@@ -8,6 +8,8 @@
  *   B  amountFromField() without the check for a minus → red: same place (““-5” is not an amount …”)
  *   C  styles.css without the rules for .acq-table select and the wider .acq-wide → red: same place
  *      (selection shortened)
+ *   F  (02.01.2027) dialogsChanged() in js/generic/dialogs.js without handing on the trigger → red: “back from
+ *      the purchase prices …” (the focus ends on the heading)
  *   D  tile again with bare text “2 Käufe, zuletzt” → red: “tile with several purchases”
  *   E  (measured 24.12.2026) applySetAggregate() patching the tile in the household view as well → red:
  *      “tile with several purchases” in two of three runs (“Gekauft 02.06.2026”: the saving account's
@@ -88,6 +90,32 @@ async function purchasePriceDialog(_t, a) {
   await b.evaluate(CLOSE);
 }
 
+/** Tile → set → purchase prices → set → closed: the two dialogs take each other's place, and the way back
+ * still ends where it began.
+ * @param {import('node:test').TestContext} _t @param {import('../helpers/app-browser').App} a */
+async function focusBackToTile(_t, a) {
+  const { b, until } = a;
+  const TILE = '#gallery .sc[data-arg="21318-1"] .tile-open';
+  const isOpen = (/** @type {string} */ id) => `document.getElementById('${id}').classList.contains('open')`;
+  await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
+  await until(`!!document.querySelector('${TILE}')`, 'tile');
+  await b.evaluate(`document.querySelector('${TILE}').focus(); document.activeElement.click(); true`);
+  await until(
+    `${isOpen('set-modal')} && !!document.querySelector('#m-acq-summary [data-click="openAcqModal"]')`,
+    'set',
+  );
+  await b.evaluate(
+    `(() => { const k = document.querySelector('#m-acq-summary [data-click="openAcqModal"]'); k.focus(); k.click(); return true; })()`,
+  );
+  await until(`${isOpen('acq-modal')} && !!document.querySelector('.acq-table')`, 'purchase prices');
+  await b.tab('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await until(`${isOpen('set-modal')} && !${isOpen('acq-modal')}`, 'back in the set');
+  await until(`document.activeElement?.matches('[data-click="openAcqModal"]')`, 'focus on the button again');
+  await b.tab('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await until(`!${isOpen('set-modal')}`, 'closed');
+  await until(`document.activeElement?.matches('${TILE}')`, 'focus on the tile', 50);
+}
+
 /** @param {import('node:test').TestContext} _t
  * @param {import('../helpers/app-browser').App} a
  */
@@ -114,6 +142,7 @@ test('purchases', { concurrency: 1, timeout: 300_000 }, async t => {
   const checks = [
     ['purchase price dialog', purchasePriceDialog],
     ['tile with several purchases', tilePurchases],
+    ['back from the purchase prices the focus returns to the tile', focusBackToTile],
   ];
   for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);

@@ -44,7 +44,7 @@ function backOnline() {
   toast(tText('net.back'), 'success');
   lockWrites(false);
   // Whatever could not load without network now loads by itself.
-  document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
+  document.querySelectorAll(':is(.tab.active, .ovl.open) .error-state [data-reading]').forEach(k => {
     if (k instanceof HTMLElement) k.click();
   });
   // So does the next page of a list: the message below it promises that (components/list-pager.js).
@@ -63,7 +63,7 @@ function offlineSince() {
 // writes is decided by its action, not its name; autosave fields count too. So are search and filter fields
 // the server answers: left open, the list below would not follow them.
 const SERVED =
-  'button, [data-server-search], input[type=file], .import-menu > summary, [data-click], [data-change], [data-input]';
+  'button, [data-server-search], input[type=file], .import-menu > summary, [data-click], [data-change], [data-input], [data-blur]';
 
 // File choice and import menu always lead to an upload; buttons without data-click (wired by id)
 // carry data-writing in the markup. Login needs no lock offline, it shows its own error.
@@ -81,7 +81,7 @@ export function writes(k) {
 
 /** @param {Element} k @param {ReadonlySet<string>} actions */
 const acts = (k, actions) =>
-  ['data-click', 'data-change', 'data-input'].some(a => actions.has(k.getAttribute(a) || ''));
+  ['data-click', 'data-change', 'data-input', 'data-blur'].some(a => actions.has(k.getAttribute(a) || ''));
 
 /** @param {Element} k */
 const needsServer = k => writes(k) || k.matches('[data-server-search]') || acts(k, QUERYING_ACTIONS);
