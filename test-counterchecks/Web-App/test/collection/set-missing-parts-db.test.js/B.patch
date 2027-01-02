@@ -3,10 +3,9 @@ Breaks: the trash entry holds no missing parts
 Red: the trash gives the list back
 
 diff --git a/Web-App/src/inventory/repository/trash.ts b/Web-App/src/inventory/repository/trash.ts
-index bf982f9c..dc9f1ca5 100644
 --- a/Web-App/src/inventory/repository/trash.ts
 +++ b/Web-App/src/inventory/repository/trash.ts
-@@ -13,7 +13,6 @@ const TABLES: Record<TrashKind, { table: string; where: string }[]> = {
+@@ -14,7 +14,6 @@
      { table: 'parts', where: 'user_id = $1 AND set_number = $2' },
      { table: 'minifigs', where: 'user_id = $1 AND set_number = $2' },
      { table: 'set_acquisitions', where: 'user_id = $1 AND set_number = $2' },
@@ -14,12 +13,12 @@ index bf982f9c..dc9f1ca5 100644
    ],
    teil: [
      { table: 'parts', where: "user_id = $1 AND part_number = $2 AND color_id = $3 AND source = 'manual'" },
-@@ -197,7 +196,7 @@ const TRASH_ALL: Record<TrashKind, string> = {
-     INSERT INTO trash (user_id, type, number, color_id, label, rows)
+@@ -263,7 +262,7 @@
+     INSERT INTO trash (user_id, type, number, color_id, label, rows, files)
      SELECT $1::int, $2::text, own.set_number, NULL, NULLIF(rb_sets.name, ''),
             jsonb_build_object('sets', own.z, 'parts', COALESCE(p.z, '[]'), 'minifigs', COALESCE(m.z, '[]'),
--                              'set_acquisitions', COALESCE(a.z, '[]'), 'set_missing_parts', COALESCE(f.z, '[]'))
-+                              'set_acquisitions', COALESCE(a.z, '[]'))
+-                              'set_acquisitions', COALESCE(a.z, '[]'), 'set_missing_parts', COALESCE(f.z, '[]'),
++                              'set_acquisitions', COALESCE(a.z, '[]'),
+                               'instructions', COALESCE(i.z, '[]')),
+            ${filesOf('i.z')}
        FROM own
-       LEFT JOIN p USING (set_number) LEFT JOIN m USING (set_number) LEFT JOIN a USING (set_number)
-       LEFT JOIN f USING (set_number)

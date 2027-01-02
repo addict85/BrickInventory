@@ -71,7 +71,11 @@ test('an import across a restart', { concurrency: 1 }, async t => {
             AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
       ),
     );
-    assert.equal(Number((await db.get('SELECT is_called::int AS v FROM import_resume_once')).v), 1, 'stopped in the row');
+    assert.equal(
+      Number((await db.get('SELECT is_called::int AS v FROM import_resume_once')).v),
+      1,
+      'stopped in the row',
+    );
     await first.stop(5000);
     const left = await db.get(`SELECT status FROM jobs WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, [uid]);
     const second = worker();
