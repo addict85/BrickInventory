@@ -1,0 +1,15 @@
+Counter-check E of Android-App/core-contract/src/test/java/ch/brickinventoryapp/contract/ShareWireTest.kt
+Breaks: one value a newer server knows fails the whole list of shares
+Red: a value only a newer server knows
+
+diff --git a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/OpenEnumSerializer.kt b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/OpenEnumSerializer.kt
+--- a/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/OpenEnumSerializer.kt
++++ b/Android-App/core-contract/src/main/java/ch/brickinventoryapp/contract/OpenEnumSerializer.kt
+@@ -24,6 +24,6 @@
+ 
+     override fun deserialize(decoder: Decoder): E {
+         val text = decoder.decodeString()
+-        return known.firstOrNull { it.first == text }?.second ?: unknown
++        return known.first { it.first == text }.second
+     }
+ }

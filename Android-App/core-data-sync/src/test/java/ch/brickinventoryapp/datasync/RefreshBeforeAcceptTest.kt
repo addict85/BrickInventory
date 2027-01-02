@@ -116,7 +116,8 @@ class RefreshBeforeAcceptTest {
     fun `a list fetched before the server had the edit is fetched again, not stored`() = runBlocking {
         store.adopt(Slots.MANUAL_PARTS, listOf(part(3, "1")))
         store.queue.buffer(edit)
-        answer = { TestApi.response("""{"success":true,"version":"2"}""") }
+        // Without a version, as for a set's quantity: with one, writing it into the row would count as the write too.
+        answer = { TestApi.response("""{"success":true}""") }
         var fetches = 0
 
         store.refreshList(Slots.MANUAL_PARTS) {

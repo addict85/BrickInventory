@@ -77,8 +77,8 @@ import org.junit.Test
  *      set waiting for confirmation survives a process death”
  *   Q  pendingScan() casting to its own type (`as HashMap`, `!!` on a value) → red “state saved by another version …”
  *
- *   R  byNumber() without refreshSets() on Cancelled → red “a creation that breaks off …”
- *   S  SetRecording in viewModelScope again → red “a creation goes on …”
+ *   V  byNumber() without refreshSets() on Cancelled → red “a creation that breaks off …”
+ *   W  SetRecording in viewModelScope again → red “a creation goes on …”
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   capture-cancel-keeps-running  cancelling the check display does not cancel the running fetch

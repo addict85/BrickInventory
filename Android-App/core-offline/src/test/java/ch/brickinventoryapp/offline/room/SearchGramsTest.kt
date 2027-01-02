@@ -8,8 +8,8 @@ import org.junit.Test
  * The index entries lie on the devices: a piece written today has to read like one written by an earlier
  * version, also outside ASCII, or a search finds only the rows stored since the update.
  *
- * Counter-check (2.1.2027, :core-offline:testDebugUnitTest): hexToken() with `b.toInt() shr 4` masked by 0x7
- *   → red „a piece reads as before, also outside ASCII“
+ * Counter-checks (patch):
+ *   A  hexToken() with `b.toInt() shr 4` masked by 0x7 → red „a piece reads as before, also outside ASCII“
  */
 class SearchGramsTest {
 
