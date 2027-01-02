@@ -1,0 +1,16 @@
+Counter-check G of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/InitialFormTest.kt
+Breaks: a quantity step queued by an older app is sent as the whole quantity
+Red: the price an older app queued with a quantity step
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/InitialForm.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/InitialForm.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/InitialForm.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/InitialForm.kt
+@@ -285,7 +285,7 @@
+     @SerialName("bl_fig_number") val blFigNumber: String? = null,
+     val condition: Condition? = null,
+     @EncodeDefault(EncodeDefault.Mode.NEVER)
+-    @SerialName("quantity_delta") val quantityDelta: Int? = null,
++    @SerialName("quantity_step") val quantityDelta: Int? = null,
+ )
+ 
+ /** An unreadable day is dropped rather than the whole item: the server then takes today. */

@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxConflictTest.kt
+Breaks: an edit sent again after a conflict names the old version and collides once more
+Red: a conflict is held
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OutboxQueue.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OutboxQueue.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OutboxQueue.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OutboxQueue.kt
+@@ -179,7 +179,7 @@
+     public suspend fun resend(id: Long): Boolean {
+         val areaId = area() ?: return false
+         val item = outbox.held(areaId).first().firstOrNull { it.id == id } ?: return false
+-        val editing = if (item.conflict) item.editing.rebased(item.server?.version) else item.editing
++        val editing = item.editing
+         return queue.requeue(areaId, id, editing)
+     }
+ 
