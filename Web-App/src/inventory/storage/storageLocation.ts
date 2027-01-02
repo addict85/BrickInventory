@@ -91,7 +91,7 @@ export async function deleteStorage(k: InventoryContext, userId: number, id: num
     if (!location) failDomain('not_found', 'storage_unknown');
     // All three tables, via the ID: otherwise a place could be deleted that
     // only holds figures or is assigned with a different spelling.
-    const occupied = await places.locationOccupancy(t.db, k.readContract, userId, id);
+    const occupied = await places.locationOccupancy(t.db, t.readContract, userId, id);
     if (parseInt(String(occupied?.n ?? 0), 10) > 0) failDomain('conflict', 'storage_in_use');
     await places.removeLocation(t.db, id, userId);
   });
