@@ -23,7 +23,7 @@
  *   G  csv.import_message removed from de.js → red: “result list with rows, colors and read rows”
  *      (the message shows the raw key; 08.11.2026)
  *   H  (16.11.2026) showImportCompletion() without hiding “minimize” → red: “result list with rows, colors and read rows” (after completion still “minimize”)
- *   I  (30.11.2026) finishCsvImport without setting `failedButton.hidden` → red: “result list with rows, colors and read rows”
+ *   I  (30.11.2026) the result drawn without setting `btn-failed-rows` hidden (components/import-dialog.js) → red: “result list with rows, colors and read rows”
  *      (no „Fehler als CSV“)
  *   J  (07.12.2026) showImportCompletion() moving focus only away from „minimize“ → red: “focus on
  *      cancel at the end” (focus on <body>)

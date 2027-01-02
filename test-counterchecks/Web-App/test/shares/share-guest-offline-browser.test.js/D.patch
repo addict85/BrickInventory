@@ -1,0 +1,16 @@
+Breaks: the guest page's worker keeps an answer of the API, here /api/v2/setup/state.
+Red: a reload without a network shows the page
+
+diff --git a/Web-App/src/shares/http/shareWorker.ts b/Web-App/src/shares/http/shareWorker.ts
+index f69ec678f..98cee0713 100644
+--- a/Web-App/src/shares/http/shareWorker.ts
++++ b/Web-App/src/shares/http/shareWorker.ts
+@@ -35,7 +35,7 @@ async function startChunks(): Promise<string[]> {
+ export async function shareWorkerText(enabled: boolean): Promise<string> {
+   if (!enabled) return KILL;
+   const page = await sharePageHtml(true);
+-  const assets = [...stampedAssets(page), ...(await startChunks())];
++  const assets = [...stampedAssets(page), ...(await startChunks()), "/api/v2/setup/state"];
+   const version = createHash('sha256').update(page).update(assets.join()).digest('hex').slice(0, 16);
+   return `// Offline start of the guest page, version ${version} (src/shares/http/shareWorker.ts).
+ const CACHE = '${PREFIX}${version}';

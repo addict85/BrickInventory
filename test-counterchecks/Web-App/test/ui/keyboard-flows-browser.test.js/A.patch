@@ -4,13 +4,13 @@ Red: add a set
 Red: edit a part
 
 diff --git a/Web-App/public/js/generic/dialogs.js b/Web-App/public/js/generic/dialogs.js
-index 301c7c10..2e11133c 100644
+index a02f7342d..4ba83cc16 100644
 --- a/Web-App/public/js/generic/dialogs.js
 +++ b/Web-App/public/js/generic/dialogs.js
-@@ -131,7 +131,7 @@ function stateChanged(dialog) {
-       _beforeAt.set(dialog, location(trigger.closest(ENTRY)));
-     }
-     focusInto(dialog);
+@@ -149,7 +149,7 @@ function stateChanged(dialog, replaced) {
+   } else if (replaced) {
+     _before.delete(dialog);
+     _beforeAt.delete(dialog);
 -  } else focusBack(dialog);
 +  }
  }

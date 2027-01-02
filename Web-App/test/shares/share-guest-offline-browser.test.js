@@ -8,6 +8,7 @@
  *   B  shareWorker.ts without the chunks of share-precache.json → red: the same test (no chunk kept; the browser's own
  *      cache hides it here, a phone may have dropped it)
  *   C  shareWorkerText() ignoring its switch → red: “SERVICE_WORKER=0 …”
+ *   D  (patch) the worker keeps an answer of the API → red: “a reload without a network …” (data)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
