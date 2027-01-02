@@ -14,6 +14,10 @@
  *   E  in afterOwnerChange() the reload after a refusal removed → red: “a refused move is reported and the
  *      dialog shows the stored owner again”
  *   F  in acqSave() `field === 'qty'` dropped from the reload condition → red: “the row keeps the old price”
+ *   H  in acqDelete() the `deletedWithUndo` line removed → red: “deleting the last row takes the set along …”;
+ *      purchaseDeleteText() always `acq.delete_text` → red: the same (the question names no set); closeWithSet()
+ *      without `acquisition.sn = null` and closeModal() → red: the same (the set's dialog opens again); the emits
+ *      of acqDelete() after the early return → red: the same (no new list)
  *   G  showError() without the details argument → red: “a server error names its code only behind Details”
  */
 const test = require('node:test');
@@ -150,6 +154,34 @@ test('deleting the last row closes the dialog, deleting one of two redraws it', 
     assert.ok(await waitFor(() => !last.open()), 'the empty dialog stays open');
   } finally {
     last.w.close();
+  }
+});
+
+test('deleting the last row takes the set along: the question says so, undo is offered, the list reloads', async () => {
+  let rows = [ROW];
+  const o = await dialog({
+    rows: () => rows,
+    del: () => {
+      rows = [];
+      return { success: true, new_quantity: 0, trash: [41] };
+    },
+  });
+  try {
+    assert.ok(await waitFor(() => o.d.getElementById('acq-row-7')));
+    o.d.querySelector('[data-click="acqDelete"][data-arg2="7"]').click();
+    assert.ok(await waitFor(() => o.d.getElementById('confirm-modal')?.classList.contains('open')));
+    assert.match(o.d.getElementById('confirm-modal').textContent, new RegExp(`“${SN}” is deleted with it`));
+    const lists = () => o.calls.filter(c => /\/v2\/sets\?/.test(c.url)).length;
+    const before = lists();
+    o.d.getElementById('cd-confirm').click();
+    assert.ok(await waitFor(() => !o.open()), 'the empty dialog stays open');
+    assert.ok(await waitFor(() => lists() > before), 'the list was not fetched again');
+    assert.equal(o.d.getElementById('set-modal').classList.contains('open'), false, 'the dialog of a set that is gone');
+    const toast = o.d.querySelector('#toasts [data-trash="41"]');
+    assert.ok(toast, o.toasts());
+    assert.ok(toast.querySelector('[data-undo]'), 'no undo');
+  } finally {
+    o.w.close();
   }
 });
 

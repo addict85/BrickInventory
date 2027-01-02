@@ -10,9 +10,19 @@ import { toast, showError } from '../generic/messages.js';
 import { accountCurrency, loggedInAccount, openSet } from '../core/state.js';
 import { closeModal, setQuantitiesField } from './detail-fields.js';
 import { deleteFinal } from './deletion.js';
+import { deletedWithUndo } from './trash.js';
 import { acqSummary, sumsText, convertedText, summary } from './purchase-price-display.js';
 import { renderMarketRows } from './charts.js';
-import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
+import {
+  acquisition,
+  saved,
+  setWithFocus,
+  isoTag,
+  dateField,
+  savedBrand,
+  showSaved,
+  purchaseDeleteText,
+} from './entry-state.js';
 import { reportTo } from '../generic/error-capture.js';
 // Purchase price modal and detail window for manual entries: both are capture, not administration, and
 // therefore do not belong in admin.js.
@@ -87,6 +97,7 @@ async function loadAcqModal(sn) {
  * @param {AcquisitionSum | undefined} totals
  */
 export function renderAcqModalBody(sn, acqs, totals) {
+  acquisition.list = acqs;
   if (!acqs.length) {
     setHtml(byId('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
     return;
@@ -257,18 +268,31 @@ function reloadAfterSave(sn, field, value) {
   else if (field === 'cond') refreshAcqSummary(sn, false);
 }
 
+/** Nothing of the set is left: its dialogs close instead of leading back to it. */
+function closeWithSet() {
+  acquisition.sn = null;
+  acquisition.back = null;
+  closeAcqModal();
+  closeModal();
+}
+
 /**
  * @param {string} sn
  * @param {string} id
  */
 async function acqDelete(sn, id) {
+  const name = (openSet?.set_number === sn && openSet.name) || sn;
   const d = await deleteFinal({
     title: tText('acq.delete_title'),
-    text: tText('acq.delete_text'),
+    text: purchaseDeleteText(id, name),
     icon: 'delete',
     request: () => api('DELETE', `/v2/sets/${sn}/acquisitions/${id}`),
   });
   if (!d) return;
+  if (d.trash?.length) deletedWithUndo(tText('users.deleted', { name }), d);
+  // A deleted acquisition changes inventory and value, and the last one takes the tile along.
+  emit('collectionLoad', { restore: true });
+  emit('financesLoad');
   // update openSet and the quantity field in the set detail
   if (openSet?.set_number === sn) {
     openSet.quantity = /** @type {number} */ (d.new_quantity);
@@ -282,18 +306,15 @@ async function acqDelete(sn, id) {
     return;
   }
   if (!ad.acquisitions?.length) {
-    closeAcqModal();
+    closeWithSet();
     return;
   }
   renderAcqModalBody(sn, ad.acquisitions, ad.totals);
   // refresh the short overview in the set detail
   const dvEl = byId('m-acq-summary');
   if (dvEl) setHtml(dvEl, summary(ad.acquisitions, sn));
-  // As in acqSave(): a deleted acquisition changes inventory and value — and makes a condition row
-  // disappear if it was the last one.
+  // The last acquisition of a condition takes its market row along.
   api('GET', `/v2/sets/${sn}/price-history`).then(renderMarketRows).catch(reportTo('purchase-dialogs'));
-  emit('collectionLoad', { restore: true });
-  emit('financesLoad');
 }
 
 export function closeAcqModal() {
