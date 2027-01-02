@@ -2632,6 +2632,7 @@ export type PendingAlertsResponse = {
 export type PieceChanged = {
   success: boolean;
   quantity?: number;
+  ignored?: Array<'unit_price' | 'condition'>;
   version: string;
   degraded?: string[];
   [field: string]: unknown;
