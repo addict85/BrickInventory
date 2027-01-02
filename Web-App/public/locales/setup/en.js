@@ -78,7 +78,7 @@ export default {
   'setup.rb_hint':
     'Rebrickable supplies sets, parts and images. Without this key no new sets, parts or images are added. It is free.',
   'setup.bl_hint':
-    'BrickLink supplies the market prices for finances and price alerts. It needs four values from the API access.',
+    'BrickLink supplies the market prices for finances and price alerts. It needs four values from the API access. Prefer Brick Owl? It needs a single key: leave the fields empty and choose the price service later under More → Server administration.',
   'setup.bs_hint': 'Brickset supplies the building instructions.',
   'setup.check': 'Check key',
   'setup.check_bl': 'Check access',

@@ -22,6 +22,7 @@
  *   H  sourceStepDone() without the comparison with `checked` → red: the same test (a failing check holds the
  *      wizard for good)
  *   I  saveCurrencyStep() without the comparison with savedCurrency → red: “next with the currency already …”
+ *   (02.01.2027) render() writing the step number without its title → red: “next saves the currency …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,11 +61,14 @@ test('next saves the currency for the account and new accounts', async () => {
   });
   try {
     assert.equal(step(d), 'currency');
-    assert.equal(d.getElementById('wiz-steps').textContent, 'Schritt 1 von 5');
+    assert.equal(d.getElementById('wiz-steps').textContent, 'Schritt 1 von 5: Währung');
     assert.equal(d.getElementById('wiz-back').hidden, true, 'no way back from the first step');
     d.getElementById('wiz-currency').value = 'CHF';
     click(d, 'setupNext');
     assert.ok(await waitFor(() => step(d) === 'rebrickable'), 'on to Rebrickable');
+    // The focus stays on "next": the status line is what a screen reader hears of the step (WCAG 4.1.3).
+    const line = d.getElementById('wiz-steps');
+    assert.deepEqual([line.getAttribute('role'), line.textContent], ['status', 'Schritt 2 von 5: Rebrickable']);
     const saved = calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/settings'));
     assert.ok(saved);
     assert.deepEqual(JSON.parse(saved.body), { currency: 'CHF', default_currency: 'CHF' });
