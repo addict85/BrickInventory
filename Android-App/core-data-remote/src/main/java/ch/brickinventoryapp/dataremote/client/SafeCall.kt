@@ -42,7 +42,8 @@ public suspend fun <T> safeCall(call: suspend () -> Response<T>): Outcome<T> {
         Outcome.Failure.Network()
     } catch (_: java.net.ConnectException) {
         Outcome.Failure.Network()
-    } catch (_: java.net.SocketTimeoutException) {
+    } catch (_: java.io.InterruptedIOException) {
+        // A socket's timeout and the call's own limit (TimedCalls).
         Outcome.Failure.Timeout
     } catch (_: PlaintextRejected) {
         // Not temporary: a second attempt would go to http just the same.

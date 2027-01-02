@@ -37,13 +37,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
@@ -76,9 +74,6 @@ public class GalleryViewModel @Inject constructor(
     /** Pull-to-refresh: list, key figures and prices anew. */
     private val again = Requests()
 
-    /** Set by [loadSets]: the next refresh fills the store even though it already holds the gallery. */
-    private val pulled = AtomicBoolean(false)
-
     private val filters = combine(search, theme, sorting) { q, th, s -> GalleryFilters(q, th, SetSort.from(s)) }
 
     /** What the list asks: the typed search after the pause, plus account and storage filter. */
@@ -88,7 +83,8 @@ public class GalleryViewModel @Inject constructor(
 
     // The store is filled unfiltered and filters itself: a new filter only asks the store again.
     // Over selected accounts only the server computes the quantities, each query is its own fetch.
-    // On showing, an empty store is filled; afterwards writes keep it current, pull-to-refresh renews it.
+    // Asked on every showing: what the web or another device changed reaches the store only this way, and a server
+    // with the change feed answers it in one call.
     private val listing = queries.revalidated(
         source = { q ->
             if (q.accounts != null) {
@@ -100,11 +96,7 @@ public class GalleryViewModel @Inject constructor(
             }
         },
         refresh = { q ->
-            when {
-                q.accounts != null -> accountView.gallery.refresh(q)
-                pulled.getAndSet(false) || sets.observeSets().first().state == null -> sets.refreshSets()
-                else -> Outcome.Success(Unit)
-            }
+            if (q.accounts != null) accountView.gallery.refresh(q) else sets.refreshSets()
         },
         on = merge(session.servers(), again),
         report = { messages.show(messages.messageForSnackbar(it)) },
@@ -154,7 +146,6 @@ public class GalleryViewModel @Inject constructor(
 
     /** The list, key figures and prices anew; the store shows what it has meanwhile. */
     public fun loadSets() {
-        pulled.set(true)
         again.request()
     }
 

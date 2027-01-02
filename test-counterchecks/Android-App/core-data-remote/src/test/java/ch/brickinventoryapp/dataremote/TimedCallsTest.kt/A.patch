@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TimedCallsTest.kt
+Breaks: a silent server holds a page for minutes
+Red: a silent server ends
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/TimedCalls.kt
+@@ -24,8 +24,7 @@
+ 
+     override fun newCall(request: Request): Call = when {
+         request.carriesFile() -> files
+-        request.method == "GET" -> reads
+-        else -> writes
++        else -> files
+     }.newCall(request)
+ 
+     private fun Request.carriesFile(): Boolean = tag(Invocation::class.java)?.method()

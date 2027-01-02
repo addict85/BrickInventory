@@ -104,7 +104,12 @@ public class DefaultOutboxNotifier @Inject constructor(
         } else {
             v.message.ifBlank { null } ?: Message.Resource(R.string.offline_discarded_without_reason)
         }
-        val hint = Message.Resource(R.string.offline_discarded, listOf(v.target, reason))
+        // „Nicht übernommen“ would be wrong here: the server has the edit, only its answer is gone.
+        val hint = if (v.alreadySent) {
+            Message.Resource(R.string.offline_already_sent, listOf(v.target))
+        } else {
+            Message.Resource(R.string.offline_discarded, listOf(v.target, reason))
+        }
         // A full queue drops the hint; then it waits for the next message to move up and offers it again.
         while (!messages.offer(hint)) {
             val shown = messages.message.value

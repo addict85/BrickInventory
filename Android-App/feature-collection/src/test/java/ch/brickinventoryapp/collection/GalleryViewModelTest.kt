@@ -63,8 +63,8 @@ import org.junit.Test
  *   K  in executeDelete() the check for [only] removed
  *      (patch gallery-superseded-delete) → red “the snackbar of a
  *      superseded deletion does not carry out the next one” (DELETE for 75192-1)
- *   L  in the list's refresh the check for an empty store removed → red “on
- *      show the gallery only loads if it is empty” (two fetches)
+ *   L  the list's refresh only for an empty store → red “coming back after a while asks the server
+ *      again …” (one fetch)
  *   gallery-does-not-load-on-show  (measured red as a patch) the server address no longer triggers the
  *      list → red “whoever shows the gallery triggers the loading …”
  *   K, L and the last only measurable in the CI (Android classes in the test run).
@@ -256,7 +256,7 @@ class GalleryViewModelTest {
     }
 
     @Test
-    fun `when shown the gallery loads only if it is empty`() {
+    fun `coming back after a while asks the server again, the store shown meanwhile`() {
         val vm = vm(shown = false)
         val first = CoroutineScope(Dispatchers.Main).launch { vm.galleryState.collect {} }
         assertTrue("no fetch without a server", fetches().isEmpty())
@@ -264,10 +264,11 @@ class GalleryViewModelTest {
         assertEquals("empty: loaded once", 1, fetches().size)
         assertTrue("figures along", paths.requestsTo("GET /api/v2/stats").isNotEmpty())
         first.cancel()
-        // Away longer than WHILE_SHOWN: coming back revalidates, but the store already holds the gallery.
+        // Away longer than WHILE_SHOWN: a set added in the web meanwhile would otherwise stay unseen until a pull.
         clock.advanceTimeBy(6_000)
         CoroutineScope(Dispatchers.Main).launch { vm.galleryState.collect {} }
-        assertEquals("already there: not once more", 1, fetches().size)
+        assertEquals("the gallery is there at once", 2, vm.galleryState.value.sets.size)
+        assertEquals("asked once more", 2, fetches().size)
     }
 
     @Test

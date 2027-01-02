@@ -1,7 +1,9 @@
 package ch.brickinventoryapp.datacollection.stream
 
+import ch.brickinventoryapp.contract.AddSetRequest
 import ch.brickinventoryapp.contract.AddSetResponse
 import ch.brickinventoryapp.data.di.SseClient
+import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.stream.SseEvent
 import ch.brickinventoryapp.data.stream.sseStream
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
@@ -9,9 +11,7 @@ import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -27,6 +28,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,34 +39,18 @@ import javax.inject.Singleton
  */
 @Singleton
 internal class SetCreateSseClient @Inject constructor(
-    @SseClient private val client: OkHttpClient,
+    @SseClient client: OkHttpClient,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     private val json: Json,
 ) : SetCreator {
+    /** The server sends a sign of life every 20 s: longer silence means it is gone, and the check display must close. */
+    private val client = client.newBuilder().readTimeout(SILENCE_S, TimeUnit.SECONDS).build()
 
     /**
      * Cold flow: the request only goes out on collecting. Cancelling the collection
      * closes the connection, the creation on the server keeps running — hence there is
      * no cancel button. The last step is always Done, Failure or NoConnection.
      */
-    override fun create(
-        setNumber: String,
-        quantity: Int,
-        purchasePrice: Money?,
-        condition: Condition?,
-        ownerUserId: Int?,
-        storage: String?,
-    ): Flow<SetCreateStep> = create(
-        EntryRequest(
-            setNumber = setNumber,
-            quantity = quantity,
-            purchasePrice = purchasePrice,
-            condition = condition,
-            owner = ownerUserId,
-            storageLocation = storage
-        )
-    )
-
     override fun create(request: EntryRequest): Flow<SetCreateStep> {
         // Address and token are set by the client's guard, as for every fetch.
         val httpRequest = Request.Builder()
@@ -88,25 +74,11 @@ internal class SetCreateSseClient @Inject constructor(
     private fun SetCreateStep?.isLast() =
         this is SetCreateStep.Done || this is SetCreateStep.Failure || this == SetCreateStep.NoConnection
 
-    /**
-     * Built by hand instead of via a data class: fields that are not set are missing
-     * in the body — the server distinguishes „no purchase price“ from „purchase price null“. Free
-     * text goes through the serializer, otherwise a quotation mark would break the body.
-     */
-    private fun createBody(request: EntryRequest): RequestBody = with(request) {
-        val fields = buildList {
-            add("\"set_number\":${json.encodeToString(kotlinx.serialization.serializer(), setNumber)}")
-            add("\"quantity\":$quantity")
-            purchasePrice?.let { add("\"purchase_price\":$it") }
-            condition?.let { add("\"condition\":\"${it.identifier}\"") }
-            owner?.let { add("\"owner_user_id\":$it") }
-            storageLocation?.takeIf { it.isNotBlank() }
-                ?.let { add("\"storage\":${json.encodeToString(kotlinx.serialization.serializer(), it)}") }
-            currency?.let { add("\"currency\":${json.encodeToString(kotlinx.serialization.serializer(), it.code)}") }
-            purchaseDate?.let { add("\"date\":\"$it\"") }
-        }
-        "{${fields.joinToString(",")}}"
-            .toRequestBody("application/json; charset=utf-8".toMediaType())
+    /** The body of the ordinary call, but without what nobody filled in: the stream's route tells „no price“ from a null. */
+    private fun createBody(request: EntryRequest): RequestBody {
+        val named = request.copy(storageLocation = request.storageLocation?.ifBlank { null })
+        val whole = json.encodeToJsonElement(AddSetRequest.serializer(), named.asRequest()).jsonObject
+        return JsonObject(whole.filterValues { it != JsonNull }).toString().toRequestBody("application/json; charset=utf-8".toMediaType())
     }
 
     /**
@@ -153,6 +125,7 @@ internal class SetCreateSseClient @Inject constructor(
 
     private companion object {
         val HTTP_SUCCESS = 200..299
+        const val SILENCE_S = 90L
     }
 }
 

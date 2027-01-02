@@ -20,6 +20,7 @@ import ch.brickinventoryapp.dataremote.testing.testSession
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
@@ -50,6 +51,9 @@ import java.lang.reflect.Proxy
  *   conflictOf() without the edit_conflict check → red “only a 409 edit_conflict is a conflict”
  *   text() keeps a blank value → red “an accepted edit carries the new version”
  *   P  send() without the check for a foreign 2xx page (27.12.2026) → red “a page that is not the server's …”
+ *   R  answerOf() judging a 4xx without the server's body → red “a proxy's refusal is no verdict …”
+ *   S  sendBatch() reading every 404 as „no route“ → red there too
+ *   T  classifyError without IDEMPOTENCY_RUNNING and 426 → red “a request still running …”
  *   Q  galleryRow() without the session → red “the rows fetched after a send …”
  *   classifyError: `r.status in 400..499` → `401..499` → red “client errors are final, except those waiting helps”
  *   directWithPrecondition without reload() → red “a direct edit that collides is held and reloads”
@@ -112,7 +116,7 @@ class ServerSenderTest {
     fun `client errors are final, except those waiting helps`() {
         val set = Editing.SetQuantity("10305-1", 1)
         val verdicts = listOf(400, 403, 499, 401, 408, 429, 500, 503).map { code ->
-            answers["put"] = error(code, """{"error":"nein $code"}""")
+            answers["put"] = error(code, """{"success":false,"error":"nein $code"}""")
             code to send(set)
         }
         assertEquals(
@@ -146,18 +150,55 @@ class ServerSenderTest {
 
     @Test
     fun `deleting what is gone has arrived`() {
-        answers["delete"] = error(404)
-        assertEquals(SendOutcome.Accepted(), send(Editing.DeletePart("3001", 5, null)))
-        assertEquals(SendOutcome.Accepted(), send(Editing.DeleteFigure("sw0001", null)))
-        assertEquals(SendOutcome.Accepted(), send(Editing.DeleteWantedItem("21330-1", Condition.NEW, null)))
-        answers["put"] = error(404)
+        val gone = """{"success":false,"error":"weg","code":"part_not_manual"}"""
+        val deletions = listOf(
+            Editing.DeletePart("3001", 5, null),
+            Editing.DeleteFigure("sw0001", null),
+            Editing.DeleteWantedItem("21330-1", Condition.NEW, null),
+        )
+        for (e in deletions) {
+            // A body is read once: every request gets its own.
+            answers["delete"] = error(404, gone)
+            assertEquals(SendOutcome.Accepted(), send(e))
+        }
+        answers["put"] = error(404, gone)
         assertEquals(
             "editing what is gone is refused",
-            SendOutcome.Rejected("", 404),
+            SendOutcome.Rejected("weg", 404),
             send(Editing.EditPart("3001", 5, QuantityChange(1), null))
         )
-        answers["delete"] = error(403)
-        assertEquals(SendOutcome.Rejected("", 403), send(Editing.DeletePart("3001", 5, null)))
+        answers["delete"] = error(403, """{"success":false,"error":"nein"}""")
+        assertEquals(SendOutcome.Rejected("nein", 403), send(Editing.DeletePart("3001", 5, null)))
+    }
+
+    /** Traefik without a route, a gateway's JSON, an empty body: the server was never asked. */
+    @Test
+    fun `a proxy's refusal is no verdict, neither on a change nor on a deletion`() {
+        for (body in listOf("404 page not found", "", """{"message":"no Route matched"}""", "[]")) {
+            answers["put"] = error(404, body)
+            assertEquals(body, SendOutcome.Later, send(Editing.SetQuantity("10305-1", 1)))
+            assertEquals(body, SendOutcome.Later, send(Editing.SetMissing("10305-1", MissingParts())))
+            answers["delete"] = error(404, body)
+            assertEquals(body, SendOutcome.Later, send(Editing.DeletePart("3001", 5, null)))
+            answers["postOutboxBatch"] = error(404, body)
+            assertEquals(
+                body,
+                listOf(SendOutcome.Later),
+                runBlocking { sender.sendBatch(listOf(Editing.SetQuantity("10305-1", 1) to "k")) }
+            )
+        }
+        answers["postOutboxBatch"] = error(404, """{"success":false,"error":"Not found"}""")
+        assertNull("a server without the route", runBlocking { sender.sendBatch(listOf(Editing.SetQuantity("10305-1", 1) to "k")) })
+    }
+
+    @Test
+    fun `a request still running and an app too old wait, an edit already sent is named`() {
+        answers["put"] = error(409, """{"success":false,"error":"x","code":"idempotency_running"}""")
+        assertEquals(SendOutcome.Later, send(Editing.SetQuantity("10305-1", 1)))
+        answers["put"] = error(426, """{"success":false,"error":"x","code":"app_too_old"}""")
+        assertEquals(SendOutcome.Later, send(Editing.SetQuantity("10305-1", 1)))
+        answers["put"] = error(409, """{"success":false,"error":"x","code":"idempotency_not_repeatable"}""")
+        assertEquals(SendOutcome.Rejected("x", 409, alreadySent = true), send(Editing.SetQuantity("10305-1", 1)))
     }
 
     @Test

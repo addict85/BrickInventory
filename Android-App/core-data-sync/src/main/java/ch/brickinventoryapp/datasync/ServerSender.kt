@@ -58,8 +58,10 @@ internal class ServerSender private constructor(
                 val byKey = r.data.results.associateBy { it.key }
                 items.map { (e, key) -> byKey[key]?.let { e.answerOf(it.status, it.body, json) } ?: SendOutcome.Later }
             }
-            // An older server without the route: the items go one by one.
-            is Outcome.Failure.Server -> if (r.status == HTTP_NOT_FOUND) null else List(items.size) { SendOutcome.Later }
+            // An older server without the route: the items go one by one. It says so in its own sentence; a 404 without
+            // one is the proxy's, and sending the items alone would only ask it once per item.
+            is Outcome.Failure.Server ->
+                if (r.status == HTTP_NOT_FOUND && r.message.isNotBlank()) null else List(items.size) { SendOutcome.Later }
             // No verdict on any item: a refused or lost batch must not discard edits the server never judged.
             is Outcome.Failure -> List(items.size) { SendOutcome.Later }
         }

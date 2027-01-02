@@ -82,16 +82,20 @@ internal class MinifigsRepositoryImpl @Inject constructor(
         retry.retry { safeCall { api.getMinifigs(source = FROM_SETS, changes = "1") } }
             .mapData { r -> WholeList(r.figs.map { it.asView() }, r.changesCursor) }
 
-    private suspend fun refreshManualFigures(): Outcome<Unit> =
+    private suspend fun refreshManualFigures(retry: RetryPolicy = this.retry): Outcome<Unit> =
         store.refreshTagged(Slots.MANUAL_FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _, tag ->
             api.getManualMinifigs(null, null, tag = tag)
         }
 
+    /** After a write, one attempt: the person waits for it, and on failure the tab fetches the list when it is shown. */
+    private suspend fun reloadManualFigures(): Outcome<Unit> = refreshManualFigures(retry.atMost(1))
+
     /** The same for a minifigure — it has no color (migration 0024). */
-    override suspend fun setFigStorage(figNumber: String, location: String): Outcome<String?> =
-        store.caughtUp({ r -> FollowUp.MinifigLocation(figNumber, r.storage).takeIf { r.success } }) {
+    override suspend fun setFigStorage(figNumber: String, location: String): Outcome<String?> = store.serialized {
+        store.caughtUp({ r -> FollowUp.MinifigLocation(figNumber, r.storage).takeIf { r.success } }, ::reloadManualFigures) {
             safeCall { api.setFigStorage(figNumber, StorageRequest(storage = location)) }
-        }.promised({ it.success }) { it.storage }
+        }
+    }.promised({ it.success }) { it.storage }
 
     override suspend fun addMinifig(
         figNumber: String,
@@ -115,7 +119,7 @@ internal class MinifigsRepositoryImpl @Inject constructor(
             store.write(
                 Editing.RecordFigure(entry),
                 { AddMinifigResponse(success = true, action = "gepuffert", figNumber = figNumber) },
-                ::refreshManualFigures
+                ::reloadManualFigures
             ) { key ->
                 safeCall { api.addMinifig(request, key) }
             }.promised({ it.success }) { Recorded(it.action == "added", it.figNumber, it.priceFromCondition) }
@@ -129,23 +133,14 @@ internal class MinifigsRepositoryImpl @Inject constructor(
     override suspend fun updateMinifig(
         figNumber: String,
         quantity: Int,
-        unitPrice: Money?,
-        blFigNumber: String?,
-        condition: Condition?,
         owner: Int?
     ): Outcome<Unit> = store.serialized {
         // The base row and its version are read in the same turn as the write, so a second edit builds on the first.
         val row = manualRow(figNumber, owner)
-        val change = QuantityChange(
-            quantity = quantity,
-            step = row?.quantity?.let { quantity - it },
-            unitPrice = unitPrice,
-            condition = condition,
-            blNumber = blFigNumber
-        )
+        val change = QuantityChange(quantity = quantity, step = row?.quantity?.let { quantity - it })
         val editing = Editing.EditFigure(figNumber, change, owner, row?.version)
-        val r = store.write(editing, { GenericResponse(success = true) }, ::refreshManualFigures) { key ->
-            store.directWithPrecondition(json, editing, Json::figureConflict, ::refreshManualFigures) {
+        val r = store.write(editing, { GenericResponse(success = true) }, ::reloadManualFigures) { key ->
+            store.directWithPrecondition(json, editing, Json::figureConflict, ::reloadManualFigures) {
                 api.updateMinifig(figNumber, change.asRequest(), owner, key, ifMatch(editing.base))
             }
         }
@@ -156,8 +151,8 @@ internal class MinifigsRepositoryImpl @Inject constructor(
     /** Offline too, like PartsRepository.deletePart. */
     override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> = store.serialized {
         val editing = Editing.DeleteFigure(figNumber, owner, manualRow(figNumber, owner)?.version)
-        store.write(editing, { GenericResponse(success = true) }, ::refreshManualFigures) { key ->
-            store.directWithPrecondition(json, editing, Json::figureConflict, ::refreshManualFigures) {
+        store.write(editing, { GenericResponse(success = true) }, ::reloadManualFigures) { key ->
+            store.directWithPrecondition(json, editing, Json::figureConflict, ::reloadManualFigures) {
                 api.deleteMinifig(figNumber, owner, key, ifMatch(editing.base))
             }
         }.done()

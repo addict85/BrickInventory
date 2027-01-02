@@ -89,7 +89,7 @@ internal fun MacrobenchmarkScope.openTab(label: String) {
 }
 
 // A node redrawn between finding and tapping is stale; find it again. The screen after the tap shows whether it counted.
-private fun MacrobenchmarkScope.tap(target: BySelector) {
+internal fun MacrobenchmarkScope.tap(target: BySelector) {
     repeat(TAP_TRIES) {
         try {
             device.findObject(target)?.click()
@@ -142,7 +142,7 @@ internal fun MacrobenchmarkScope.flingList(times: Int) {
 }
 
 private const val GESTURE_MARGIN_PART = 5
-private const val BACK = "Back"
+internal const val BACK = "Back"
 internal const val EDIT = "android.widget.EditText"
 
 /**
@@ -171,5 +171,5 @@ internal const val WAIT_MS = 15_000L
 private const val DIALOG_MS = 5_000L
 private const val DIALOG_DEPTH = 8
 private const val TAG = "ProfileGenerator"
-private const val TAP_TRIES = 3
+internal const val TAP_TRIES = 3
 private const val SHOWN_TEXTS = 40

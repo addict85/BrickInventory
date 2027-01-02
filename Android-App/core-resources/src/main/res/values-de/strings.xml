@@ -156,6 +156,7 @@
     <string name="gallery_scan_barcode">Barcode scannen</string>
     <string name="offline_state">Offline – Stand von %1$s</string>
     <string name="offline_discarded">Nicht übernommen: %1$s – %2$s</string>
+    <string name="offline_already_sent">%1$s: Diese Änderung wurde schon gesendet. Bitte prüf den aktuellen Stand.</string>
     <string name="offline_discarded_without_reason">der Server hat die Änderung nicht angenommen</string>
     <string name="offline_discarded_unreadable">nach einem Update nicht mehr lesbar, nicht gesendet</string>
     <plurals name="offline_outbox">

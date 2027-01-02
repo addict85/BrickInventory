@@ -14,6 +14,7 @@ profile=app/src/release/generated/baselineProfiles/baseline-prof.txt
 for area in catalog finances; do
   grep -q "^[HSP]*Lch/brickinventoryapp/$area/" "$profile" || { echo "::error::no rules for the $area tab"; exit 1; }
 done
-for screen in collection/ui/screens/SetDetailScreenKt; do
+for screen in collection/ui/screens/SetDetailScreenKt collection/ui/screens/BarcodeScannerScreenKt \
+  collection/ui/screens/WantedListScreenKt finances/ui/screens/VouchersSubpageKt account/ui/screens/SettingsScreenKt; do
   grep -q "^[HSP]*Lch/brickinventoryapp/$screen" "$profile" || { echo "::error::no rules for $screen"; exit 1; }
 done

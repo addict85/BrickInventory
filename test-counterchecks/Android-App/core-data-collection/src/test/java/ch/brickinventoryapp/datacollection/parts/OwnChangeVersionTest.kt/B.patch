@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/parts/OwnChangeVersionTest.kt
+Breaks: a figure in a renamed location collides with that rename
+Red: a figure kept in a renamed location can be changed
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
+@@ -164,7 +164,7 @@
+             if (it.figNumber == b.figNumber) it.copy(storage = b.location?.ifBlank { null }, version = null) else it
+         }
+         is FollowUp.LocationRenamed -> list.map {
+-            if (b.names(it.storage)) it.copy(storage = b.newValue.name, version = null) else it
++            if (b.names(it.storage)) it.copy(storage = b.newValue.name) else it
+         }
+         is Editing.SetQuantity, is Editing.SetMissing, is Editing.RecordSet, is Editing.CreateWantedItem,
+         is Editing.DeleteWantedItem, is Editing.RecordPart, is Editing.EditPart,

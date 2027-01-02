@@ -35,6 +35,7 @@ import java.time.LocalDate
  *   D  an example struck from VERSION_1 → red “every kind of version 1 has an example”
  *   E  in asForm `b.base` no longer passed for EditPart/DeletePart → red “the version an edit was made on …”;
  *      `@EncodeDefault(NEVER)` dropped at `base` → red “reads and writes every frozen row …” (`"base":null` written)
+ *   G  `quantity_delta` of ChangeF1 under another name → red “the price an older app queued …”
  *   F  pitest: asForm/asEditing dropping the purchase date, SetRequestF1.date returning "" → red “a set bought
  *      abroad keeps its currency and its date” (KILLED, SURVIVED before)
  */
@@ -54,15 +55,15 @@ class InitialFormTest {
             Editing.DeleteWantedItem("75192-1", Condition.USED, null),
         """{"type":"teil_erfassen","anfrage":{"part_number":"3001","color_id":5,"color_name":"Red","color_hex":"C91A09","quantity":4,"unit_price":0.12,"condition":"N","owner_user_id":null,"storage":"Kiste 3"}}""" to
             Editing.RecordPart(PartEntry(number = "3001", colorId = 5, colorName = "Red", colorHex = "C91A09", quantity = 4, unitPrice = Money.from(0.12), condition = Condition.NEW, owner = null, storageLocation = "Kiste 3")),
-        """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":6,"unit_price":0.15,"bl_fig_number":null,"condition":"U","quantity_delta":2},"besitzer":7}""" to
-            Editing.EditPart("3001", 5, QuantityChange(quantity = 6, step = 2, unitPrice = Money.from(0.15), condition = Condition.USED), 7),
+        """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":6,"unit_price":null,"bl_fig_number":null,"condition":null,"quantity_delta":2},"besitzer":7}""" to
+            Editing.EditPart("3001", 5, QuantityChange(quantity = 6, step = 2), 7),
         """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":6,"unit_price":null,"bl_fig_number":null,"condition":null},"besitzer":null}""" to
             Editing.EditPart("3001", 5, QuantityChange(quantity = 6), null),
         """{"type":"teil_loeschen","partNumber":"3001","colorId":5,"besitzer":7}""" to Editing.DeletePart("3001", 5, 7),
         """{"type":"figur_erfassen","anfrage":{"fig_number":"fig-000001","bl_fig_number":"sw0001","quantity":1,"unit_price":3.5,"condition":"N","owner_user_id":7,"storage":null}}""" to
             Editing.RecordFigure(FigureEntry(number = "fig-000001", blNumber = "sw0001", quantity = 1, unitPrice = Money.from(3.5), condition = Condition.NEW, owner = 7, storageLocation = null)),
-        """{"type":"figur_aendern","figNumber":"fig-000001","anfrage":{"quantity":2,"unit_price":null,"bl_fig_number":"sw0001","condition":null},"besitzer":null}""" to
-            Editing.EditFigure("fig-000001", QuantityChange(quantity = 2, blNumber = "sw0001"), null),
+        """{"type":"figur_aendern","figNumber":"fig-000001","anfrage":{"quantity":2,"unit_price":null,"bl_fig_number":null,"condition":null},"besitzer":null}""" to
+            Editing.EditFigure("fig-000001", QuantityChange(quantity = 2), null),
         """{"type":"figur_loeschen","figNumber":"fig-000001","besitzer":7}""" to Editing.DeleteFigure("fig-000001", 7),
     )
 
@@ -72,6 +73,14 @@ class InitialFormTest {
             assertEquals(row, editing, InitialForm.decode(json, row))
             assertEquals(row, InitialForm.encode(json, editing))
         }
+    }
+
+    @Test
+    fun `the price an older app queued with a quantity step is left out`() {
+        val part = """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":6,"unit_price":0.15,"bl_fig_number":null,"condition":"U","quantity_delta":2},"besitzer":7}"""
+        assertEquals(Editing.EditPart("3001", 5, QuantityChange(quantity = 6, step = 2), 7), InitialForm.decode(json, part))
+        val figure = """{"type":"figur_aendern","figNumber":"fig-000001","anfrage":{"quantity":2,"unit_price":3.5,"bl_fig_number":"sw0001","condition":"N"},"besitzer":null}"""
+        assertEquals(Editing.EditFigure("fig-000001", QuantityChange(quantity = 2), null), InitialForm.decode(json, figure))
     }
 
     @Test

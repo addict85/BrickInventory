@@ -131,15 +131,13 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
     is ItemF1.DeleteFigure -> Editing.DeleteFigure(p.figNumber, p.owner, p.base)
 }
 
-private fun form(a: QuantityChange) = ChangeF1(a.quantity, a.unitPrice?.asDouble(), a.blNumber, a.condition, a.step)
+private fun form(a: QuantityChange) = ChangeF1(a.quantity, quantityDelta = a.step)
 
-private fun change(a: ChangeF1) = QuantityChange(
-    quantity = a.quantity,
-    step = a.quantityDelta,
-    unitPrice = a.unitPrice.asMoney(),
-    condition = a.condition,
-    blNumber = a.blFigNumber
-)
+/**
+ * An older app queued the shown price, condition and number with every quantity step; they were no wish of the
+ * person, and sent on they would overwrite an older purchase ([QuantityChange]). So they are read and left out.
+ */
+private fun change(a: ChangeF1) = QuantityChange(quantity = a.quantity, step = a.quantityDelta)
 
 // The field names are those under which version 1 lies on devices; defaults cover
 // items of older apps that lack a field added later. `base` (the server version, If-Match) is

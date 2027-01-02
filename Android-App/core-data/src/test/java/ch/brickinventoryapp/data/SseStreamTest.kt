@@ -18,8 +18,15 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
+import java.net.Socket
+import java.net.SocketAddress
+import java.net.SocketTimeoutException
+import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 
 /**
  * The shared SSE building block (sseStream) against a real test server, and the
@@ -34,6 +41,9 @@ import org.junit.Test
  *   onFailure without the catch for IllegalStateException around peekBody → red
  *     “a stream that breaks off after opening …”: OkHttp hands over the stripped body, reading it throws
  *     IllegalStateException on its dispatcher thread (the app's crash) and the flow never ends
+ * Counter-checks as patches:
+ *   A  neverArrived without the timeout before sending → red “a connect timeout …”
+ *   B  every timeout counted as never arrived → red “a server that takes the request …” (the set would be created twice)
  */
 class SseStreamTest {
 
@@ -114,6 +124,47 @@ class SseStreamTest {
         val failed = events.getOrThrow().last() as SseEvent.StreamFailed
         assertEquals("a stream that breaks off after opening keeps its status", 200, failed.code)
         assertEquals(null, failed.body)
+    }
+
+    /** A home server that is switched off, or away from home without the VPN: nobody refuses the connection. */
+    @Test
+    fun `a connect timeout counts as no connection`() {
+        val silent = object : SocketFactory() {
+            private fun socket() = object : Socket() {
+                override fun connect(endpoint: SocketAddress?, timeout: Int) = throw SocketTimeoutException("connect timed out")
+            }
+            override fun createSocket(): Socket = socket()
+            override fun createSocket(host: String?, port: Int): Socket = socket()
+            override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket = socket()
+            override fun createSocket(host: InetAddress?, port: Int): Socket = socket()
+            override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket = socket()
+        }
+        val events = collect(sseStream(OkHttpClient.Builder().socketFactory(silent).build(), request()) { status(it) })
+
+        assertTrue("${events.single()}", (events.single() as SseEvent.StreamFailed).noConnection)
+    }
+
+    /** Sent, so the server may have begun: sending it again on our own could create twice. */
+    @Test
+    fun `a server that takes the request and keeps silent ends the stream, not as no connection`() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val impatient = client.newBuilder().callTimeout(300, TimeUnit.MILLISECONDS).build()
+
+        val failed = collect(sseStream(impatient, request()) { status(it) }).single() as SseEvent.StreamFailed
+
+        assertFalse("$failed", failed.noConnection)
+    }
+
+    @Test
+    fun `an open stream outlives the limit for opening it`() {
+        server.enqueue(
+            response("data: {\"status\":\"running\"}\n\n" + "data: {\"status\":\"done\"}\n\n").setBodyDelay(900, TimeUnit.MILLISECONDS)
+        )
+        val impatient = client.newBuilder().callTimeout(500, TimeUnit.MILLISECONDS).build()
+
+        val events = collect(sseStream(impatient, request()) { status(it) })
+
+        assertEquals(listOf<SseEvent<String>>(SseEvent.Data("running"), SseEvent.Data("done"), SseEvent.Ended), events)
     }
 
     @Test

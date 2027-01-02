@@ -20,7 +20,7 @@ import java.util.regex.Pattern
 /**
  * The app with a large stock: the benchmark run seeds the test account with 20,000 manual parts on the server
  * (PROFILE_PARTS, scripts/ops/profile-account.js), never on the device, so the release build carries no fixture.
- * Measures cold start, the frames while flinging, re-sorting and changing one part, and the list's memory;
+ * Measures cold start, the frames while flinging, searching, re-sorting and changing one part, and the list's memory;
  * the gate stands in benchmark-gate.json, and without a server the tests are skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -104,6 +104,35 @@ class LargeStockBenchmark {
                 check(device.wait(Until.hasObject(By.desc("$SORT $order")), WAIT_MS)) { "order „$order“ not applied" }
                 device.waitForIdle()
             }
+        }
+    }
+
+    /** A search typed piece by piece in 20,000 parts, then cleared: each piece is a query over the whole stock. */
+    @Test
+    fun searchLargePartsList() {
+        val account = TestAccount.fromArguments()
+        assumeNotNull(account)
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.Partial(),
+            iterations = ITERATIONS,
+            startupMode = StartupMode.WARM,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                signIn(checkNotNull(account))
+                openParts()
+            },
+        ) {
+            for (typed in TYPED) {
+                typeInto(typed)
+                // A digit more than typed: a row, not the search field.
+                val row = By.text(Pattern.compile("$typed\\d+.*"))
+                check(device.wait(Until.hasObject(row), WAIT_MS)) { "no result for $typed; on screen: ${screenDump()}" }
+            }
+            typeInto("")
+            device.waitForIdle()
         }
     }
 
@@ -207,6 +236,7 @@ class LargeStockBenchmark {
 
         /** The part numbers profile-account.js gives the seeded parts. */
         const val SEEDED_PREFIX = "bench"
+        val TYPED = listOf("${SEEDED_PREFIX}1", "${SEEDED_PREFIX}19", "${SEEDED_PREFIX}199")
         const val SEARCH_TRIES = 3
 
         /** 20,000 rows over an emulator's network and into Room take longer than a screen change. */

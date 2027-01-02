@@ -27,6 +27,7 @@ import java.time.Instant
  *                                    „a stored overview stays through a server error …“
  *   finance-accounts-into-store      refreshValuation() asks with accounts and stores them → red
  *                                    „selected accounts never reach the store“
+ *   D. wholeList(): stop after the first page → red „a long list is asked page by page“
  */
 class FinanceStoreTest {
 
@@ -63,6 +64,33 @@ class FinanceStoreTest {
         assertEquals("75192-1", repo.observeValuation().first().single?.sets?.single()?.setNumber)
         assertEquals(Money.from(812.5), repo.observeProfit().first().single?.sets?.single()?.tilePrice)
         assertEquals(2, repo.observeStats().first().single?.totalSets)
+    }
+
+    @Test
+    fun `a long list is asked page by page and stored as one`() = runBlocking {
+        fun page(number: String, next: String) =
+            """{"success":true,"currency":"CHF","totals":{"purchase":"700.00","current":"900.00"},"next_cursor":$next,
+                "sets":[{"set_number":"$number","quantity":1,"current_price":1}]}"""
+        paths.priority = { _, path ->
+            if ("/finance/pnl" !in path) null else 200 to if ("cursor=two" in path) page("10305-1", "null") else page("75192-1", "\"two\"")
+        }
+        assertEquals(Outcome.Success(Unit), repo.refreshProfit())
+        assertEquals(listOf("75192-1", "10305-1"), repo.observeProfit().first().single?.sets?.map { it.setNumber })
+        assertEquals(2, paths.requests.count { "page_size=500" in it })
+    }
+
+    @Test
+    fun `a page that fails leaves the stored list whole`() = runBlocking {
+        assertEquals(Outcome.Success(Unit), repo.refreshProfit())
+        paths.priority = { _, path ->
+            when {
+                "cursor=two" in path -> 500 to """{"success":false}"""
+                "/finance/pnl" in path -> 200 to """{"success":true,"currency":"CHF","sets":[],"next_cursor":"two"}"""
+                else -> null
+            }
+        }
+        assertTrue(repo.refreshProfit() is Outcome.Failure)
+        assertEquals("75192-1", repo.observeProfit().first().single?.sets?.single()?.setNumber)
     }
 
     @Test

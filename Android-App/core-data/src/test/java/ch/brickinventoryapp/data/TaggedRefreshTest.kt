@@ -2,8 +2,10 @@ package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
@@ -25,6 +27,7 @@ import retrofit2.Response
  * Counter-checks (A and B seen red; the others: not measured):
  *   A  refreshTagged() sending no tags (always null) → red “an unchanged list is confirmed …” (rows rewritten, two full pages)
  *   B  confirmUnchanged() not moving the state → red there (the time stays 1)
+ *   C  takeOver() not comparing the write count → red “a list fetched before a change …” (the old location and version)
  *   a changed page 2 continuing from page 2 instead of starting over → red “a changed later page …” (page 1 missing)
  *   adopt() keeping old tags on an untagged answer → red “an answer without tags …” (the old tags stay)
  */
@@ -41,6 +44,9 @@ class TaggedRefreshTest {
     private var changed = false
     private var changedPage = 1
     private var withTags = true
+
+    /** While this page is on its way the person changes something online; the page does not hold it yet. */
+    private var writeOn: Int? = null
 
     private fun serverPage(number: Int): Page {
         val name = if (changed && number == changedPage) "neu$number" else "alt$number"
@@ -63,6 +69,21 @@ class TaggedRefreshTest {
         store.refreshTagged(Slots.HOUSEHOLD_MEMBERS, { p: Page -> p.members }, { it.total }, RetryPolicy.ONCE) { n, tag -> answer(n, tag) }
     }
 
+    private fun refreshParts() = runBlocking {
+        store.refreshTagged(Slots.MANUAL_PARTS, { p: List<ManualPartView> -> p }, { it.size }, RetryPolicy.ONCE) { n, tag ->
+            asked += n to tag
+            val page = serverParts
+            if (writeOn == n) {
+                writeOn = null
+                serverParts = page.map { it.copy(storage = "neu", version = "2") }
+                store.applyChange(OfflineStore.FollowUp.PartLocation("3001", 5, "neu"), "a")
+            }
+            Response.success(page, headersOf("ETag", "\"${page.first().version}\""))
+        }
+    }
+
+    private var serverParts = listOf(ManualPartView(partNumber = "3001", colorId = 5, storage = "alt", version = "1"))
+
     private fun names() = runBlocking { store.read(Slots.HOUSEHOLD_MEMBERS)!!.list.map { it.username } }
 
     @Test
@@ -76,6 +97,18 @@ class TaggedRefreshTest {
         assertEquals("both pages asked with their tags", listOf(1 to "\"alt1\"", 2 to "\"alt2\""), asked)
         assertTrue("the rows are the same objects", stored === stock.read("a", Slots.HOUSEHOLD_MEMBERS.kind).list)
         assertEquals(5L, store.read(Slots.HOUSEHOLD_MEMBERS)!!.state)
+    }
+
+    @Test
+    fun `a list fetched before a change does not take the change back`() = runBlocking {
+        refreshParts()
+        stock.rememberTags("a", Slots.MANUAL_PARTS.kind, null)
+        asked.clear()
+        writeOn = 1
+        assertEquals(Outcome.Success(Unit), refreshParts())
+        assertEquals("fetched a second time", listOf<Pair<Int, String?>>(1 to null, 1 to null), asked)
+        val row = store.read(Slots.MANUAL_PARTS)!!.list.single()
+        assertEquals("neu" to "2", row.storage to row.version)
     }
 
     @Test

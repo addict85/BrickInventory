@@ -7,7 +7,6 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
@@ -59,6 +58,7 @@ import org.junit.Test
  *   F  getMinifigStats without the view → red “the figures' account filter …”
  *   G  in PartsApi.getManualParts `@Query("search")` changed to `@Query("q")` → red “search text and
  *      storage location also reach the manually added pieces” (“manual parts”)
+ *   I  MinifigsViewModel refreshing only an empty store → red “a figure added elsewhere shows …”
  *   H  in Parts.loadMetrics the failure branch left empty → red “a failed key-figure fetch keeps
  *      the list and offers a retry” (extrasFetch stays Data)
  *
@@ -208,6 +208,18 @@ class PartsViewModelTest {
         assertEquals("already there: not once more", minifigsFetches, paths.requestsTo("GET /api/v2/minifigs").size)
     }
 
+    /** The store alone never hears of it; before, the filled tab asked only after a pull or a restart. */
+    @Test
+    fun `a figure added elsewhere shows when the figures tab is opened again`() {
+        val fig = minifigsVm(shown = false)
+        t.session.loginChanged(paths.server.url("/").toString(), loggedIn = true)
+        CoroutineScope(tick).launch { fig.minifigsState.collect {} }.cancel()
+        clock.advanceTimeBy(6_000)
+        paths.responses["/api/v2/minifigs"] = """{"success":true,"figs":[{"fig_number":"sw0001"},{"fig_number":"sw0002"}]}"""
+        CoroutineScope(tick).launch { fig.minifigsState.collect {} }
+        assertEquals(listOf("sw0001", "sw0002"), fig.minifigsState.value.minifigs.map { it.figNumber })
+    }
+
     @Test
     fun `search text and storage location also reach the manually added pieces`() {
         // Otherwise the text filters the set parts, and the manual tiles
@@ -256,7 +268,7 @@ class PartsViewModelTest {
         vm.loadParts()
         assertEquals(listOf(1), vm.partsState.value.manualParts?.map { it.quantity })
         val fetches = paths.requestsTo("GET /api/v2/parts/manual").size
-        vm.updatePart("3001", 5, quantity = 3, unitPrice = Money(1_000))
+        vm.updatePart("3001", 5, quantity = 3)
         assertEquals("the new quantity from the store", listOf(3), vm.partsState.value.manualParts?.map { it.quantity })
         assertEquals("without a new fetch", fetches, paths.requestsTo("GET /api/v2/parts/manual").size)
         assertEquals("t${R.string.vm_saved}", t.messages.text)

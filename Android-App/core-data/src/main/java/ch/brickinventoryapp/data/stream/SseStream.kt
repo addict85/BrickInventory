@@ -3,6 +3,8 @@ package ch.brickinventoryapp.data.stream
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -10,6 +12,10 @@ import okhttp3.sse.EventSource
 import okhttp3.sse.EventSourceListener
 import okhttp3.sse.EventSources
 import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.UnknownHostException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What an SSE stream delivers; everything except [Data] is the last element of the flow. */
 public sealed interface SseEvent<out T> {
@@ -23,7 +29,7 @@ public sealed interface SseEvent<out T> {
 
     /**
      * [code] is the HTTP status if there was a response; [body] its first 4 KB, if it was readable.
-     * [noConnection]: the request never reached the server (host unknown, connection refused).
+     * [noConnection]: the request never left the device (host unknown, connection refused or timed out).
      */
     public data class StreamFailed(
         val code: Int?,
@@ -43,6 +49,12 @@ public fun <T> sseStream(
     request: Request,
     read: (String) -> T,
 ): Flow<SseEvent<T>> = callbackFlow {
+    // A server that is switched off or out of reach does not refuse, it keeps silent: that is a timeout like one after
+    // sending. Only what was sent tells them apart, and only what never went out may be sent again without asking.
+    val sent = AtomicBoolean(false)
+    val watched = client.newBuilder().eventListener(object : EventListener() {
+        override fun requestHeadersStart(call: Call) = sent.set(true)
+    }).build()
     val listener = object : EventSourceListener() {
         override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
             if (data.isBlank()) return
@@ -70,11 +82,11 @@ public fun <T> sseStream(
             val body = response?.let {
                 try { it.peekBody(4096).string() } catch (_: IOException) { null } catch (_: IllegalStateException) { null }
             }
-            val neverArrived = t is java.net.UnknownHostException || t is java.net.ConnectException
+            val neverArrived = t is UnknownHostException || t is ConnectException || (t is InterruptedIOException && !sent.get())
             trySend(SseEvent.StreamFailed(response?.code, body, t?.message, neverArrived))
             close()
         }
     }
-    val source = EventSources.createFactory(client).newEventSource(request, listener)
+    val source = EventSources.createFactory(watched).newEventSource(request, listener)
     awaitClose { source.cancel() }
 }

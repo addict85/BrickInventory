@@ -25,6 +25,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -94,8 +95,8 @@ class OutboxConflictTest {
         aPartOnVersion7()
         offline()
         val parts = testPartsRepository(api, store)
-        parts.updatePart("3001", 5, 4, Money.from(1.5), Condition.NEW, null)
-        parts.updatePart("3001", 5, 5, Money.from(2.0), Condition.NEW, null)
+        parts.updatePart("3001", 5, 4)
+        parts.updatePart("3001", 5, 5)
         withoutBatchRoute()
         server.enqueue(TestApi.response("""{"success":true,"quantity":2}"""))
         // The accepted quantity fetches the set's tile; without one its list reloads, as before.
@@ -123,12 +124,7 @@ class OutboxConflictTest {
             Editing.EditPart(
                 "3001",
                 5,
-                QuantityChange(
-                    quantity = 3,
-                    step = 0,
-                    unitPrice = Money.from(2.0),
-                    condition = Condition.NEW
-                ),
+                QuantityChange(quantity = 3, step = 0),
                 null,
                 base = "7"
             ),
@@ -159,7 +155,7 @@ class OutboxConflictTest {
         val held = sync.held().first().single()
         assertTrue(held.conflict)
         assertEquals(EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.NEW, version = "12"), held.server)
-        assertEquals(EntryValues(quantity = 3, unitPrice = Money.from(2.0), condition = Condition.NEW), held.mine)
+        assertEquals(EntryValues(quantity = 3), held.mine)
 
         assertTrue(sync.resend(held.id))
         assertEquals(emptyList<Any>(), sync.held().first())
@@ -171,7 +167,7 @@ class OutboxConflictTest {
         assertEquals(ReconcileOutcome.DONE, sync.send())
         val sent = server.takeRequest()
         assertEquals("\"12\"", sent.getHeader("If-Match"))
-        assertEquals(2.0, JSONObject(sent.body.readUtf8()).getDouble("unit_price"), 0.0)
+        assertFalse("the server's new price stays", JSONObject(sent.body.readUtf8()).has("unit_price"))
     }
 
     @Test
@@ -236,7 +232,7 @@ class OutboxConflictTest {
             )
         )
 
-        val r = testPartsRepository(api, store).updatePart("3001", 5, 3, Money.from(2.0), Condition.NEW, null)
+        val r = testPartsRepository(api, store).updatePart("3001", 5, 3)
 
         assertEquals(ErrorCode.EDIT_CONFLICT, (r as Outcome.Failure).code)
         assertEquals("\"7\"", server.takeRequest().getHeader("If-Match"))
@@ -258,8 +254,8 @@ class OutboxConflictTest {
         server.enqueue(TestApi.response("""{"success":true,"quantity":4,"version":"10"}"""))
         val parts = testPartsRepository(api, store)
 
-        assertTrue(parts.updatePart("3001", 5, 4, Money.from(1.5), Condition.NEW, null) is Outcome.Success)
-        assertTrue(parts.updatePart("3001", 5, 4, Money.from(2.0), Condition.NEW, null) is Outcome.Success)
+        assertTrue(parts.updatePart("3001", 5, 4) is Outcome.Success)
+        assertTrue(parts.updatePart("3001", 5, 4) is Outcome.Success)
 
         assertEquals("\"7\"", server.takeRequest().getHeader("If-Match"))
         assertEquals("\"9\"", server.takeRequest().getHeader("If-Match"))

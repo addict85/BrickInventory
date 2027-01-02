@@ -34,6 +34,7 @@ import org.junit.Test
  *   patch discarded-acknowledged-immediately (reportDiscarded acknowledges right after
  *      show) → red “a discarded item stays until its hint is cleared …”
  *
+ *   H  in reportDiscarded the branch for `v.alreadySent` removed → red “an edit the server had already taken …”
  *   G  in reportDiscarded `messages.offer(hint)` loop → plain `messages.show(hint)` → red „a full message queue
  *      delays the discarded hints instead of losing them“ (the dropped hint never comes up, the second never)
  *
@@ -75,6 +76,16 @@ class OutboxNotifierTest {
             Message.Resource(R.string.offline_discarded, listOf("10001-1", Message.Resource(R.string.offline_discarded_without_reason))),
             channel.message.value
         )
+    }
+
+    @Test
+    fun `an edit the server had already taken gets a sentence of its own`() = runTest {
+        val outbox = OutboxStateFake()
+        val channel = MessageQueue()
+        outbox.refused.value = listOf(DiscardedChange("k1", "3001", "Serversatz", 409, alreadySent = true))
+        DefaultOutboxNotifier(outbox, testStockReconciliation(FakeApi().api, TestStore()), channel).launch(backgroundScope)
+        runCurrent()
+        assertEquals(Message.Resource(R.string.offline_already_sent, listOf("3001")), channel.message.value)
     }
 
     @Test

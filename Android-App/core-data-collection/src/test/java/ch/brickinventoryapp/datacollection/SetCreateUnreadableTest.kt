@@ -3,6 +3,7 @@ package ch.brickinventoryapp.datacollection
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.datacollection.stream.SetCreateSseClient
 import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.json.BrickJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
@@ -42,7 +43,7 @@ class SetCreateUnreadableTest {
                     TestApi.redirected(server),
                     Dispatchers.IO,
                     BrickJson
-                ).create("10305", 1, null, null, null, null).toList()
+                ).create(EntryRequest("10305")).toList()
             }
         }
 

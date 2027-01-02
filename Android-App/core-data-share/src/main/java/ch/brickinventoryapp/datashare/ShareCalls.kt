@@ -9,7 +9,7 @@ import ch.brickinventoryapp.network.data.api.ErrorBody
 import kotlinx.serialization.SerializationException
 import retrofit2.Response
 import java.io.IOException
-import java.net.SocketTimeoutException
+import java.io.InterruptedIOException
 import java.security.cert.CertificateException
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -35,7 +35,7 @@ internal suspend fun <W> call(fingerprint: String?, block: suspend () -> Respons
     } else {
         refusal(r.code(), ErrorBody.read(r.errorBody()?.string()))
     }
-} catch (_: SocketTimeoutException) {
+} catch (_: InterruptedIOException) {
     ShareResult.Failure(Outcome.Failure.Timeout)
 } catch (e: IOException) {
     if (e.causes().any { it is CertificateException || it is SSLPeerUnverifiedException }) {

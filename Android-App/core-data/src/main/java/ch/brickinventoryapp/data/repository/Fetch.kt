@@ -7,6 +7,7 @@ import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.Effect
+import ch.brickinventoryapp.offline.adoptSince
 import ch.brickinventoryapp.offline.adoptions
 import ch.brickinventoryapp.offline.applySent
 import ch.brickinventoryapp.offline.recoverAttempts
@@ -34,12 +35,8 @@ public suspend fun <R, T : Any> OfflineStore.refreshPaged(
     total: (R) -> Int,
     retry: RetryPolicy,
     page: suspend (number: Int) -> Outcome<R>,
-): Outcome<Unit> {
-    val before = area() ?: return Outcome.Success(Unit)
-    val r = allPages(list, domain.key, total, retry, page)
-    if (r is Outcome.Failure) return r
-    if (area() == before) adopt(domain, (r as Outcome.Success).data, area = before)
-    return Outcome.Success(Unit)
+): Outcome<Unit> = takenOver(domain) { before, since ->
+    allPages(list, domain.key, total, retry, page).mapData { area() != before || adoptSince(since, domain, it, before) }
 }
 
 /** All pages of a paging response, each with the [retry]; for duplicate keys the later one wins. */
@@ -70,7 +67,7 @@ internal const val MAX_PAGES = 500
  * applied locally. Both attempts carry the same Idempotency-Key, so a lost response does not make the server act twice.
  * One write at a time ([serialized]): a direct attempt still running counts as waiting for the next. The edit is on
  * the device before the attempt starts, so neither leaving the screen nor the end of the process loses it. [reload]
- * fetches the list when a refresh came in during the attempt and may already hold the edit.
+ * fetches the list where the stored one cannot be brought up to date alone ([adoptSent]).
  */
 public suspend fun <T> OfflineStore.write(
     editing: Editing,
@@ -90,9 +87,18 @@ public suspend fun <T> OfflineStore.write(
         // Signed out meanwhile, the edit stays kept for that account; the screen it belonged to is gone.
         return@serialized if (attempts.waits(attempt, editing, before)) Outcome.Success(spare(), buffered = true) else r
     }
-    if (r is Outcome.Success && area() == before && !applySent(editing, before, adoptions)) reload()
+    if (r is Outcome.Success && area() == before) adoptSent(editing, before, adoptions, reload)
     attempts.arrived(attempt)
     r
+}
+
+/**
+ * The server has [editing]. The list is fetched when a refresh came in during the attempt and may already hold it, and
+ * after a new part or figure: only the server knows its name, and its version where it went onto an entry already there.
+ */
+private suspend fun OfflineStore.adoptSent(editing: Editing, area: String, adoptions: Long, reload: suspend () -> Outcome<Unit>) {
+    val applied = applySent(editing, area, adoptions)
+    if (!applied || editing is Editing.RecordPart || editing is Editing.RecordFigure) reload()
 }
 
 /** Unreached, or a session that ended meanwhile: the server has not judged the edit, so it is kept for the next attempt. */
@@ -103,15 +109,22 @@ private val Outcome.Failure.mayStillArrive: Boolean
  * Writing that only works online: what succeeds updates the store via [effect]
  * (null = the response reports no success). The list thus stays the only
  * source; nobody has to call „please reload“ afterwards. Not cancelled once called: leaving the
- * screen must not take back a change already entered.
+ * screen must not take back a change already entered. [reload] is for entries with a version the response does not
+ * name: with the old one the person's next edit would collide with this one.
  */
 public suspend fun <T> OfflineStore.caughtUp(
     effect: (T) -> Effect?,
+    reload: (suspend () -> Outcome<Unit>)? = null,
     call: suspend () -> Outcome<T>,
 ): Outcome<T> = withContext(NonCancellable) {
     val before = area()
     val r = call()
-    if (r is Outcome.Success) effect(r.data)?.let { applyInSameArea(it, before) }
+    if (r is Outcome.Success) {
+        effect(r.data)?.let {
+            applyInSameArea(it, before)
+            reload?.invoke()
+        }
+    }
     r
 }
 
@@ -141,12 +154,8 @@ public suspend fun <T : Any> OfflineStore.refreshSingle(
 }
 
 /** Like [refreshSingle] for a list fetched in one response: only a success replaces the stored rows. */
-public suspend fun <T : Any> OfflineStore.refreshList(domain: Domain<T>, call: suspend () -> Outcome<List<T>>): Outcome<Unit> {
-    val before = area() ?: return Outcome.Success(Unit)
-    val fresh = call()
-    if (fresh is Outcome.Success && area() == before) adopt(domain, fresh.data, before)
-    return fresh.withoutContent()
-}
+public suspend fun <T : Any> OfflineStore.refreshList(domain: Domain<T>, call: suspend () -> Outcome<List<T>>): Outcome<Unit> =
+    takenOver(domain) { before, since -> call().mapData { area() != before || adoptSince(since, domain, it, before) } }
 
 /** Map the rows of a flow from the store; state and discarded rows stay. */
 public fun <T, R> Flow<Local<T>>.mapData(f: (T) -> R): Flow<Local<R>> =

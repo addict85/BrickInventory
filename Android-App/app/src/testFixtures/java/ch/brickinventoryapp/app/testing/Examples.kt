@@ -10,7 +10,6 @@ import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
-import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.parts.ExportResult
 import ch.brickinventoryapp.dataapi.parts.PartListsExport
@@ -27,8 +26,6 @@ import ch.brickinventoryapp.dataremote.testing.InMemoryChartPeriod
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
-import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -45,7 +42,6 @@ import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 
@@ -149,16 +145,7 @@ object Examples {
                 ),
                 ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
                 t.wantedList(),
-                object : SetCreator {
-                    override fun create(
-                        setNumber: String,
-                        quantity: Int,
-                        purchasePrice: Money?,
-                        condition: Condition?,
-                        ownerUserId: Int?,
-                        storage: String?
-                    ): Flow<SetCreateStep> = emptyFlow()
-                },
+                SetCreator { emptyFlow() },
                 handle
             )
         )

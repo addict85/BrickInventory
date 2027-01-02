@@ -67,6 +67,9 @@ internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItems
  */
 internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): SendOutcome {
     val obj = body as? JsonObject
+    // A reverse proxy without a route to the server answers 404 itself, in text or JSON of its own. Taken as the
+    // server's verdict it would discard the edit, or count a deletion as done that the server never saw.
+    if (status in CLIENT_ERRORS && obj?.isFromServer() != true) return SendOutcome.Later
     conflictOf(status, obj, json)?.let { return it }
     val outcome = outcomeOf(status, obj)
     val sent = when (this) {
@@ -103,6 +106,9 @@ private fun Editing.conflictOf(status: Int, obj: JsonObject?, json: Json): SendO
     }
 }
 
+/** Every refusal of the server names itself: `success`, and from interface 2 on a `code`. */
+private fun JsonObject.isFromServer() = text("success") == "false" || text("code") != null
+
 private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull?.ifBlank { null }
 
 private fun item(key: String, method: String, path: String, body: JsonElement? = null, ifMatch: String? = null) =
@@ -118,5 +124,6 @@ private fun path(vararg segments: String, query: Pair<String, String?>? = null):
 }
 
 internal val SUCCESS = 200..299
+private val CLIENT_ERRORS = 400..499
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_CONFLICT = 409

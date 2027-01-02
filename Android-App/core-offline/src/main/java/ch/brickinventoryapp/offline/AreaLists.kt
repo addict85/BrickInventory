@@ -21,6 +21,9 @@ internal class AreaLists(
 
     val adoptions = Adoptions()
 
+    /** The same count for the other direction: changes the server already has, written into the stored list. */
+    val writes = Adoptions()
+
     @Volatile private var claimed: String? = null
 
     fun lock(b: String, kind: StockKind) = lock.getOrPut(b to kind) { Mutex() }
@@ -88,7 +91,10 @@ internal class AreaLists(
         { IncrementalList(domain, this, order) }
 }
 
-/** How often a server list was taken over, per area and list: a direct write asks whether one came in while it ran. */
+/**
+ * How often something happened to a list, per area: a direct write asks whether a server list was taken over while it
+ * ran, a fetch whether a write came in while it was on its way.
+ */
 internal class Adoptions {
     private val number = ConcurrentHashMap<Pair<String, StockKind>, Long>()
 

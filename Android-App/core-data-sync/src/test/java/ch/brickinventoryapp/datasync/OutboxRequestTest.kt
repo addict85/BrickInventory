@@ -128,10 +128,10 @@ class OutboxRequestTest(private val kind: String, private val make: suspend Repo
             "CreateWantedItem" to { wanted.createWantedItem("21330-1", Condition.USED, 7) },
             "DeleteWantedItem" to { wanted.deleteWantedItem("21330-1", Condition.USED, 7) },
             "RecordPart" to { parts.addPart("3001", 5, "Red", "C91A09", 3, PRICE, Condition.NEW, 7, "Box") },
-            "EditPart" to { parts.updatePart("3001 pr", 5, quantity = 4, unitPrice = PRICE, owner = 7) },
+            "EditPart" to { parts.updatePart("3001 pr", 5, quantity = 4, owner = 7) },
             "DeletePart" to { parts.deletePart("3001 pr", 5, owner = 7) },
             "RecordFigure" to { figures.addMinifig("sw0001", "sw0001a", 2, PRICE, Condition.USED, 7, "Box") },
-            "EditFigure" to { figures.updateMinifig("sw0001/a", quantity = 4, unitPrice = PRICE, owner = 7) },
+            "EditFigure" to { figures.updateMinifig("sw0001/a", quantity = 4, owner = 7) },
             "DeleteFigure" to { figures.deleteMinifig("sw0001/a", owner = 7) },
         )
 

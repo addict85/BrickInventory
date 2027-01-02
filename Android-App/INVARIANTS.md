@@ -89,10 +89,11 @@ Files: `auth/KeyBinding.kt`, `dataremote/account/StepBindingImpl.kt`,
 
 **One OkHttp stack.** Outside core-data-remote and core-data-share no own `OkHttpClient.Builder()`: it
 would bypass the guard (token, plain-text ban, 401). Different timeouts via `newBuilder()`
-of the injected client (as the image and stream clients in core-data do). core-data-remote builds two foundations: server
-(with guard) and invalidation (without guard, with the job's token); core-data-share the third, guest share
+of the injected client (as the image and stream clients in core-data do). core-data-remote builds three foundations: server
+(with guard), invalidation (without guard, with the job's token) and the server proof (without guard, names the token
+only by a hash, six seconds); core-data-share the fourth, guest share
 (without guard and without token, own pin per host, with the TLS rules of core-data-remote).
-Files: `finances/ui/pdf/InstructionLoader.kt`, `dataremote/client/ServerClient.kt`, `datashare/ShareClients.kt` · Test: `InstructionDownloadTest`
+Files: `finances/ui/pdf/InstructionLoader.kt`, `dataremote/client/ServerClient.kt`, `dataremote/client/ServerProofClient.kt`, `datashare/ShareClients.kt` · Test: `InstructionDownloadTest`
 
 **Outcome has two variants.** No `else` in a `when` over `Outcome`: a new
 variant shall break the build where it must be handled.

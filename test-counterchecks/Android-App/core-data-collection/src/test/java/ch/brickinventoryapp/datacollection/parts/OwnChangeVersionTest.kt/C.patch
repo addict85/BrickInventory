@@ -1,0 +1,18 @@
+Counter-check C of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/parts/OwnChangeVersionTest.kt
+Breaks: an addition raises the other accounts' counts too
+Red: pieces added offline count for their owner alone
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/LocalApplication.kt
+@@ -113,7 +113,9 @@
+                 )
+             ) + list
+         }
+-        return list.map { if (it === held) it.copy(quantity = it.quantity + a.quantity, version = null) else it }
++        return list.map {
++            if (it.partNumber == held.partNumber && it.colorId == held.colorId) it.copy(quantity = it.quantity + a.quantity) else it
++        }
+     }
+ 
+     private fun recolored(list: List<ManualPartView>, b: FollowUp.PartColor): List<ManualPartView> {

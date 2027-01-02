@@ -25,9 +25,9 @@ class InMemoryRoom(context: Context) : AutoCloseable {
         db.outbox().addOne(OutboxRow(area = area, editing = json, created = created, key = key))
     }
 
-    /** From now on every [event] (INSERT, UPDATE, DELETE) on the outbox fails, as a process death at that write would. */
-    fun failing(event: String) =
-        db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail BEFORE $event ON outbox BEGIN SELECT RAISE(ABORT, 'dead'); END")
+    /** From now on every [event] (INSERT, UPDATE, DELETE) on the [table] fails, as a process death at that write would. */
+    fun failing(event: String, table: String = "outbox") =
+        db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail BEFORE $event ON $table BEGIN SELECT RAISE(ABORT, 'dead'); END")
 
     /** The restarted app: writes work again. */
     fun healed() = db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS fail")

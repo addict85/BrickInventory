@@ -14,6 +14,7 @@ import org.junit.Test
  * Counter-checks (kotlinc and JUnit against NetworkState.Wiederholung):
  *   A  the pause not doubled → red “a temporary error is retried with
  *      growing pause” ([1000, 1000, 1000, 1000])
+ *   D  the check for Timeout removed → red “a server that kept silent …” (Success)
  *   B  the check for NO_NETWORK removed → red “without network there is no waiting”
  *   C  the check `transient` removed → red “an answer of the server is not
  *      retried”
@@ -48,10 +49,19 @@ class RetryTest {
 
     @Test
     fun `after the last attempt the error comes back`() = runBlocking {
-        val network = Outcome.Failure.Timeout
+        val network = Outcome.Failure.Network()
         val (called, fetch) = fetches(network, network, network)
         assertEquals(network, rule(attempts = 3).retry(fetch))
         assertEquals(3, called.size)
+    }
+
+    /** A whole call limit of silence; five of them kept an empty list turning for minutes. */
+    @Test
+    fun `a server that kept silent is not asked again`() = runBlocking {
+        val (called, fetch) = fetches(Outcome.Failure.Timeout, Outcome.Success("never"))
+        assertEquals(Outcome.Failure.Timeout, rule().retry(fetch))
+        assertEquals(1, called.size)
+        assertEquals(emptyList<Long>(), pauses)
     }
 
     @Test

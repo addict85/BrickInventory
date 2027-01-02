@@ -45,7 +45,7 @@ internal class LoginSession @Inject constructor(
      * Every sign-in starts with "all accounts" — BEFORE the token: it triggers the
      * loading of accounts and filters, and that should see the cleared state.
      */
-    suspend fun loggedIn(token: String, user: String, admin: Boolean) {
+    suspend fun loggedIn(token: String, user: String, admin: Boolean): Unit = sessionService.signIn {
         scopeService.loginBegins()
         store.saveAuthToken(token)
         // Right after the token: the server takes the request key only in the first minutes of the access.

@@ -4,6 +4,7 @@ import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.HostTestBuilder
+import org.gradle.api.GradleException
 import org.gradle.api.Project
 import java.io.File
 
@@ -62,7 +63,9 @@ private fun Project.releaseSigning(android: ApplicationExtension) {
         System.getenv(environment) ?: providers.gradleProperty(property).orNull
             ?: oldEnvironment?.let(System::getenv) ?: oldProperty?.let { providers.gradleProperty(it).orNull }
     val keyFile = value("BRICK_KEYSTORE_PATH", "brickKeystorePath", "BRICK_KEYSTORE_PFAD", "brickKeystorePfad")
-        ?.let { file(it) }?.takeIf { it.exists() } ?: return
+        ?.takeIf { it.isNotBlank() }?.let { file(it) } ?: return
+    // Set but not there is a typo or a missing secret; an unsigned APK would only show it at the installation.
+    if (!keyFile.isFile) throw GradleException("BRICK_KEYSTORE_PATH names $keyFile, which does not exist: nothing to sign the release with")
     val release = android.signingConfigs.create("release") {
         it.storeFile = keyFile
         it.storePassword = value("BRICK_KEYSTORE_PASSWORD", "brickKeystorePassword", "BRICK_KEYSTORE_PASSWORT", "brickKeystorePasswort")

@@ -8,6 +8,9 @@ import ch.brickinventoryapp.dataapi.session.UnsentEdits
 public fun interface LogoutProcess {
     /** Reports whether the server revokes the token only later; null without a sign-in. */
     public suspend fun execute(guestShares: GuestShares, unsent: UnsentEdits): LogoutPath?
+
+    /** At the start: what a sign-out cut off by the end of the process left on the device. */
+    public suspend fun finishOpen(): Unit = Unit
 }
 
 /** The one step that SessionService knows from warming up. */

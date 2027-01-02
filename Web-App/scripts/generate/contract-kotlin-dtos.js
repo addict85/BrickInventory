@@ -234,8 +234,13 @@ function fieldDecl(f, x, key, name) {
 /** @param {Form} f @returns {string} */
 function kind(f) {
   if (f.enumValues) {
-    const values = f.enumValues.map(w => `    @SerialName(${JSON.stringify(w)}) ${constant(w)},`);
-    return `@Serializable\npublic enum class ${f.name} {\n${values.join('\n')}\n}`;
+    const values = f.enumValues.map(w => `    ${constant(w)},`).join('\n');
+    // A newer server may know more values; one of them must not make the whole answer unreadable.
+    const known = f.enumValues.map(w => `    ${JSON.stringify(w)} to ${f.name}.${constant(w)},`).join('\n');
+    return [
+      `@Serializable(with = ${f.name}Serializer::class)\npublic enum class ${f.name} {\n${values}\n\n    /** A value only a newer server knows. */\n    UNKNOWN,\n}`,
+      `internal object ${f.name}Serializer : OpenEnumSerializer<${f.name}>(\n    "${f.name}", ${f.name}.UNKNOWN,\n${known}\n)`,
+    ].join('\n\n');
   }
   if (!f.fields.length) return `@Serializable\npublic class ${f.name}`;
   const fields = f.fields.map(x => {
@@ -322,6 +327,13 @@ function files(doc, mapping = STANDARD) {
 /** All files as one text, in file order (tests look for declarations in it). @param {any} doc @param {typeof STANDARD} [mapping] */
 const create = (doc, mapping = STANDARD) => [...files(doc, mapping).values()].join('\n');
 
+/** What a body needs of kotlinx.serialization. @type {[RegExp, string[]][]} */
+const SERIALIZATION = [
+  [/@SerialName/, ['kotlinx.serialization.SerialName']],
+  [/@Serial(Name|izable)/, ['kotlinx.serialization.Serializable']],
+  [/@EncodeDefault/, ['kotlinx.serialization.EncodeDefault', 'kotlinx.serialization.ExperimentalSerializationApi']],
+];
+
 /** Fixtures live in a `.testing` package and import the [shapes] they name. @param {string} body @param {string} [suppress] @param {string} [pkg] @param {Form[]} [shapes] @returns {string} */
 function file(
   body,
@@ -332,9 +344,7 @@ function file(
   const imports = shapes
     .filter(f => new RegExp(`\\b${f.name}\\b`).test(body))
     .map(f => `ch.brickinventoryapp.contract.${f.name}`);
-  if (/@SerialName/.test(body)) imports.push('kotlinx.serialization.SerialName', 'kotlinx.serialization.Serializable');
-  if (/@EncodeDefault/.test(body))
-    imports.push('kotlinx.serialization.EncodeDefault', 'kotlinx.serialization.ExperimentalSerializationApi');
+  imports.push(...SERIALIZATION.filter(([used]) => used.test(body)).flatMap(([, names]) => names));
   for (const j of ['JsonElement', 'JsonNull', 'JsonObject'])
     if (new RegExp(`\\b${j}\\b`).test(body)) imports.push(`kotlinx.serialization.json.${j}`);
   for (const [n, f] of Object.entries(Z.DOMAIN_TYPES)) {

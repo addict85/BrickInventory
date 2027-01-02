@@ -275,7 +275,7 @@ public fun interface OutboxPlanner {
 public class OfflineStore(
     private val stock: LocalInventory,
     /** A test passes a OutboxStorage in and looks there; the store does not show it. */
-    private val outbox: Outbox,
+    internal val outbox: Outbox,
     /** The area as it applies now: for writing and for the comparison before and after a fetch. */
     private val areaSource: suspend () -> String?,
     private val planner: OutboxPlanner = OutboxPlanner {},
@@ -472,10 +472,8 @@ public class OfflineStore(
     }
 
     /**
-     * Take over the server's whole list; whatever is still waiting lies over it again afterwards. [tags] are the
-     * server's ETags of the pages it came in; without them (a list not fetched conditionally) the old ones go.
-     * [changesCursor]: where the server's list of changes continues after this list ([adoptChanges]); it takes the
-     * tags' place.
+     * Take over the server's whole list; whatever is still waiting lies over it again. Without [tags] (its pages' ETags)
+     * or a [changesCursor] in their place ([adoptChanges]) the old ones go.
      */
     public suspend fun <T : Any> adopt(
         domain: Domain<T>,
@@ -484,21 +482,7 @@ public class OfflineStore(
         tags: List<String>? = null,
         changesCursor: String? = null,
     ) {
-        val areaId = area ?: area() ?: return
-        val marks = changesCursor?.let { listOf(ListTags.cursorTag(it)) } ?: tags
-        lists.claim(areaId)
-        // Under the lock: a buffer() between reading the outbox and
-        // writing would otherwise get lost with the server list.
-        lists.lock(areaId, domain.kind).withLock {
-            val waiting = outbox.all(areaId).map { it.editing }.filter { it.kind == domain.kind }
-            var together = list
-            for (w in waiting) together = domain.overlay(together, w)
-            lists.adoptions.count(areaId, domain.kind)
-            // Tags first gone, then the rows, then the new tags: a death in between leaves no tag for rows it did not name.
-            stock.rememberTags(areaId, domain.kind, null)
-            stock.replace(areaId, domain.kind, lists.encode(domain, together), clock())
-            if (marks != null) stock.rememberTags(areaId, domain.kind, marks)
-        }
+        adoptSince(null, domain, list, area ?: area() ?: return, tags, changesCursor)
     }
 
     /**
@@ -515,6 +499,7 @@ public class OfflineStore(
             // One row written, the others neither read nor decoded: a set list of thousands stays untouched.
             val kept = lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull()
             stock.upsertOne(area, domain.kind, key, kept, replaces?.takeIf { it != key }, clock())
+            lists.writes.count(area, domain.kind)
         }
     }
 
@@ -522,10 +507,19 @@ public class OfflineStore(
      * Take over what changed at the server since the list's cursor: [changed] rows replace theirs, the rows under
      * [removed] go, every other row is neither read nor written. One step with the cursor: a transaction and an
      * observer's reading per list instead of per row, and no death in between leaves a cursor for rows not written.
+     * [since] as in [adoptSince]: false, and the cursor stays, when a change went into the list meanwhile.
      */
-    public suspend fun <T : Any> adoptChanges(domain: Domain<T>, changed: List<T>, removed: List<String>, cursor: String, area: String) {
+    public suspend fun <T : Any> adoptChanges(
+        domain: Domain<T>,
+        changed: List<T>,
+        removed: List<String>,
+        cursor: String,
+        area: String,
+        since: Long? = null,
+    ): Boolean {
         lists.claim(area)
-        lists.lock(area, domain.kind).withLock {
+        return lists.lock(area, domain.kind).withLock {
+            if (since != null && lists.writes.of(area, domain.kind) != since) return@withLock false
             val waiting = outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }
             val keys = changed.mapTo(LinkedHashSet(), domain.key)
             // An edit may add a row of its own (a new entry); only the rows the server named are written here.
@@ -536,6 +530,7 @@ public class OfflineStore(
                 stock.rememberTags(area, domain.kind, listOf(ListTags.cursorTag(cursor)))
             }
             if (removed.isNotEmpty() || changed.isNotEmpty()) lists.adoptions.count(area, domain.kind)
+            true
         }
     }
 
@@ -543,7 +538,12 @@ public class OfflineStore(
     public suspend fun applyChange(effect: Effect, area: String? = null) {
         val areaId = area ?: area() ?: return
         // One list after another, never two locks at once: this way nothing can deadlock.
-        for (kind in effect.kinds) lists.lock(areaId, kind).withLock { lists.applyLocked(kind, effect, areaId) }
+        for (kind in effect.kinds) {
+            lists.lock(areaId, kind).withLock {
+                lists.applyLocked(kind, effect, areaId)
+                lists.writes.count(areaId, kind)
+            }
+        }
     }
 
     /** One write of this store at a time ([serialized]). */

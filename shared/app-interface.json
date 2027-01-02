@@ -670,6 +670,14 @@
         {
           "name": "accounts",
           "required": false
+        },
+        {
+          "name": "page_size",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "required": false
         }
       ],
       "body": null,
@@ -700,6 +708,14 @@
         {
           "name": "accounts",
           "required": false
+        },
+        {
+          "name": "page_size",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "required": false
         }
       ],
       "body": null,
@@ -713,6 +729,14 @@
         {
           "name": "accounts",
           "required": false
+        },
+        {
+          "name": "page_size",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "required": false
         }
       ],
       "body": null,
@@ -725,6 +749,14 @@
       "query": [
         {
           "name": "accounts",
+          "required": false
+        },
+        {
+          "name": "page_size",
+          "required": false
+        },
+        {
+          "name": "cursor",
           "required": false
         }
       ],

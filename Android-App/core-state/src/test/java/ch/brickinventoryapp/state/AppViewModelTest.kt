@@ -59,6 +59,7 @@ class AppViewModelTest {
             called += "abmelden:$guestShares"
             return Job().apply { complete() }
         }
+        override suspend fun signIn(step: suspend () -> Unit) = step()
         override fun secondFactorConfigured() { called += "faktor" }
         override fun loadSettings() { called += "einstellungen" }
         override fun loadMembers() { called += "mitglieder" }

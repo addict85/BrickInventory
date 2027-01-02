@@ -320,7 +320,7 @@ Für den Bau im Alltag genügt [README.md](../Android-App/README.de.md).
 (`BRICK_KEYSTORE_PATH`, `BRICK_KEYSTORE_PASSWORD`, `BRICK_KEY_ALIAS`,
 `BRICK_KEY_PASSWORD`) — als Umgebungsvariable oder als Gradle-Property in
 `~/.gradle/gradle.properties`. Fehlen sie, entsteht ein **unsigniertes** APK, das Android nicht
-installiert; der Bau scheitert deswegen aber nicht. Das ist der Weg für einen eigenen Bau auf
+installiert; der Bau scheitert deswegen aber nicht. Ein gesetzter Pfad ohne Datei bricht ihn ab. Das ist der Weg für einen eigenen Bau auf
 eigenen Geräten, nicht für eine Verteilung: Mit einem eigenen Schlüssel signiert, ist es eine
 andere App als die aus Play (kein Update in beide Richtungen, und der Server nimmt ihren
 Geräteschlüssel für heikle Schritte nicht an, weil die Key Attestation eine fremde Signatur

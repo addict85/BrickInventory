@@ -1,8 +1,6 @@
 package ch.brickinventoryapp.dataapi.collection
 
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import kotlinx.coroutines.flow.Flow
 
@@ -11,19 +9,8 @@ import kotlinx.coroutines.flow.Flow
  * via the event stream ([SetCreateSseClient]); the interface lets
  * adding be checked without network and settings.
  */
-public interface SetCreator {
-    public fun create(
-        setNumber: String,
-        quantity: Int,
-        purchasePrice: Money?,
-        condition: Condition?,
-        ownerUserId: Int?,
-        storage: String? = null,
-    ): Flow<SetCreateStep>
-
-    /** With purchase currency and date; a creator that does not know them sends without. */
-    public fun create(request: EntryRequest): Flow<SetCreateStep> =
-        create(request.setNumber, request.quantity, request.purchasePrice, request.condition, request.owner, request.storageLocation)
+public fun interface SetCreator {
+    public fun create(request: EntryRequest): Flow<SetCreateStep>
 }
 
 /** What the server reports during creation; the last step is Done, Failure or NoConnection. */

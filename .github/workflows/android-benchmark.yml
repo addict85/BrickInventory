@@ -1,9 +1,9 @@
 name: Android benchmark
 
 # The Macrobenchmarks (cold and warm start, frames while scrolling a gallery of 600 sets and opening one, start,
-# scrolling, reordering, one change and memory with a stock of 20,000 parts) run on the same emulator and test
-# server as the Baseline Profile, against the release build with its profile: weekly, and on every pull request that touches the store,
-# the UI or the app. A metric more than 15 % worse than the median of the last three passing runs on main turns
+# scrolling, searching, reordering, one change and memory with a stock of 20,000 parts) run on the same emulator and test
+# server as the Baseline Profile, against the release build with its profile: weekly, and on every pull request that touches the data
+# layer, the UI or the app. A metric more than 15 % worse than the median of the last three passing runs on main turns
 # the run red, as does one over its absolute limit (benchmark-gate.json); those runs live in the Actions cache.
 on:
   schedule:
@@ -11,7 +11,11 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'Android-App/core-data*/**'
+      - 'Android-App/core-model/**'
+      - 'Android-App/core-network/**'
       - 'Android-App/core-offline/**'
+      - 'Android-App/core-state/**'
       - 'Android-App/core-ui/**'
       - 'Android-App/core-ui-inventory/**'
       - 'Android-App/feature-*/**'
@@ -29,7 +33,7 @@ concurrency:
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
-    # Emulator start 5–10 min, then nine benchmarks of five iterations each.
+    # Emulator start 5–10 min, then ten benchmarks of five iterations each.
     timeout-minutes: 140
     permissions:
       contents: read

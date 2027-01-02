@@ -170,6 +170,7 @@
     <string name="gallery_scan_barcode">Scansiona codice a barre</string>
     <string name="offline_state">Offline – dati del %1$s</string>
     <string name="offline_discarded">Non applicato: %1$s – %2$s</string>
+    <string name="offline_already_sent">%1$s: questa modifica era già stata inviata. Controlla lo stato attuale.</string>
     <string name="offline_discarded_without_reason">il server non ha accettato la modifica</string>
     <string name="offline_discarded_unreadable">dopo un aggiornamento non era più leggibile e non è stata inviata</string>
     <plurals name="offline_outbox">

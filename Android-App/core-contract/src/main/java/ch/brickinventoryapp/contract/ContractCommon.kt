@@ -509,9 +509,9 @@ public data class TextPart(
 public data class UpdateManualItemRequest(
     @SerialName("quantity") val quantity: Int,
     @SerialName("quantity_delta") @EncodeDefault(EncodeDefault.Mode.NEVER) val quantityDelta: Int? = null,
-    @SerialName("unit_price") val unitPrice: Double? = null,
-    @SerialName("condition") val condition: Condition? = null,
-    @SerialName("bl_fig_number") val blFigNumber: String? = null,
+    @SerialName("unit_price") @EncodeDefault(EncodeDefault.Mode.NEVER) val unitPrice: Double? = null,
+    @SerialName("condition") @EncodeDefault(EncodeDefault.Mode.NEVER) val condition: Condition? = null,
+    @SerialName("bl_fig_number") @EncodeDefault(EncodeDefault.Mode.NEVER) val blFigNumber: String? = null,
 )
 
 @Serializable

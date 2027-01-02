@@ -1,0 +1,15 @@
+Counter-check U of Android-App/core-data-share/src/test/java/ch/brickinventoryapp/datashare/ShareRepositoryTest.kt
+Breaks: a share's server fills the app's memory with an answer without end
+Red: an answer without end
+
+diff --git a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+--- a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
++++ b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+@@ -77,7 +77,6 @@
+             }
+             .connectionPool(ConnectionPool())
+             .dispatcher(Dispatcher())
+-            .addInterceptor(ShortAnswers)
+             .addInterceptor(GuestProof({ token -> signerFor(token) }))
+             .followRedirects(false)
+             .followSslRedirects(false)

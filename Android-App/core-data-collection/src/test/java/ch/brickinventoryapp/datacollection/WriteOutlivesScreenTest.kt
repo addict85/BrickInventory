@@ -45,10 +45,11 @@ class WriteOutlivesScreenTest {
 
     private var answer: () -> MockResponse = { MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) }
     private var manualParts = """{"success":true,"total":0,"page":1,"page_size":0,"parts":[]}"""
+    private var listStatus = 200
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse =
-                if (request.method == "GET") TestApi.response(manualParts) else answer()
+                if (request.method == "GET") TestApi.response(manualParts, listStatus) else answer()
         }
         start()
     }
@@ -103,6 +104,8 @@ class WriteOutlivesScreenTest {
         val added = async { parts.addPart("3001", 5, "Red", null, 2, null, Condition.NEW, null, null) }
         requested()
         parts.refreshManualParts()
+        // The list is asked for once more afterwards; without that answer too it must not show the addition twice.
+        listStatus = 400
 
         assertTrue(added.await() is Outcome.Success)
         assertEquals(listOf(2), store.read(Slots.MANUAL_PARTS)!!.list.map(ManualPartView::quantity))

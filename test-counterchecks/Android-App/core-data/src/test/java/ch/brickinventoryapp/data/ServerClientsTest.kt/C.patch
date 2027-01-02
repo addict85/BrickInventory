@@ -1,0 +1,15 @@
+Counter-check C of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/ServerClientsTest.kt
+Breaks: the check display turns without end for a server that never answers
+Red: opening a stream has a limit
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/di/NetworkModule.kt
+@@ -182,7 +182,6 @@
+         )
+             .newBuilder()
+             .readTimeout(0, TimeUnit.SECONDS)
+-            .callTimeout(STREAM_OPENS_WITHIN_S, TimeUnit.SECONDS)
+             .pingInterval(20, TimeUnit.SECONDS)
+             .build()
+ 

@@ -360,7 +360,7 @@
       "removeAfter": "3.0.0",
       "sunset": "2027-12-31",
       "since": "2026-12-27",
-      "why": "GET /sets and the finance lists (valuation, parts-valuation, minifigs-valuation, pnl) still answer the whole list when neither page_size nor cursor is asked for. The Android app reads the finance lists that way and has to page before this ends; browsers already get a page of 500. Afterwards 500 is the page for everyone."
+      "why": "GET /sets and the finance lists (valuation, parts-valuation, minifigs-valuation, pnl) still answer the whole list when neither page_size nor cursor is asked for. Android apps up to 2.6.2 read the finance lists that way, later ones page by cursor; browsers already get a page of 500. Afterwards 500 is the page for everyone."
     },
     {
       "id": "trash-delete-without-step-up",

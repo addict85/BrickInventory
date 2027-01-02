@@ -1,0 +1,19 @@
+Counter-check W of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/EntryViewModelTest.kt
+Breaks: leaving the tab drops the set that was just entered
+Red: a creation goes on
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/EntryViewModel.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/EntryViewModel.kt
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/EntryViewModel.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/EntryViewModel.kt
+@@ -54,8 +54,10 @@
+ 
+     private val scan = ScanResolving(lookup, messages, PageState(_barcodeState), entryVm, viewModelScope)
+ 
++    private val screenOnly = ch.brickinventoryapp.state.ui.viewmodel.Writes(viewModelScope, kotlinx.coroutines.Dispatchers.Main, session)
++
+     /** Not the screen's scope: leaving the tab would drop the input before it reached the server or the outbox. */
+-    private val recording = SetRecording(sets, creator, messages, PageState(_barcodeState), entryVm, area.writes)
++    private val recording = SetRecording(sets, creator, messages, PageState(_barcodeState), entryVm, screenOnly)
+ 
+     init {
+         // A scanned set waiting for "add" survives a process death: scanning again in a shop

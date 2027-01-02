@@ -55,7 +55,10 @@ internal interface CleanupStep {
  * the device would see foreign data. Each [CleanupOrder] exactly once: a step missing from the graph would
  * otherwise leave its data behind without anyone noticing, so the graph refuses to build.
  */
-internal class DevicesCleanup @Inject constructor(steps: Set<@JvmSuppressWildcards CleanupStep>) : SessionCleanup {
+internal class DevicesCleanup @Inject constructor(
+    steps: Set<@JvmSuppressWildcards CleanupStep>,
+    private val open: OpenCleanup,
+) : SessionCleanup {
     private val ordered = steps.sortedBy { it.order }
 
     init {
@@ -64,7 +67,22 @@ internal class DevicesCleanup @Inject constructor(steps: Set<@JvmSuppressWildcar
     }
 
     override suspend fun cleanUp(guestShares: GuestShares) {
-        for (step in ordered) step.run(guestShares)
+        for (step in ordered) {
+            step.run(guestShares)
+            // From here on nobody is signed in any more: a process that ends now must take up the rest (finishOpen).
+            if (step.order == CleanupOrder.SESSION) open.begin(guestShares)
+        }
+        open.done()
+    }
+
+    /** One attempt: the mark goes even if a step fails, so that no later start clears the next account's data. */
+    override suspend fun finishOpen() {
+        val guestShares = open.left() ?: return
+        try {
+            for (step in ordered) if (step.order != CleanupOrder.SESSION) step.run(guestShares)
+        } finally {
+            open.done()
+        }
     }
 }
 
@@ -94,7 +112,7 @@ internal class BackgroundWorkStep @Inject constructor(private val work: SessionW
 
 /**
  * Shares received as a guest are no part of the account and open without one: they go only when the person asks
- * or the account is deleted. Each one is ended at its server first, as removing it by hand would.
+ * or the account is deleted. Their servers are told beside the cleanup, never waited for.
  */
 internal class GuestSharesStep @Inject constructor(private val shares: GuestShareCleanup) : CleanupStep {
     override val order = CleanupOrder.GUEST_SHARES

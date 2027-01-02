@@ -1,0 +1,15 @@
+Counter-check C of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/TaggedRefreshTest.kt
+Breaks: a list fetched before a change takes the change back
+Red: a list fetched before a change does not take the change back
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
+@@ -54,7 +54,6 @@
+     // Under the lock: a buffer() between reading the outbox and
+     // writing would otherwise get lost with the server list.
+     return lists.lock(area, domain.kind).withLock {
+-        if (since != null && lists.writes.of(area, domain.kind) != since) return@withLock false
+         val waiting = outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }
+         var together = list
+         for (w in waiting) together = domain.overlay(together, w)
