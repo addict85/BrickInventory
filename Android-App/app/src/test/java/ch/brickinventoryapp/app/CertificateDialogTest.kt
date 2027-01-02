@@ -81,6 +81,8 @@ import java.util.Base64
  *       names the fingerprint …”
  *   (s) 17.12.2026, to be seen red in the next run: FingerprintDisplay and DeviationDialog back to
  *       fingerprintReadable() (colon pairs) → red “a changed key shows the previously confirmed check code …”
+ *   B   inputHelp() without its branch for CHANGED under a public CA → red “after a move to a public CA …”
+ *   (u) the counter back to the plain number of typed characters → red “the whole fingerprint counts …” (64/32)
  *   (t) scanError() giving UNKNOWN_VERSION the sentence of NOT_A_CODE → red “every failed scan says its own
  *       reason …”
  *       and “if the server deviates from the code …”
@@ -99,9 +101,10 @@ class CertificateDialogTest {
         kind: CertificateUnresolved.Kind,
         expected: String? = null,
         codeScan: CodeScan? = null,
+        publicChain: Boolean = false,
         trustOn: (String?) -> Boolean = { false },
     ) {
-        val question = CertificateUnresolved("nas:8443", fp, kind, expected)
+        val question = CertificateUnresolved("nas:8443", fp, kind, expected, publicChain = publicChain)
         compose.setContent {
             BrickInventoryManagerTheme {
                 CertificateDialog(
@@ -136,6 +139,25 @@ class CertificateDialogTest {
         field().performTextInput("c")
         assertEquals("typing continues at the end, not before the last character", "3FA2 BC", typed())
         assertEquals(1, shown("6/32"))
+    }
+
+    @Test
+    fun `the whole fingerprint counts as the full check code`() {
+        show(CertificateUnresolved.Kind.UNKNOWN_CA) { Transcript.confirmed(it, fp) }
+        field().performTextInput(hex)
+        assertEquals("the field takes the long form too", 1, shown("32/32"))
+        assertEquals(0, shown("64/32"))
+    }
+
+    /**
+     * The server's check code belongs to its own certificate authority. After a move to a public one the web app
+     * shows none any more, so the field has to name where the fingerprint stands: in the browser.
+     */
+    @Test
+    fun `after a move to a public CA the field names the browser, not a check code that no longer exists`() {
+        show(CertificateUnresolved.Kind.CHANGED, expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", publicChain = true)
+        assertEquals(1, shown(ctx.getString(R.string.cert_first_contact_input)))
+        assertEquals(0, shown(ctx.getString(R.string.cert_changed_input)))
     }
 
     @Test
