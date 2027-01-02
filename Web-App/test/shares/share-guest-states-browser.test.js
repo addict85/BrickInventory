@@ -13,6 +13,8 @@
  *      gesperrt” in the band)
  *   E  in public/js/share-main.js logout() without focusPage('ended') → red: “leaving puts the focus on
  *      the end's heading”
+ *   F  (02.01.2027) page-head.js without the guest's subtitle → red: “no page speaks to the guest …”
+ *   G  (02.01.2027) logout() with share.ended_title → red: “leaving puts the focus …” (“Freigabe nicht verfügbar”)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -82,6 +84,12 @@ test('the guest page in its own states', { concurrency: 1, timeout: 300_000 }, a
     assert.equal(await focus(), 'H1.ptitle in tab-gallery');
   });
 
+  await t.test('no page speaks to the guest as if the collection were his', async () => {
+    const subs = await b.evaluate(`[...document.querySelectorAll('.ptitle-sub')].map(e => e.textContent.trim())`);
+    assert.ok(subs.length >= 5, `the subtitles of the five views: ${subs.length}`);
+    for (const s of subs) assert.doesNotMatch(s, /\b(du|dein\w*|dich|dir)\b/i);
+  });
+
   await t.test('the server away is its own page and gives way to the viewer when it is back', async () => {
     await b.tab('Network.setBlockedURLs', { urls: ['*/api/*'] });
     await open();
@@ -112,5 +120,6 @@ test('the guest page in its own states', { concurrency: 1, timeout: 300_000 }, a
     await b.evaluate(`document.getElementById('share-logout').click(); true`);
     await until(visible('share-ended'), 'end');
     assert.equal(await focus(), 'H1#share-ended-title');
+    assert.equal(await b.evaluate(`document.getElementById('share-ended-title').textContent`), 'Ansicht beendet');
   });
 });

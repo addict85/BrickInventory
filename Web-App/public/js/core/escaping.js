@@ -75,7 +75,7 @@ function ownScript(u) {
   const url = new URL(u, globalThis.location?.href);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
   if (url.origin !== globalThis.location?.origin) return false;
-  return url.pathname === '/sw.js' || /^\/(locales|vendor\/(pdfjs|qrcode)|js)\//.test(url.pathname);
+  return /^\/((share-)?sw\.js$|(locales|vendor\/(pdfjs|qrcode)|js)\/)/.test(url.pathname);
 }
 tt?.createPolicy('default', {
   createHTML: (/** @type {string} */ s) => {

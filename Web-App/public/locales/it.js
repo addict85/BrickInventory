@@ -789,12 +789,15 @@ window.I18N_IT = {
   'parts.stat.without_listen_one': 'Manca la lista dei pezzi del set',
   'parts.stat.breakdown': '{sets} dai set · {single} singoli',
   'gallery.subtitle': 'Tutti i set della tua collezione — con prezzo d’acquisto, valore di mercato e ubicazione.',
+  'gallery.subtitle_guest': 'Tutti i set di questa collezione.',
   'gallery.subtitle_household':
     'Tutti i set del nucleo domestico — su tutti gli account, con prezzo d’acquisto e valore di mercato.',
   'figs.subtitle': 'Tutte le minifigure della tua collezione — dai set e aggiunte singolarmente.',
+  'figs.subtitle_guest': 'Tutte le minifigure di questa collezione — dai set e registrate singolarmente.',
   'figs.subtitle_household':
     'Tutte le minifigure del nucleo domestico — su tutti gli account, dai set e aggiunte singolarmente.',
   'parts.subtitle': 'Tutti i pezzi della tua collezione — dai set e aggiunti singolarmente.',
+  'parts.subtitle_guest': 'Tutti i pezzi di questa collezione — dai set e registrati singolarmente.',
   'parts.subtitle_household':
     'Tutti i pezzi del nucleo domestico — su tutti gli account, dai set e aggiunti singolarmente.',
   'pl.subtitle': 'Raccoglie i pezzi di uno o più set — per rimontarli o ordinare ciò che manca.',
@@ -965,7 +968,9 @@ window.I18N_IT = {
   'finance.error_title': 'Non è stato possibile caricare le finanze',
   'page.sub.catalog': 'Tutti i set conosciuti — cerca, visualizza e aggiungi alla tua lista dei desideri.',
   'page.sub.wanted': 'I set che vuoi comprare — con prezzo di mercato e avviso di prezzo.',
+  'page.sub.wanted_guest': 'Set ancora mancanti — con prezzo di mercato.',
   'page.sub.finance': 'Quanto è costata la tua collezione e quanto vale oggi.',
+  'page.sub.finance_guest': 'Quanto vale oggi la collezione.',
   'page.sub.profile': 'Chiaro/scuro, tema di colori, profilo e accesso del tuo account.',
   'page.sub.alerts': 'Vieni avvisato non appena un prezzo supera il prezzo limite.',
   'page.sub.locations': 'Dove sono riposti i tuoi set, pezzi e minifigure.',
@@ -1599,6 +1604,7 @@ window.I18N_IT = {
   'share.again': 'Richiedi un nuovo codice',
   'share.failed': 'Non ha funzionato. Riprova.',
   'share.ended_title': 'Condivisione non disponibile',
+  'share.logged_out_title': 'Visualizzazione terminata',
   'share.revoked': 'Questa condivisione è stata revocata. Chiedi alla persona che l’ha condivisa con te.',
   'share.expired': 'Questa condivisione è scaduta. Chiedi alla persona che l’ha condivisa con te se la prolunga.',
   'share.no_link': 'Apri il link completo dell’invito.',

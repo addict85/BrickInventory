@@ -6,6 +6,7 @@ import { apiRaw } from './generic/api-raw.js';
 import { tabStored } from './core/storage.js';
 import { subscribe } from './core/events.js';
 import { queryAll } from './generic/dom.js';
+import { offlineStart } from './generic/offline-start.js';
 
 /** The release build of the Android app; a debug build is not offered the hand-over. */
 const APP_PACKAGE = 'ch.brickinventoryapp';
@@ -85,6 +86,19 @@ function focusPage(page) {
   heading.focus({ preventScroll: true });
 }
 
+/** With the keys on the page, a language switch retranslates both. @param {string} title @param {string} text
+ * @param {boolean} [moved] */
+function endedPage(title, text, moved) {
+  for (const [id, key] of /** @type {const} */ ([
+    ['share-ended-title', title],
+    ['share-ended-text', text],
+  ])) {
+    byId(id).dataset.i18n = key;
+    byId(id).textContent = tText(key);
+  }
+  show('ended', moved);
+}
+
 /**
  * Revoked and expired say so; anything else asks for the link again.
  * @param {{ code?: string, error?: string }} r @param {boolean} [moved] the guest's step led here
@@ -92,8 +106,7 @@ function focusPage(page) {
 function ended(r, moved) {
   const key =
     r.code === 'share_revoked' ? 'share.revoked' : r.code === 'share_expired' ? 'share.expired' : 'share.no_link';
-  byId('share-ended-text').textContent = tText(key);
-  show('ended', moved);
+  endedPage('share.ended_title', key, moved);
 }
 
 /** @param {string} id @param {string} text */
@@ -199,6 +212,8 @@ async function viewer(share) {
   show('viewer');
   byId('share-logout').hidden = false;
   offerApp('share-viewer-app');
+  // Only who sees the share comes back to this page; an expired link installs nothing.
+  offlineStart('/share-sw.js', '/share');
   (await guestView()).startGuestApp(share);
 }
 
@@ -206,8 +221,8 @@ async function logout() {
   await call('POST', '/share/logout', {});
   tabStored.remove(TOKEN_KEY);
   byId('share-logout').hidden = true;
-  byId('share-ended-text').textContent = tText('share.logged_out');
-  show('ended', true);
+  // His own choice: "not available" would read as if the owner had taken the share back.
+  endedPage('share.logged_out_title', 'share.logged_out', true);
 }
 
 function bind() {

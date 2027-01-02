@@ -7,7 +7,12 @@ import { stampAssetsCached } from '../../infra/assetStamp';
 
 const PAGE = path.join(WEB_DIR, 'share.html');
 
-export async function sendSharePage(res: Pick<Response, 'type' | 'send'>): Promise<void> {
-  const html = await fs.promises.readFile(PAGE, 'utf8');
-  res.type('html').send(stampAssetsCached(html, WEB_DIR));
+/** @param serviceWorker switched off, the page removes an installed worker instead (offline-start.js) */
+export async function sharePageHtml(serviceWorker: boolean): Promise<string> {
+  const html = stampAssetsCached(await fs.promises.readFile(PAGE, 'utf8'), WEB_DIR);
+  return serviceWorker ? html : html.replace(/<html\b/i, '<html data-sw="off"');
+}
+
+export async function sendSharePage(res: Pick<Response, 'type' | 'send'>, serviceWorker: boolean): Promise<void> {
+  res.type('html').send(await sharePageHtml(serviceWorker));
 }

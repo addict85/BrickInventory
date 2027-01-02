@@ -792,12 +792,15 @@ window.I18N_FR = {
   'parts.stat.without_listen_one': 'La liste de pièces du set manque',
   'parts.stat.breakdown': '{sets} des sets · {single} isolées',
   'gallery.subtitle': 'Tous les sets de ta collection — avec prix d’achat, valeur marchande et emplacement.',
+  'gallery.subtitle_guest': 'Tous les sets de cette collection.',
   'gallery.subtitle_household':
     'Tous les sets du ménage — sur tous les comptes, avec prix d’achat et valeur marchande.',
   'figs.subtitle': 'Toutes les minifigurines de ta collection — des sets et ajoutées individuellement.',
+  'figs.subtitle_guest': 'Toutes les minifigurines de cette collection — issues des sets ou saisies à l’unité.',
   'figs.subtitle_household':
     'Toutes les minifigurines du ménage — sur tous les comptes, des sets et ajoutées individuellement.',
   'parts.subtitle': 'Toutes les pièces de ta collection — des sets et ajoutées individuellement.',
+  'parts.subtitle_guest': 'Toutes les pièces de cette collection — issues des sets ou saisies à l’unité.',
   'parts.subtitle_household':
     'Toutes les pièces du ménage — sur tous les comptes, des sets et ajoutées individuellement.',
   'pl.subtitle': 'Rassemble les pièces d’un ou plusieurs sets — pour les remonter ou commander ce qui manque.',
@@ -968,7 +971,9 @@ window.I18N_FR = {
   'finance.error_title': 'Les finances n’ont pas pu être chargées',
   'page.sub.catalog': 'Tous les sets connus — rechercher, consulter et ajouter à ta liste de souhaits.',
   'page.sub.wanted': 'Les sets que tu veux acheter — avec prix du marché et alerte de prix.',
+  'page.sub.wanted_guest': 'Sets encore manquants — avec prix du marché.',
   'page.sub.finance': 'Ce que ta collection a coûté et ce qu’elle vaut aujourd’hui.',
+  'page.sub.finance_guest': 'Ce que vaut la collection aujourd’hui.',
   'page.sub.profile': 'Clair/sombre, thème de couleurs, profil et connexion de ton compte.',
   'page.sub.alerts': 'Tu es prévenu dès qu’un prix franchit le prix limite.',
   'page.sub.locations': 'Où sont rangés tes sets, pièces et minifigurines.',
@@ -1600,6 +1605,7 @@ window.I18N_FR = {
   'share.again': 'Demander un nouveau code',
   'share.failed': 'Cela n’a pas fonctionné. Réessaie.',
   'share.ended_title': 'Partage non disponible',
+  'share.logged_out_title': 'Consultation terminée',
   'share.revoked': 'Ce partage a été révoqué. Demande à la personne qui l’a partagé avec toi.',
   'share.expired': 'Ce partage a expiré. Demande à la personne qui l’a partagé avec toi si elle le prolonge.',
   'share.no_link': 'Ouvre le lien complet de l’invitation.',

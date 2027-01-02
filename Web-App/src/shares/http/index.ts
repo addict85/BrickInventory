@@ -9,3 +9,4 @@ export {
   loginOrGuest,
 } from './guestGuard';
 export { sendSharePage } from './sharePage';
+export { shareWorkerText } from './shareWorker';
