@@ -4,12 +4,14 @@ import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
+import ch.brickinventoryapp.offline.Slots
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +39,7 @@ import org.junit.Test
  *   E  forThisSession() taken after the area check (27.12.2026) → red “the session is taken before …”
  *   F  the session in send() taken after the account → red “a created set of an account that just ended …”
  *   C  `code in RETRYABLE` → `code !in RETRYABLE` → red “a refusal another attempt may overcome is held, a final one not”
+ *   G  `!e.alreadySent` dropped in discard() → red “an edit the server had already taken is named, not offered again”
  *   D  `p.attempts + 1 < MAX_ATTEMPTS` → `p.attempts < MAX_ATTEMPTS` → red “after the last attempt the item is discarded and held”
  *   `reportFinished(…)` struck in sendAll → red “a list reloads as soon as its last waiting item went out” (one event at the end)
  *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
@@ -188,19 +192,31 @@ class ReconcileSendTest {
 
     @Test
     fun `a refusal another attempt may overcome is held, a final one not`() = runBlocking {
-        for (code in listOf(403, 409, 423, 422)) bench.enqueue(Editing.SetQuantity("s$code", 1))
+        for (code in listOf(403, 404, 409, 423, 422)) bench.enqueue(Editing.SetQuantity("s$code", 1))
         bench.enqueue(Editing.SetQuantity("refusal", 1))
-        for (code in listOf(403, 409, 423, 422)) bench.sender.answer("s$code", SendOutcome.Rejected("nein $code", code))
+        for (code in listOf(403, 404, 409, 423, 422)) bench.sender.answer("s$code", SendOutcome.Rejected("nein $code", code))
         bench.sender.answer("refusal", SendOutcome.Rejected("abgelehnt", null))
         assertEquals(ReconcileOutcome.DONE, run())
-        assertEquals(listOf("s403", "s409", "s423", "s422", "refusal"), bench.storage.discarded("a").first().map { it.target })
+        assertEquals(listOf("s403", "s404", "s409", "s423", "s422", "refusal"), bench.storage.discarded("a").first().map { it.target })
         assertEquals(listOf(422), bench.storage.discarded("a").first().filter { it.target == "s422" }.map { it.httpCode })
         assertEquals(
-            listOf("s403" to 403, "s409" to 409, "s423" to 423, "refusal" to null),
+            listOf("s403" to 403, "s404" to 404, "s409" to 409, "s423" to 423, "refusal" to null),
             bench.outbox.heldItems().map { it.editing.target to it.httpCode }
         )
         assertEquals("nein 403", bench.outbox.heldItems().first().message)
         assertTrue(bench.waiting().isEmpty())
+    }
+
+    /** Held, „Erneut versuchen“ would book it a second time under a new key. */
+    @Test
+    fun `an edit the server had already taken is named, not offered again`() = runBlocking {
+        bench.enqueue(part, key = "k-1")
+        bench.store.adopt(Slots.MANUAL_PARTS, listOf(ManualPartView(partNumber = "3001", colorId = 5)), "a", tags = listOf("t"))
+        bench.sender.answer("3001", SendOutcome.Rejected("x", 409, alreadySent = true))
+        assertEquals(ReconcileOutcome.DONE, run())
+        assertEquals(listOf(DiscardedItem("k-1", "3001", "x", 409, alreadySent = true)), bench.storage.discarded("a").first())
+        assertEquals(emptyList<HeldItem>(), bench.outbox.heldItems())
+        assertNull("the list is fetched whole", bench.store.tags.of(Slots.MANUAL_PARTS, "a"))
     }
 
     @Test

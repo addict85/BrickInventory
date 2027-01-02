@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.datasync
 
+import ch.brickinventoryapp.data.repository.refreshList
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.dataremote.testing.testSession
@@ -8,6 +9,7 @@ import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage
@@ -36,6 +38,7 @@ import org.junit.Test
  *   B  in Reconcile.answered `affected += p.editing.kind` instead of store.unconfirmed → “a new part …” (the tag stays)
  *   C  ServerSender.adoptAccepted taking the new version over through adoptOne → “the version of an accepted edit …”
  *      (6 instead of 5: the edit still waiting is laid over the row a second time)
+ *   D  Reconcile accepting outside OfflineStore.accepted → “a list fetched before …” (3 instead of 4)
  */
 class RefreshBeforeAcceptTest {
 
@@ -45,7 +48,11 @@ class RefreshBeforeAcceptTest {
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse =
-                if (request.path.orEmpty().contains("/outbox/batch")) TestApi.response("{}", 404) else runBlocking { answer() }
+                if (request.path.orEmpty().contains("/outbox/batch")) {
+                    TestApi.response("""{"success":false,"error":"Not found"}""", 404)
+                } else {
+                    runBlocking { answer() }
+                }
         }
         start()
     }
@@ -103,5 +110,24 @@ class RefreshBeforeAcceptTest {
         assertEquals(ReconcileOutcome.LATER, sync.send())
 
         assertEquals(listOf(5 to "2"), shown())
+    }
+
+    @Test
+    fun `a list fetched before the server had the edit is fetched again, not stored`() = runBlocking {
+        store.adopt(Slots.MANUAL_PARTS, listOf(part(3, "1")))
+        store.queue.buffer(edit)
+        // Without a version, as for a set's quantity: with one, writing it into the row would count as the write too.
+        answer = { TestApi.response("""{"success":true}""") }
+        var fetches = 0
+
+        store.refreshList(Slots.MANUAL_PARTS) {
+            val page = listOf(if (fetches++ == 0) part(3, "1") else part(4, "2"))
+            // The edit goes out and is accepted while this list is on its way; nothing waits any more when it lands.
+            if (fetches == 1) assertEquals(ReconcileOutcome.DONE, sync.send())
+            Outcome.Success(page)
+        }
+
+        assertEquals(listOf(4 to "2"), shown())
+        assertEquals(2, fetches)
     }
 }

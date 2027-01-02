@@ -4,12 +4,14 @@
 // page name and the window title read `.ptitle`).
 import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
+import { isGuest } from '../core/share-mode.js';
 import { ico, insertHtml } from './dom.js';
 
 /**
  * @typedef {object} PageHead
  * @property {string} title  key of the title
  * @property {string} [sub]  key of the subtitle
+ *   (`data-sub-guest` beside it: what a share's guest reads, where the owner's line says "your")
  * @property {string} [subId]  id of the subtitle, for a view that rewrites it (account-locations.js)
  * @property {string} [tab]  the nav tab whose icon the title copies (navigation.js syncTabTitleIcon)
  * @property {string} [icon]  an icon of its own (a page behind "More" has no tab)
@@ -50,7 +52,7 @@ export function drawPageHeads(root) {
 /** Only the attributes the markup sets: an empty one would print an empty line. @param {DOMStringMap} d */
 function optionalHeadParts(d) {
   return {
-    ...(d.sub ? { sub: d.sub } : {}),
+    ...(d.sub ? { sub: (isGuest() && d.subGuest) || d.sub } : {}),
     ...(d.subId ? { subId: d.subId } : {}),
     ...(d.tab ? { tab: d.tab } : {}),
     ...(d.icon ? { icon: d.icon } : {}),

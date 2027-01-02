@@ -1,0 +1,15 @@
+Counter-check R of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ServerSenderTest.kt
+Breaks: a reverse proxy's 404 counts as the server's verdict
+Red: a proxy's refusal is no verdict
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/BatchItems.kt
+@@ -69,7 +69,6 @@
+     val obj = body as? JsonObject
+     // A reverse proxy without a route to the server answers 404 itself, in text or JSON of its own. Taken as the
+     // server's verdict it would discard the edit, or count a deletion as done that the server never saw.
+-    if (status in CLIENT_ERRORS && obj?.isFromServer() != true) return SendOutcome.Later
+     conflictOf(status, obj, json)?.let { return it }
+     val outcome = outcomeOf(status, obj)
+     val sent = when (this) {

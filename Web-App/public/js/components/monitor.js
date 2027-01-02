@@ -185,7 +185,7 @@ function serviceRow(k, j, schedules) {
             ${sub ? html`<div class="mon-quiet">${sub}</div>` : ''}${j.status === 'running' && j.total > 0 ? bar(j.progress, j.total) : ''}</td>
           <td>${schedText(schedules, k)}</td>
           <td>${j.last_run ? fmtDate(/** @type {string} */ (j.last_run), 'when') : ''}</td>
-          <td><div class="mon-buttons">${actions(k, j).length ? actions(k, j) : html`<span class="mon-quiet">–</span>`}</div></td>
+          <td><div class="mon-buttons">${actions(k, j).length ? actions(k, j) : html`<span class="mon-quiet">—</span>`}</div></td>
         </tr>`;
 }
 
@@ -196,7 +196,7 @@ function showDbStats(dbStats) {
     const e = byId(id);
     if (e) e.textContent = v;
   };
-  set('mon-db-sync', dbStats.csv_cache.last_sync ? fmtDate(dbStats.csv_cache.last_sync) : '–');
+  set('mon-db-sync', dbStats.csv_cache.last_sync ? fmtDate(dbStats.csv_cache.last_sync) : '—');
   set('mon-db-parts', number(dbStats.csv_cache.parts));
   set('mon-db-inventory', number(dbStats.csv_cache.inventory_parts));
   set('mon-db-bl', `${number(dbStats.bl_mapping.mapped)} / ${number(dbStats.bl_mapping.total)}`);

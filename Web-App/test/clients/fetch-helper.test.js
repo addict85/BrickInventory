@@ -18,6 +18,8 @@
  *      “Authorization does not stay on host change"
  *   E  (11.12.2026) in fetch.ts `lookup: publicLookup` dropped from the pooled agent and its requests → red:
  *      “the connection pool resolves through publicLookup too” ('network' instead of 'address')
+ *   F  (02.01.2027) in fetch.ts `r.resume?.()` instead of `r.destroy?.()` for a redirect, or in dropResponse() → red:
+ *      “a body nobody reads ends with its connection” (that connection stays open)
  * The requests reach the test server through a global agent that connects to 127.0.0.1 itself: fetch.ts
  * takes no agent of the caller, and publicLookup would refuse localhost.
  */
@@ -31,6 +33,7 @@ const tls = require('node:tls');
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { portOf } = require('../helpers/server');
+const { until } = require('../helpers/time');
 const { fetchHttps, openHttps, FetchError } = _req('src/infra/fetch.js');
 const { downloadSetImage } = _req('src/images/setImages.js');
 const { SET_IMAGES_DIR } = _req('src/infra/appPaths.js');
@@ -43,6 +46,8 @@ const IMAGE = Buffer.alloc(600, 0xff);
 let port = 0;
 /** @type {{ host?: string, path?: string, auth: string | null }[]} */
 const seen = [];
+/** Endless bodies whose connection is over. @type {(string | undefined)[]} */
+const ended = [];
 const server = https.createServer({ key, cert }, (req, res) => {
   seen.push({ host: req.headers.host, path: req.url, auth: req.headers.authorization || null });
   /** @param {string} target */
@@ -76,6 +81,16 @@ const server = https.createServer({ key, cert }, (req, res) => {
       res.writeHead(200);
       res.write(Buffer.alloc(800));
       return res.end(Buffer.alloc(800));
+    case '/endless-redirect':
+    case '/endless-error': {
+      res.writeHead((req.url ?? '').includes('redirect') ? 302 : 503, { Location: '/bild.jpg' });
+      const more = setInterval(() => res.write(Buffer.alloc(64 * 1024)), 5);
+      res.on('close', () => {
+        clearInterval(more);
+        ended.push(req.url);
+      });
+      return;
+    }
     case '/still':
       return;
     case '/bild.jpg':
@@ -212,6 +227,16 @@ test('body above the limit, announced or without a length', async () => {
 
 test('the connection pool resolves through publicLookup too', async () => {
   assert.equal(await reason(fetchHttps(`${basis()}/bild.jpg`, opt({ keepAlive: true }))), 'address');
+});
+
+test('a body nobody reads ends with its connection', async () => {
+  const r = await fetchHttps(`${basis()}/endless-redirect`, opt());
+  assert.equal(r.body.length, IMAGE.length, 'the redirect is still followed');
+  const a = await openHttps(`${basis()}/endless-error`, opt());
+  assert.equal(a.status, 503);
+  a.discard();
+  await until(() => ended.length === 2, 5_000);
+  assert.deepEqual(ended, ['/endless-redirect', '/endless-error']);
 });
 
 test('a silent server runs into the timeout', async () => {

@@ -1,0 +1,16 @@
+Breaks: under a public CA the page says only that nothing is to install
+Red: under a public CA the page shows the key the app may ask to compare
+
+diff --git a/Web-App/public/js/views/app/pairing.js b/Web-App/public/js/views/app/pairing.js
+index b79ae6242..11b8d13b3 100644
+--- a/Web-App/public/js/views/app/pairing.js
++++ b/Web-App/public/js/views/app/pairing.js
+@@ -257,7 +257,7 @@ async function loadTls() {
+       target,
+       // Only the administrator can set up HTTPS; the README pointer means nothing to anyone else.
+       html`<div class="hint-paragraph">${d.https ? tText('tls.without_ca') : operatorNote(tText('tls.without_https_user'), loggedInAccount?.isAdmin ? tText('tls.without_https') : null)}</div>
+-      ${d.leaf_hex ? keyToCompare(d.leaf_hex) : ''}`,
++      `,
+     );
+     return;
+   }

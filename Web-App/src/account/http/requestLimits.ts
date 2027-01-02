@@ -4,7 +4,7 @@ import express from 'express';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { toLargeId } from '../../infra/validate';
 import { failDomain, type ErrorCode } from '../../infra/errorTexts';
-import { sendError } from '../../http/httpResponse';
+import { liftBodyDeadline } from '../../http/bodyDeadline';
 import { bodyProofHolds } from '../../http/bodyDigest';
 import {
   ALL_ACCOUNTS,
@@ -24,28 +24,15 @@ const onlyIf =
     expected(req) ? step(req, res, next) : next();
 const anonymous = (req: Request) => userId(req) === null;
 
-/** Without an account it is at most 16 KB: whoever needs longer for that only holds
- * a connection. Signed in, the server's deadline applies (uploads). */
-const BODY_DEADLINE_MS = 10_000;
-function bodyDeadline(req: Request, res: Response, next: NextFunction) {
-  if (req.complete) return next();
-  // Exception to the error path: the clock runs after next(), the chain has already moved on.
-  const clock = setTimeout(() => {
-    if (req.complete || res.headersSent) return;
-    res.setHeader('Connection', 'close');
-    sendError(req, res, 'request_timeout', 'request_too_slow');
-  }, BODY_DEADLINE_MS);
-  res.once('close', () => clearTimeout(clock));
-  req.once('end', () => clearTimeout(clock));
-  next();
-}
-
 /** Behind loginAtEntry: without an account (login, registration, reset)
  * 16 KB suffice, otherwise 256 KB; only the PDF job carries the whole part list.
  * JSON only: no page posts a form natively, and a form body is what a foreign site can send without CORS.
  * Path ids are checked by contractRouter('/api/v2'), those in body and query by the last step. */
 export const readBody: RequestHandler[] = [
-  onlyIf(anonymous, bodyDeadline),
+  (req, _res, next) => {
+    if (!anonymous(req)) liftBodyDeadline(req);
+    next();
+  },
   onlyIf(anonymous, express.json({ limit: '16kb' })),
   onlyIf(req => req.method === 'POST' && req.path === '/sets/partslist-pdf', express.json({ limit: '4mb' })),
   express.json({ limit: '256kb' }),
@@ -85,7 +72,12 @@ export function accountGate(kind: Gate) {
     if (!own)
       failDomain('too_many', BUSY_CODE[kind], BUSY_CODE[kind] === 'too_many_requests' ? { minutes: 1 } : undefined);
     const wide = INSTANCE_WIDE[kind];
-    const all = wide ? await claimAccountSlot(kind, ALL_ACCOUNTS, wide) : () => {};
+    const all = wide
+      ? await claimAccountSlot(kind, ALL_ACCOUNTS, wide).catch((e: unknown) => {
+          own();
+          throw e;
+        })
+      : () => {};
     if (!all) {
       own();
       res.setHeader('Retry-After', '60');

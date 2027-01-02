@@ -1,0 +1,15 @@
+Counter-check D of Web-App/test/collection/last-purchase-delete-db.test.js
+Breaks: the purchase is removed before the entry is made
+Red: the last purchase of a part
+
+diff --git a/Web-App/src/collection/acquisitions.ts b/Web-App/src/collection/acquisitions.ts
+--- a/Web-App/src/collection/acquisitions.ts
++++ b/Web-App/src/collection/acquisitions.ts
+@@ -262,6 +262,7 @@
+       const acq = await rowInWriteScope(t, kind, await t.household.writeScope(uid), id, keys);
+       const ownerId = Number(acq.user_id);
+       const left = ((await holdingQuantity(t, kind, ownerId, keys)) ?? 0) - Number(acq.quantity);
++      if (left <= 0) await t.inventory.acquisition.remove(kind, id, ownerId);
+       if (left <= 0) return { left: 0, trash: await a.removeItem(t, ownerId, keys) };
+       await t.inventory.acquisition.remove(kind, id, ownerId);
+       return { left, trash: null };

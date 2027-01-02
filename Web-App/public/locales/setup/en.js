@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Check the setup',
   'es.intro': 'This page checks what is still missing for operation. It shows no accounts and no keys.',
-  'es.loading': 'Checking …',
+  'es.loading': 'Checking…',
   'es.error': 'The status could not be loaded. Please check the server address.',
   'es.done': 'The setup is complete.',
   'es.open': 'The setup is not complete yet — open items are shown in red.',
@@ -16,6 +16,7 @@ export default {
   'es.step.basis_url': 'APP_BASE_URL is set',
   'es.step.https': 'Reachable over HTTPS',
   'es.step.ca': 'Root certificate present',
+  'es.step.tls_proof': 'Certificate renewal without a question in the app',
   'es.step.account': 'Account created, initial password replaced',
   'es.step.account_exists': 'Account created',
   'es.step.source': 'Rebrickable key stored',
@@ -24,6 +25,8 @@ export default {
   'es.hint.https': 'Without TLS, passwords travel in clear text. Put a reverse proxy with HTTPS in front of the app.',
   'es.hint.ca':
     'CA_CERTIFICATE names a path, but there is no readable certificate. Put the root certificate of your own certificate authority there.',
+  'es.hint.tls_proof':
+    'The server finds no valid certificate for APP_BASE_URL at the reverse proxy’s address. Without this proof the app asks on every device as soon as the certificate is renewed with a new key. Remedy: TLS_PROOF_ADDRESS in .env, with a tunnel or CDN “off”.',
   'es.hint.account':
     'The first administrator is created at start-up; the password is written once to keys/start-password/admin.txt and must be replaced.',
   'es.hint.source': 'Without a Rebrickable key no new sets, parts or images are added. The key is free.',
@@ -78,7 +81,7 @@ export default {
   'setup.rb_hint':
     'Rebrickable supplies sets, parts and images. Without this key no new sets, parts or images are added. It is free.',
   'setup.bl_hint':
-    'BrickLink supplies the market prices for finances and price alerts. It needs four values from the API access.',
+    'BrickLink supplies the market prices for finances and price alerts. It needs four values from the API access. Prefer Brick Owl? It needs a single key: leave the fields empty and choose the price service later under More → Server administration.',
   'setup.bs_hint': 'Brickset supplies the building instructions.',
   'setup.check': 'Check key',
   'setup.check_bl': 'Check access',

@@ -9,6 +9,8 @@
  * although the server has none).
  * Counter-check B: buildRows() writing the administrator's name for every reader again → red: the same test
  * (“Startpasswort ersetzt” signed out, where the server never says it).
+ * Counter-check D (02.01.2027): rowId() back to `es-${id}` → red: the same test. The id es-ca stood twice then: the
+ * row was hidden instead of the section, and everyone was told to install a root certificate.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,10 +40,10 @@ test('optional steps are not errors', async () => {
   try {
     await waitFor(() => !!d.getElementById('btn-setup-check'));
     d.getElementById('btn-setup-check').click();
-    await waitFor(() => !!d.getElementById('es-https')?.querySelector('.es-value')?.textContent);
+    await waitFor(() => !!d.getElementById('es-row-https')?.querySelector('.es-value')?.textContent);
     /** @param {string} id */
     const row = id => {
-      const r = d.getElementById(`es-${id}`);
+      const r = d.getElementById(`es-row-${id}`);
       return {
         cls: [...r.classList].filter(c => c !== 'es-row').sort(),
         value: r.querySelector('.es-value').textContent,
@@ -52,8 +54,9 @@ test('optional steps are not errors', async () => {
       { cls: ['missing'], value: 'fehlt' },
       { cls: ['optional'], value: 'optional, nicht eingerichtet' },
     ]);
-    assert.equal(d.getElementById('es-ca').hidden, true, 'a public certificate needs no root to install');
-    assert.equal(d.querySelector('#es-account .es-name').textContent, 'Konto angelegt');
+    assert.equal(d.querySelectorAll('#es-ca').length, 1, 'an id twice: the row would be hidden instead of the section');
+    assert.equal(d.querySelector('section.es-ca').hidden, true, 'a public certificate needs no root to install');
+    assert.equal(d.querySelector('#es-row-account .es-name').textContent, 'Konto angelegt');
   } finally {
     w.close();
   }

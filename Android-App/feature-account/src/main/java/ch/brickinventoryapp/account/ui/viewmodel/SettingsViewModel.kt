@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -132,7 +133,8 @@ public class SettingsViewModel @Inject constructor(
             if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
             val local = alerts.observeAlerts().first()
             if (r is Outcome.Success || local.state != null) {
-                _alertOverview.value = AlertOverviewUiState(local.list, loaded = true, alerts.marketPricesArrive())
+                val arrive = alerts.marketPricesArrive()
+                _alertOverview.update { it.copy(alerts = local.list, loaded = true, marketPricesArrive = arrive) }
             }
         }
     }
@@ -176,14 +178,16 @@ public class SettingsViewModel @Inject constructor(
             )
             return
         }
-        alertLock { alerts.setPriceAlert(number, direction, threshold, condition) }
+        alertLock(onDone = { _alertOverview.update { it.copy(created = it.created + 1) } }) {
+            alerts.setPriceAlert(number, direction, threshold, condition)
+        }
     }
 
     /** Change and delete: call, report, refresh the overview if it's already showing. */
-    private fun alertLock(perform: suspend () -> Outcome<Unit>) {
+    private fun alertLock(onDone: () -> Unit = {}, perform: suspend () -> Outcome<Unit>) {
         writes.launch {
             when (val r = perform()) {
-                is Outcome.Success -> Unit
+                is Outcome.Success -> onDone()
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
             }
             alertsNew()

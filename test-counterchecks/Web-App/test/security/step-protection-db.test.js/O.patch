@@ -1,0 +1,17 @@
+Breaks: an administrator's settings file is imported without a fresh proof
+Red: every administrator path in settings and instructions requires the approval “verwaltung”
+
+diff --git a/Web-App/routes/api/settingsGlobal.ts b/Web-App/routes/api/settingsGlobal.ts
+index 86f400d18..70973f939 100644
+--- a/Web-App/routes/api/settingsGlobal.ts
++++ b/Web-App/routes/api/settingsGlobal.ts
+@@ -83,8 +83,7 @@ export function buildSettingsGlobalRouter(
+       // As administrator the import writes global values and reschedules the jobs.
+       const admin = isAdmin(req);
+       if (admin && !(await approved(d, req, res, 'admin'))) return;
+-      if (admin) await requireAdminStepUp(d, req, res);
+-      else stepUpNotNeeded(res);
++      stepUpNotNeeded(res);
+       return await d.management.importConfig(req.apiUser.user_id, admin, req.file.buffer);
+     },
+   );

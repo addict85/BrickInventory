@@ -43,6 +43,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -68,6 +69,7 @@ import java.time.Instant
  *
  * Counter-checks:
  *   A  the token question removed from the 401 branch → red “a 401 signs out the signed-in session …”
+ *   B  SessionService.signIn() without the lock → red “whoever signs in during a sign-out …” (the token is gone)
  *   permissions-without-message             the notification on right revocation removed → red “revoked admin rights …”
  *   theme-not-remembered            the mirror after saveAppTheme removed → red “the server's design applies …”
  *   server-start-endless           `r.data.ready` removed from the stop condition → red “the server start is followed …”
@@ -111,6 +113,7 @@ class SessionServiceTest {
     private val rights = RightsState()
     private lateinit var t: TestServices
     private var logouts = 0
+    private var logoutTakes = 0L
     private var prewarmed = 0
 
     @Before fun setUp() {
@@ -155,6 +158,7 @@ class SessionServiceTest {
             followUp = LoginFollowUp(viewport = t.viewport, sync = t.sync, prewarm = WarmUp { prewarmed++ }),
             logoutProcess = LogoutProcess { _, _ ->
                 logouts++
+                delay(logoutTakes)
                 store.token.value = ""
                 session.loggedOut()
                 null
@@ -169,6 +173,25 @@ class SessionServiceTest {
         } finally {
             scope.cancel()
         }
+    }
+
+    /** The sign-in page shows as soon as the token is gone; the rest of the sign-out runs behind it. */
+    @Test
+    fun `whoever signs in during a sign-out stays signed in`() = withVm { service ->
+        loggedIn()
+        advanceUntilIdle()
+        logoutTakes = 3_000
+        service.logout()
+        advanceTimeBy(1_000)
+        launch {
+            service.signIn {
+                store.token.value = "new"
+                session.loggedIn(admin = false)
+            }
+        }
+        advanceUntilIdle()
+        assertEquals("new", store.token.value)
+        assertTrue("the new session was signed out with the old one", session.state.value.isLoggedIn)
     }
 
     private fun loggedIn() {

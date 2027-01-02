@@ -23,7 +23,7 @@ they are upper bounds per container, not measured consumption.
 | 32-bit ARM (`armv7`) | **not supported**: no `sharp` build for Alpine (musl) on armv7 |
 | Windows / macOS hosts | through Docker Desktop (Linux containers); not tested by the project |
 
-Base images: `node:26-alpine` (app and jobs), `postgres:18-alpine` (database, the official image), both pinned by digest.
+Base images: `node:26-alpine` (app and jobs), pinned by digest, and `postgres:18-alpine` (database, the official image), by tag.
 
 Android app: Android 11 (API 30) or newer. Browsers: a current Chrome, Edge, Firefox or Safari; the
 UI needs ES modules, Trusted Types where available and service workers for the offline start.

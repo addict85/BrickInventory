@@ -3,15 +3,18 @@ package ch.brickinventoryapp.datasync
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.model.domain.EntryRequest
+import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
+import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
 import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +29,9 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (each seen red):
  *   A  `db.withTransaction` struck in RoomOutbox.accept → red “an accept that dies before its followers move …”
  *      (the follower stays on "v1" and is held as a conflict)
- *   B  `db.withTransaction` struck in RoomOutbox.settle → red “a conflict that dies before it leaves …” (held twice)
+ *   B  `db.withTransaction` struck in RoomOutbox.settle and `atomically` in unaccepted, which each suffice → red
+ *      “a conflict that dies before it leaves …” (held twice)
+ *   D  `atomically` struck in OutboxQueue.unaccepted → red “a refusal that dies before its list forgets the tags …”
  *   C  RoomOutbox.accept not recording `created` → red “a set created by a run that died …” (nothing adopted)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -72,6 +77,24 @@ class ReconcileAfterDeathTest {
         assertEquals(0, room.outbox.count("a").first())
     }
 
+    /** Otherwise the refused quantity stays in the list, and the server keeps answering „unchanged“ to its old tags. */
+    @Test
+    fun `a refusal that dies before its list forgets the tags is sent again`() = runBlocking {
+        val store = testOfflineStore(room.stock, room.outbox, { "a" }, clock = { 60_000L })
+        store.adopt(Slots.MANUAL_PARTS, listOf(ManualPartView(partNumber = "3001", colorId = 5, version = "v1")), "a", tags = listOf("t"))
+        room.outbox.enqueue("a", edit, 1, "k1")
+        server.refuses = true
+        room.failing("DELETE", "stock_tag")
+
+        assertTrue("the run dies forgetting the tags", runCatching { started().send() }.isFailure)
+        room.healed()
+        assertEquals("nothing half done", 1, room.outbox.count("a").first())
+
+        assertEquals(ReconcileOutcome.DONE, started().send())
+        assertEquals(0, room.outbox.count("a").first())
+        assertNull("the next refresh fetches the list whole", store.tags.of(Slots.MANUAL_PARTS, "a"))
+    }
+
     @Test
     fun `a set created by a run that died before its tile was swapped is adopted after the restart`() = runBlocking {
         room.outbox.enqueue("a", Editing.RecordSet(EntryRequest(setNumber = "7820")), 1, "s")
@@ -90,6 +113,7 @@ class ReconcileAfterDeathTest {
     private class FakeServer {
         var version = 1
         var deadOnAdopt = false
+        var refuses = false
         val applied = mutableListOf<String>()
         val adopted = mutableListOf<CreatedSet>()
         private val replies = mutableMapOf<String, SendOutcome>()
@@ -104,6 +128,7 @@ class ReconcileAfterDeathTest {
         }
 
         private fun answer(b: Editing, key: String): SendOutcome = when {
+            refuses -> SendOutcome.Rejected("nein", 422)
             b is Editing.RecordSet -> SendOutcome.Accepted(createdSet = "${b.request.setNumber}-1").also { applied += key }
             b.base != null && b.base != "v$version" -> SendOutcome.Conflict(null)
             else -> {

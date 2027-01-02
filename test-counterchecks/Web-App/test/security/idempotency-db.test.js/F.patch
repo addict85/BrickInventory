@@ -1,0 +1,16 @@
+Counter-check F of Web-App/test/security/idempotency-db.test.js
+Breaks: an upload with a key is let through
+Red: an upload under a key is refused
+
+diff --git a/Web-App/src/idempotency/http/middleware.ts b/Web-App/src/idempotency/http/middleware.ts
+--- a/Web-App/src/idempotency/http/middleware.ts
++++ b/Web-App/src/idempotency/http/middleware.ts
+@@ -46,7 +46,7 @@
+     const route = routeForRequest(req.method, req.baseUrl + req.path);
+     if (!route) return next();
+     if (!service.KEY_PATTERN.test(key)) return sendError(req, res, 'invalid', 'idempotency_key_invalid');
+-    if (unreadBody(req)) return sendError(req, res, 'invalid', 'idempotency_key_upload');
++    if (unreadBody(req) && !key) return sendError(req, res, 'invalid', 'idempotency_key_upload');
+     const uid = userId(req);
+     if (uid === null) return next();
+ 

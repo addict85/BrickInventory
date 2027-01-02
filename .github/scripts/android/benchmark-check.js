@@ -57,6 +57,7 @@ function readHistory(file) {
 function check(gate, results, history) {
   const lines = [];
   const failures = [];
+  const warnings = [];
   const measured = {};
   const recent = history.runs.slice(-(gate.reference ?? 3));
   for (const [name, paths] of Object.entries(gate.gated ?? {})) {
@@ -76,7 +77,9 @@ function check(gate, results, history) {
       const before = recent.map(r => r.values?.[key]).filter(v => typeof v === 'number');
       const committed = gate.committed?.[key];
       if (!before.length && typeof committed !== 'number') {
-        lines.push(`${key}: ${value} (no reference yet, only the limit)`);
+        const open = `${key}: ${value} (no reference yet, only the limit)`;
+        lines.push(open);
+        warnings.push(open);
         continue;
       }
       const reference = before.length ? median(before) : committed;
@@ -108,7 +111,7 @@ function check(gate, results, history) {
     lines.push(line);
     if (ratio === null || ratio > r.max) failures.push(line);
   }
-  return { lines, failures, measured };
+  return { lines, failures, warnings, measured };
 }
 
 if (require.main === module) {
@@ -120,8 +123,10 @@ if (require.main === module) {
   }
   const gate = JSON.parse(fs.readFileSync(gateFile, 'utf8'));
   const history = readHistory(o.history);
-  const { lines, failures, measured } = check(gate, readResults(o.files), history);
+  const { lines, failures, warnings, measured } = check(gate, readResults(o.files), history);
   for (const l of lines) console.log(l);
+  // As an annotation: in the log alone a gate without a reference looks like one that compares.
+  for (const w of warnings) console.log(`::warning::benchmark ${w}`);
   for (const f of failures) console.log(`::error::benchmark ${f}`);
   // Only a passing run becomes a reference: a regression must not raise the bar it failed.
   if (o.record && !failures.length) {

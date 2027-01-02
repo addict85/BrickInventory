@@ -139,6 +139,8 @@ public data class AlertOverviewUiState(
     val loaded: Boolean = false,
     /** Without market prices no alert can fire, so none can be created. */
     val marketPricesArrive: Boolean = true,
+    /** How many alerts the server has taken from the create form; each one empties it. */
+    val created: Int = 0,
 )
 
 /** The trash page: the list as the server sends it, and which entry is coming back right now. */

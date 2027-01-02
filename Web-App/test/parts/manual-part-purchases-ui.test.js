@@ -9,6 +9,8 @@
  *      purchase” (no PUT on /3001/4/…)
  *   C  in manAcqBody() `if (!price.ok) return null;` removed → red: “a price that is not a number
  *      stays at the field”
+ *   G  in manAcqDelete() the `deletedWithUndo` line removed → red: “a deleted purchase leaves the table, the last one
+ *      closes it” (no undo); `acquisition.back = null` removed there → red: the same (the detail opens again)
  *   F  in manAcqWrite() `acquisition.back = null` before closeAcqModal() removed → red: “moving a
  *      purchase …” (“detail still open”: closing led back into the stale detail)
 
@@ -48,7 +50,7 @@ function backend(opt = {}) {
     writes.push({ method: o.method, id, body });
     if (o.method === 'DELETE') {
       list = list.filter(a => a.id !== id);
-      return { success: true, new_quantity: list.length * 2 };
+      return { success: true, new_quantity: list.length * 2, ...(list.length ? {} : { trash: [52] }) };
     }
     if (opt.refuse && body && opt.refuse in body)
       return { $status: 409, success: false, error: 'Kauf gesperrt', code: 'conflict' };
@@ -185,16 +187,19 @@ test('a deleted purchase leaves the table, the last one closes it', async () => 
   const { writes, answers } = backend();
   const o = await openPurchases(answers);
   try {
-    const remove = async (/** @type {number} */ id) => {
+    const remove = async (/** @type {number} */ id, /** @type {RegExp} */ question) => {
       o.d.querySelector(`#acq-row-${id} [data-click="manAcqDelete"]`).click();
       await waitFor(() => o.d.getElementById('confirm-modal')?.classList.contains('open'));
+      assert.match(o.d.getElementById('confirm-modal').textContent, question);
       o.d.getElementById('cd-confirm').click();
     };
-    await remove(21);
+    await remove(21, /Kaufpreis-Erfassung wirklich löschen/);
     assert.ok(await waitFor(() => !o.d.getElementById('acq-row-21')), 'row 21 still shown');
     assert.ok(o.d.getElementById('acq-row-22'), 'the other purchase stays');
-    await remove(22);
+    await remove(22, /«Brick 2 x 2» wird mitgelöscht/);
     assert.ok(await waitFor(() => !o.d.getElementById('acq-modal').classList.contains('open')), 'still open');
+    assert.ok(await waitFor(() => o.d.querySelector('#toasts [data-trash="52"] [data-undo]')), 'no undo');
+    assert.equal(o.d.getElementById('man-detail-modal').classList.contains('open'), false, 'detail still open');
     assert.deepEqual(
       writes.filter(x => x.method === 'DELETE').map(x => x.id),
       [21, 22],

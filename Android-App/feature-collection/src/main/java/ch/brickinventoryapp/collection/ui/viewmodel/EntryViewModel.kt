@@ -10,7 +10,6 @@ import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.model.domain.CatalogSetView
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.session.Session
@@ -53,7 +52,9 @@ public class EntryViewModel @Inject constructor(
     internal val entryState: StateFlow<EntryUiState> = entryVm.state
 
     private val scan = ScanResolving(lookup, messages, PageState(_barcodeState), entryVm, viewModelScope)
-    private val recording = SetRecording(sets, creator, messages, PageState(_barcodeState), entryVm, viewModelScope)
+
+    /** Not the screen's scope: leaving the tab would drop the input before it reached the server or the outbox. */
+    private val recording = SetRecording(sets, creator, messages, PageState(_barcodeState), entryVm, area.writes)
 
     init {
         // A scanned set waiting for "add" survives a process death: scanning again in a shop
@@ -79,8 +80,8 @@ public class EntryViewModel @Inject constructor(
         when (state.source) {
             ScannerOrigin.WANTED_LIST -> {
                 viewModelScope.launch {
-                    val condition = request.condition ?: Condition.NEW
-                    messages.show(createWantedItem(wantedList, messages, request.setNumber, condition, request.owner))
+                    val refused = createWantedItem(wantedList, messages, request) ?: return@launch
+                    _barcodeState.update { it.copy(requestManualEntry = true, returned = refused) }
                 }
                 cancelBarcode()
             }
@@ -102,11 +103,18 @@ public class EntryViewModel @Inject constructor(
     }
 
     override fun manualRecord(origin: ScannerOrigin) {
-        _barcodeState.update { it.copy(source = origin, requestManualEntry = true) }
+        _barcodeState.update {
+            val search = origin == ScannerOrigin.GALLERY_FILTER
+            it.copy(source = origin, requestManualEntry = !search, returned = null, focusSearch = search)
+        }
     }
 
     override fun acknowledgeManualEntry() {
-        _barcodeState.update { it.copy(requestManualEntry = false) }
+        _barcodeState.update { it.copy(requestManualEntry = false, returned = null) }
+    }
+
+    override fun searchFocused() {
+        _barcodeState.update { it.copy(focusSearch = false) }
     }
 
     override fun clearBarcodeForPartsList() {

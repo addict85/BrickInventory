@@ -12,11 +12,12 @@ import {
   showProgress,
   setCsvPollActive,
   showImportCompletion,
+  drawImportLog,
+  failedRows,
 } from '../../components/progress.js';
-import { importCounter, logRow, addCsvLog, setProgBar } from '../../generic/progress-steps.js';
+import { importCounter, setProgBar } from '../../generic/progress-steps.js';
 import { confirmDelete } from '../../generic/confirm-prompt.js';
 import { confirmCsvPreview } from '../../components/csv-preview.js';
-import { viewState } from '../../core/view-state.js';
 
 // Set CSV import from the gallery: preflight check, the job's stream, and polling if the stream drops.
 // CSV import via SSE stream — choosing a file starts the import directly (like the parts import)
@@ -70,7 +71,7 @@ async function startSetCsvImport() {
     byId('btn-cancel-import').hidden = false;
 
     // Progress preferably via SSE; a polling fallback only on failure.
-    const ctx = { total: total ?? 0, prevDone: /** @type {number | null | undefined} */ (-1), prevResultCount: 0 };
+    const ctx = { total: total ?? 0, prevDone: /** @type {number | null | undefined} */ (-1) };
     // Without `?token=`: the cookie carries the channel, a token in the address would just be the
     // session token sitting in the log.
 
@@ -104,7 +105,7 @@ async function startSetCsvImport() {
     toast(errorMessage(e), 'error');
   }
 }
-/** @typedef {{ total: number, prevDone: number | null | undefined, prevResultCount: number }} CsvOverlayCtx */
+/** @typedef {{ total: number, prevDone: number | null | undefined }} CsvOverlayCtx */
 
 /** The progress bar in the header. @param {number} done @param {number} total */
 function showHeaderProgress(done, total) {
@@ -114,18 +115,6 @@ function showHeaderProgress(done, total) {
   _b.hidden = false;
   byId('import-bar-fill').style.width = _p + '%';
   byId('import-bar-text').textContent = done + '/' + total + ' (' + fmtPct(_p, { sign: false, places: 0 }) + ')';
-}
-
-/** Results not yet in the log, with the same row builder as progress.js. No esc(), because addCsvLog
- * sets textContent. @param {import('../../components/progress.js').ImportStatus} s @param {CsvOverlayCtx} ctx
- * @param {string} [timeoutHint] */
-function logNewResults(s, ctx, timeoutHint) {
-  if (!s.results) return;
-  for (const r of s.results.slice(ctx.prevResultCount)) {
-    const row = timeoutHint === undefined ? logRow(r) : logRow(r, timeoutHint);
-    if (row) addCsvLog(row.text, row.kind);
-  }
-  ctx.prevResultCount = s.results.length;
 }
 
 /** @param {import('../../components/progress.js').ImportStatus} s @param {CsvOverlayCtx} ctx */
@@ -138,26 +127,18 @@ function showCsvProgress(s, ctx) {
   const waiting = done === 0 && s.status === 'running' ? tText('csv.waiting') : '';
   byId('prog-set-name').textContent = s.current ? tText('csv.processing', { set: s.current, done, total }) : waiting;
   showHeaderProgress(done, total);
-  // Show live results as they come in
-  if (s.results && s.results.length > ctx.prevResultCount) logNewResults(s, ctx);
+  drawImportLog(s);
 }
 
-/** The end of a successful import: the rest of the log, the summary and the reload.
- * @param {import('../../components/progress.js').ImportStatus} s @param {CsvOverlayCtx} ctx @param {HTMLInputElement | null} fi */
-function finishCsvImport(s, ctx, fi) {
-  // The timeout-retry hint only applies here.
-  logNewResults(s, ctx, tText('csv.timeout_retry'));
-  setCsvImportState.failedRows = (s.results || []).filter(r => !r.success);
-  const failedButton = byId('btn-failed-rows');
-  if (failedButton) failedButton.hidden = !setCsvImportState.failedRows.length;
-  if ((s.err ?? 0) > 0) {
-    const errorSets = setCsvImportState.failedRows;
-    const errorList = errorSets.map(r => r.set_number + ': ' + (r.error || '?')).join('; ');
-    console.warn('[CSV import] errors: ' + errorList);
-  }
-  const counter = importCounter(s, 'csv.warnings_n');
-  byId('prog-footer').textContent = `${tText('csv.rows_read', { n: s.total ?? 0 })} · ${counter}`;
+/** The end of a successful import: the result and the reload.
+ * @param {import('../../components/progress.js').ImportStatus} s @param {HTMLInputElement | null} fi */
+function finishCsvImport(s, fi) {
   showImportCompletion(s);
+  if ((s.err ?? 0) > 0) {
+    const errorList = failedRows().map(r => r.set_number + ': ' + (r.error || '?'));
+    console.warn('[CSV import] errors: ' + errorList.join('; '));
+  }
+  const counter = importCounter(s);
   emit('collectionLoad');
   // The open dialog already says it at the top; a red toast on top repeated it. Minimized, the toast reports.
   if (!byId('progress-overlay').classList.contains('open'))
@@ -185,21 +166,26 @@ async function undoSetCsvImport() {
   emit('setsChanged');
 }
 
-const setCsvImportState = viewState(() => ({
-  /** @type {{ set_number?: string, error?: string | null }[]} */
-  failedRows: [],
-}));
+/** The columns the import reads back; line and reason behind them are for the reader only. */
+const SOURCE_COLUMNS = ['quantity', 'purchase_price', 'condition', 'acquired_at', 'missing_parts'];
 
-/** The rows that failed, as a CSV the user can fix and read in again (same first column as the template). */
+/** A field of the file. A spreadsheet would run one that starts like a formula; the import takes the apostrophe
+ * off again (defusingUndo in src/contract/csvFormat.ts). @param {unknown} v */
+function csvCell(v) {
+  const s = String(v ?? '');
+  const safe = /^[\s=+\-@]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/** The rows that failed, as a CSV to correct and read in again: with everything the file said about them, or
+ * the corrected sets would come in as one new copy at today's market price. */
 function downloadFailedRows() {
-  const cell = (/** @type {unknown} */ v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [['set_number', 'error'], ...setCsvImportState.failedRows.map(r => [r.set_number, r.error])].map(r =>
-    r.map(cell).join(','),
-  );
+  const rows = failedRows().map(r => [r.set_number, ...SOURCE_COLUMNS.map(c => r.source?.[c]), r.row, r.error]);
+  const lines = [['set_number', ...SOURCE_COLUMNS, 'row', 'error'], ...rows].map(r => r.map(csvCell).join(','));
   const url = URL.createObjectURL(new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'failed-rows.csv';
+  a.download = tText('csv.failed_rows_file');
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -222,13 +208,13 @@ function csvApplyOverlayStatus(s, ctx, fi) {
   if (s.status === 'error') {
     hideProgress();
     toast(s.error || t('csv.import_error'), 'error');
-  } else finishCsvImport(s, ctx, fi);
+  } else finishCsvImport(s, fi);
   return true;
 }
 
 // Polling fallback for the starting window (only when SSE is unavailable).
 /**
- * @param {{ total: number, prevDone: number | null | undefined, prevResultCount: number }} ctx
+ * @param {{ total: number, prevDone: number | null | undefined }} ctx
  * @param {HTMLInputElement | null} fi
  */
 async function csvPollLoop(ctx, fi) {

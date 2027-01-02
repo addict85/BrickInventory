@@ -156,12 +156,14 @@ export function emptyState(o) {
     return html`<button type="button" class="btn ${b.kind || kind}" data-click="${b.click}"${b.arg ? html` data-arg="${b.arg}"` : ''}>${ico(b.ico || 'plus')}${text}</button>`;
   };
   // A second way in (say import next to "add") stands beside the first, quieter.
+  // Its sentence explains a button the guest does not have ("add your first set").
+  const ownersWay = isGuest() && !!o.button && o.button.click !== 'resetFilter';
   const button = o.second
     ? html`<div class="empty-actions">${one(o.button, 'btn-primary')}${one(o.second, 'btn-secondary')}</div>`
     : one(o.button, 'btn-primary');
   // With a key, applyLang retranslates the text if the account language is only determined later.
   const k = (/** @type {string | undefined} */ key) => (key ? html` data-i18n="${key}"` : '');
-  return html`<div class="empty empty-state"><div class="empty-ico">${ico(o.ico)}</div><h2${k(o.titleKey)}>${o.titleKey ? tText(o.titleKey) : o.title}</h2>${o.text || o.textKey ? html`<p${k(o.textKey)}>${o.textKey ? tText(o.textKey) : o.text}</p>` : ''}${button}</div>`;
+  return html`<div class="empty empty-state"><div class="empty-ico">${ico(o.ico)}</div><h2${k(o.titleKey)}>${o.titleKey ? tText(o.titleKey) : o.title}</h2>${(o.text || o.textKey) && !ownersWay ? html`<p${k(o.textKey)}>${o.textKey ? tText(o.textKey) : o.text}</p>` : ''}${button}</div>`;
 }
 
 /**

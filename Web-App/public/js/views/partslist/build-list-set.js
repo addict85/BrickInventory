@@ -9,7 +9,7 @@ import { viewState } from '../../core/view-state.js';
 import { buildList, partKey, shortfallOf } from '../../components/build-list-state.js';
 import { flushMissing, rememberMissing, unsavedMissing } from '../../components/missing-saves.js';
 import { reimportParts } from '../../components/set-commands.js';
-import { frameEmpty } from '../../components/view-frame.js';
+import { frameEmpty, frameFailed } from '../../components/view-frame.js';
 import { api } from '../../generic/api.js';
 import { byId } from '../../generic/dom.js';
 import { counted } from '../../generic/format.js';
@@ -143,14 +143,10 @@ function settleUnknown(stored) {
   else setView.hidden = hidden;
 }
 
-/** Without the saved list nothing is shown: the first change would overwrite it. */
-function loadFailed() {
-  frameEmpty(byId('pl-result'), {
-    ico: 'warning',
-    titleKey: 'pl.empty_error_title',
-    textKey: 'pl.empty_error_text',
-    button: { textKey: 'list.again', click: 'plOpenAgain', ico: 'refresh', kind: 'btn-secondary' },
-  });
+/** Without the saved list nothing is shown: the first change would overwrite it. @param {unknown} answer */
+function loadFailed(answer) {
+  byId('pl-status').textContent = '';
+  frameFailed(byId('pl-result'), answer, { again: 'plOpenAgain', title: tText('pl.empty_error_title') });
 }
 
 /** @param {string} setNumber @param {number} run */
@@ -163,7 +159,7 @@ async function readSet(setNumber, run) {
   ]);
   if (run !== setView.run) return null;
   if (saved?.success) return { info, saved };
-  loadFailed();
+  loadFailed(saved);
   return null;
 }
 

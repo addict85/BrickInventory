@@ -6,6 +6,8 @@ const q = (s: string) => `«${s}»`;
 export const MAIL_IT: typeof MAIL_DE = {
   hello: 'Ciao',
   signature: 'BrickInventory Manager',
+  automatic: 'e-mail generata automaticamente',
+  copyLink: 'Oppure copia questo link:',
   lockButton: 'Non sono stato io – blocca l’account',
 
   takeoverWhat: {

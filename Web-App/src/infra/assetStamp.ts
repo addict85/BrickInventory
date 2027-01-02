@@ -37,6 +37,13 @@ function fileStamp(file: string): string | null {
   }
 }
 
+/** The stamped addresses of a page (href/src with ?v=), the same ones its HTML loads. */
+export function stampedAssets(html: string): string[] {
+  return [...new Set([...html.matchAll(/(?:href|src)="(\/[^"?#]+\?v=[^"#]+)"/g)].map(m => m[1] ?? ''))]
+    .filter(Boolean)
+    .sort();
+}
+
 export function stampAssetsCached(html: string, root: string): string {
   // Elapsed time of a process cache, not a moment of the domain: monotonic, untouched by k.clock.
   const now = performance.now();

@@ -44,7 +44,8 @@ up again. A guest session ends after 30 days without use, an app session without
 device key (older app) after 7 days. Lock link, password change,
 “Forgot password”, deactivation and every other ending of all of the account's access revoke
 all its shares; a deactivated owner account ends the share for the guest check too
-(410 `share_revoked`).
+(410 `share_revoked`). A revoked share leaves the owner's list at once; its row stays 90 days so that
+a guest who still opens the link reads that it was revoked.
 
 ## API
 
@@ -52,7 +53,7 @@ Owner (signed in, session or token):
 
 | Route | Effect |
 |---|---|
-| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; per share the status (`active`/`expired`/`revoked`), last opened, devices, recent accesses (`code_sent`/`confirmed`/`opened`, `web`/`app`): the ten newest sign-in events and next to them the ten newest openings |
+| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; per share the status (`active`/`expired`), last opened, devices, recent accesses (`code_sent`/`confirmed`/`opened`, `web`/`app`): the ten newest sign-in events and next to them the ten newest openings |
 | `POST /api/v2/shares` | `{ email, invitee_name, owner_name?, views[], show_purchase_prices?, valid_days?, language?, password?, code?, passkey? }` → `{ share }`, mails the link; step-up (400 `current_password_required`/`second_factor_required` with `step_up`), names otherwise 400 `share_name_invalid`/`share_owner_name_invalid` |
 | `POST /api/v2/shares/:id/extend` | `{ valid_days?, password?, code?, passkey? }` (default 90) → `{ share }`; step-up as above |
 | `POST /api/v2/shares/:id/revoke` | → `{ share }` |

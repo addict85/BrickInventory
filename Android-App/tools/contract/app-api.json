@@ -744,6 +744,20 @@
               "name": "accounts",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "cursor",
+              "name": "cursor",
+              "type": "String?",
+              "default": "null"
             }
           ]
         },
@@ -755,6 +769,20 @@
               "in": "query",
               "wire": "accounts",
               "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "cursor",
+              "name": "cursor",
               "type": "String?",
               "default": "null"
             }
@@ -770,6 +798,20 @@
               "name": "accounts",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "cursor",
+              "name": "cursor",
+              "type": "String?",
+              "default": "null"
             }
           ]
         },
@@ -781,6 +823,20 @@
               "in": "query",
               "wire": "accounts",
               "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "cursor",
+              "name": "cursor",
               "type": "String?",
               "default": "null"
             }

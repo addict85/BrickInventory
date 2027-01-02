@@ -12,10 +12,25 @@ export const acquisition = {
   /** @type {string | null} */ sn: null,
   /** @type {number | null} */ owner: null,
   /** @type {Account[]} */ members: [],
+  /** The purchases in the dialog, every account's: with the last one of an account its item goes too.
+   * @type {import('../../../frontend-types/contract').Acquisition[]} */
+  list: [],
   /** Return from the dialog of a manual entry; null means "back to the set".
    * @type {(() => void) | null} */
   back: null,
 };
+
+/**
+ * The question before deleting a purchase. With an account's last one the server moves the whole item to the
+ * trash, so the question names it instead of speaking of a price entry only.
+ * @param {string} id @param {string} name what the item is called
+ */
+export function purchaseDeleteText(id, name) {
+  const owner = (/** @type {(typeof acquisition.list)[number]} */ a) => a.owner_user_id ?? acquisition.owner;
+  const row = acquisition.list.find(a => String(a.id) === String(id));
+  const last = !!row && acquisition.list.filter(a => owner(a) === owner(row)).length === 1;
+  return last ? tText('acq.delete_last_text', { name }) : tText('acq.delete_text');
+}
 
 /**
  * Redraw without losing focus: saving on leaving a field redraws the table

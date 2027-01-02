@@ -1,0 +1,15 @@
+Breaks: no deadline for a body outside the API
+Red: slow headers and bodies do not hold the server
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index e02b0cc95..a404af588 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -86,7 +86,6 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
+ }
+ 
+ function baselineProtection(app: express.Express, config: AppConfig, clock: Clock): void {
+-  app.use(bodyDeadline);
+   // Before anything can read the body: the request proof names its digest (src/http/bodyDigest.ts).
+   app.use(bodyDigestTap);
+   // First of all: every response, even a 421 of the host filter, carries the identifier and is counted.

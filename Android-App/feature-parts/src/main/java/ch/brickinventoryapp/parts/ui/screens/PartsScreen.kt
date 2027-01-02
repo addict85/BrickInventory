@@ -26,6 +26,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.MemberView
+import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.parts.ui.PartsSessionUiState
 import ch.brickinventoryapp.parts.ui.PartsUiState
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
@@ -38,6 +39,7 @@ import ch.brickinventoryapp.ui.LoadingIndicator
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.FabSpace
+import ch.brickinventoryapp.ui.components.FormOpening
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
@@ -51,6 +53,7 @@ import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.components.largeFont
+import ch.brickinventoryapp.ui.components.rememberFormOpening
 import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
@@ -69,6 +72,7 @@ import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.Returned
 import ch.brickinventoryapp.uistate.errorAction
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.loading
@@ -80,6 +84,8 @@ internal data class PartsState(
     val glance: ScopeUiState,
     val partsState: PartsUiState,
     val storageState: StorageUiState,
+    /** An entry the server refused, for the form it came from. */
+    val returned: Returned<PartEntry>? = null,
 )
 
 /** The parts tab at the navigation destination: passes state and actions to [PartsScreen]. */
@@ -96,9 +102,10 @@ public fun PartsRoute(
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val partsState by vm.partsState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
+    val returned by vm.returned.collectAsStateWithLifecycle()
     // Fully drawn once both lists are back (manualParts is null until then), sorted, and drawn.
     ReportDrawnWhen { partsState.manualParts != null && (partsState.parts.isNotEmpty() || !partsState.partsFetch.loading) }
-    PartsScreen(PartsState(state, glance, partsState, storageState), vm, imageLoader, onOpenDetail, gridState, outbox)
+    PartsScreen(PartsState(state, glance, partsState, storageState, returned), vm, imageLoader, onOpenDetail, gridState, outbox)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -136,7 +143,7 @@ internal fun PartsScreen(
     // the field should match the list's actual filter, not its own
     // memory.
     var searchQuery by rememberTypedText(partsState.filter.search)
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    val add = rememberFormOpening(uiState.returned, actions::returnedTaken)
     var showFilter by rememberSaveable { mutableStateOf(false) }
     // From large font on, "Erfassen" stands in the button row below the search (SearchWithFilter).
     val large = largeFont()
@@ -163,7 +170,7 @@ internal fun PartsScreen(
                     activeFilter = filter.activeCount(),
                     onFilter = { showFilter = true },
                     sorting = { PartsSorting(partsState.filter.order, actions::setPartsOrder) },
-                    record = addText to { showAddDialog = true },
+                    record = addText to add::open,
                     active = partsFilterChips(filter),
                 )
             }
@@ -184,7 +191,7 @@ internal fun PartsScreen(
                     actions.setPartsQuery("")
                     filter.reset()
                 },
-                onAdd = { showAddDialog = true }
+                onAdd = add::open
             ) {
                 PullToRefreshBox(isRefreshing = isLoading && parts.isNotEmpty(), onRefresh = onRefresh) {
                     PartsGrid(partsState, gridState, tiles)
@@ -197,7 +204,7 @@ internal fun PartsScreen(
         if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
             AddFab(
                 addText,
-                { showAddDialog = true },
+                add::open,
                 Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
             )
         }
@@ -205,7 +212,7 @@ internal fun PartsScreen(
 
     if (showFilter) PartsFilterSheet(filter, onClose = { showFilter = false })
 
-    if (showAddDialog) PartEntryDialog(uiState, actions) { showAddDialog = false }
+    if (add.open) PartEntryDialog(uiState, actions, add)
 
     // Deleted in the detail (ManualItemDetailScreen, showDeleteConfirm), not on
     // the tile.
@@ -213,18 +220,20 @@ internal fun PartsScreen(
 
 /** The entry dialog for a single part, with the account's storage locations and default condition. */
 @Composable
-private fun PartEntryDialog(uiState: PartsState, actions: PartsActions, onClose: () -> Unit) {
+private fun PartEntryDialog(uiState: PartsState, actions: PartsActions, form: FormOpening<PartEntry>) {
     val storageState = uiState.storageState
     AddPartDialog(
         householdMembers = uiState.glance.householdMembers,
         colors = uiState.partsState.partsColors,
-        onDismiss = onClose,
+        onDismiss = form::close,
         // The SUPPLY of storage locations (not the occupied ones): on entry,
         // even an empty shelf should be offered as a choice.
         storageLocations = storageState.own.map { it.name },
         locationDefault = storageState.default?.name ?: "",
+        start = form.start,
+        problem = form.reason,
         onAdd = { entry ->
-            onClose()
+            form.close()
             actions.addPart(entry)
         },
         defaultCondition = uiState.state.userDefaultCondition ?: Condition.NEW

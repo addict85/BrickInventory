@@ -18,7 +18,9 @@ import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.OutboxItem
 import ch.brickinventoryapp.offline.Rebase
 import ch.brickinventoryapp.offline.STORED_ITEM_KEY_PREFIX
+import ch.brickinventoryapp.offline.accepted
 import ch.brickinventoryapp.offline.recoverAttempts
+import ch.brickinventoryapp.offline.unaccepted
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -95,7 +97,7 @@ internal class Reconcile @Inject constructor(
     override fun pending(): Flow<Int> = store.queue.pending()
 
     override fun discarded(): Flow<List<DiscardedChange>> = store.queue.discarded().map { l ->
-        l.map { DiscardedChange(it.id, it.target, it.message, it.httpCode, it.unreadable) }
+        l.map { DiscardedChange(it.id, it.target, it.message, it.httpCode, it.unreadable, it.alreadySent) }
     }
 
     override suspend fun acknowledge(v: DiscardedChange): Unit = store.queue.acknowledgeDiscarded(v.id)
@@ -118,8 +120,7 @@ internal class Reconcile @Inject constructor(
         if (id in inFlight) return@withLock false
         val area = store.area() ?: return@withLock false
         val item = outbox.all(area).firstOrNull { it.id == id } ?: return@withLock false
-        outbox.remove(id)
-        store.tags.forget(item.editing.kind, area)
+        store.unaccepted(area, item.editing.kind) { outbox.remove(id) }
         _events.tryEmit(ReconcileEvent.Sent(setOf(item.editing.kind)))
         true
     }
@@ -196,7 +197,9 @@ internal class Reconcile @Inject constructor(
     private suspend fun round(area: String, heads: List<OutboxItem>, run: RunState, affected: MutableSet<StockKind>): Boolean {
         val (old, fresh) = heads.partition { store.queue.now - it.created >= SEND_WINDOW_MS }
         for (p in old) {
-            lock.withLock { holdTooOld(area, p, affected) }
+            // Sent now, a lost first answer would make it act twice; the user decides whether it goes out as a new edit.
+            val held = HeldItem(0, p.editing, p.created, conflict = false, expired = true)
+            lock.withLock { refused(area, p, held, null, affected) }
             reportFinished(area, p.editing.kind, affected)
         }
         if (fresh.isEmpty()) return true
@@ -228,30 +231,24 @@ internal class Reconcile @Inject constructor(
         reportFinished(area, p.editing.kind, affected)
     }
 
-    /** Sent now, a lost first answer would make it act twice; the user decides whether it goes out as a new edit. */
-    private suspend fun holdTooOld(area: String, p: OutboxItem, affected: MutableSet<StockKind>) {
-        outbox.settle(area, p.id, HeldItem(0, p.editing, p.created, conflict = false, expired = true), null)
-        store.unconfirmed(area, p, affected)
-    }
-
     /** Applies the server's verdict on [p] to the outbox; true if it stays in front for a later run. */
     private suspend fun settle(area: String, p: OutboxItem, e: SendOutcome, run: RunState, affected: MutableSet<StockKind>): Boolean {
         when (e) {
             // The row is brought up to date after the lock (accepted()), since that may ask the server.
-            is SendOutcome.Accepted -> outbox.accept(area, p.id, p.followers(e.version), p.created(e.createdSet))
-            is SendOutcome.Conflict -> {
-                // Held and removed in one step, as with a discard; the reload shows the server's state.
-                outbox.settle(area, p.id, HeldItem(0, p.editing, p.created, conflict = true, server = e.server), null)
-                store.unconfirmed(area, p, affected)
+            is SendOutcome.Accepted -> store.accepted(area, p.editing.kind) {
+                outbox.accept(area, p.id, p.followers(e.version), p.created(e.createdSet))
             }
-            is SendOutcome.Rejected -> discard(area, p, e.message, e.httpCode, affected)
+            // The reload shows the server's state beside the held edit.
+            is SendOutcome.Conflict ->
+                refused(area, p, HeldItem(0, p.editing, p.created, conflict = true, server = e.server), null, affected)
+            is SendOutcome.Rejected -> discard(area, p, e, affected)
             SendOutcome.Later -> {
                 if (!run.counted) return true
                 if (p.attempts + 1 < MAX_ATTEMPTS) {
                     outbox.attemptFailed(p.id)
                     return true
                 }
-                discard(area, p, "", null, affected)
+                discard(area, p, SendOutcome.Rejected("", null), affected)
             }
         }
         return false
@@ -275,14 +272,26 @@ internal class Reconcile @Inject constructor(
         }
     }
 
-    private suspend fun discard(area: String, p: OutboxItem, message: String, code: Int?, affected: MutableSet<StockKind>) {
+    private suspend fun discard(area: String, p: OutboxItem, e: SendOutcome.Rejected, affected: MutableSet<StockKind>) {
         // Hint, held edit and removal in one step: no death in between loses the hint or sends the edit twice.
-        val hint = DiscardedItem(p.itemKey(), p.editing.target, message, code)
-        // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“.
-        val held = HeldItem(0, p.editing, p.created, conflict = false, message, code).takeIf { code == null || code in RETRYABLE }
-        outbox.settle(area, p.id, held, hint)
-        // The local list still carries the edit; reloading restores the server state.
-        store.unconfirmed(area, p, affected)
+        val hint = DiscardedItem(p.itemKey(), p.editing.target, e.message, e.httpCode, alreadySent = e.alreadySent)
+        // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“; not an edit the
+        // server has already taken, which would then count twice.
+        val mayPass = !e.alreadySent && (e.httpCode == null || e.httpCode in RETRYABLE)
+        val held = HeldItem(0, p.editing, p.created, conflict = false, e.message, e.httpCode).takeIf { mayPass }
+        refused(area, p, held, hint, affected)
+    }
+
+    /** [p] leaves the outbox untaken, in one step with its list's tags; the list, which still shows it, then reloads. */
+    private suspend fun refused(
+        area: String,
+        p: OutboxItem,
+        held: HeldItem?,
+        hint: DiscardedItem?,
+        affected: MutableSet<StockKind>,
+    ) {
+        store.unaccepted(area, p.editing.kind) { outbox.settle(area, p.id, held, hint) }
+        if (p.editing.inList) affected += p.editing.kind
     }
 
     companion object {
@@ -295,8 +304,8 @@ internal class Reconcile @Inject constructor(
         /** How long an item may go out under its first key; older ones are held. */
         val SEND_WINDOW_MS: Long = TimeUnit.HOURS.toMillis((BuildConfig.IDEMPOTENCY_KEY_EXPIRY_HOURS - SAFETY_HOURS).toLong())
 
-        /** Refusals another attempt may overcome: no right yet, a conflict other than an edit's, a lock. */
-        private val RETRYABLE = setOf(403, 409, 423)
+        /** Refusals another attempt may overcome: no right yet, an entry gone that comes back from the trash, a lock. */
+        private val RETRYABLE = setOf(403, 404, 409, 423)
 
         /** The server's limit for one batch (OutboxBatchRequest in src/contract/inventory.ts). */
         const val MAX_BATCH: Int = 50
@@ -334,8 +343,8 @@ private fun HeldItem.change(): HeldChange =
 
 /** What the edit sets, for the comparison with the server's state. */
 private fun Editing.values(): EntryValues = when (this) {
-    is Editing.EditPart -> EntryValues(change.quantity, change.unitPrice, change.condition)
-    is Editing.EditFigure -> EntryValues(change.quantity, change.unitPrice, change.condition, change.blNumber)
+    is Editing.EditPart -> EntryValues(change.quantity)
+    is Editing.EditFigure -> EntryValues(change.quantity)
     is Editing.DeletePart, is Editing.DeleteFigure, is Editing.DeleteWantedItem -> EntryValues(deleted = true)
     else -> EntryValues(quantity = kindAndAmount().second)
 }

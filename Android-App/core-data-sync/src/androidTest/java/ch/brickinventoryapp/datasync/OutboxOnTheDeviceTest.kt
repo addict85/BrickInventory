@@ -84,7 +84,7 @@ class OutboxOnTheDeviceTest {
                 listOf(ManualPartView(partNumber = "3001", colorId = 5, quantity = 3, unitPrice = Money.from(1.5), condition = Condition.NEW, version = "7")),
             )
 
-            val r = testPartsRepository(api, store).updatePart("3001", 5, 4, Money.from(2.0), Condition.NEW, null)
+            val r = testPartsRepository(api, store).updatePart("3001", 5, 4)
             assertTrue("offline, the edit is accepted", r is Outcome.Success)
             assertEquals("offline, the edit waits in the stock", 1, room.outbox.count("a").first())
 
@@ -113,7 +113,7 @@ class OutboxOnTheDeviceTest {
             val store = testOfflineStore(room.stock, room.outbox, { "a" })
             val held = Reconcile(store, room.outbox, ServerSender(api, api, store, BrickJson, testSession)).held().first()
             assertEquals("the held edit survives reopening", 1, held.size)
-            assertEquals(EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW), held.single().mine)
+            assertEquals("the step alone, without price and condition", EntryValues(quantity = 4), held.single().mine)
         }
     }
 }

@@ -11,6 +11,7 @@ import type { Language } from '../infra/errorTexts';
 import type { ProfileContext } from './context';
 import { OFFLINE_LISTS } from '../contract/offlineLists';
 import { WEB_DIR } from '../infra/appPaths';
+import { stampedAssets } from '../infra/assetStamp';
 import { withoutMissingFile } from '../infra/error';
 
 /** Everything the worker cached carries this prefix; a new version and the kill switch clear by it. */
@@ -29,13 +30,6 @@ self.addEventListener('activate', e => {
 });
 `;
 
-/** The stamped addresses of a page (href/src with ?v=), the same ones its HTML loads. */
-function shellAssets(html: string): string[] {
-  return [...new Set([...html.matchAll(/(?:href|src)="(\/[^"?#]+\?v=[^"#]+)"/g)].map(m => m[1] ?? ''))]
-    .filter(Boolean)
-    .sort();
-}
-
 /** The app's chunks as the frontend build lists them (scripts/build-frontend.js writePrecache). */
 async function appChunks(): Promise<string[]> {
   const text = await fs.promises
@@ -48,7 +42,7 @@ async function appChunks(): Promise<string[]> {
 /** The worker's text; its version follows the asset stamps and the chunks, so a deploy installs a new one. */
 function serviceWorkerScript(signedOutPage: string, chunks: string[], enabled: boolean): string {
   if (!enabled) return KILL;
-  const assets = [...shellAssets(signedOutPage), ...chunks];
+  const assets = [...stampedAssets(signedOutPage), ...chunks];
   const version = createHash('sha256').update(signedOutPage).update(chunks.join()).digest('hex').slice(0, 16);
   return `// Offline start of BrickInventory, version ${version} (src/profile/serviceWorker.ts).
 const CACHE = '${PREFIX}${version}';

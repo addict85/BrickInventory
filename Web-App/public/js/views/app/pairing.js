@@ -256,7 +256,8 @@ async function loadTls() {
     setHtml(
       target,
       // Only the administrator can set up HTTPS; the README pointer means nothing to anyone else.
-      html`<div class="hint-paragraph">${d.https ? tText('tls.without_ca') : operatorNote(tText('tls.without_https_user'), loggedInAccount?.isAdmin ? tText('tls.without_https') : null)}</div>`,
+      html`<div class="hint-paragraph">${d.https ? tText('tls.without_ca') : operatorNote(tText('tls.without_https_user'), loggedInAccount?.isAdmin ? tText('tls.without_https') : null)}</div>
+      ${d.leaf_hex ? keyToCompare(d.leaf_hex) : ''}`,
     );
     return;
   }
@@ -266,10 +267,7 @@ async function loadTls() {
     <div class="text-small">${tText('tls.subject')}: ${d.subject}<br>${tText('tls.valid_until')}: ${tokenDate(d.valid_until)}</div>
     <div class="text-small space-top-075">${tText('tls.zert_sha256')}</div>
     <code class="copy-code" id="tls-zert-sha256">${d.cert_sha256 || ''}</code>
-    <div class="text-small space-top-075">${tText('tls.check_code')}</div>
-    <code id="tls-check-code" class="check-code">${checkCode(d.fp_hex)}</code>
-    <div class="text-small space-top-075">${tText('tls.fp_sha256')}</div>
-    <code class="copy-code" id="tls-fp-hex">${d.fp_hex}</code>
+    ${keyToCompare(d.fp_hex)}
     <div class="text-small space-top-075">${tText('tls.fp_base64')}</div>
     <code class="copy-code" id="tls-fp">${d.fp}</code>
     <div class="text-small space-top-075">${tText('tls.qr_hint')}</div>
@@ -280,6 +278,13 @@ async function loadTls() {
   const code = certificateCode(d.fp_hex);
   if (qr && code) drawQr(qr, code);
 }
+
+/** What the app asks for when it meets a new key: under an own CA the root's, under a public one the server's.
+ * @param {string | undefined} hex */
+const keyToCompare = hex => html`<div class="text-small space-top-075">${tText('tls.check_code')}</div>
+    <code id="tls-check-code" class="check-code">${checkCode(hex)}</code>
+    <div class="text-small space-top-075">${tText('tls.fp_sha256')}</div>
+    <code class="copy-code" id="tls-fp-hex">${hex}</code>`;
 
 /**
  * The end of the key fingerprint the app asks to be typed (32 hex characters), in blocks of four:

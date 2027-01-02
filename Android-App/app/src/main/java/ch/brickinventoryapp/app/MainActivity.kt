@@ -90,9 +90,9 @@ class MainActivity : OnlyLauncherStart() {
     /** The app lock after a while in the background, the strict lock and the app PIN (di/ActivityModule). */
     @Inject lateinit var locks: AppLocks
 
-    /** The target of a notification, app link or shortcut; stored only by the entry activities. */
     @Inject lateinit var enrollment: EnrollmentWatch
 
+    /** The target of a notification, app link or shortcut; stored only by the entry activities. */
     @Inject lateinit var linkInbox: LinkInbox
 
     /** Lock, step guard, widget and price alerts on coming to the front and leaving it. */

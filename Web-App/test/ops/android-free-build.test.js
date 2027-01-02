@@ -7,6 +7,7 @@
  *   B  that early end also when only the keystore is missing → red “a half stored key …”
  *   C  publish.sh without the check for an APK beside an empty checksum → red “an APK without a checksum …”
  *   D  publish.sh taking the first certificate of the file (27.12.2026) → red “a release without a free build …”
+ *   E  publish.sh without the comparison of the attached file (02.01.2027) → red “a rerun with another build …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,9 +35,10 @@ function sign(t, key) {
 
 /**
  * publish.sh in a folder like Android-App; `gh` keeps what a release was created with and names its files.
- * @param {import('node:test').TestContext} t @param {{ apk?: string, sum: string }} o
+ * @param {import('node:test').TestContext} t @param {{ apk?: string, sum: string, before?: string }} o
+ *   before: the APK an earlier run attached under the same name
  */
-function publish(t, { apk, sum }) {
+function publish(t, { apk, sum, before }) {
   const dir = W.scratch(t, 'android-app-');
   const meta = path.join(dir, 'app/build/outputs/apk/release');
   fs.mkdirSync(meta, { recursive: true });
@@ -49,11 +51,16 @@ function publish(t, { apk, sum }) {
   const foss = path.join(dir, 'foss');
   fs.mkdirSync(foss);
   if (apk) fs.writeFileSync(path.join(foss, 'BrickInventory-foss-2026.12.25.1.apk'), apk);
+  if (before) {
+    fs.writeFileSync(path.join(dir, 'files'), 'BrickInventory-foss-2026.12.25.1.apk\n');
+    fs.writeFileSync(path.join(dir, 'attached'), before);
+  }
   const bin = W.fakeBin(t, {
     gh: `case "$1 $2" in
   "release view") [ -f files ] || exit 1; cat files ;;
+  "release download") cat attached ;;
   "release create") for last; do :; done; printf '%s\\n' "$@" > created
-    case "$last" in *.apk) basename "$last" > files ;; *) : > files ;; esac ;;
+    case "$last" in *.apk) basename "$last" > files; cp "$last" attached ;; *) : > files ;; esac ;;
   *) exit 9 ;;
 esac`,
   });
@@ -101,6 +108,15 @@ test('a signed free build is attached and named', t => {
   assert.equal(r.status, 0, r.log);
   assert.match(r.created, /BrickInventory-foss-2026\.12\.25\.1\.apk\n$/);
   assert.ok(r.created.includes(sha256('signed')));
+});
+
+test('a rerun with another build of the same name stops, with the same one it passes', t => {
+  const other = publish(t, { apk: 'signed', sum: sha256('signed'), before: 'signed earlier' });
+  assert.notEqual(other.status, 0);
+  assert.match(other.log, new RegExp(`has SHA-256 ${sha256('signed earlier')} instead of ${sha256('signed')}`));
+  const same = publish(t, { apk: 'signed', sum: sha256('signed'), before: 'signed' });
+  assert.equal(same.status, 0, same.log);
+  assert.equal(same.created, '', 'the release stays as it is');
 });
 
 test('an APK without a checksum or with another one is not published', t => {

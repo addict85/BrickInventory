@@ -1,0 +1,16 @@
+Counter-check F of Web-App/test/collection/csv-import-resume-db.test.js
+Breaks: a second attempt writes the wanted list again
+Red: a wanted list that was handed back
+
+diff --git a/Web-App/src/collection/wantedXmlImport.ts b/Web-App/src/collection/wantedXmlImport.ts
+--- a/Web-App/src/collection/wantedXmlImport.ts
++++ b/Web-App/src/collection/wantedXmlImport.ts
+@@ -91,7 +91,7 @@
+   run: string,
+ ): Promise<Record<string, unknown>> {
+   // Every item tops up what is there and the file has no journal: a second pass would book all of it again.
+-  if (e.write && (await k.jobTracking.wasStarted(run, uid))) failDomain('conflict', 'import_partly_written');
++  if (e.write) await k.jobTracking.wasStarted(run, uid);
+   const bar = progressBar(k, uid, e, job);
+   let writing = false;
+   try {

@@ -4,10 +4,8 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.FigureOrder
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.parts.ui.PartsFilter
@@ -58,12 +56,13 @@ internal interface PartsFilterActions {
 /** Adding, changing and deleting one part. */
 internal interface PartEditActions {
     fun addPart(entry: PartEntry)
+
+    /** The form has taken up the refused entry. */
+    fun returnedTaken()
     fun updatePart(
         partNumber: String,
         colorId: Int,
         quantity: Int,
-        unitPrice: Money?,
-        condition: Condition? = null,
         owner: Int? = null
     )
 
@@ -88,12 +87,12 @@ internal interface FiguresActions : SetItemActions {
     fun setScope(view: ScopeFilter.View, value: String)
 
     fun addMinifig(entry: FigureEntry)
+
+    /** The form has taken up the refused entry. */
+    fun returnedTaken()
     fun updateMinifig(
         figNumber: String,
         quantity: Int,
-        unitPrice: Money?,
-        blFigNumber: String? = null,
-        condition: Condition? = null,
         owner: Int? = null
     )
 

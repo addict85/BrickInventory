@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/collection/last-purchase-delete-db.test.js
+Breaks: the last purchase takes the part along without a trash entry
+Red: the last purchase of a part
+
+diff --git a/Web-App/src/collection/acquisitions.ts b/Web-App/src/collection/acquisitions.ts
+--- a/Web-App/src/collection/acquisitions.ts
++++ b/Web-App/src/collection/acquisitions.ts
+@@ -37,7 +37,7 @@
+     resolvePrice: (uid, [pn, cid], cond) => k.finances.currentPartMarketPrice(String(pn), Number(cid), uid, cond),
+     // Only the manual holding; set parts go with their set.
+     removeItem: async (t, ownerId, keys) => {
+-      const entry = await t.inventoryTrash.putInTrash('teil', ownerId, String(keys[0]), Number(keys[1]));
++      const entry = null;
+       await t.inventory.deleteManual('part', ownerId, keys);
+       return entry;
+     },

@@ -13,11 +13,14 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
 import ch.brickinventoryapp.data.session.BackgroundWorkStep
+import ch.brickinventoryapp.data.session.CleanupOrder
+import ch.brickinventoryapp.data.session.CleanupStep
 import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
 import ch.brickinventoryapp.data.session.GuestSharesStep
 import ch.brickinventoryapp.data.session.ImageCachesStep
 import ch.brickinventoryapp.data.session.NotificationsStep
+import ch.brickinventoryapp.data.session.OpenCleanup
 import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.RequestKeyStep
 import ch.brickinventoryapp.data.session.SecondFactorState
@@ -100,6 +103,7 @@ import java.io.File
  *   DevicesCleanup runs the set as given instead of sorted → red "the keys go last, in their order"
  *   STORE_KEY after TOKEN_KEY in CleanupOrder → red there ("store key new" missing)
  *   the init check removed → red "a step missing from the graph …"
+ *   C  cleanUp() without open.begin() → red "a cleanup cut off …" (nothing runs at the next start)
  * Counter-checks (not measured):
  *   GuestSharesStep removing whatever the choice → red "received shares stay unless asked" (after sign-out …)
  *   GuestSharesStep ignoring REMOVE → red "asked, the received shares go"
@@ -196,6 +200,7 @@ class LogoutCleansEverythingTest {
             AccountDataStep(AccountDataDeletion(offline)), GuestSharesStep(guestShares), BackgroundWorkStep(sessionWork),
             SessionEndStep(prefs, PasswordRequiredState(), SecondFactorState()),
         ),
+        OpenCleanup(ctx, Dispatchers.IO),
     )
 
     @After
@@ -378,9 +383,39 @@ class LogoutCleansEverythingTest {
         assertEquals("the request key goes even then", 1, requestBinding.forgotten)
     }
 
+    /** The token is gone with the first step, so nothing else would remind the app of what is left. */
+    @Test
+    fun `a cleanup cut off after the session is finished at the next start, and only once`() = runBlocking {
+        val ran = mutableListOf<String>()
+        var dies = true
+        val steps = CleanupOrder.entries.mapTo(mutableSetOf<CleanupStep>()) { place ->
+            object : CleanupStep {
+                override val order = place
+                override suspend fun run(guestShares: GuestShares) {
+                    if (dies && order == CleanupOrder.ACCOUNT_DATA) error("dead")
+                    ran += "$order:$guestShares"
+                }
+            }
+        }
+        fun started() = DevicesCleanup(steps, OpenCleanup(ctx, Dispatchers.IO))
+        started().finishOpen()
+        assertEquals("nothing is open", emptyList<String>(), ran)
+
+        assertTrue("the process dies on the way", runCatching { started().cleanUp(GuestShares.REMOVE) }.isFailure)
+        ran.clear()
+        dies = false
+        started().finishOpen()
+        assertEquals((CleanupOrder.entries - CleanupOrder.SESSION).map { "$it:REMOVE" }, ran)
+
+        ran.clear()
+        started().finishOpen()
+        assertEquals("the next account's data stays", emptyList<String>(), ran)
+    }
+
     @Test
     fun `a step missing from the graph refuses the cleanup instead of leaving its data`() {
-        val missing = runCatching { DevicesCleanup(setOf(RequestKeyStep(requestBinding), NotificationsStep(ctx))) }.exceptionOrNull()
+        val steps = setOf(RequestKeyStep(requestBinding), NotificationsStep(ctx))
+        val missing = runCatching { DevicesCleanup(steps, OpenCleanup(ctx, Dispatchers.IO)) }.exceptionOrNull()
         assertTrue("a cleanup without most steps was built: $missing", missing is IllegalArgumentException)
     }
 }

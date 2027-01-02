@@ -1,0 +1,15 @@
+Counter-check C of Web-App/test/collection/csv-import-refusals-db.test.js
+Breaks: anything becomes a wanted set
+Red: no set number, no entry
+
+diff --git a/Web-App/src/wanted/wanted.ts b/Web-App/src/wanted/wanted.ts
+--- a/Web-App/src/wanted/wanted.ts
++++ b/Web-App/src/wanted/wanted.ts
+@@ -270,7 +270,6 @@
+   journal?: ImportJournal,
+ ) {
+   const sn = normalizeSetNumber(setNumber);
+-  if (!possibleSetNumber(sn)) failDomain('invalid', 'set_number_invalid');
+   const c = await conditionOrDefault(k, condition, owner);
+   return k.transact(async t => {
+     const r = await t.wanted.markSetWanted(owner, sn, c, addedAt);

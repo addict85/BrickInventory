@@ -170,7 +170,13 @@ export const FR: Record<keyof typeof DE, string> = {
   csv_price_too_high: 'Le prix « {value} » est invraisemblablement élevé',
   csv_price_currency: 'Le prix « {value} » n’est pas dans ta monnaie {currency}',
   csv_condition_unknown: 'L’état « {value} » est inconnu ; N (neuf) et U (occasion) sont admis',
+  csv_color_invalid: 'L’ID de couleur « {value} » n’est pas un nombre',
   csv_date_invalid: 'La date « {value} » est illisible',
+  csv_date_future: 'La date « {value} » est dans le futur',
+  csv_wrong_file: 'Ce fichier correspond à un autre import : ses numéros sont dans la colonne « {column} »',
+  csv_first_column:
+    'La colonne « {column} » a été lue comme numéros ; le fichier n’a pas de ligne d’en-tête qui les nomme',
+  csv_columns_unread: 'Colonnes non lues : {columns}',
   csv_too_many_fields: 'plus de champs que la ligne d’en-tête ; un montant avec virgule doit être entre guillemets',
   import_timeout: 'Délai dépassé',
   import_quota: 'Limite de requêtes atteinte',
@@ -244,10 +250,14 @@ export const FR: Record<keyof typeof DE, string> = {
   server_busy: 'Le serveur est occupé',
   database_unreachable: 'Base de données injoignable',
   import_cancelled: 'L’import a été annulé.',
+  import_partly_written:
+    'L’import a été interrompu alors qu’une partie du fichier était déjà enregistrée. Vérifie ton stock avant de réimporter le fichier.',
   import_failed: 'L’import a échoué — voir le journal du serveur pour les détails.',
   import_still_running: 'L’import continue en arrière-plan ; la barre de progression indique son état.',
   idempotency_key_invalid: 'Idempotency-Key : 1 à 100 caractères parmi A–Z, a–z, 0–9, . _ : -',
   idempotency_key_mismatch: 'Cette Idempotency-Key appartient à une autre requête.',
+  idempotency_key_upload:
+    'Un envoi de fichier n’accepte pas d’Idempotency-Key : seules les requêtes JSON peuvent être répétées ainsi.',
   idempotency_running: 'La requête avec cette Idempotency-Key est encore en cours.',
   idempotency_not_repeatable:
     'Cette modification a déjà été envoyée ; par sécurité, son résultat n’est pas répété. Vérifie l’état actuel et relance-la si nécessaire.',

@@ -1,0 +1,25 @@
+Counter-check C of Web-App/test/parts/manual-booking-delete-db.test.js
+Breaks: the booking of a part neither locks nor waits
+Red: a part deleted while a purchase is booked
+
+diff --git a/Web-App/src/parts/manualParts.ts b/Web-App/src/parts/manualParts.ts
+--- a/Web-App/src/parts/manualParts.ts
++++ b/Web-App/src/parts/manualParts.ts
+@@ -124,7 +124,7 @@
+   const key = [partNumber, colorId];
+   return k.transact(
+     async t => {
+-      const created = !(await t.manualParts.lockedPartVersion(uid, partNumber, colorId));
++      const created = !(await t.manualParts.manualPartRow(uid, partNumber, colorId));
+       if (created) await t.inventory.manual.createRow('part', uid, key);
+       const booked = await t.inventory.bookDailyEntry('part', uid, key, purchase);
+       if (o.location) await t.storageLocations.setLocation('part', [uid], key, o.location);
+@@ -138,7 +138,7 @@
+         });
+       return created;
+     },
+-    { locks: [{ account: uid, key: inventoryKey('part', key) }], repeatAtConflict: true },
++    { repeatAtConflict: true },
+   );
+ }
+ 

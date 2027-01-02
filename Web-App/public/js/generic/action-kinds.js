@@ -210,6 +210,7 @@ export const READING_ACTIONS = new Set([
   'onScopeChange',
   'onStorageChange',
   'openAcqModal',
+  'loadAcqModal',
   'openCatModal',
   'quickAddCatalogSet',
   'openImageLightboxFromEl',

@@ -23,6 +23,47 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.8.0] - 2027-01-02
+
+### Sicherheit
+
+- **Verlangt vielleicht einen Handgriff:** Der Betrieb verweigert den Start, wenn `TRUST_PROXY` das Docker-Gateway nennt oder `METRICS_TOKEN` kürzer als 24 Zeichen ist ([UPGRADE](docs/ops/UPGRADE.de.md#gateway-und-metrik-token)).
+- Der Import der Einstellungsdatei verlangt Passwort oder Passkey ([UPGRADE](docs/ops/UPGRADE.de.md#einstellungen-import-step-up)).
+- Wer einen Freigabe-Link hat, kann von einer Adresse aus nicht mehr die Codes der eingeladenen Person aufbrauchen.
+- Jeder Rumpf einer Anfrage muss innert 10 Sekunden da sein, bis die Anmeldung feststeht, auch auf Pfaden, die es nicht gibt; die Wechselkurse der EZB entpacken sich auf höchstens 64 MiB, und eine verworfene Antwort eines fremden Servers beendet ihre Verbindung.
+- Der Gutschein-Export nennt unlesbare Karten im Antwortkopf mit ihrer Kennung statt mit einer Kartennummer.
+- Je Konto werden höchstens zwei Gutschein-Dokumente zugleich verarbeitet, und eine Datenbank, die für die Grenzen je Konto nicht antwortet, hält keine Anfragen mehr fest.
+
+### Geändert
+
+- PostgreSQL folgt dem offiziellen Tag `postgres:18-alpine` statt einem festen Digest: `docker compose pull` holt dessen Korrekturen ohne neues Release ([UPGRADE](docs/ops/UPGRADE.de.md#postgres-image)).
+
+### Entfernt
+
+- Das Image `brickinventory-postgres` wird nicht mehr gebaut. Nur eine eigene `compose.yaml` von vor 2.7.0 nutzte es noch; `check-image.sh` lehnt eine solche Datei ab und sagt, was zu tun ist ([UPGRADE](docs/ops/UPGRADE.de.md#eigenes-postgres-image)).
+
+### Behoben
+
+- Eine widerrufene oder gelöschte Freigabe verschwindet sofort aus «Deine Freigaben»; bisher blieb sie in der Liste stehen.
+- Jeder CSV-Import nennt jede abgelehnte Zeile mit dem Grund, und gescheiterte Zeilen des Set-Imports behalten ihre Werte.
+- Eine leere Liste sagt, warum sie leer ist (Katalog, Finanzen, Bauliste), und gescheiterte Seiten laden nach, sobald die Verbindung zurück ist.
+- Ohne Mailserver sagt das Formular für Freigaben das von Anfang an, statt erst beim Senden zu scheitern.
+- Die Prüfung der Einrichtung und die Dialoge lassen sich allein mit der Tastatur bedienen, und Meldungen verdecken den Titel eines Dialogs nicht mehr.
+- Die Teilelisten grosser Haushalte antworten schneller.
+- Die Android-App fragt nicht mehr auf jedem Gerät nach, wenn ein Zertifikat mit neuem Schlüssel erneuert wurde: Der Server weist ihn aus, indem er bei deinem Reverse-Proxy nachschaut (`PROXY_IP`, Port 443), ohne Einstellung. Wer TLS anderswo enden lässt, findet den Handgriff in einer Tabelle ([UPGRADE](docs/ops/UPGRADE.de.md#schluessel-behalten)).
+- Der QR-Code nennt den Schlüssel des Servers auch dort, wo der Router den öffentlichen Namen nicht wieder nach innen führt, und die Seite der App zeigt Schlüssel und Prüfcode auch unter einem öffentlichen Zertifikat.
+- Fusszeile und Link-Hinweis einer Mail kommen in der Sprache der Empfängerin oder des Empfängers.
+- Ein Gast öffnet die Einzelheiten jedes freigegebenen Sets, nicht nur der ersten Treffer.
+- Alte Namen von Einstellungen in `.env` erreichen den Server wieder, wenn Compose ihn startet.
+- Ein CSV-Import von Teilen oder Minifiguren, den ein Neustart unterbricht, macht dort weiter, wo er stand, statt die Zeilen davor ein zweites Mal zu buchen. Eine unterbrochene Merkliste (BrickLink-XML) hält an und meldet, was sie angelegt hat.
+- Der Papierkorb behält, was ein Set hatte: Anleitungen und Lagerort kommen mit ihm zurück. Er zeigt alle Einträge, seitenweise mit Gesamtzahl und Suche, statt nur die ersten. Dateien im Papierkorb zählen zum Speicherplatz.
+- Ein Set, das in ein Konto mit eigenen Anleitungen dazu verschoben wird, bringt seine mit; bisher wurden sie gelöscht. Eine hochgeladene Datei zählt auch nach dem Verschieben zum Speicherplatz.
+- Wer den letzten Kauf eines Sets, Teils oder einer Minifigur löscht, legt den ganzen Eintrag in den Papierkorb, und die Rückfrage sagt das. Bisher war er endgültig weg.
+- Eine neue Menge lässt Preis und Zustand vorhandener Käufe in Ruhe, auch wenn eine ältere App sie mitschickt; die Antwort nennt sie in `ignored`. Preis und Zustand ändert man für sich oder bei den Käufen.
+- Ein Teil oder eine Minifigur und der Kauf dazu werden zusammen gespeichert oder gar nicht, auch wenn derselbe Eintrag gerade gelöscht wird. Ein Lagerort wird nicht mehr gelöscht, während etwas hineingelegt wird.
+- CSV-Importe nennen, was sie nicht lesen können, statt zu raten: Eine unlesbare Anzahl, Farb-ID oder Setnummer und ein Kaufdatum in der Zukunft sind Fehler ihrer Zeile, eine Datei eines anderen Imports wird abgelehnt, und nicht gelesene Spalten werden aufgezählt.
+- Ein `Idempotency-Key` bei einem Datei-Upload wird abgelehnt: Eine zweite Datei unter demselben Schlüssel bekam die Antwort der ersten ([UPGRADE](docs/ops/UPGRADE.de.md#api-strenger)).
+
 ## [2.7.0] - 2027-01-01
 
 ### Geändert
@@ -526,7 +567,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/addict85/BrickInventory/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/addict85/BrickInventory/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/addict85/BrickInventory/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1

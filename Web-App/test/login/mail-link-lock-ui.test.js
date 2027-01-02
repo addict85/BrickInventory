@@ -17,7 +17,7 @@ test('the lock page says what happens and only the button sends the token', asyn
   );
   try {
     assert.ok(await waitFor(() => d.getElementById('panel-maillink')?.hidden === false), 'no mail-link panel');
-    assert.equal(d.getElementById('maillink-title').textContent, 'Das war ich nicht – Konto sperren');
+    assert.equal(d.getElementById('maillink-title').textContent, 'Das war ich nicht — Konto sperren');
     assert.match(d.getElementById('maillink-text').textContent, /Passwort vergessen/);
     assert.equal(
       calls.some(c => c.url.includes('lock-account')),

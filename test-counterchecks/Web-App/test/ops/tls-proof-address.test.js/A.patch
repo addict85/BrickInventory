@@ -1,17 +1,16 @@
-Counter-check A of Web-App/test/ops/tls-proof-address.test.js
 Breaks: the address of the former Caddy is assumed behind another proxy too
 Red: behind another proxy or without a fixed address
 
 diff --git a/Web-App/src/infra/configFields.ts b/Web-App/src/infra/configFields.ts
-index 32eb111a4..602d0eba1 100644
+index 5ce1edbf1..31f4803e1 100644
 --- a/Web-App/src/infra/configFields.ts
 +++ b/Web-App/src/infra/configFields.ts
-@@ -80,7 +80,7 @@ const addressOrOff = z.union([
- function caddyAddress(env: Environment): { host: string; port: number } | null {
-   const proxy = env.TRUST_PROXY?.trim() ?? '';
-   const direct = ['none', 'keiner'].includes(env.UPSTREAM_PROXY?.trim() ?? '');
--  return direct && net.isIP(proxy) ? { host: proxy, port: 443 } : null;
-+  return (direct || true) && net.isIP(proxy) ? { host: proxy, port: 443 } : null;
+@@ -90,7 +90,7 @@ function trustedProxy(env: Environment): ProofAddress | null {
+   if (!net.isIP(proxy)) return null;
+   const upstream = env.UPSTREAM_PROXY?.trim();
+   if (upstream === undefined) return { host: proxy, port: 443, guessed: true };
+-  return ['none', 'keiner'].includes(upstream) ? { host: proxy, port: 443 } : null;
++  return { host: proxy, port: 443 };
  }
  
  export const patchMonth = z

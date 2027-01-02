@@ -2,10 +2,11 @@
  * installing the root certificate. Until setup is complete these are only flags — no names, addresses or keys.
  * Afterwards the page only ever answers "done" and names the certificate, which is public under /ca.crt anyway. */
 import { Degradations } from '../infra/result';
+import { provenLeaf } from '../infra/ownLeaf';
 import { tlsState } from '../infra/tlsRoot';
 import type { ProfileContext } from './context';
 
-type StepId = 'database' | 'base_url' | 'https' | 'ca' | 'account' | 'source';
+type StepId = 'database' | 'base_url' | 'https' | 'ca' | 'tls_proof' | 'account' | 'source';
 interface StepState {
   id: StepId;
   ok: boolean;
@@ -84,6 +85,14 @@ async function compute(k: ProfileContext, isAdmin: boolean): Promise<SetupStatus
   steps.push({ id: 'https', ok: config.behindTls, required: false });
   // A reverse proxy with a public certificate needs no root of its own; only a named file that is not there is missing.
   if (config.caCertificate) steps.push({ id: 'ca', ok: !!ca, required: true });
+  // Under a public CA the app remembers the server's own key. Without the proof every device of every account asks
+  // about each renewed certificate; `off` is the operator's answer to that (a tunnel or a CDN in front).
+  if (config.behindTls && !config.caCertificate && !config.tlsProofOff)
+    steps.push({
+      id: 'tls_proof',
+      ok: config.tlsNextSpki.length > 0 || (await provenLeaf(config)) !== null,
+      required: false,
+    });
   const account = await degradations.orElse('accounts', k.account.accountConfigured(isAdmin), false);
   steps.push({ id: 'account', ok: account, required: true });
   steps.push({ id: 'source', ok: rebrickable, required: true });

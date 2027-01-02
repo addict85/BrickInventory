@@ -40,7 +40,7 @@ sie unter `https://<BRICK_HOST>`. Was dabei entsteht und warum:
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
    startet compose nicht. Dazu nimmt es cosign, falls installiert, sonst dessen Container-Image ([UPGRADE.md#image-digest](docs/ops/UPGRADE.de.md#image-digest)). PostgreSQL ist das
-   offizielle Image, per Digest in `compose.yaml` festgelegt. Wer selbst baut, setzt
+   offizielle Image `postgres:18-alpine`. Wer selbst baut, setzt
    `BRICK_IMAGE=brickinventory:lokal` und nimmt `docker compose up -d --build`.
 5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort in
    `keys/start-password/admin.txt` (nur für den Dienst lesbar und neben dem Datenschlüssel,
@@ -97,8 +97,8 @@ Anmeldepfaden, 16 KB und 10 Sekunden für einen Rumpf vor der Anmeldung, dazu di
 API-Antworten selbst komprimiert, kann `X-Proxy-Encodes: 1` mitschicken; die App lässt sie dann, wie sie sind. Das
 Zugriffsprotokoll führt der Proxy: Achte darauf, dass weder `Authorization` noch `Cookie` darin stehen.
 
-**Nie** das Docker-Gateway (`172.x.0.1`) oder ein ganzes Netz als `TRUST_PROXY` eintragen: Über das Gateway kommen
-auch Clients selbst herein und könnten sich jede Adresse geben. Netze über 8 Adressen (weiter als `/29`, IPv6
+**Nie** das Docker-Gateway (die erste Adresse eines Netzes, in dem von `compose.yaml` `172.28.73.1`) oder ein ganzes Netz als `TRUST_PROXY` eintragen: Über das Gateway kommen
+auch Clients selbst herein und könnten sich jede Adresse geben; der Betrieb verweigert damit den Start. Netze über 8 Adressen (weiter als `/29`, IPv6
 `/120`) gelten nur mit `PROXY_NETWORK_CONFIRMED=1`. Den Proxy auf demselben Rechner betreiben: Der Weg zwischen
 Proxy und App ist unverschlüsselt.
 
@@ -108,9 +108,10 @@ zweiter. Wer sich von einem Gerät schon angemeldet hat, wird von Fehlversuchen 
 ausgesperrt.
 
 **Zertifikat.** Mit einem öffentlichen Namen (Let's Encrypt) ist auf den Geräten nichts zu installieren. Die
-Android-App merkt sich den Schlüssel des Zertifikats; mit demselben Schlüssel erneuern, einen neuen ankündigen oder
-den Server sich mit `TLS_PROOF_ADDRESS` ausweisen lassen
-([UPGRADE.md#schluessel-behalten](docs/ops/UPGRADE.de.md#schluessel-behalten)). Mit einer eigenen
+Android-App merkt sich den Schlüssel des Zertifikats und würde auf jedem Gerät nachfragen, wenn er wechselt. Der Server
+weist einen neuen Schlüssel deshalb selbst aus, indem er bei `PROXY_IP`, Port 443, nachschaut. Endet TLS anderswo,
+`TLS_PROOF_ADDRESS` setzen (anderer Port oder andere Adresse; `off` hinter einem Tunnel oder CDN); was welcher Proxy
+braucht, steht in der Tabelle [UPGRADE.md#schluessel-behalten](docs/ops/UPGRADE.de.md#schluessel-behalten). Mit einer eigenen
 Zertifizierungsstelle das Wurzelzertifikat (nur das Zertifikat, nie den Schlüssel) nach `data/root-ca.crt` legen und
 `CA_CERTIFICATE=/app/data/root-ca.crt` setzen: Die App bietet es dann unter `https://<BRICK_HOST>/ca.crt` an, und der
 QR-Code trägt seinen Fingerabdruck ([UPGRADE.md#wurzelzertifikat](docs/ops/UPGRADE.de.md#wurzelzertifikat)). Einer
@@ -136,7 +137,7 @@ mit ihr nennt jeder Start die Ausnahme im Protokoll (UPGRADE.md#schutz-aus).
 Wer zusätzlich HSTS abschaltet (`HSTS_MAX_AGE=0`), nennt auch `HSTS_MAX_AGE`.
 Passwort, Sitzung und App-Token gehen dann lesbar durchs Netz; Passkeys gibt es
 dann nicht. Browser erreichen den Server dann nur unter dem Namen aus
-`APP_BASE_URL` (oder `localhost`); ein anderer Name oder die blosse IP-Adresse
+`APP_BASE_URL`, unter `localhost` oder einer IP-Adresse; ein anderer Name
 bekommt 421 (UPGRADE.md#startpruefungen).
 
 ### Pfade anpassen
@@ -207,7 +208,8 @@ Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
 Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa
 `docker compose up --scale app=2` hinter einem Lastverteiler): Anfragebudget,
 PDF-Tickets und Anmeldebremsen zählen in PostgreSQL, Zwischenspeicher leeren
-sich über `LISTEN/NOTIFY` in allen Prozessen (UPGRADE.md#mehrere-web-prozesse).
+sich über `LISTEN/NOTIFY` in allen Prozessen; nur die Grenzen von 120 und 3000 Anfragen je Minute und Adresse zählen
+je Prozess (UPGRADE.md#mehrere-web-prozesse).
 
 ### Metriken und Protokoll
 Jeder Prozess zählt im Prometheus-Textformat: HTTP-Antworten je Routenmuster
@@ -499,9 +501,9 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 
 | Variable | Wirkung |
 |---|---|
-| `APP_BASE_URL` | Die Adresse, unter der der Server von **aussen** erreichbar ist (z. B. `https://lego.example.org`). Sie steckt in den Links der E-Mails und im **QR-Code zur Verknüpfung der App**. Ohne sie gehen **keine Links per Mail** hinaus (die Adresse wird nie aus dem Host-Header abgeleitet — ein gefälschter bekäme sonst den Reset-Link), Passwort-vergessen antwortet 503; der QR-Code wird **gar nicht erst erzeugt** — er trüge sonst die Adresse aus der Browserzeile, und die App fände den Server ausserhalb des Heimnetzes nie wieder. Ist sie gesetzt, antwortet die App nur unter diesem Namen (sonst 421; frei bleiben `localhost`, App-Token, `/ca.crt` und die Gesundheitspfade). |
+| `APP_BASE_URL` | Die Adresse, unter der der Server von **aussen** erreichbar ist (z. B. `https://lego.example.org`). Sie steckt in den Links der E-Mails und im **QR-Code zur Verknüpfung der App**. Ohne sie gehen **keine Links per Mail** hinaus (die Adresse wird nie aus dem Host-Header abgeleitet — ein gefälschter bekäme sonst den Reset-Link), Passwort-vergessen antwortet 503; der QR-Code wird **gar nicht erst erzeugt** — er trüge sonst die Adresse aus der Browserzeile, und die App fände den Server ausserhalb des Heimnetzes nie wieder. Ist sie gesetzt, antwortet die App nur unter diesem Namen (sonst 421; frei bleiben `localhost`, IP-Adressen, App-Token, `/ca.crt` und die Gesundheitspfade). |
 | `ROLE_COMBINED_CONFIRMED` | Nur `1`: erlaubt im Betrieb einen Prozess mit `ROLE=both` (auch ohne `ROLE`), der Anfragen und Hintergrundarbeit zugleich übernimmt; ohne sie verweigert der Start mit `[start] ROLE=both`. `compose.yaml` trennt `web` und `jobs` und braucht sie nicht. |
-| `SERVICE_WORKER` | Vorgabe `1`: Die installierte Web-App startet ohne Netz aus einer Kopie der Startseite (Service Worker `/sw.js`: Startseite und gestempelte Dateien; dazu die Listen der Sammlung Network-first als Kopie, damit eine offene App sie offline weiter zeigt — nie Tokens, Gutscheine, Einstellungen, Konten, Freigaben oder Bilder; die Kopie verschwindet bei jeder An- und Abmeldung). `0` ist der Notschalter: `/sw.js` liefert dann einen Worker, der seinen Speicher leert und sich abmeldet, und die Seite meldet einen installierten ab. |
+| `SERVICE_WORKER` | Vorgabe `1`: Die installierte Web-App startet ohne Netz aus einer Kopie der Startseite (Service Worker `/sw.js`: Startseite und gestempelte Dateien; dazu die Listen der Sammlung Network-first als Kopie, damit eine offene App sie offline weiter zeigt — nie Tokens, Gutscheine, Einstellungen, Konten, Freigaben oder Bilder; die Gastseite einer Freigabe hat einen eigenen Worker `/share-sw.js`, der nur die leere Seite behält; die Kopie verschwindet bei jeder An- und Abmeldung). `0` ist der Notschalter: `/sw.js` liefert dann einen Worker, der seinen Speicher leert und sich abmeldet, und die Seite meldet einen installierten ab. |
 | `APP_BASE_URL_MISSING_OK` | Nur `1`: Im Betrieb (`NODE_ENV=production`) startet der Web-Prozess ohne `APP_BASE_URL` sonst nicht, weil der Host-Filter fehlte. `compose.yaml` setzt `APP_BASE_URL` immer. |
 | `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt `PROXY_IP`, die feste Adresse deines Reverse-Proxys (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1`. `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |
 | `UPLOAD_QUOTA_MB` | Wie viel Platz eigene Anleitungen (PDF/JPG/PNG) und Gutschein-PDFs zusammen je Konto belegen dürfen, in MB (Vorgabe `2048`). Der Inhalt jeder Datei wird geprüft; eine Datei, deren Inhalt nicht zum Typ passt, wird abgewiesen. |

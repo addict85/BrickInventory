@@ -1,6 +1,6 @@
 import { createJobs } from '../src/jobQueue';
 import { dbConfigFromEnvironment, createDb, type Database, type DbInterface } from '../db/database';
-import { createSets } from '../src/sets';
+import { createSets, restoreInstructions } from '../src/sets';
 import { createHousehold } from '../src/household';
 import { createMail } from '../src/mail';
 import { createIdempotency } from '../src/idempotency';
@@ -132,7 +132,7 @@ function buildHoldings(basis: Basis, lower: ReturnType<typeof buildCatalog>, sho
   const readModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
   const finances = createFinances({ ...basis, ...lower, readModel }, show);
   const inventory = createInventory(
-    { ...basis, ...lower, ...finances, readContract: { ...inventoryRead, ...setsRead } },
+    { ...basis, ...lower, ...finances, readContract: { ...inventoryRead, ...setsRead }, restoreInstructions },
     show,
   );
   const holdings = { ...lower, ...finances, ...inventory };

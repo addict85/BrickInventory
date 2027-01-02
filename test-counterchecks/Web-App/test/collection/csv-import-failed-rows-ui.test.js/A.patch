@@ -1,0 +1,16 @@
+Breaks: a failed row of the set import no longer carries what the file said about it
+Red: the corrected file keeps quantity, price, condition, date and missing parts
+
+diff --git a/Web-App/src/sets/csvImport/csvImportRun.ts b/Web-App/src/sets/csvImport/csvImportRun.ts
+index 79e97c43b..eb6b2ead7 100644
+--- a/Web-App/src/sets/csvImport/csvImportRun.ts
++++ b/Web-App/src/sets/csvImport/csvImportRun.ts
+@@ -38,7 +38,7 @@ type CsvRow = CsvPayload['rows'][number];
+ async function importRow(k: SetsContext, entry: CsvRow, userId: number, run: string): Promise<ImportResult> {
+   const where = entry.row ? { row: entry.row } : {};
+   // Only a failed row carries what the file said: it is the one to be corrected and read in again.
+-  const source = entry.source ? { source: entry.source } : {};
++  const source = entry.source ? {} : {};
+   if (entry.error) {
+     const { code, vars } = entry.error;
+     return {

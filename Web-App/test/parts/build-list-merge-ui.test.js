@@ -19,11 +19,13 @@
  *   G  in resolveMinifigs() the whole-figure fallback removed → red: “a figure without parts list …”
  *   H  in plExportPdf() the `!startResp.ok` check removed → red: “a refused or unnamed PDF job is reported”
  *   I  plAddSet() without the empty-field check → red: “an empty field says what to enter”
+ *   L  (02.01.2027) plAddSetParts() answering 'error' for every failure → red: “an empty list names its cause …”
+ *   M  (02.01.2027) loadFailed() without clearing pl-status → red: “a set opened without connection …”
  *   K  in plExportBricklink() the toast without the `exportable.length` check → red: “only parts without …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
+const { openUi, switchTab, waitFor, tick, SIGNED_IN } = require('../helpers/ui');
 
 const text = (/** @type {Element | null} */ el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const part = (/** @type {string} */ number, /** @type {object} */ o = {}) => ({
@@ -112,6 +114,60 @@ test('a set whose lists cannot be read is counted as an error', async () => {
       await waitFor(() => /konnte nicht geladen werden/.test(text(o.d.getElementById('pl-result'))), 3000),
       text(o.d.getElementById('pl-result')),
     );
+  } finally {
+    o.w.close();
+  }
+});
+
+test('an empty list names its cause and the way out', async () => {
+  const offline = () => {
+    throw new TypeError('Failed to fetch');
+  };
+  const noKey = {
+    success: true,
+    parts: /** @type {unknown[]} */ ([]),
+    source: 'quelle_gestoert',
+    error: 'no key',
+    code: 'rebrickable_key_missing',
+  };
+  const member = {
+    '/v2/auth/me': { ...SIGNED_IN['/v2/auth/me'], user: { ...SIGNED_IN['/v2/auth/me'].user, is_admin: false } },
+  };
+  /** @type {[string, Record<string, unknown>, RegExp, string | undefined][]} */
+  const cases = [
+    ['no key, administrator', { '/v2/sets/10296-1/parts-list': noKey }, /kein Rebrickable-Schlüssel/, 'openRbHint'],
+    ['no key, member', { '/v2/sets/10296-1/parts-list': noKey, ...member }, /Bitte den Administrator/, undefined],
+    ['offline', { '/v2/sets/10296-1/parts-list': offline }, /Keine Verbindung zum Server/, 'plGenerate'],
+    ['server error', {}, /Rebrickable gerade nicht antwortet/, 'plGenerate'],
+  ];
+  for (const [name, extra, reason, way] of cases) {
+    const o = await list(extra);
+    try {
+      await add(o, '10296');
+      const result = o.d.getElementById('pl-result');
+      assert.match(text(result), reason, name);
+      assert.equal(result.querySelector('button')?.dataset.click, way, name);
+      // What the page loads by itself once the connection is back (connection.js).
+      assert.equal(!!result.querySelector('.error-state [data-reading]'), name === 'offline', name);
+    } finally {
+      o.w.close();
+    }
+  }
+});
+
+test('a set opened without connection says so and no longer claims to load', async () => {
+  const o = await openUi(
+    answers({
+      '/v2/sets/10294-1/missing-parts': () => {
+        throw new TypeError('Failed to fetch');
+      },
+    }),
+    { url: 'http://localhost/#/bauliste?set=10294-1' },
+  );
+  try {
+    const result = () => text(o.d.getElementById('pl-result'));
+    assert.ok(await waitFor(() => /Keine Verbindung zum Server/.test(result())), result());
+    assert.equal(text(o.d.getElementById('pl-status')), '');
   } finally {
     o.w.close();
   }

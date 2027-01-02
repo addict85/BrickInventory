@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import ch.brickinventoryapp.collection.ui.dialogs.BarcodeResultRoute
 import ch.brickinventoryapp.collection.ui.dialogs.SetCheckRoute
+import ch.brickinventoryapp.collection.ui.screens.RefusedEntryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.EntryRequest
@@ -87,6 +88,7 @@ public fun setEntry(
 ): (EntryRequest) -> Unit {
     val entryVm: EntryViewModel = hiltViewModel(entry)
     EntryFrameRoute(entry, entryVm, images, addresses, onPresent = onPresent)
+    RefusedEntryRoute(entryVm, images)
     return entryVm::addSet
 }
 

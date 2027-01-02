@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/csv-import-resume-db.test.js
+Breaks: the import of parts does not skip the rows written before
+Red: parts: every row is booked once
+
+diff --git a/Web-App/src/parts/manualParts.ts b/Web-App/src/parts/manualParts.ts
+--- a/Web-App/src/parts/manualParts.ts
++++ b/Web-App/src/parts/manualParts.ts
+@@ -407,7 +407,7 @@
+       csvFirst(row, 'part_number', 'Teilenummer', 'part_num') || Object.values(row)[0] || '',
+     ).trim();
+     if (!partNumber) continue;
+-    const written = run?.written.get(i);
++    const written = run?.written.get(-1 - i);
+     if (written !== undefined) {
+       results.push({ part_number: partNumber, action: written ? 'added' : 'updated' });
+       continue;

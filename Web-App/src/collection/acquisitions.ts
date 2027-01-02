@@ -15,8 +15,9 @@ interface Kind {
   notFound: ErrorCode;
   /** In this row's condition, if the price is cleared. */
   resolvePrice: (uid: number, keys: Keys, cond: string | null) => Promise<number | null>;
-  /** Inside the transaction: `t` is its context. */
-  cleanupWhenEmpty: (t: CollectionContext, ownerId: number, keys: Keys) => Promise<unknown>;
+  /** The whole item goes, through the trash like its explicit deletion. Inside the transaction: `t` is its
+   * context. @returns the trash entry, or null if there was no item */
+  removeItem: (t: CollectionContext, ownerId: number, keys: Keys) => Promise<number | null>;
 }
 
 const kinds = (k: CollectionContext): Record<AcquisitionKind, Kind> => ({
@@ -25,13 +26,21 @@ const kinds = (k: CollectionContext): Record<AcquisitionKind, Kind> => ({
     resolvePrice: (uid, [sn], cond) => k.finances.currentMarketPrice(String(sn), uid, cond || null),
     // Same as explicit deletion: the set's parts and minifigs would otherwise
     // sit in the parts/minifigs list and finance totals without a set.
-    cleanupWhenEmpty: (t, ownerId, [sn]) => t.sets.deleteSetRows([ownerId], String(sn)),
+    removeItem: async (t, ownerId, [sn]) => {
+      const entry = await t.inventoryTrash.putInTrash('set', ownerId, String(sn));
+      await t.sets.deleteSetRows([ownerId], String(sn));
+      return entry;
+    },
   },
   part: {
     notFound: 'not_found',
     resolvePrice: (uid, [pn, cid], cond) => k.finances.currentPartMarketPrice(String(pn), Number(cid), uid, cond),
     // Only the manual holding; set parts go with their set.
-    cleanupWhenEmpty: (t, ownerId, keys) => t.inventory.deleteManual('part', ownerId, keys),
+    removeItem: async (t, ownerId, keys) => {
+      const entry = await t.inventoryTrash.putInTrash('teil', ownerId, String(keys[0]), Number(keys[1]));
+      await t.inventory.deleteManual('part', ownerId, keys);
+      return entry;
+    },
   },
   fig: {
     notFound: 'not_found',
@@ -42,13 +51,19 @@ const kinds = (k: CollectionContext): Record<AcquisitionKind, Kind> => ({
         await k.bricklink.blFetchNumber('fig', String(fn), uid),
         cond,
       ),
-    cleanupWhenEmpty: (t, ownerId, keys) => t.inventory.deleteManual('fig', ownerId, keys),
+    removeItem: async (t, ownerId, keys) => {
+      // German on purpose: stored trash kind, read by the released app
+      const entry = await t.inventoryTrash.putInTrash('figur', ownerId, String(keys[0]));
+      await t.inventory.deleteManual('fig', ownerId, keys);
+      return entry;
+    },
   },
 });
 
 interface Row {
   id: number;
   user_id: number;
+  quantity: number;
   condition: string | null;
   price: number | null;
   price_estimated: boolean;
@@ -61,8 +76,8 @@ async function currentEntry(k: CollectionContext, kind: AcquisitionKind, uid: nu
   return k.inventory.acquisition.inWriteScope(kind, id, await k.household.writeScope(uid), keys);
 }
 
-/** 0 "empty" and null "no row" are cleaned up; a read error propagates, a fallback would hide the
- * cause inside the transaction (every command after is lost then, 25P02). */
+/** null: no row. A read error propagates, a fallback would hide the cause inside the transaction (every
+ * command after is lost then, 25P02). */
 function holdingQuantity(
   t: CollectionContext,
   kind: AcquisitionKind,
@@ -71,7 +86,6 @@ function holdingQuantity(
 ): Promise<number | null> {
   return kind === 'set' ? quantityForSet(ownerId, String(keys[0]), t.db) : positionQuantity(kind, ownerId, keys, t.db);
 }
-const isEmpty = (q: number | null) => q === null || q <= 0;
 
 /** Write scope: a sub-account must not write backwards. */
 async function rowInWriteScope(
@@ -156,7 +170,6 @@ type Tx = Parameters<Parameters<CollectionContext['transact']>[0]>[0];
 
 async function changeInTransaction(
   t: Tx,
-  a: Kind,
   kind: AcquisitionKind,
   at: { uid: number; id: number; keys: Keys },
   body: Change,
@@ -176,13 +189,13 @@ async function changeInTransaction(
   if (newDate || price || hasCondition)
     await refuseDateClash(t, kind, { ownerId, keys, id, acq }, { newDate, price, targetCondition, targetEstimated });
   const hasQuantity = quantity !== undefined && quantity !== null;
+  // At least one: an item only goes by being deleted, which passes through the trash.
   await t.inventory.acquisition.change(kind, id, wids, {
     ...(hasQuantity ? { quantity: inventoryQuantity(quantity, 1) } : {}),
     ...(price ? { price: { value: price.value, estimated: targetEstimated } } : {}),
     ...(hasCondition ? { condition: targetCondition } : {}),
     ...(newDate ? { date: newDate } : {}),
   });
-  if (hasQuantity && isEmpty(await holdingQuantity(t, kind, ownerId, keys))) await a.cleanupWhenEmpty(t, ownerId, keys);
 }
 
 type AcquisitionRow = Awaited<ReturnType<typeof rowInWriteScope>>;
@@ -219,7 +232,6 @@ export async function changeAcquisition(
   keys: Keys,
   body: Change,
 ) {
-  const a = kinds(k)[kind];
   const rawPrice = body[priceColumn(kind)];
   const ownerReq = body.owner_user_id;
   if (ownerReq !== undefined && ownerReq !== null && ownerReq !== '') return moveToOwner(k, kind, uid, id, keys, body);
@@ -228,13 +240,14 @@ export async function changeAcquisition(
   const degradations = new Degradations();
   const price = rawPrice !== undefined ? await incomingPrice(k, kind, at, body, degradations) : undefined;
   const owner = (await currentEntry(k, kind, uid, id, keys))?.user_id ?? uid;
-  await k.transact(t => changeInTransaction(t, a, kind, at, body, price), {
+  await k.transact(t => changeInTransaction(t, kind, at, body, price), {
     locks: [{ account: owner, key: inventoryKey(kind, keys) }],
   });
   return response(k, kind, uid, keys, { ...degradations.detail() });
 }
 
-/** If nothing is left afterwards, the holding row goes with it. */
+/** With its last purchase the whole item goes, as if it had been deleted: through the trash, so that the
+ * storage location, the missing parts and the uploaded instructions come back with an undo. */
 export async function deleteAcquisition(
   k: CollectionContext,
   kind: AcquisitionKind,
@@ -244,18 +257,18 @@ export async function deleteAcquisition(
 ) {
   const a = kinds(k)[kind];
   const owner = (await currentEntry(k, kind, uid, id, keys))?.user_id ?? uid;
-  const quantity = await k.transact(
+  const { left, trash } = await k.transact(
     async t => {
       const acq = await rowInWriteScope(t, kind, await t.household.writeScope(uid), id, keys);
       const ownerId = Number(acq.user_id);
+      const left = ((await holdingQuantity(t, kind, ownerId, keys)) ?? 0) - Number(acq.quantity);
+      if (left <= 0) return { left: 0, trash: await a.removeItem(t, ownerId, keys) };
       await t.inventory.acquisition.remove(kind, id, ownerId);
-      const q = await holdingQuantity(t, kind, ownerId, keys);
-      if (isEmpty(q)) await a.cleanupWhenEmpty(t, ownerId, keys);
-      return q;
+      return { left, trash: null };
     },
     { locks: [{ account: owner, key: inventoryKey(kind, keys) }] },
   );
-  return response(k, kind, uid, keys, { new_quantity: quantity ?? 0 });
+  return response(k, kind, uid, keys, { new_quantity: left, ...(trash === null ? {} : { trash: [trash] }) });
 }
 
 export async function setAcquisitionsForSet(k: CollectionContext, scope: Viewer | number[], setNumber: string) {

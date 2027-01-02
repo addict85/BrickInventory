@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/collection/csv-import-resume-db.test.js
+Breaks: the import of figures does not skip the rows written before
+Red: minifigs: every row is booked once
+
+diff --git a/Web-App/src/minifigs/manualMinifigs.ts b/Web-App/src/minifigs/manualMinifigs.ts
+--- a/Web-App/src/minifigs/manualMinifigs.ts
++++ b/Web-App/src/minifigs/manualMinifigs.ts
+@@ -329,7 +329,7 @@
+     run?.checkpoint();
+     const figNumber = String(csvFirst(row, 'fig_number', 'Nummer', 'fig_num') || Object.values(row)[0] || '').trim();
+     if (!figNumber) continue;
+-    const written = run?.written.get(i);
++    const written = run?.written.get(-1 - i);
+     if (written !== undefined) {
+       results.push({ fig_number: figNumber, action: written ? 'added' : 'updated' });
+       continue;

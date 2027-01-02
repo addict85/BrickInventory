@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/collection/csv-import-resume-db.test.js
+Breaks: the wanted list does not stop when the process ends
+Red: a wanted list stops at the restart
+
+diff --git a/Web-App/src/wanted/wantedList.ts b/Web-App/src/wanted/wantedList.ts
+--- a/Web-App/src/wanted/wantedList.ts
++++ b/Web-App/src/wanted/wantedList.ts
+@@ -144,7 +144,7 @@
+ 
+   for (const a of up) {
+     // The tick counts over ALL items, otherwise it would depend on how many were resolvable.
+-    if (opt.stopping?.() || (await cancelledAt(opt, seq))) {
++    if ((await cancelledAt(opt, seq))) {
+       report.aborted = true;
+       break;
+     }

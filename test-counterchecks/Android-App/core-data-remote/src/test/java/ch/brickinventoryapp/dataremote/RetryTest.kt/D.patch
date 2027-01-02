@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/RetryTest.kt
+Breaks: a page waits three times for a server that keeps silent
+Red: a server that kept silent
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/NetworkState.kt
+@@ -47,7 +47,7 @@
+             var pause = firstPause
+             repeat(attempts - 1) {
+                 val r = call()
+-                if (r !is Outcome.Failure || !r.transient || r == Outcome.Failure.Timeout || network() == Kind.NO_NETWORK) return r
++                if (r !is Outcome.Failure || !r.transient || network() == Kind.NO_NETWORK) return r
+                 wait(pause)
+                 pause = (pause * 2).coerceAtMost(HIGHEST_PAUSE_MS)
+             }

@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Einrichtung prüfen',
   'es.intro': 'Diese Seite prüft, was für den Betrieb noch fehlt. Sie zeigt keine Konten und keine Schlüssel.',
-  'es.loading': 'Wird geprüft …',
+  'es.loading': 'Wird geprüft…',
   'es.error': 'Der Stand liess sich nicht abrufen. Bitte die Adresse des Servers prüfen.',
   'es.done': 'Die Einrichtung ist abgeschlossen.',
   'es.open': 'Die Einrichtung ist noch nicht abgeschlossen — offene Punkte sind rot.',
@@ -16,6 +16,7 @@ export default {
   'es.step.basis_url': 'APP_BASE_URL gesetzt',
   'es.step.https': 'Über HTTPS erreichbar',
   'es.step.ca': 'Wurzelzertifikat vorhanden',
+  'es.step.tls_proof': 'Zertifikatswechsel ohne Rückfrage der App',
   'es.step.account': 'Konto angelegt, Startpasswort ersetzt',
   'es.step.account_exists': 'Konto angelegt',
   'es.step.source': 'Rebrickable-Schlüssel hinterlegt',
@@ -24,6 +25,8 @@ export default {
   'es.hint.https': 'Ohne TLS reisen Passwörter im Klartext. Stelle einen Reverse-Proxy mit HTTPS vor die App.',
   'es.hint.ca':
     'In CA_CERTIFICATE steht ein Pfad, aber dort liegt kein lesbares Zertifikat. Lege das Wurzelzertifikat deiner eigenen Zertifizierungsstelle dorthin.',
+  'es.hint.tls_proof':
+    'Der Server sieht an der Adresse des Reverse-Proxys kein gültiges Zertifikat für APP_BASE_URL. Ohne diesen Nachweis fragt die App auf jedem Gerät nach, sobald das Zertifikat mit neuem Schlüssel erneuert wird. Abhilfe: TLS_PROOF_ADDRESS in .env, bei Tunnel oder CDN «off».',
   'es.hint.account':
     'Der erste Administrator entsteht beim Start; sein Passwort steht einmalig in keys/start-password/admin.txt und muss ersetzt werden.',
   'es.hint.source': 'Ohne Rebrickable-Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.',
@@ -78,7 +81,7 @@ export default {
   'setup.rb_hint':
     'Rebrickable liefert Sets, Teile und Bilder. Ohne diesen Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.',
   'setup.bl_hint':
-    'BrickLink liefert die Marktpreise für Finanzen und Preisalarme. Dafür braucht es vier Werte aus dem API-Zugang.',
+    'BrickLink liefert die Marktpreise für Finanzen und Preisalarme. Dafür braucht es vier Werte aus dem API-Zugang. Lieber Brick Owl? Dafür reicht ein Schlüssel: Lass die Felder leer und wähle den Preisdienst später unter Mehr → Server-Verwaltung.',
   'setup.bs_hint': 'Brickset liefert die Bauanleitungen.',
   'setup.check': 'Schlüssel prüfen',
   'setup.check_bl': 'Zugang prüfen',

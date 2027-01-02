@@ -44,6 +44,7 @@ test('syncStatic copies public/ once and keeps built files', t => {
     'js/app.bundle.js',
     'js/chunks/admin-ABC123.js',
     'js/precache.json',
+    'js/share-precache.json',
     'js/preload.json',
     'styles.css.br',
     'styles.css',

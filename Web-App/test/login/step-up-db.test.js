@@ -80,9 +80,11 @@ const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/trash/:id', 'DELE
 const SHARES = ['POST /api/v2/shares', 'POST /api/v2/shares/:id/extend'];
 /** Marked `stepUp` too, switching needs a passkey first: test/login/passkey-only-db.test.js. */
 const PASSKEY_ONLY = ['PUT /api/v2/auth/passkey-only'];
-/** Marked `stepUp` too, with a window in the admin's session: test/account/admin-step-up-db.test.js. */
+/** Marked `stepUp` too, with a window in the admin's session: test/account/admin-step-up-db.test.js; the import of the
+ * settings file, a form: test/security/step-protection-db.test.js. */
 const ADMIN = [
   'POST /api/v2/settings',
+  'POST /api/v2/settings/import',
   'POST /api/v2/auth/users',
   'PUT /api/v2/auth/users/:id/admin',
   'PUT /api/v2/auth/users/:id/active',

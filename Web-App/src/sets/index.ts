@@ -11,3 +11,4 @@ export type {
 } from './area';
 export { INSTRUCTION_ROOT } from './instructions';
 export { SetCsvPayload } from './csvImport';
+export { restoreInstructions } from './repository/setDetail';

@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/collection/trash-complete-db.test.js
+Breaks: "delete everything" deletes the sets by account instead of by entry
+Red: a set recorded during 'delete everything' stays
+
+diff --git a/Web-App/src/inventory/repository/trash.ts b/Web-App/src/inventory/repository/trash.ts
+--- a/Web-App/src/inventory/repository/trash.ts
++++ b/Web-App/src/inventory/repository/trash.ts
+@@ -299,7 +299,7 @@
+ const DELETE_ALL: Record<TrashKind, string[]> = {
+   set: ['parts', 'minifigs', 'set_acquisitions', 'sets'].map(
+     table => `DELETE FROM ${table} x USING trash t
+-      WHERE t.id = ANY($2) AND t.user_id = $1 AND x.user_id = $1 AND x.set_number = t.number`,
++      WHERE t.user_id = $1 AND x.user_id = $1 AND cardinality($2::int[]) >= 0`,
+   ),
+   teil: [
+     `DELETE FROM part_acquisitions x USING trash t

@@ -25,7 +25,7 @@
  *   J  view guest_read.part_acquisitions without rows (migration 0157) → red: “parts, minifigs and the
  *      wanted list …” (the part counts without its acquisitions)
  *   I  in src/shares/owner.ts listShares() without dropEnded() → red: “revoking ends the guest at
- *      once, so does expiry” (the ended share stays)
+ *      once, so does expiry” (the row of the ended share stays)
  *   K  (13.12.2026) in routes/api/shareGuest.ts the plain secret as cookie value → red: “the guest
  *      cookie carries the secret encrypted …” (the cookie holds the plain secret)
  *   L  in src/shares/http/guestGuard.ts guestCredential() falling back to the plain cookie value →
@@ -71,6 +71,9 @@
  *      shows the price)
  *   AI (26.12.2026) share_session_open() opening without comparing the link's hash → red: “a new link also ends a
  *      confirmation still running”
+ *   AJ (02.01.2027) CONFIRM_PER_SHARE_AND_ADDRESS not counted in confirmShare() → red: “codes per share are limited …”
+ *   AK (02.01.2027) OPEN_PER_SHARE_AND_ADDRESS not counted in openShare() → red: the same test
+ *   AL (2.1.2027) sharesOf() listing revoked shares too → red: “revoking ends the guest at once, so does expiry”
  *
  * Counter-checks (planned, verify in test phase):
  *   AE insertShare() stores s.email instead of the sealed value → red: “the share row holds the guest's
@@ -157,6 +160,8 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
 
   const ownerSrv = testServer(_req, { session: { userId: ownerId }, t });
   const guestSrv = testServer(_req, { t });
+  // Lets a test speak from another address.
+  guestSrv.app.set('trust proxy', true);
   /** @param {string} base @param {string} method @param {string} url @param {unknown} body */
   const call = async (base, method, url, body, headers = {}) => {
     const r = await fetch(`${base}${url}`, {
@@ -478,6 +483,9 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
   await t.test('revoking ends the guest at once, so does expiry; ended shares go', async () => {
     const g = await shareAndConfirm(`gast5_${P}@example.org`, ['sets']);
     assert.equal((await asOwner('POST', `/api/v2/shares/${g.id}/revoke`, {})).body.share.status, 'revoked');
+    const listed = async () =>
+      (await asOwner('GET', '/api/v2/shares')).body.shares.map((/** @type {{ id: unknown }} */ s) => s.id);
+    assert.ok(!(await listed()).includes(g.id), 'a revoked share is still in the list of the owner');
     const r = await asGuest('GET', '/api/v2/share/sets', undefined, g.auth);
     assert.ok([401, 410].includes(r.status), `after revoking ${r.status}`);
     const again = await asGuest('POST', '/api/v2/share/open', { token: g.token });
@@ -492,9 +500,28 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     assert.equal((await asGuest('GET', '/api/v2/share/sets', undefined, h.auth)).status, 200);
     // 90 days after its end a share goes, with its address and log.
     await db.run(`UPDATE shares SET revoked_at = now() - interval '91 days' WHERE id = $1`, [g.id]);
-    const ids = (await asOwner('GET', '/api/v2/shares')).body.shares.map((/** @type {{ id: unknown }} */ s) => s.id);
-    assert.ok(!ids.includes(g.id) && ids.includes(h.id), 'the ended share stays');
+    assert.ok((await listed()).includes(h.id), 'an extended share stays in the list');
     assert.equal((await db.get('SELECT count(*)::int AS n FROM shares WHERE id = $1', [g.id])).n, 0);
+  });
+
+  await t.test('whoever has only the link cannot keep the invited person out', async () => {
+    const email = `gast41_${P}@example.org`;
+    await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views: ['sets'] });
+    const token = tokenFor(email);
+    const stranger = { 'x-forwarded-for': '198.51.100.9' };
+    const invited = { 'x-forwarded-for': '198.51.100.20' };
+    // Every code and every try one address can get, around each code the guest asks for.
+    const spoil = async () => {
+      for (let i = 0; i < 12; i++) await asGuest('POST', '/api/v2/share/open', { token }, stranger);
+      for (let i = 0; i < 12; i++)
+        await asGuest('POST', '/api/v2/share/confirm', { token, code: '00000000' }, stranger);
+    };
+    await spoil();
+    const opened = await asGuest('POST', '/api/v2/share/open', { token }, invited);
+    assert.equal(opened.status, 200, 'a code is left for the guest');
+    await spoil();
+    const r = await asGuest('POST', '/api/v2/share/confirm', { token, code: codeFor(email) }, invited);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
   });
 
   await t.test('a new link also ends a confirmation still running', async () => {
@@ -529,17 +556,26 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const email = `gast7_${P}@example.org`;
     await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views: ['sets'] });
     const token = tokenFor(email);
-    for (let i = 0; i < 5; i++)
+    for (let i = 0; i < 3; i++)
       assert.equal((await asGuest('POST', '/api/v2/share/open', { token })).status, 200, `request ${i + 1}`);
-    const sixth = await asGuest('POST', '/api/v2/share/open', { token });
-    assert.equal(sixth.status, 429);
+    assert.equal((await asGuest('POST', '/api/v2/share/open', { token })).status, 429, 'one address has three');
+    const from = async (/** @type {string} */ ip) =>
+      (await asGuest('POST', '/api/v2/share/open', { token }, { 'x-forwarded-for': ip })).status;
+    assert.deepEqual(
+      [await from('198.51.100.1'), await from('198.51.100.2'), await from('198.51.100.3')],
+      [200, 200, 429],
+    );
     const code = codeFor(email);
     const wrong = code === '00000000' ? '11111111' : '00000000';
+    /** @param {string} given @param {string} ip */
+    const tryCode = (given, ip) =>
+      asGuest('POST', '/api/v2/share/confirm', { token, code: given }, { 'x-forwarded-for': ip });
     for (let i = 0; i < 5; i++) {
-      const r = await asGuest('POST', '/api/v2/share/confirm', { token, code: wrong });
+      const r = await tryCode(wrong, `198.51.100.${30 + (i >> 2)}`);
       assert.deepEqual([r.status, r.body.code], [400, 'share_code_invalid']);
     }
-    const right = await asGuest('POST', '/api/v2/share/confirm', { token, code });
+    assert.equal((await tryCode(wrong, '198.51.100.30')).status, 429, 'one address has four tries');
+    const right = await tryCode(code, '198.51.100.32');
     assert.deepEqual([right.status, right.body.code], [400, 'share_code_invalid']);
   });
 

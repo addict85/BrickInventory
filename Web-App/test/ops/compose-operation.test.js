@@ -2,8 +2,8 @@
  * Operation according to `docker compose config` (resolved, not via regex): every
  * service has bounded logs, every tmpfs is without exec and bounded,
  * the database only hangs in internal networks and only writes to data and
- * socket, pgweb no longer exists, the foreign images are pinned by digest and everything of ours is the
- * one signed image. Skipped without Docker CLI, not in CI.
+ * socket, pgweb no longer exists, the database is the official image of our major version and everything
+ * of ours is the one signed image. Skipped without Docker CLI, not in CI.
  *
  * Counter-checks (measured 05.11.2026, each alone):
  *   A  for jobs `logging: *logging` deleted → red: “every service has limited logs” (jobs: json-file without limit)
@@ -11,7 +11,7 @@
  *   C  postgres again additionally in brickinventory-net → red: “the database hangs only in internal networks and only writes to data and socket”
  *   D  for db-net `internal: true` deleted → red: the same check
  *   E  postgres without `read_only: true` → red: “… only writes to data and socket”
- *   F  postgres by tag only (`postgres:18-alpine`) → red: “the database is the official image by digest …”
+ *   F  postgres as `postgres:latest` → red: “the database is the official image of major version 18 …”
  *   G  (25.12.2026) app back to `container_name: brickinventory-app` → red: “containers are named service first”
  */
 const test = require('node:test');
@@ -116,11 +116,11 @@ test('pgweb no longer exists, not even in the tools profile', t => {
   assert.ok(!Object.keys(j.networks ?? {}).some(n => /pgweb/.test(n)), Object.keys(j.networks ?? {}).join(', '));
 });
 
-test('the database is the official image by digest, everything else the one signed image', t => {
+test('the database is the official image of major version 18, everything else the one signed image', t => {
   const j = withConfig(t);
   if (!j) return;
   const { postgres, ...ours } = j.services;
-  assert.match(postgres.image, /^postgres:18-alpine@sha256:[0-9a-f]{64}$/);
+  assert.equal(postgres.image, 'postgres:18-alpine');
   for (const [n, d] of Object.entries(ours))
     assert.equal(d.image, `addict85/brickinventory@sha256:${'0'.repeat(64)}`, `${n}: another image`);
 });

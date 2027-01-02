@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/SseStreamTest.kt
+Breaks: a request the server holds already is sent again: the set is there twice
+Red: a server that takes the request
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SseStream.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SseStream.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SseStream.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/stream/SseStream.kt
+@@ -82,7 +82,7 @@
+             val body = response?.let {
+                 try { it.peekBody(4096).string() } catch (_: IOException) { null } catch (_: IllegalStateException) { null }
+             }
+-            val neverArrived = t is UnknownHostException || t is ConnectException || (t is InterruptedIOException && !sent.get())
++            val neverArrived = t is UnknownHostException || t is ConnectException || t is InterruptedIOException
+             trySend(SseEvent.StreamFailed(response?.code, body, t?.message, neverArrived))
+             close()
+         }

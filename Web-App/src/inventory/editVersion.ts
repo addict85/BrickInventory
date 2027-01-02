@@ -1,5 +1,6 @@
 /** Optimistic concurrency for the manual lists (migration 0147). */
 import { DomainError } from '../infra/errorTexts';
+import { changesQuantity } from './manualQuantity';
 
 /** If-Match of a PUT or DELETE: the version the client saw, and who asks (the 409 shows the list as they see it). */
 export interface IfMatch {
@@ -16,8 +17,9 @@ interface EntryState {
 }
 
 /**
- * Refuses a stale If-Match only when it would overwrite something: a positive quantity_delta adds up on
- * any version. A null [edit] is a delete and always overwrites; a missing entry is still a 404.
+ * Refuses a stale If-Match only when it would overwrite something: a quantity_delta adds up on any version,
+ * and the price and condition sent with it are not written (manualQuantity.ts). A null [edit] is a delete and
+ * always overwrites; a missing entry is still a 404.
  */
 async function requireVersion(
   expected: string | null,
@@ -79,12 +81,11 @@ const sameMoney = (a: unknown, b: number | null) =>
   a == null || b == null ? a == null && b == null : Math.round(Number(a) * 10_000) === Math.round(b * 10_000);
 
 function overwrites(edit: Record<string, unknown>, now: EntryState): boolean {
-  const absolute = edit.quantity != null && edit.quantity_delta == null;
-  const adds = Number(edit.quantity_delta) > 0;
+  const quantity = changesQuantity(edit, now.quantity);
   return (
-    (absolute && Number(edit.quantity) !== now.quantity) ||
-    (!adds && edit.unit_price !== undefined && !sameMoney(edit.unit_price, now.unit_price)) ||
-    (!adds && edit.condition != null && edit.condition !== now.condition) ||
+    (quantity && edit.quantity_delta == null) ||
+    (!quantity && edit.unit_price !== undefined && !sameMoney(edit.unit_price, now.unit_price)) ||
+    (!quantity && edit.condition != null && edit.condition !== now.condition) ||
     (edit.bl_fig_number !== undefined && (edit.bl_fig_number || null) !== (now.bl_fig_number ?? null))
   );
 }

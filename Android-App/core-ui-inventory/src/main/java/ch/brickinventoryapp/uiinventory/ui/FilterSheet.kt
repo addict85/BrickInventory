@@ -26,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -66,9 +68,11 @@ public fun SearchWithFilter(
     record: Pair<String, () -> Unit>? = null,
     /** The active filters; they sit as chips under the search field and can be removed individually. */
     active: List<ActiveFilter> = emptyList(),
+    /** Puts the cursor into the search field from outside; null = only a tap does. */
+    focus: FocusRequester? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        SearchAndButtons(value, onValue, placeholder, HeaderButtons(activeFilter, onFilter, onScanNumber, sorting, record))
+        SearchAndButtons(value, onValue, placeholder, focus, HeaderButtons(activeFilter, onFilter, onScanNumber, sorting, record))
         ActiveFilterSeries(active)
     }
 }
@@ -83,7 +87,14 @@ private class HeaderButtons(
 )
 
 @Composable
-private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placeholder: String, header: HeaderButtons) {
+private fun SearchAndButtons(
+    value: String,
+    onValue: (String) -> Unit,
+    placeholder: String,
+    focus: FocusRequester?,
+    header: HeaderButtons
+) {
+    val focusable = focus?.let { Modifier.focusRequester(it) } ?: Modifier
     val onScanNumber = header.onScanNumber
     val sorting = header.sorting
     // As wide as the grid below it (ReadingWidth.kt): if the bar ended at 840 dp,
@@ -105,7 +116,7 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         val stacked = large && maxWidth < ONE_ROW_WIDTH && (onScanNumber != null || sorting != null || addHere != null)
         if (stacked) {
             Column {
-                SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
+                SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = focusable.fillMaxWidth())
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -120,7 +131,12 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.searchFieldWidth(this))
+                SearchField(
+                    value = value,
+                    onValue = onValue,
+                    placeholder = placeholder,
+                    modifier = focusable.then(Modifier.searchFieldWidth(this))
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
             }
         }

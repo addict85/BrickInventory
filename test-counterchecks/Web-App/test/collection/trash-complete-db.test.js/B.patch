@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/collection/trash-complete-db.test.js
+Breaks: writeBack() writes the stored storage_id back unchecked
+Red: a set whose storage location is gone
+
+diff --git a/Web-App/src/inventory/repository/trash.ts b/Web-App/src/inventory/repository/trash.ts
+--- a/Web-App/src/inventory/repository/trash.ts
++++ b/Web-App/src/inventory/repository/trash.ts
+@@ -196,7 +196,7 @@
+       .map(s => s.column_name)
+       .filter(s => s in first);
+     const names = columns.map(s => `"${s}"`).join(', ');
+-    const values = columns.map(s => IF_STILL_THERE[s] ?? `r."${s}"`).join(', ');
++    const values = columns.map(s => `r."${s}"`).join(', ');
+     await tx.run(
+       `INSERT INTO ${table} (${names})
+        SELECT ${values} FROM jsonb_populate_recordset(NULL::${table}, $1::jsonb) r`,

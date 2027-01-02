@@ -7,6 +7,7 @@ import { joinHtml } from '../core/escaping.js';
 import { catCard } from './catalog-card.js';
 import { loadNearView } from '../generic/images.js';
 import { viewState } from '../core/view-state.js';
+import { offerRetry } from './list-pager.js';
 
 /** @typedef {import('../../../frontend-types/api').ApiResponse<'GET', '/v2/catalog/sets'>} PageResponse */
 
@@ -21,6 +22,9 @@ const pagesState = viewState(() => ({
   pageCount: 0,
   loadedPages: /** @type {Set<number>} */ (new Set()),
   loadingPages: /** @type {Set<number>} */ (new Set()),
+  /** Pages that failed wait for their button or the connection: a server in trouble would be asked per scroll.
+   * @type {Set<number>} */
+  failedPages: new Set(),
   scrollBound: false,
   /**
    * Measure the position of the page blocks once, then from memory: getBoundingClientRect per block and image
@@ -50,6 +54,7 @@ const pagesState = viewState(() => ({
 export function resetPages() {
   pagesState.loadedPages = new Set();
   pagesState.loadingPages = new Set();
+  pagesState.failedPages = new Set();
   pagesState.queue = [];
   pagesState.pageCount = 0;
 }
@@ -122,6 +127,7 @@ function _loadVisiblePages(immediately) {
     pagesState.queue = pagesState.blockStates
       .filter(b => b.bottom >= top && b.top <= bottom)
       .filter(b => !pagesState.loadedPages.has(b.page) && !pagesState.loadingPages.has(b.page))
+      .filter(b => !pagesState.failedPages.has(b.page))
       .sort((a, b) => distance(a) - distance(b))
       .map(b => b.page);
     _startQueued();
@@ -199,6 +205,22 @@ function _observePages() {
   _loadVisiblePages(true);
 }
 
+/** The reason in the page's place, which keeps its height: a grey block alone says neither that something is
+ * wrong nor what to do. @param {number} page @param {PageResponse} d */
+function _showFailed(page, d) {
+  const block = queryOne(`#catalog-grid .cat-page[data-page="${page}"]`);
+  if (!block) return;
+  // A throttled one loads with the next scroll once the pause is over.
+  if (d.status !== 429) pagesState.failedPages.add(page);
+  block.classList.add('cat-page-failed');
+  offerRetry(block, block, d, async () => {
+    pagesState.failedPages.delete(page);
+    if (Date.now() < pagesState.pausedUntil) _showFailed(page, d);
+    else await loadPage(page);
+    return pagesState.loadedPages.has(page);
+  });
+}
+
 /**
  * Pages loaded or loading are skipped; otherwise every scroll step fetched again.
  * @param {number} page
@@ -218,12 +240,17 @@ async function loadPage(page) {
       pagesState.pausedUntil = Date.now() + (Number(d.waitSec) || 60) * 1000;
       pagesState.queue = [];
       toast(clearerReason(d).reason, 'error');
+      _showFailed(page, d);
       return;
     }
-    if (!d.success || !d.sets?.length) return;
+    if (!d.success) {
+      _showFailed(page, d);
+      return;
+    }
+    if (!d.sets?.length) return;
     const block = queryOne(`#catalog-grid .cat-page[data-page="${page}"]`);
     if (!block) return;
-    block.classList.remove('cat-page-ph');
+    block.classList.remove('cat-page-ph', 'cat-page-failed');
     block.classList.add('sgrid');
     block.style.height = '';
     block.removeAttribute('data-count');

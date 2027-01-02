@@ -16,11 +16,23 @@ const FALLBACK_LOOK_MS = 5000;
 /** What the job stores: the result, or the domain error the route reports. */
 type Stored = {
   result?: Record<string, unknown>;
+  /** Writing has begun (markStarted): on a row that is not done it is no result yet. */
+  started?: true;
   domainError?: { code: ErrorCode; kind: ErrorKind; vars?: Record<string, string | number> };
 };
 
 export async function setResult(k: JobsContext, id: string, result: Record<string, unknown>): Promise<void> {
   await k.jobs.writeResult(id, { result } satisfies Stored);
+}
+
+/** Before the first write of a run that cannot continue where it stopped: an attempt after an interruption finds
+ * the mark (wasStarted) and does not write everything a second time. The result replaces it. */
+export async function markStarted(k: JobsContext, id: string): Promise<void> {
+  await k.jobs.writeResult(id, { started: true } satisfies Stored);
+}
+
+export async function wasStarted(k: JobsContext, id: string, userId: number): Promise<boolean> {
+  return ((await k.jobs.jobStatus(id, userId))?.result as Stored | null | undefined)?.started === true;
 }
 
 /** A domain error (wrong file, missing right) arrives at the request with a code. */

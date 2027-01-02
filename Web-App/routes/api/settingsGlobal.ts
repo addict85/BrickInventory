@@ -83,6 +83,8 @@ export function buildSettingsGlobalRouter(
       // As administrator the import writes global values and reschedules the jobs.
       const admin = isAdmin(req);
       if (admin && !(await approved(d, req, res, 'admin'))) return;
+      if (admin) await requireAdminStepUp(d, req, res);
+      else stepUpNotNeeded(res);
       return await d.management.importConfig(req.apiUser.user_id, admin, req.file.buffer);
     },
   );

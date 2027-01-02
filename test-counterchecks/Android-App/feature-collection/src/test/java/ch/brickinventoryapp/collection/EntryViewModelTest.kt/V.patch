@@ -1,0 +1,17 @@
+Counter-check V of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/EntryViewModelTest.kt
+Breaks: a set the server created after the stream broke off stays missing from the list
+Red: a creation that breaks off
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetRecording.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetRecording.kt
+index 82b983e0e..0e971f371 100644
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetRecording.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetRecording.kt
+@@ -82,7 +82,7 @@ internal class SetRecording(
+                         supplementStore(r.data)
+                     }
+                 }
+-                is Outcome.Failure -> if (r == Outcome.Failure.Cancelled) {
++                is Outcome.Failure -> if (r == Outcome.Failure.Timeout) {
+                     // The stream broke off on the way: the server finishes anyway, and only the list tells whether it
+                     // did. The form stays closed, because sending it again would add a second copy.
+                     reportFailed(sn, messages.message(r))

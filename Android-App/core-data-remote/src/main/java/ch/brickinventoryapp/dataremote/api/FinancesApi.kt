@@ -54,21 +54,29 @@ public interface FinancesApi {
     @GET("api/v2/finance/parts-valuation")
     public suspend fun getPartsValuation(
         @Query("accounts") accounts: String? = null,
+        @Query("page_size") pageSize: Int? = null,
+        @Query("cursor") cursor: String? = null,
     ): Response<PartsValuationResponse>
 
     @GET("api/v2/finance/minifigs-valuation")
     public suspend fun getMinifigsValuation(
         @Query("accounts") accounts: String? = null,
+        @Query("page_size") pageSize: Int? = null,
+        @Query("cursor") cursor: String? = null,
     ): Response<FigsValuationResponse>
 
     @GET("api/v2/finance/pnl")
     public suspend fun getPnl(
         @Query("accounts") accounts: String? = null,
+        @Query("page_size") pageSize: Int? = null,
+        @Query("cursor") cursor: String? = null,
     ): Response<PnlResponse>
 
     @GET("api/v2/finance/valuation")
     public suspend fun getValuation(
         @Query("accounts") accounts: String? = null,
+        @Query("page_size") pageSize: Int? = null,
+        @Query("cursor") cursor: String? = null,
     ): Response<ValuationResponse>
 
     /** Cards, price range and chart of the finance page from one snapshot of the server. */

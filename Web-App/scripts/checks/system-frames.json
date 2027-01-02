@@ -247,12 +247,6 @@
         "inSystemContext: set-number repair"
       ]
     },
-    "src/sets/instructions/instructions.ts": {
-      "why": "An instruction file is shared: whether another account still uses it crosses accounts.",
-      "sites": [
-        "inSystemContext: shared instruction file"
-      ]
-    },
     "src/parts/summary.ts": {
       "why": "The catalog follow-up of the parts summary is global and rebuilds every affected account.",
       "sites": [

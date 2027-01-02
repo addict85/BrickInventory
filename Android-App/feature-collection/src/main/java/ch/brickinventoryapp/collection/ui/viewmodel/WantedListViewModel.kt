@@ -15,6 +15,7 @@ import ch.brickinventoryapp.model.domain.AlertDirection
 import ch.brickinventoryapp.model.domain.AlertInput
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.local.Local
@@ -27,13 +28,13 @@ import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.Requests
 import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
-import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
 import ch.brickinventoryapp.state.ui.viewmodel.pendingInput
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.Returned
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -165,6 +166,15 @@ public class WantedListViewModel @Inject constructor(
         wanted[SORTING] = sorting.identifier
     }
 
+    private val _returned = MutableStateFlow<Returned<EntryRequest>?>(null)
+
+    /** An item the server refused, for the form it came from. */
+    internal val returned: StateFlow<Returned<EntryRequest>?> = _returned.asStateFlow()
+
+    internal fun returnedTaken() {
+        _returned.value = null
+    }
+
     override fun createWantedItem(setNumber: String, condition: Condition, owner: Int?) {
         val number = setNumber.trim()
         if (number.isBlank()) {
@@ -172,7 +182,7 @@ public class WantedListViewModel @Inject constructor(
             return
         }
         writes.launch {
-            messages.show(createWantedItem(wantedList, messages, number, condition, owner))
+            createWantedItem(wantedList, messages, EntryRequest(number, condition = condition, owner = owner))?.let { _returned.value = it }
         }
     }
 
@@ -300,16 +310,21 @@ public class WantedListViewModel @Inject constructor(
 }
 
 /**
- * Create a wishlist item and report what became of it. Shared with
+ * Create a wishlist item and report what became of it; a refused one comes back for the form. Shared with
  * capture: a scan out of the wishlist also creates one.
  */
 internal suspend fun createWantedItem(
     wantedList: WantedRepository,
-    texts: Texts,
-    setNumber: String,
-    condition: Condition,
-    owner: Int?,
-): String? = when (val r = wantedList.createWantedItem(setNumber, condition, owner)) {
-    is Outcome.Success -> texts.text(if (r.data) R.string.wanted_added else R.string.wanted_already)
-    is Outcome.Failure -> texts.messageForSnackbar(r)?.let { texts.text(R.string.vm_error, it) }
+    messages: Messages,
+    item: EntryRequest,
+): Returned<EntryRequest>? = when (val r = wantedList.createWantedItem(item.setNumber, item.condition ?: Condition.NEW, item.owner)) {
+    is Outcome.Success -> {
+        messages.show(messages.text(if (r.data) R.string.wanted_added else R.string.wanted_already))
+        null
+    }
+    is Outcome.Failure -> {
+        val reason = messages.messageForSnackbar(r)?.let { messages.text(R.string.vm_error, it) }
+        messages.show(reason)
+        Returned(item, reason)
+    }
 }

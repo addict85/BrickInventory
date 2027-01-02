@@ -53,13 +53,8 @@ public fun FigureEntry.asRequest(): AddMinifigRequest = AddMinifigRequest(
     storage = storageLocation
 )
 
-public fun QuantityChange.asRequest(): UpdateManualItemRequest = UpdateManualItemRequest(
-    quantity = quantity,
-    quantityDelta = step,
-    unitPrice = unitPrice?.asDouble(),
-    condition = condition,
-    blFigNumber = blNumber
-)
+public fun QuantityChange.asRequest(): UpdateManualItemRequest =
+    UpdateManualItemRequest(quantity = quantity, quantityDelta = step)
 
 public fun MissingParts.asRequest(): MissingPartsRequest = MissingPartsRequest(
     parts = parts.map { (key, quantity) -> MissingPartsRequestPartsEntry(key.number, key.color, quantity) },

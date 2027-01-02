@@ -41,11 +41,15 @@ internal fun transcriptError(finding: Transcript?, counted: Int): String? = when
     Transcript.DOES_NOT_MATCH -> stringResource(R.string.cert_input_wrong)
 }
 
-/** Where the transcript comes from: the web app does not know keys of a public CA, only the browser does. */
-internal fun inputHelp(kind: CertificateUnresolved.Kind): Int = when (kind) {
+/**
+ * Where the transcript comes from: the web app does not know keys of a public CA, only the browser does. That also
+ * holds for a changed certificate, when the server moved from its own CA to a public one.
+ */
+internal fun inputHelp(question: CertificateUnresolved): Int = when (question.kind) {
     CertificateUnresolved.Kind.KEY_NEW -> R.string.cert_key_new_input
     CertificateUnresolved.Kind.FIRST_CONTACT -> R.string.cert_first_contact_input
-    CertificateUnresolved.Kind.CHANGED -> R.string.cert_changed_input
+    CertificateUnresolved.Kind.CHANGED ->
+        if (question.publicChain) R.string.cert_first_contact_input else R.string.cert_changed_input
     else -> R.string.cert_unknown_input
 }
 

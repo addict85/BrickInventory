@@ -8,6 +8,7 @@
  *      and “a disrupted Rebrickable …”
  *   C  partListForSet() without the stored parts when Rebrickable is disrupted → red “a disrupted Rebrickable:
  *      the stored parts …”
+ *   D  (02.01.2027) partListForSet() without the code of a missing key → red “a disrupted Rebrickable says so …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -64,6 +65,7 @@ function context(o = {}) {
     },
     externalSources: {
       sources: {
+        getRbKey: async () => o.key ?? 'key',
         getSetMinifigs: async (/** @type {string} */ n) => answer(o.rbFigs?.[n] ?? null),
         getMinifigInfo: async (/** @type {string} */ n) => answer(o.figInfo?.[n] ?? null),
       },
@@ -235,6 +237,9 @@ test('a disrupted Rebrickable says so; a set without parts says not found', asyn
   const d = await content.partListWithEnrichment(down, '1-1');
   assert.deepEqual([d.source, d.parts, d.total], ['quelle_gestoert', [], 0]);
   assert.ok(d.error);
+  assert.equal(d.code, undefined, 'with a key it is the source, not the key');
+  const noKey = await content.partListWithEnrichment(context({ rbParts: { 1: new Error('no key') }, key: '' }), '1-1');
+  assert.equal(noKey.code, 'rebrickable_key_missing');
   const none = await content.partListWithEnrichment(context({ rbParts: { '1-1': [], 1: [] } }), '1-1');
   assert.deepEqual([none.source, none.parts], ['not_found', []]);
 });
@@ -298,7 +303,8 @@ test('figures: the catalog first, then the inventory, then Rebrickable; fetched 
     rb.figs.map((/** @type {any} */ f) => f.fig_number),
     ['fig-3', 'fig-4'],
   );
-  await new Promise(r => setTimeout(r, 20));
+  // Stored beside the answer: the test waits for both writes, however busy the machine is.
+  for (let i = 0; i < 400 && k.remembered.length < 2; i++) await new Promise(r => setTimeout(r, 10));
   assert.deepEqual(k.remembered, [
     [
       'figs',

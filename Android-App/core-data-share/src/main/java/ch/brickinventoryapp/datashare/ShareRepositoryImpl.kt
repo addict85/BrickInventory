@@ -36,12 +36,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -55,7 +57,7 @@ internal class ShareRepositoryImpl @Inject constructor(
     private val store: GuestShareStore,
     private val clients: ShareClients,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
-    @ApplicationScope scope: CoroutineScope,
+    @param:ApplicationScope private val scope: CoroutineScope,
     lockWipe: LockWipe,
     private val keys: GuestKeys,
     /** The signed-in account's server: a share there is no foreign server. A provider, read only when a link opens. */
@@ -75,7 +77,9 @@ internal class ShareRepositoryImpl @Inject constructor(
         // The owner's pictures are as private as the lists; reloading needs the unlocked guest vault anyway.
         lockWipe.register(wipe = images::evictAll)
         // Only from the records in memory: a locked vault holds no token either, so nothing goes out to sign.
-        clients.signerFor = { token -> store.all.value?.firstOrNull { it.guestToken == token }?.keyId?.let(keys::signer) }
+        clients.signerFor = { token ->
+            (store.all.value.orEmpty() + leaving).firstOrNull { it.guestToken == token }?.keyId?.let(keys::signer)
+        }
     }
 
     private fun publish() {
@@ -175,9 +179,9 @@ internal class ShareRepositoryImpl @Inject constructor(
         val record = catchUnlessCancelled { store.find(pdf.share) }.getOrNull() ?: throw DownloadFailed(HTTP_UNAUTHORIZED)
         val server = clients.server(record.host, record.fingerprint)
         val r = if (pdf.manual) {
-            server.api.downloadShareUpload(auth(record), pdf.setNumber, pdf.instruction)
+            server.pdfs.downloadShareUpload(auth(record), pdf.setNumber, pdf.instruction)
         } else {
-            server.api.downloadShareInstruction(auth(record), pdf.setNumber, pdf.instruction)
+            server.pdfs.downloadShareInstruction(auth(record), pdf.setNumber, pdf.instruction)
         }
         val body = r.body()
         if (!r.isSuccessful || body == null) {
@@ -202,34 +206,54 @@ internal class ShareRepositoryImpl @Inject constructor(
         }.getOrNull()?.also { images.put(key, it) }
     }
 
+    /** Shares already gone from the device whose servers are still being told: that last request is signed too. */
+    private val leaving = CopyOnWriteArrayList<GuestRecord>()
+
     // Not cancellable: the screen that asked closes at once, and a half-done removal would keep the credential.
     override suspend fun remove(id: String) = withContext(NonCancellable) {
         val record = withContext(io) { catchUnlessCancelled { store.find(id) }.getOrNull() } ?: return@withContext
-        // The server ends the guest session if it can; the credential goes either way.
-        catchUnlessCancelled { clients.server(record.host, record.fingerprint).api.logoutShare(auth(record)) }
+        // First here, then there: a friend's server that is switched off must not keep the share on the screen.
+        leaving += record
         withContext(io) {
             store.delete(id)
-            record.keyId?.let(keys::discard)
             publish()
-            // No open TLS connection may stay to a server whose share is gone; another share there keeps its client.
-            val others = store.all.value.orEmpty().any { it.host == record.host && it.fingerprint == record.fingerprint }
-            if (!others) clients.drop(record.host, record.fingerprint)
         }
         images.snapshot().keys.filter { it.startsWith("$id|") }.forEach(images::remove)
+        takeLeave(listOf(record))
     }
 
     /**
-     * Every share ended at its server like [remove], then the store cleared outright: a record the vault no longer
-     * opens and the foreign hosts the guest said yes to go too, nothing of the guest stays for the next person.
+     * The store cleared outright: a record the vault no longer opens and the foreign hosts the guest said yes to go
+     * too, nothing of the guest stays for the next person. The servers are told beside it, as in [remove]: sign-out
+     * deletes the account's data after this and must wait for nobody else's server.
      */
     override suspend fun removeAll() {
-        val ids = withContext(io) { catchUnlessCancelled { store.load() }.getOrNull() }.orEmpty().map { it.id }
-        for (id in ids) remove(id)
         withContext(NonCancellable + io) {
+            val records = catchUnlessCancelled { store.load() }.getOrNull().orEmpty()
+            leaving += records
             store.clearAll()
             publish()
+            images.evictAll()
+            scope.launch { takeLeave(records) }
         }
-        images.evictAll()
+    }
+
+    /** Every server ends its guest session if it answers in time; the keys and the open connections go either way. */
+    private suspend fun takeLeave(records: List<GuestRecord>) {
+        withTimeoutOrNull(LEAVE_MILLIS) {
+            for (r in records) {
+                launch { catchUnlessCancelled { clients.server(r.host, r.fingerprint).api.logoutShare(auth(r)) } }
+            }
+        }
+        withContext(NonCancellable + io) {
+            leaving -= records.toSet()
+            for (r in records) {
+                r.keyId?.let(keys::discard)
+                // No open TLS connection may stay to a server whose share is gone; another share there keeps its client.
+                val others = store.all.value.orEmpty().any { it.host == r.host && it.fingerprint == r.fingerprint }
+                if (!others) clients.drop(r.host, r.fingerprint)
+            }
+        }
     }
 
     override suspend fun <T> read(id: String, block: suspend ShareCalls.(auth: String) -> ShareResult<T>): ShareResult<T> =
@@ -275,6 +299,10 @@ internal class ShareRepositoryImpl @Inject constructor(
         const val AUTHORIZATION = "Authorization"
         const val IMG_PROXY = "api/v2/img-proxy"
         const val IMAGE_CACHE_BYTES = 8 * 1024 * 1024
+
+        /** All servers together at a removal; the account's own gets as long at sign-out. */
+        const val LEAVE_MILLIS = 3_000L
+
         const val IMAGE_MAX_BYTES = 4L * 1024 * 1024
 
         /** The account's address in the form of a link's host: `name[:port]`, a non-default port only, IPv6 in brackets. */

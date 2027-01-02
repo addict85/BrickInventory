@@ -23,6 +23,47 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.8.0] - 2027-01-02
+
+### Security
+
+- **May need a step by hand:** production refuses to start if `TRUST_PROXY` names the Docker gateway or `METRICS_TOKEN` is shorter than 24 characters ([UPGRADE](docs/ops/UPGRADE.md#gateway-und-metrik-token)).
+- Importing the settings file asks for the password or a passkey ([UPGRADE](docs/ops/UPGRADE.md#einstellungen-import-step-up)).
+- Somebody with a share link can no longer use up the invited person's codes from one address.
+- Every request body must arrive within 10 seconds until the sign-in is known, also on paths that do not exist; the exchange rates of the ECB unpack to at most 64 MiB, and a discarded answer of another server ends its connection.
+- The voucher export names unreadable cards by their id instead of a card number in a response header.
+- At most two voucher documents per account are processed at a time, and a database that does not answer for the limits per account no longer holds requests.
+
+### Changed
+
+- PostgreSQL follows the official tag `postgres:18-alpine` instead of a fixed digest: `docker compose pull` brings its fixes without a new release ([UPGRADE](docs/ops/UPGRADE.md#postgres-image)).
+
+### Removed
+
+- The image `brickinventory-postgres` is no longer built. Only an own `compose.yaml` from before 2.7.0 still used it; `check-image.sh` refuses such a file and says what to do ([UPGRADE](docs/ops/UPGRADE.md#eigenes-postgres-image)).
+
+### Fixed
+
+- A revoked or deleted share disappears from “Your shares” at once; until now it stayed in the list.
+- Every CSV import names each refused row with its reason, and rows of the set import that failed keep their values.
+- An empty list says why it is empty (catalog, finances, build list), and pages that failed load once the connection is back.
+- Without a mail server the form for shares says so from the start instead of failing on sending.
+- The setup check and the dialogs work by keyboard alone, and messages no longer cover a dialog's title.
+- The parts lists of large households answer faster.
+- The Android app no longer asks on every device after a certificate renewed with a new key: the server proves it by looking at your reverse proxy (`PROXY_IP`, port 443) without a setting. Whoever ends TLS elsewhere finds the step in a table ([UPGRADE](docs/ops/UPGRADE.md#schluessel-behalten)).
+- The QR code names the server's key also where the router does not lead the public name back inside, and the page of the app shows the key and the check code under a public certificate too.
+- Footer and link hint of a mail come in the language of the recipient.
+- A guest opens the details of every shared set, not only of those among the first hits.
+- Old names of settings in `.env` reach the server again when Compose starts it.
+- A CSV import of parts or minifigures that a restart interrupts continues where it stopped instead of booking the rows before it a second time. An interrupted wanted list (BrickLink XML) stops and reports what it created.
+- The trash keeps what a set had: its instructions come back with it, and so does the storage location. It lists every entry, in pages with a total and a search, instead of the first ones only. Files in the trash count towards the storage quota.
+- Moving a set to an account that already has its own instructions for it keeps both; until now those of the moved set were deleted. An uploaded file keeps counting towards the storage quota after the move.
+- Deleting the last purchase of a set, part or minifigure moves the whole item to the trash, and the question says so. Until now it was gone for good.
+- A new quantity leaves the price and condition of existing purchases alone, also when an older app sends them along; the answer names them in `ignored`. Price and condition are changed on their own or in the purchases.
+- A part or minifigure and its purchase are saved together or not at all, also when the same item is deleted at that moment. A storage location is no longer deleted while something is being put there.
+- CSV imports name what they cannot read instead of guessing: an unreadable quantity, colour ID or set number and a purchase date in the future are errors of their row, a file of another import is refused, and columns nobody reads are listed.
+- An `Idempotency-Key` on a file upload is refused: a second file under the same key got the answer of the first ([UPGRADE](docs/ops/UPGRADE.md#api-strenger)).
+
 ## [2.7.0] - 2027-01-01
 
 ### Changed
@@ -509,7 +550,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/addict85/BrickInventory/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/addict85/BrickInventory/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/addict85/BrickInventory/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/addict85/BrickInventory/compare/v2.6.0...v2.6.1

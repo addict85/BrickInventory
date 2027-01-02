@@ -43,6 +43,7 @@ export type Acquisition = {
 export type AcquisitionReply = {
   success: boolean;
   new_quantity?: number;
+  trash?: number[];
   from_user_id?: number;
   to_user_id?: number;
   merged?: boolean;
@@ -483,6 +484,7 @@ export type Deleted = {
 export type DeleteWithQuantityResponse = {
   success: boolean;
   new_quantity?: number;
+  trash?: number[];
   [field: string]: unknown;
 };
 export type Diagnose = Record<string, unknown>;
@@ -639,7 +641,12 @@ export type ErrorCode =
   | 'csv_price_too_high'
   | 'csv_price_currency'
   | 'csv_condition_unknown'
+  | 'csv_color_invalid'
   | 'csv_date_invalid'
+  | 'csv_date_future'
+  | 'csv_wrong_file'
+  | 'csv_first_column'
+  | 'csv_columns_unread'
   | 'csv_too_many_fields'
   | 'import_timeout'
   | 'import_quota'
@@ -708,10 +715,12 @@ export type ErrorCode =
   | 'server_busy'
   | 'database_unreachable'
   | 'import_cancelled'
+  | 'import_partly_written'
   | 'import_failed'
   | 'import_still_running'
   | 'idempotency_key_invalid'
   | 'idempotency_key_mismatch'
+  | 'idempotency_key_upload'
   | 'idempotency_running'
   | 'idempotency_not_repeatable'
   | 'too_many_connections'
@@ -1807,6 +1816,7 @@ export type ImportRow = {
   currency_adjusted?: boolean;
   file_currency?: string;
   account_currency?: string;
+  source?: Record<string, string>;
   [field: string]: unknown;
 };
 export type Instruction = {
@@ -2630,6 +2640,7 @@ export type PendingAlertsResponse = {
 export type PieceChanged = {
   success: boolean;
   quantity?: number;
+  ignored?: Array<'unit_price' | 'condition'>;
   version: string;
   degraded?: string[];
   [field: string]: unknown;
@@ -3161,6 +3172,7 @@ export type SetPartsResponse = {
     [field: string]: unknown;
   }>;
   error?: string;
+  code?: string;
   [field: string]: unknown;
 };
 export type SetPriceResponse = {
@@ -3390,6 +3402,7 @@ export type TlsState = {
   pairing_available: boolean;
   fp: string | null;
   fp_hex?: string;
+  leaf_hex?: string;
   cert_sha256?: string;
   subject?: string;
   valid_until?: string;
@@ -3452,6 +3465,8 @@ export type Totals = {
 export type Trash = {
   success: true;
   entries: TrashEntry[];
+  total?: number;
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type TrashEmptied = {

@@ -19,12 +19,16 @@
  *      “a single client address over an hour is reported — once, with the way out”
  *   G  the call of onlyClientAddress() deleted in proxyHint() → red:
  *      “a single client address over an hour is reported — once, with the way out”
+ * The gateway of a network other than /16 (02.01.2027, patches in test-counterchecks/):
+ *   H  isDockerGateway() only for x.y.0.1 → red: “the gateway of the shipped network is never named …”
+ *   I  the TRUST_PROXY entry removed from switchedOff() → red: “TRUST_PROXY with the gateway refuses …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const _req = require('../helpers/sources').buildAndRequire();
-const { isDockerGateway } = _req('src/infra/proxyTrust.js');
+const { isDockerGateway, containerGateway } = _req('src/infra/proxyTrust.js');
+const { startBans } = _req('src/infra/config.js');
 const { proxyHint, ONE_ADDRESS } = _req('src/http/proxyHint.js');
 
 /** @param {string} from @param {string} [xff] */
@@ -66,10 +70,64 @@ test('no hint without a proxy header, from other addresses or with matching TRUS
   assert.deepEqual(run('false', [request('172.18.0.1', '198.51.100.4')]), [], 'explicitly without a proxy');
 });
 
+test('the gateway of the shipped network is never named as the proxy to trust', () => {
+  const m = run('172.28.73.10', [request('::ffff:172.28.73.1', '198.51.100.4')]);
+  assert.equal(m.length, 1);
+  assert.match(m[0], /Docker gateway 172\.28\.73\.1 /);
+  assert.doesNotMatch(m[0], /TRUST_PROXY=/);
+});
+
 test('gateway detection', () => {
-  for (const a of ['172.17.0.1', '::ffff:172.31.0.1', 'fd00:dead:beef::1']) assert.equal(isDockerGateway(a), true, a);
+  for (const a of ['172.17.0.1', '::ffff:172.31.0.1', '172.28.73.1', 'fd00:dead:beef::1'])
+    assert.equal(isDockerGateway(a), true, a);
+  assert.equal(isDockerGateway('172.28.73.254', '172.28.73.254'), true, 'another address, named by the route');
+  assert.equal(isDockerGateway('172.28.73.10', '172.28.73.1'), false);
   for (const a of ['172.17.0.2', '10.0.0.1', '192.168.0.1', '127.0.0.1', '::1'])
     assert.equal(isDockerGateway(a), false, a);
+});
+
+const ROUTES = `Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT
+eth1\t00491CAC\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0
+eth0\t00000000\t01491CAC\t0003\t0\t0\t0\t00000000\t0\t0\t0
+`;
+
+test("the container's default route names the gateway; outside a container nothing does", () => {
+  assert.equal(
+    containerGateway(true, () => ROUTES),
+    '172.28.73.1',
+  );
+  assert.equal(
+    containerGateway(false, () => ROUTES),
+    null,
+    'the home router may be the proxy',
+  );
+  assert.equal(
+    containerGateway(true, () => {
+      throw new Error('ENOENT');
+    }),
+    null,
+  );
+});
+
+test('TRUST_PROXY with the gateway refuses the start unless confirmed', () => {
+  const env = {
+    NODE_ENV: 'production',
+    ROLE: 'web',
+    APP_BASE_URL: 'https://lego.example.org',
+    DATABASE_URL: 'postgres://u:own@127.0.0.1/x',
+  };
+  /** @param {Record<string, string>} more */
+  const bans = more => startBans({ ...env, ...more }, '/app/data', '172.28.73.1');
+  for (const trust of ['172.28.73.1', '172.28.73.10, 172.28.73.1', '::ffff:172.28.73.1', '172.28.73.0/29']) {
+    const b = bans({ TRUST_PROXY: trust });
+    assert.equal(b.length, 1, trust);
+    assert.match(b[0], /names the Docker gateway 172\.28\.73\.1/);
+    assert.deepEqual(bans({ TRUST_PROXY: trust, PROTECTION_OFF_CONFIRMED: 'TRUST_PROXY' }), [], trust);
+  }
+  for (const trust of ['172.28.73.10', '172.28.73.8/29', 'false', ''])
+    assert.deepEqual(bans({ TRUST_PROXY: trust }), [], trust);
+  // Already confirmed as a network whose every device may name its address.
+  assert.deepEqual(bans({ TRUST_PROXY: '172.28.73.0/24', PROXY_NETWORK_CONFIRMED: '1' }), []);
 });
 
 /** Requests via the trusted proxy; `ip` is what Express reads from X-Forwarded-For.

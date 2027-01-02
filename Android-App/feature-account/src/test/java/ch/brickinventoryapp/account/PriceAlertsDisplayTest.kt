@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -24,17 +25,22 @@ import ch.brickinventoryapp.account.ui.screens.PriceAlertsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.ui.util.fmtMoney
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
 import kotlinx.coroutines.Dispatchers
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -59,6 +65,9 @@ import java.util.Locale
  *   price-alarm-deletes-immediately      the trash can deletes without confirmation → red “the overview fetches …”
  * Counter-checks (measured 22.12.2026, each alone):
  *   D  AlertCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
+ *   F  the threshold field filled although the alert's currency is another one (`val foreign = false`) → red “an
+ *      amount in another currency …” (CHF 750 goes out and is stored as EUR 750)
+ *   G  onDone() of createAlert before the answer → red “a refused alert stays …”
  *
  * Counter-checks (not measured):
  *   A  markAlertForDeletion calls deleteAlert directly → red “the overview fetches …” (DELETE before the message ends)
@@ -267,5 +276,53 @@ class PriceAlertsDisplayTest {
         val error = field(R.string.alerts_threshold).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
         assertEquals("the error is in the semantics", ctx.getString(R.string.alerts_threshold_missing), error)
         assertEquals("nothing created", emptyList<String>(), requests("PUT"))
+    }
+
+    /** The request names no currency and the server reads the account's: an old amount must never go out by itself. */
+    @Test
+    fun `an amount in another currency is shown beside an empty field and never sent as the account's`() {
+        world.t.session.settingsSaved(CurrencyCode.EUR, Condition.NEW)
+        show()
+        val field = compose.onAllNodes(hasSetTextAction())[0]
+        assertEquals("the old amount does not stand as EUR", "", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        compose.onAllNodesWithText(fmtMoney(750.0, CurrencyCode.CHF), substring = true)[0].assertExists()
+
+        compose.onAllNodesWithText(ctx.getString(R.string.detail_alert_chip_above))[0].performClick()
+        field.performImeAction()
+        compose.waitForIdle()
+        assertEquals("the old amount went out in the new currency", emptyList<String>(), requests("PUT"))
+
+        field.performTextReplacement("700")
+        field.performImeAction()
+        wait("new amount") { requests("PUT").isNotEmpty() }
+        val sent = JSONObject(world.paths.bodyBytes[world.paths.requests.indexOfFirst { it.startsWith("PUT ") }])
+        assertEquals(700.0, sent.getDouble("threshold"), 0.0)
+        assertEquals("the direction chosen before goes along", "above", sent.getString("direction"))
+    }
+
+    @Test
+    fun `a refused alert stays in the create form, a taken one empties it, and the amount names its currency`() {
+        val vm = show()
+        world.paths.codes["/api/v2/sets/10294-1/alert"] = 404
+        fun field(label: Int) = compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(label))).let { all ->
+            all[all.fetchSemanticsNodes().size - 1]
+        }
+        fun number() = field(R.string.gallery_set_number).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        fun create(sent: Int) {
+            compose.onNode(hasText(ctx.getString(R.string.alerts_create)) and hasClickAction()).performScrollTo().performClick()
+            wait("sent") { requests("PUT").size == sent }
+        }
+        field(R.string.gallery_set_number).performTextReplacement("10294")
+        field(R.string.alerts_threshold).performTextReplacement("80")
+        field(R.string.alerts_threshold).assertTextContains("CHF", substring = true)
+        create(1)
+        wait("refused") { world.t.messages.text != null }
+        assertEquals("refused: still there to be corrected", "10294", number())
+
+        world.paths.codes.remove("/api/v2/sets/10294-1/alert")
+        world.paths.responses["/api/v2/sets/10294-1/alert"] = """{"success":true}"""
+        create(2)
+        wait("taken") { vm.alertOverview.value.created == 1 }
+        assertEquals("taken: empty for the next one", "", number())
     }
 }

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.di.NetworkModule
+import ch.brickinventoryapp.data.di.storedPreviewsFirst
 import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
@@ -32,12 +33,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.logging.HttpLoggingInterceptor
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,6 +56,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
@@ -78,6 +85,9 @@ import java.util.concurrent.TimeUnit
  * Counter-checks (run here): base-cached-globally  buildBaseClient() keeping its first result in a top-level var
  * → red "… each graph builds its own base"; image-own-pool  the image client with
  * `.connectionPool(ConnectionPool())` → red "every server client derives …" (image).
+ * Counter-checks as patches:
+ *   B  storedPreviewsFirst() always answering with the image client → red "a stored preview does not wait …"
+ *   C  the SSE client without callTimeout → red "opening a stream has a limit …"
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -289,10 +299,39 @@ class ServerClientsTest {
         assertEquals("Offline the tile stays empty", 200 to "vorschau-75192", fetch(image, address))
     }
 
+    /** Six calls fill the image client's lanes; the seventh has its picture on the device. */
+    @Test
+    fun `a stored preview does not wait behind missing ones while the server is silent`() {
+        val stored = server.url("/api/v2/images/set/75192-1?thumb=1").toString()
+        previews.write(stored, "vorschau-75192".toByteArray())
+        repeat(6) { server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)) }
+        val calls = storedPreviewsFirst(imageClient(), previews, network)
+        val answered = LinkedBlockingQueue<String>()
+        val note = object : Callback {
+            override fun onFailure(call: Call, e: IOException) = Unit
+            override fun onResponse(call: Call, response: Response) { response.use { answered += it.body.string() } }
+        }
+        val waiting = (1..6).map { calls.newCall(Request.Builder().url(server.url("/api/v2/images/set/$it-1?thumb=1")).build()) }
+        try {
+            waiting.forEach { it.enqueue(note) }
+            calls.newCall(Request.Builder().url(stored).build()).enqueue(note)
+            assertEquals("vorschau-75192", answered.poll(2, TimeUnit.SECONDS))
+        } finally {
+            waiting.forEach { it.cancel() }
+        }
+    }
+
+    /** Lifted once the stream is open (SseStreamTest); without it a silent server kept the check display turning. */
+    @Test
+    fun `opening a stream has a limit, the open stream none`() {
+        assertTrue("limit ${sseClient().callTimeoutMillis} ms", sseClient().callTimeoutMillis in 1..30_000)
+        assertEquals(0, sseClient().readTimeoutMillis)
+    }
+
     @Test
     fun `Coil loads via the image client and creates no own disk cache`() {
         server.enqueue(MockResponse().setBody("kein Bild"))
-        val loader = NetworkModule.provideImageLoader(ctx, imageClient())
+        val loader = NetworkModule.provideImageLoader(ctx, imageClient(), previews, network)
         assertNull("Coil would hold the same bytes once more, in plaintext", loader.diskCache)
         runBlocking { loader.execute(ImageRequest.Builder(ctx).data(server.url("/api/v2/images/set/1-1").toString()).build()) }
         val request = server.takeRequest(5, TimeUnit.SECONDS)

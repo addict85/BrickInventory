@@ -41,10 +41,10 @@ see [cut-off 0050](#stichtag-0050).
 
 | What | Where | Section |
 | --- | --- | --- |
-| App image as a signature-checked digest; PostgreSQL is the official image by digest | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
+| App image as a signature-checked digest; PostgreSQL is the official `postgres:18-alpine` | `.env`: `BRICK_IMAGE`; `compose.yaml` | [Images](#image-digest) |
 | Passwords as Docker secrets | `./secrets/` (700, files 444) | [Secrets](#geheimnisse) |
 | Data key outside `data/` | secret `./secrets/data_key` (new installations); older ones keep `./keys/data-key`, named in `DATA_KEY_SECRET_FILE` | [Data key](#datenschluessel-ort) |
-| Five database roles: migration, runtime, jobs, system, web system | `postgres/app-role.sql` in the app image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
+| Six database roles: migration, runtime, jobs, system jobs, web system and system (kept, no service receives it); a read role on request | `postgres/app-role.sql` in the app image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
 | Migrations only via the service `migration` | `compose.yaml` | [Migration role](#migrationsrolle) |
 | HTTPS by your own reverse proxy at the fixed address `PROXY_IP` | `.env` | [Proxy](#vorgelagerter-proxy), [Certificate](#ca-einrichten) |
 | `APP_BASE_URL` set | `.env` | [Start checks](#startpruefungen) |
@@ -92,7 +92,12 @@ log if:
   Docker secret is missing ([Data key](#datenschluessel-ort));
 - a setting switches off a protective layer and `PROTECTION_OFF_CONFIRMED`
   does not name it ([Switching protection off](#schutz-aus)), or
-  `APP_DELETION_STEP_UP_FROM=off` is still set.
+  `APP_DELETION_STEP_UP_FROM=off` is still set;
+- `TRUST_PROXY` names the Docker gateway, or `METRICS_TOKEN` is shorter than 24
+  characters (both only with their name in `PROTECTION_OFF_CONFIRMED`).
+
+Not a start check, but the same variable: with `APP_BASE_URL` set, browsers reach the
+app only under that name, `localhost` or an IP address; any other name gets 421.
 
 The service `keys` creates no new key as long as `./data` already
 contains data ([Key folder](#schluessel-ordner)); then `app`
@@ -100,8 +105,7 @@ and `jobs` do not start either.
 
 Loud but allowed (warning at every start): `DB_ALLOW_SUPERUSER=1`,
 `DB_ALLOW_ROW_SECURITY_BYPASS=1`, `DB_ALLOW_WEB_ACCOUNT_ASSERT=1`,
-`CA_WITHOUT_NAME_CONSTRAINTS=yes`, a data key under its old name
-`datenschluessel`, and every exception confirmed in `PROTECTION_OFF_CONFIRMED`.
+a data key under its old name `datenschluessel`, and every exception confirmed in `PROTECTION_OFF_CONFIRMED`.
 
 <a id="schutz-aus"></a>
 ### Switching protection off only with confirmation
@@ -120,6 +124,8 @@ in `.env` names exactly this setting (several separated by commas):
 | `DB_SUPERUSER_ALLOWED=1` | `DB_SUPERUSER_ALLOWED` |
 | remote database without `PGSSLMODE=verify-full` | `PGSSLMODE` |
 | data key (`DATA_KEY_FILE`, `DATA_KEY_ALT_FILE`) in `data/` | `DATA_KEY_FILE` |
+| `TRUST_PROXY` names the Docker gateway (the first address of the network, e.g. `172.28.73.1`) | `TRUST_PROXY` |
+| `METRICS_TOKEN` shorter than 24 characters | `METRICS_TOKEN` |
 
 Example for a trial operation without HTTPS:
 `COOKIE_SECURE=0` and `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE`. Every start names
@@ -153,11 +159,13 @@ such as `1.1` or `1.1.0`, or `edge` (every build of `main`).
 Built yourself: `BRICK_IMAGE=brickinventory:lokal`, then `docker compose up -d --build`.
 
 <a id="postgres-image"></a>
-The database runs on the official `postgres:18-alpine`, pinned by digest in `compose.yaml`; a new digest comes
-with a new release. The roles are set up by the services `db-roles` and `db-grants` from the app image, so they always
-match the migrations. An own `compose.yaml` that still names `POSTGRES_IMAGE` keeps working: `check-image.sh` then
-enters that image too (`addict85/brickinventory-postgres`), as long as it is published (`compat.json`,
-`own-postgres-image`).
+The database runs on the official `postgres:18-alpine`. `docker compose pull` (also at the end of `check-image.sh`) brings
+its newest build, `docker compose up -d` starts it; neither needs a release of ours. Never set the tag to `latest` or
+`18`: a new major version cannot read the data ([PostgreSQL 18](POSTGRES-18.md)), and the Debian images use another user
+id and sort order. Whoever wants only a build they checked themselves pins it in an override file
+(`image: postgres:18-alpine@sha256:…`). The roles are set up by the services `db-roles` and `db-grants` from the app image, so they always
+match the migrations. `check-image.sh` refuses an own `compose.yaml` that still names `POSTGRES_IMAGE`
+([why and what to do](#eigenes-postgres-image)).
 
 <a id="geheimnisse"></a>
 ### Secrets
@@ -428,14 +436,26 @@ openssl x509 -in data/root-ca.crt -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
 ```
 
-The same value is shown in the web app under Settings → Security and as
+The same value is shown in the web app in the menu under your name → Android app → Server certificate and as
 `fp` in the QR code. The Android app pins it and needs no installation in the
 system.
 
 <a id="schluessel-behalten"></a>
 **Keeping the key:** under a public CA the Android app pins the key of the certificate. Let the proxy renew with the
-same key (Caddy: `reuse_private_keys`, certbot: `--reuse-key`); a new key makes every app ask once, unless it was
-announced beforehand or the server proves itself (both below).
+same key where it can; a new key makes every app ask once, unless it was announced beforehand or the server proves
+itself (both below).
+
+| What ends TLS | What to do |
+|---|---|
+| Nginx Proxy Manager | It makes a new key at every renewal. Nothing to do as long as it stands at `PROXY_IP` and listens on port 443 there: the server proves itself |
+| Traefik | Nothing: it renews its ACME certificates with the same key (not verified here), and the proof works as with Nginx Proxy Manager |
+| Caddy | `reuse_private_keys` in the `tls` block |
+| certbot with Nginx or Apache | `--reuse-key` once at the next renewal |
+| another address or port than `PROXY_IP:443` | name it: `TLS_PROOF_ADDRESS=<address>:<port>` |
+| tunnel or CDN (TLS ends at the provider) | `TLS_PROOF_ADDRESS=off`; every app asks after a new key, for which the QR code is the quick answer |
+
+During the first setup the setup check on the sign-in page says whether the proof works; later the log names the first
+refusal (`[tls] an app asked for the proof …`).
 
 <a id="schluessel-ankuendigen"></a>
 **Announcing a key:** whoever must change the key (certbot without
@@ -458,11 +478,12 @@ still asks for the QR code, unless the server can prove itself (next paragraph).
 
 <a id="server-nachweis"></a>
 **The server proves itself:** a signed-in app first asks the server to confirm a new key itself. For this
-the server looks up its own certificate at the machine that ends TLS. Name your reverse proxy in `.env`,
-as the app container reaches it: `TLS_PROOF_ADDRESS=172.28.73.10:443` (IP address or container name). It must be
-the machine whose certificate the app sees; behind a tunnel or CDN that ends TLS elsewhere set
-`TLS_PROOF_ADDRESS=off`, or the app reports another server. The public name is refused: whoever controls its DNS
-would otherwise be confirmed. Without a value the app asks as before.
+the server looks up its own certificate at the machine that ends TLS. Without a value it asks the one address in
+`TRUST_PROXY` (`PROXY_IP`) on port 443, and withholds the proof if the public name shows another key. Name your proxy
+in `.env` if it listens elsewhere, as the app container reaches it: `TLS_PROOF_ADDRESS=172.28.73.10:8443` (IP address
+or container name). A named address counts without that second look: it must be the machine whose certificate the app
+sees; behind a tunnel or CDN that ends TLS elsewhere set `TLS_PROOF_ADDRESS=off`, or the app reports another server.
+The public name is refused: whoever controls its DNS would otherwise be confirmed.
 
 <a id="vorgelagerter-proxy"></a>
 ### Reverse proxy
@@ -567,8 +588,8 @@ Whoever wants to force the repair (the drive allows chown):
 `postgres` (UID 70) and `brickinv` (UID 101: `db-roles`, `db-grants`, `migration`, `app`, `jobs`), not as root. For that every folder from the mount point to the file needs the
 `x` permission for these users, even if the file itself has `777`. Some NAS (observed with UniFi
 Drive in Isolated Mode) set the root of the share to `770` and report the block in the container
-as `Stale file handle` instead of `Permission denied`; `db-roles` then aborts with
-`cat: can't open '/run/secrets/db_password': Stale file handle`. Check and fix:
+as `Stale file handle` (`ESTALE`) instead of `Permission denied`; `db-roles` then ends with
+`DB_PASSWORD_FILE="/run/secrets/db_password" is not readable (ESTALE)`. Check and fix:
 
 ```sh
 sudo docker run --rm --user 70 -v "$PWD/secrets/db_password:/x:ro" alpine cat /x >/dev/null && echo ok
@@ -589,8 +610,10 @@ only the booking of an upload currently being written remains there; what two pr
 let through together is caught by the check after writing. Several
 `app` processes behind a load balancer share this (`docker compose up --scale
 app=2`). Per process only queues remain that protect its own resources
-(catalogue pages in front of its own connection pool, CDN fetches of the image proxy) and the
-throttle of the CSP reports, which protects its log; each names its reason in
+(catalogue pages in front of its own connection pool, CDN fetches of the image proxy, voucher PDFs), the
+throttle of the CSP reports, which protects its log, and the limits per address in front of the sign-in and share
+paths (120 and 3000 requests per minute, `src/http/addressLimit.ts`): with `--scale app=2` twice as many pass, while the
+counters for failed attempts stay common. Except for these limits each names its reason in
 `REASONS` (`src/infra/processWide.ts`). Another process sees an ended session
 up to 5 s later (session version in the cache).
 
@@ -622,14 +645,15 @@ name. They are dropped together with the first version from **1 January 2028** o
 same step as the yearly cut-off of old migrations
 ([MIGRATIONS.md](MIGRATIONS.md)). Until then the start names every old
 name in use with this date (variables: server log “variable renamed … old name works until
-2028-01-01”). The date is stored as `promisedUntil`
+2028-01-01”; with `compose.yaml` the server does not see the old name, because Compose hands its value on under the
+new one, so look into `.env` yourself). The date is stored as `promisedUntil`
 in `compat.json`; from this day `npm run lint` fails until the fallbacks are removed,
 even if no version 3.0.0 has appeared by then.
 
 | Old name | New name | Fallback |
 | --- | --- | --- |
 | Environment variables (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — the one list: `variables` of `env-renamed-variables` in `compat.json`) | English names in `.env.example` | the server reads the old name if the new one is missing; `compose.yaml` and `scripts/ops` name exactly the same pairs (`check-renamed-variables.js`) |
-| `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT}}` in `compose.yaml` |
+| `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEW:-${OLD}}` in `compose.yaml` |
 | Services `schluessel`, `daten-rechte`, `db-rolle` | `keys`, `data-permissions`, `db-roles` | placeholder services in the profile `legacy-names` ([Old names](COMPOSE.md#alte-namen)) |
 | Folder `./schluessel`, files `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | the service `keys` renames the files; `check-image.sh` writes `DATA_KEY_DIR=./schluessel` if only the old folder exists ([Key folder](#schluessel-ordner)) |
 | Column `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` renames it once |
@@ -645,6 +669,33 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="gateway-und-metrik-token"></a>
+- **Two more settings refuse the start (2.8.0):** `TRUST_PROXY` with the gateway of the Docker network (everybody who
+  reaches a published port comes from there and could state any address) and a `METRICS_TOKEN` of fewer than 24
+  characters. Put the proxy into the network with the address `PROXY_IP` ([Reverse proxy](#vorgelagerter-proxy));
+  a new token: `openssl rand -hex 24`. To keep it: [Switching protection off](#schutz-aus). The compose default is
+  not affected.
+<a id="einstellungen-import-step-up"></a>
+- **Importing the settings file asks for the password or a passkey (2.8.0):** own scripts send `admin_password` (or
+  `passkey` as JSON text) as a form field **before** the file of `POST /api/v2/settings/import`; without it they get
+  403. The voucher export names unreadable cards in the header `X-Voucher-Findings` (JSON: `total`, `open`, `ids`)
+  instead of `X-Gutschein-Befunde`.
+<a id="api-strenger"></a>
+- **Stricter for own tools that call the API (2.8.0):** nothing to do for the web app and the Android app.
+  - `PUT` on a part or minifigure with a new `quantity` or `quantity_delta` ignores `unit_price` and `condition` of the
+    same request and names them in `ignored`. Send them in a request of their own, without a new quantity.
+  - Deleting the last purchase moves the item to the trash; the answer names the entry in `trash`.
+  - `Idempotency-Key` on an upload answers 400 (`idempotency_key_upload`).
+  - CSV imports refuse a file of another import (`csv_wrong_file`) and rows with an unreadable quantity, colour ID or set
+    number or a purchase date in the future; such a row counts in `errors`.
+  - An import that runs during this update and is interrupted by it may end with “interrupted after part of the file had
+    been saved”: the old version did not note which rows it had booked. Check the collection before importing again.
+<a id="eigenes-postgres-image"></a>
+- **The image `brickinventory-postgres` is no longer built (2.8.0):** it only served compose files from before 2.7.0.
+  Whoever uses the `compose.yaml` of 2.7.0 or later has nothing to do. An own `compose.yaml` that names
+  `POSTGRES_IMAGE` takes over `postgres`, `db-roles` and `db-grants` from the one of this release **before** the update;
+  the data folder stays. With the old image new tables would stay without grants, so `check-image.sh` stops there and
+  changes nothing. It also removes the line `POSTGRES_IMAGE` from `.env`.
 <a id="ohne-caddy"></a>
 <a id="caddy-image"></a>
 - **Caddy is no longer part of it, PostgreSQL is the official image (2.7.0):** HTTPS comes from your own reverse proxy;
@@ -657,16 +708,16 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
      `X-Forwarded-For` and `X-Forwarded-Proto: https` ([README](../../README.md#eigener-proxy)).
   4. `sh scripts/ops/check-image.sh`, then **`docker compose up -d --remove-orphans`**: without the option the old Caddy
      container keeps running, with ports 80 and 443 and the address `172.28.73.10`.
-  5. Optional: `TLS_PROOF_ADDRESS=<address of the proxy>:443`, so that apps accept a new certificate key without asking
-     ([The server proves itself](#server-nachweis)).
+  5. Make sure apps do not ask about every renewed certificate: what your proxy needs for it is in the table
+     [Keeping the key](#schluessel-behalten) (usually nothing from 2.8.0 on).
 
   Whoever used Caddy's own CA installs the root of the new certificate on the devices or takes a public name; the
   Android app asks once and is linked again with the QR code. To keep the old root, give your proxy the certificates from
   `./caddy` and name `root.crt` with `CA_CERTIFICATE`. Once everything works, the folder `./caddy` can go (it holds
   private keys). These lines in `.env` have no effect any more: `UPSTREAM_PROXY`, `CADDY_IMAGE`, `POSTGRES_IMAGE`,
   `BRICK_TLS`, `ACME_EMAIL`, `HTTPS_BIND`, `CADDY_DIR`, `CADDY_ENABLED`, `CADDY_MEM_LIMIT`, `CADDY_CPUS`,
-  `CA_WITHOUT_NAME_CONSTRAINTS`. The images `brickinventory-caddy` and `brickinventory-postgres` stay on Docker Hub; the
-  first gets no more updates.
+  `CA_WITHOUT_NAME_CONSTRAINTS`. The images `brickinventory-caddy` and `brickinventory-postgres` stay on Docker Hub
+  and get no more updates.
 <a id="preisdienst"></a>
 - **Two price services (2.4.0, migrations 0323 and 0324):** every stored price now names its service. While the update
   runs, the old web process can read prices but not store new ones; the next price run repeats them. An older version

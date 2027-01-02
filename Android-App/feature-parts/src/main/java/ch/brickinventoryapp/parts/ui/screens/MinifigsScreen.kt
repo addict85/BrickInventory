@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.FigureOrder
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.MemberView
@@ -33,6 +34,7 @@ import ch.brickinventoryapp.ui.LoadingIndicator
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.FabSpace
+import ch.brickinventoryapp.ui.components.FormOpening
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
@@ -45,6 +47,7 @@ import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.components.largeFont
+import ch.brickinventoryapp.ui.components.rememberFormOpening
 import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.secondaryButtonBorder
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
@@ -66,6 +69,7 @@ import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.Returned
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
@@ -75,6 +79,8 @@ internal data class FiguresState(
     val glance: ScopeUiState,
     val figures: MinifigsUiState,
     val storage: StorageUiState,
+    /** An entry the server refused, for the form it came from. */
+    val returned: Returned<FigureEntry>? = null,
 )
 
 /** The figures tab at the navigation destination: passes state and actions to [MinifigsScreen]. */
@@ -91,7 +97,8 @@ public fun MinifigsRoute(
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val figures by vm.minifigsState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
-    MinifigsScreen(FiguresState(state, glance, figures, storageState), vm, imageLoader, onOpenDetail, gridState, outbox)
+    val returned by vm.returned.collectAsStateWithLifecycle()
+    MinifigsScreen(FiguresState(state, glance, figures, storageState, returned), vm, imageLoader, onOpenDetail, gridState, outbox)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -127,7 +134,7 @@ internal fun MinifigsScreen(
     // on sign-out, restoring).
     var search by rememberTypedText(partsState.minifigsQuery)
     val view = partsState.minifigsView
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    val add = rememberFormOpening(uiState.returned, actions::returnedTaken)
 
     var showFilter by rememberSaveable { mutableStateOf(false) }
 
@@ -160,13 +167,13 @@ internal fun MinifigsScreen(
                             default = FigureOrder.DEFAULT,
                         )
                     },
-                    record = addText to { showAddDialog = true },
+                    record = addText to add::open,
                     active = listOfNotNull(accountFilter(householdMembers, scopeMode) { onScopeChange(ScopeFilter.ALL) }),
                 )
             }
 
             OfflineHint(partsState.minifigsOfflineStatus, outbox = outbox, onAgain = onRefresh)
-            MinifigsContent(display, error, onRefresh, onAdd = { showAddDialog = true }, onReset = {
+            MinifigsContent(display, error, onRefresh, onAdd = add::open, onReset = {
                 search = ""
                 actions.setMinifigsQuery("")
                 if (FilterCount.account(householdMembers, scopeMode) > 0) onScopeChange(ScopeFilter.ALL)
@@ -181,7 +188,7 @@ internal fun MinifigsScreen(
         if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
             AddFab(
                 addText,
-                { showAddDialog = true },
+                add::open,
                 Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
             )
         }
@@ -189,7 +196,7 @@ internal fun MinifigsScreen(
 
     if (showFilter) MinifigsFilter(householdMembers, scopeMode, view, actions) { showFilter = false }
 
-    if (showAddDialog) MinifigEntryDialog(uiState, actions) { showAddDialog = false }
+    if (add.open) MinifigEntryDialog(uiState, actions, add)
 
     // Deleted in the detail (ManualItemDetailScreen, showDeleteConfirm) — at
     // the same spot as for the set.
@@ -368,18 +375,20 @@ private fun MinifigsFilter(
 
 /** The entry dialog for a figure, with the account's storage locations and default condition. */
 @Composable
-private fun MinifigEntryDialog(uiState: FiguresState, actions: FiguresActions, onClose: () -> Unit) {
+private fun MinifigEntryDialog(uiState: FiguresState, actions: FiguresActions, form: FormOpening<FigureEntry>) {
     val storageState = uiState.storage
     AddMinifigDialog(
         householdMembers = uiState.glance.householdMembers,
         defaultCondition = uiState.session.userDefaultCondition ?: Condition.NEW,
-        onDismiss = onClose,
+        onDismiss = form::close,
         // The SUPPLY of storage locations (not the occupied ones): on entry,
         // even an empty shelf should be offered as a choice.
         storageLocations = storageState.own.map { it.name },
         locationDefault = storageState.default?.name ?: "",
+        start = form.start,
+        problem = form.reason,
         onAdd = { entry ->
-            onClose()
+            form.close()
             actions.addMinifig(entry)
         }
     )

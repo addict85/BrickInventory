@@ -179,6 +179,7 @@ export interface Tables {
     created: boolean;
     previous: unknown | null;
     created_at: Date;
+    row_no: number | null;
   };
   import_status: {
     user_id: number;
@@ -787,6 +788,7 @@ export interface Tables {
     label: string | null;
     rows: unknown;
     deleted_at: Date;
+    files: unknown | null;
   };
   user_sessions: {
     sid: string;

@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/parts/quantity-keeps-purchases-db.test.js
+Breaks: the price sent with a step makes an older version a conflict
+Red: a step on an older version
+
+diff --git a/Web-App/src/inventory/editVersion.ts b/Web-App/src/inventory/editVersion.ts
+--- a/Web-App/src/inventory/editVersion.ts
++++ b/Web-App/src/inventory/editVersion.ts
+@@ -84,7 +84,7 @@
+   const quantity = changesQuantity(edit, now.quantity);
+   return (
+     (quantity && edit.quantity_delta == null) ||
+-    (!quantity && edit.unit_price !== undefined && !sameMoney(edit.unit_price, now.unit_price)) ||
++    (edit.unit_price !== undefined && !sameMoney(edit.unit_price, now.unit_price)) ||
+     (!quantity && edit.condition != null && edit.condition !== now.condition) ||
+     (edit.bl_fig_number !== undefined && (edit.bl_fig_number || null) !== (now.bl_fig_number ?? null))
+   );

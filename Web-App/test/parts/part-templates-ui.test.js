@@ -77,7 +77,7 @@ test('the login page loads the setup part only when asked', async () => {
       await waitFor(() => d.getElementById('setup-status-modal').classList.contains('open')),
       'the status dialog opens',
     );
-    assert.ok(await waitFor(() => d.getElementById('es-database')?.classList.contains('ok')), 'the steps arrived');
+    assert.ok(await waitFor(() => d.getElementById('es-row-database')?.classList.contains('ok')), 'the steps arrived');
   } finally {
     w.close();
   }

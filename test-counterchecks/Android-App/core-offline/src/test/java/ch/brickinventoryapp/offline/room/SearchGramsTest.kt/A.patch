@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/SearchGramsTest.kt
+Breaks: a search for an umlaut finds only the rows stored since the update
+Red: a piece reads as before, also outside ASCII
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/SearchGrams.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/SearchGrams.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/SearchGrams.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/SearchGrams.kt
+@@ -42,7 +42,7 @@
+ private fun hexToken(piece: String): String {
+     val bytes = piece.toByteArray(Charsets.UTF_8)
+     val token = StringBuilder(1 + 2 * bytes.size).append('g')
+-    for (b in bytes) token.append(HEX[b.toInt() shr 4 and 0xf]).append(HEX[b.toInt() and 0xf])
++    for (b in bytes) token.append(HEX[b.toInt() shr 4 and 0x7]).append(HEX[b.toInt() and 0xf])
+     return token.toString()
+ }
+ 

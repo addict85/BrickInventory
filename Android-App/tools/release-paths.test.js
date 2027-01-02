@@ -13,6 +13,7 @@
  *      with other bytes than signed stops”
  *   K  (planned, verify in test phase) publish.sh: `"$FOSS"` dropped from `gh release create` → red “the release
  *      of a tag … carries the free build”
+ *   L  (2.1.2027) publish.sh: the comparison of KEPT with FOSS_SUM removed → red “a release keeping an older APK …”
  *   C  (17.12.2026) play-upload.sh: `-le "$HIGHEST"` → `-lt "$HIGHEST"` → red “an equal versionCode on another track”
  *   D  (17.12.2026) play-upload.sh: the branch for a code already on the track removed → red “a rerun delivers nothing again”
  *   E  (17.12.2026) play-key.sh: the check for an empty secret removed → red “without the service account the release stops”
@@ -50,6 +51,7 @@ case "$1 $2" in
     E=$3; shift 3; mkdir -p "$D/remote/$E"
     while [ $# -gt 0 ]; do case $1 in --title) shift 2 ;; --notes) printf '%s' "$2" > "$D/notes"; shift 2 ;; --*) echo "$1" >> "$D/flags"; shift ;; *) cp "$1" "$D/remote/$E/"; shift ;; esac; done
     if ! grep -qx -- --latest=false "$D/flags"; then echo "$E" > "$D/LATEST"; fi ;;
+  "release download") [ "$4 $6 $7" = "--pattern --output -" ] && cat "$D/remote/$3/$5" ;;
   *) echo "unknown: $*" >&2; exit 9 ;;
 esac`,
   });
@@ -102,6 +104,14 @@ test('the release of a tag records the version, carries the free build and leave
   write(broken.dir, 'work/app/build/outputs/apk/release/output-metadata.json', meta('x'));
   assert.notEqual(broken.run().status, 0, 'a versionCode that is no number');
   assert.doesNotMatch(broken.read('gh.log'), /release create/);
+});
+
+test('a release keeping an older APK of the same name stops', t => {
+  const older = releaseStore(t);
+  write(older.dir, 'remote/android-v2/BrickInventory-foss-1.6.apk', 'an earlier build');
+  const r = older.run();
+  assert.notEqual(r.status, 0, r.log);
+  assert.match(r.log, /has SHA-256 [0-9a-f]{64} instead of/);
 });
 
 test('a release carrying another APK than the free build stops', t => {

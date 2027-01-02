@@ -12,10 +12,10 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
+import ch.brickinventoryapp.state.ui.viewmodel.Writes
 import ch.brickinventoryapp.uistate.Operation
-import kotlinx.coroutines.CoroutineScope
+import ch.brickinventoryapp.uistate.Returned
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Entering a set into the collection: from the scan dialog or by number. Apart from the scan, because creating
@@ -27,13 +27,13 @@ internal class SetRecording(
     private val messages: Messages,
     private val state: PageState<BarcodeUiState>,
     private val check: Entry,
-    private val scope: CoroutineScope,
+    private val writes: Writes,
 ) {
     /** The scan dialog's "add": the set number is known from the catalog, so the ordinary call. */
     fun scanned(request: EntryRequest) {
         val setNum = request.setNumber
         state.update { withoutResult(it).copy(add = Operation.Running) }
-        scope.launch {
+        writes.launch {
             val storage = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
             when (val r = sets.addSet(request.copy(quantity = request.quantity.coerceAtLeast(1), storageLocation = storage))) {
                 is Outcome.Success -> if (!r.buffered) {
@@ -43,7 +43,7 @@ internal class SetRecording(
                     messages.show(messages.text(text, name))
                     supplementStore(r.data)
                 }
-                is Outcome.Failure -> reportFailed(setNum, messages.message(r))
+                is Outcome.Failure -> refused(request, setNum, messages.message(r))
             }
             state.update { it.copy(add = Operation.Done) }
         }
@@ -54,15 +54,16 @@ internal class SetRecording(
      * check display follows the event stream and closes with the answer, not after a reload.
      */
     fun byNumber(request: EntryRequest) {
-        scope.launch {
+        writes.launch {
             val input = request.setNumber.trim()
             val sent = request.copy(setNumber = input, storageLocation = request.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
             // Only for display, reduced to the base variant; it is created with the entered value.
             val sn = if (input.contains("-")) input else "$input-1"
+            val shown = check.begin(writing = true)
             val streamed = try {
-                streamed(sent, sn)
+                streamed(sent, sn, shown)
             } finally {
-                check.done()
+                shown.done()
             }
             // Without a connection there is no event stream: then the ordinary call, which
             // goes into the outbox, instead of letting the add fail.
@@ -81,19 +82,26 @@ internal class SetRecording(
                         supplementStore(r.data)
                     }
                 }
-                is Outcome.Failure -> reportFailed(sn, messages.message(r))
+                is Outcome.Failure -> if (r == Outcome.Failure.Cancelled) {
+                    // The stream broke off on the way: the server finishes anyway, and only the list tells whether it
+                    // did. The form stays closed, because sending it again would add a second copy.
+                    reportFailed(sn, messages.message(r))
+                    sets.refreshSets()
+                } else {
+                    refused(sent, sn, messages.message(r))
+                }
             }
         }
     }
 
-    private suspend fun streamed(sent: EntryRequest, sn: String): Outcome<SetRecorded> {
-        check.show(sn, CheckPhase.STOCK)
+    private suspend fun streamed(sent: EntryRequest, sn: String, shown: Entry.Run): Outcome<SetRecorded> {
+        shown.show(sn, CheckPhase.STOCK)
         var last: Outcome<SetRecorded> = Outcome.Failure.EmptyResponse()
         creator.create(sent).collect { step ->
             when (step) {
-                is SetCreateStep.MasterData -> check.show(step.name ?: sn, CheckPhase.CREATE_MASTER_DATA)
-                SetCreateStep.Image -> check.show(sn, CheckPhase.CREATE_IMAGE)
-                SetCreateStep.FastDone -> check.show(sn, CheckPhase.CREATE_COMPLETION)
+                is SetCreateStep.MasterData -> shown.show(step.name ?: sn, CheckPhase.CREATE_MASTER_DATA)
+                SetCreateStep.Image -> shown.show(sn, CheckPhase.CREATE_IMAGE)
+                SetCreateStep.FastDone -> shown.show(sn, CheckPhase.CREATE_COMPLETION)
                 is SetCreateStep.Done -> last = Outcome.Success(step.outcome)
                 SetCreateStep.NoConnection -> last = Outcome.Failure.Network()
                 is SetCreateStep.Failure ->
@@ -109,7 +117,7 @@ internal class SetRecording(
      * at once for the tile; if its supplement job is still pending, fetch again after it.
      */
     private fun supplementStore(response: SetRecorded) {
-        scope.launch {
+        writes.launch {
             sets.refreshSets()
             if (response.supplementPending) {
                 delay(SUPPLEMENT_AFTER_MS)
@@ -118,9 +126,20 @@ internal class SetRecording(
         }
     }
 
-    /** A failure while adding names the set number and the reason — otherwise all one sees is that nothing happened. */
-    private fun reportFailed(setNumber: String, reason: String?) {
-        messages.show(messages.text(R.string.vm_add_failed, setNumber, reason ?: messages.text(R.string.pdfexp_unknown_error)))
+    /** A refused entry goes back into the form, with the reason. */
+    private fun refused(request: EntryRequest, setNumber: String, reason: String?) {
+        val text = reportFailed(setNumber, reason)
+        state.update { it.copy(requestManualEntry = true, returned = Returned(request, text)) }
+    }
+
+    /**
+     * Names the set number and the reason, as a message too: whoever has left the page meanwhile would otherwise
+     * learn of it only on returning.
+     */
+    private fun reportFailed(setNumber: String, reason: String?): String {
+        val text = messages.text(R.string.vm_add_failed, setNumber, reason ?: messages.text(R.string.pdfexp_unknown_error))
+        messages.show(text)
+        return text
     }
 }
 

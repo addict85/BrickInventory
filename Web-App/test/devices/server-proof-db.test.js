@@ -5,13 +5,17 @@
  *
  * Counter-checks (measured 25.12.2026, patches in test-counterchecks/):
  *   A  the label of the proof changed in 0282 → red: “every case of the shared corpus …”
- *   B  ownLeaf() asking the public name instead of config.tlsProofAddress → red: “the proof names the certificate
+ *   B  provenLeaf() asking the public name instead of config.tlsProofAddress → red: “the proof names the certificate
  *      inside, not the one the public name leads to” (it vouches for the other machine's key)
  *   C  0282 without the expiry conditions → red: “no proof fits an access that ended”
  *   D  an unknown id refused instead of answered under the decoy → red: “an unknown id is answered like a known one”
  *   E  the decoy drawn anew for every question → red: “an unknown id is answered like a known one” (the same question, two answers)
  *   F  0282 without u.is_active → red: “no proof fits an access that ended” (locked account)
  *   G  ipThrottle removed at the route → red: “one address cannot ask without end”
+ *   H  (02.01.2027) provenLeaf() counting a guessed address as a named one → red: “a guessed address proves only what
+ *      the public name does not contradict”
+ *   I  (02.01.2027) shownLeaf() asking only the public name → red: “the QR code carries the key where the router does
+ *      not lead the name back inside”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, openssl.
  */
@@ -103,7 +107,7 @@ test('the server proves itself', { concurrency: 1 }, async t => {
   const settings = {
     appBaseUrl: `https://localhost:${publicPort}`,
     caCertificate: path.join(dir, 'root.crt'),
-    tlsProofAddress: /** @type {{ host: string, port: number } | null} */ (inside),
+    tlsProofAddress: /** @type {{ host: string, port: number, guessed?: true } | null} */ (inside),
   };
   setConfig(settings);
   await db.run('DELETE FROM users WHERE username = $1', [NAME]);
@@ -233,6 +237,61 @@ test('the server proves itself', { concurrency: 1 }, async t => {
       assert.equal(known.body.code, 'server_proof_unavailable');
       assert.deepEqual(unknown, known);
     }
+    setConfig(settings);
+  });
+
+  await t.test('a guessed address proves only what the public name does not contradict', async () => {
+    const plain = await token();
+    const guessed = { ...settings, tlsProofAddress: { ...inside, guessed: /** @type {const} */ (true) } };
+    // A tunnel or CDN in front, or someone else under the name: the app sees that key, ours would read as an attack.
+    setConfig(guessed);
+    assert.equal((await ask(idOf(plain), newNonce())).body.code, 'server_proof_unavailable');
+    for (const port of [await listen(own), 1]) {
+      setConfig({ ...guessed, appBaseUrl: `https://localhost:${port}` });
+      const nonce = newNonce();
+      const r = await ask(idOf(plain), nonce);
+      assert.equal(
+        r.status,
+        200,
+        `${port === 1 ? 'a router without a way back inside' : 'the same key'}: ${r.body.code}`,
+      );
+      assert.equal(r.body.proof, expected(plain, nonce, port, own.spki));
+    }
+    setConfig(settings);
+  });
+
+  await t.test('the QR code carries the key where the router does not lead the name back inside', async () => {
+    const leaf = async (/** @type {object} */ more) => {
+      setConfig({ ...settings, ...more });
+      return (await testServices().login.createQrAccess(uid, '30')).leaf;
+    };
+    const unreachable = { appBaseUrl: 'https://localhost:1' };
+    const guessed = { tlsProofAddress: { ...inside, guessed: true } };
+    assert.equal(await leaf({}), own.spki, 'the named address first');
+    assert.equal(await leaf(unreachable), own.spki);
+    assert.equal(await leaf({ ...unreachable, ...guessed }), own.spki);
+    assert.equal(await leaf(guessed), other.spki, 'a guess gives way to what the app will see');
+    assert.equal(await leaf({ tlsProofAddress: null }), other.spki, 'switched off: the name, as before');
+    setConfig(settings);
+  });
+
+  await t.test('the setup check says when the proof is missing under a public CA', async () => {
+    const { profile, settings: values } = testServices();
+    await db.run(`DELETE FROM global_settings WHERE key = 'einrichtung_erledigt'`);
+    const step = async (/** @type {object} */ more) => {
+      setConfig({ ...settings, behindTls: true, caCertificate: null, ...more });
+      await values.setGlobalValue('price_cache_ttl', '24'); // forgets the answer of the last five seconds
+      const s = (await profile.setupStatus()).steps.find((/** @type {{ id: string }} */ x) => x.id === 'tls_proof');
+      return s ? [s.ok, s.required] : null;
+    };
+    assert.deepEqual(
+      await step({}),
+      [false, false],
+      'no certificate anybody vouches for, and not in the way of a start',
+    );
+    assert.deepEqual(await step({ tlsNextSpki: [own.spki] }), [true, false], 'the next key is announced');
+    assert.equal(await step({ tlsProofAddress: null, tlsProofOff: true }), null, 'the operator said off');
+    assert.equal(await step({ caCertificate: settings.caCertificate }), null, 'the app knows the own CA');
     setConfig(settings);
   });
 

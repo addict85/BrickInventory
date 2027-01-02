@@ -60,7 +60,6 @@ import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
@@ -452,17 +451,7 @@ class UisRulesTest {
                 testSetsRepository(world.t.api),
                 ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
                 world.t.wantedList(),
-                object : SetCreator {
-                    override fun create(
-                        setNumber: String,
-                        quantity: Int,
-                        purchasePrice: Money?,
-                        condition: Condition?,
-                        ownerUserId: Int?,
-                        storage: String?
-                    ) =
-                        kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-                },
+                SetCreator { kotlinx.coroutines.flow.emptyFlow() },
                 SavedStateHandle()
             )
         )
@@ -707,17 +696,7 @@ class UisRulesTest {
                     testSetsRepository(world.t.api),
                     ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
                     world.t.wantedList(),
-                    object : SetCreator {
-                        override fun create(
-                            setNumber: String,
-                            quantity: Int,
-                            purchasePrice: Money?,
-                            condition: Condition?,
-                            ownerUserId: Int?,
-                            storage: String?
-                        ) =
-                            kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-                    },
+                    SetCreator { kotlinx.coroutines.flow.emptyFlow() },
                     SavedStateHandle()
                 )
             )

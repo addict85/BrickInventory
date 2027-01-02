@@ -27,6 +27,9 @@ import java.time.Instant
  *                                    „a stored overview stays through a server error …“
  *   finance-accounts-into-store      refreshValuation() asks with accounts and stores them → red
  *                                    „selected accounts never reach the store“
+ *   D. wholeList(): stop after the first page → red „a long list is asked page by page“
+ *   E. getPartsValuation() keeps the page instead of joining it (`{ _, page -> page }`) → red „sets, parts and
+ *      minifigures are valued to their last page“ (2.1.2027)
  */
 class FinanceStoreTest {
 
@@ -63,6 +66,56 @@ class FinanceStoreTest {
         assertEquals("75192-1", repo.observeValuation().first().single?.sets?.single()?.setNumber)
         assertEquals(Money.from(812.5), repo.observeProfit().first().single?.sets?.single()?.tilePrice)
         assertEquals(2, repo.observeStats().first().single?.totalSets)
+    }
+
+    @Test
+    fun `a long list is asked page by page and stored as one`() = runBlocking {
+        fun page(number: String, next: String) =
+            """{"success":true,"currency":"CHF","totals":{"purchase":"700.00","current":"900.00"},"next_cursor":$next,
+                "sets":[{"set_number":"$number","quantity":1,"current_price":1}]}"""
+        paths.priority = { _, path ->
+            if ("/finance/pnl" !in path) null else 200 to if ("cursor=two" in path) page("10305-1", "null") else page("75192-1", "\"two\"")
+        }
+        assertEquals(Outcome.Success(Unit), repo.refreshProfit())
+        assertEquals(listOf("75192-1", "10305-1"), repo.observeProfit().first().single?.sets?.map { it.setNumber })
+        assertEquals(2, paths.requests.count { "page_size=500" in it })
+    }
+
+    @Test
+    fun `sets, parts and minifigures are valued to their last page`() = runBlocking {
+        fun rows(path: String, first: String, second: String) =
+            if ("cursor=two" in path) """[$second],"next_cursor":null""" else """[$first],"next_cursor":"two""""
+        paths.priority = { _, path ->
+            when {
+                "/finance/parts-valuation" in path ->
+                    rows(path, """{"part_number":"3001","color_id":5}""", """{"part_number":"3002","color_id":5}""").let { """"parts":$it""" }
+                "/finance/minifigs-valuation" in path ->
+                    rows(path, """{"fig_number":"fig-1"}""", """{"fig_number":"fig-2"}""").let { """"figs":$it""" }
+                "/finance/valuation" in path ->
+                    rows(path, """{"set_number":"75192-1"}""", """{"set_number":"10305-1"}""").let { """"sets":$it""" }
+                else -> null
+            }?.let { 200 to """{"success":true,"currency":"CHF",$it}""" }
+        }
+        assertEquals(Outcome.Success(Unit), repo.refreshValuation())
+        assertEquals(Outcome.Success(Unit), repo.refreshPartsValuation())
+        assertEquals(Outcome.Success(Unit), repo.refreshFiguresValuation())
+        assertEquals(listOf("75192-1", "10305-1"), repo.observeValuation().first().single?.sets?.map { it.setNumber })
+        assertEquals(listOf("3001", "3002"), repo.observePartsValuation().first().single?.parts?.map { it.partNumber })
+        assertEquals(listOf("fig-1", "fig-2"), repo.observeFiguresValuation().first().single?.figs?.map { it.figNumber })
+    }
+
+    @Test
+    fun `a page that fails leaves the stored list whole`() = runBlocking {
+        assertEquals(Outcome.Success(Unit), repo.refreshProfit())
+        paths.priority = { _, path ->
+            when {
+                "cursor=two" in path -> 500 to """{"success":false}"""
+                "/finance/pnl" in path -> 200 to """{"success":true,"currency":"CHF","sets":[],"next_cursor":"two"}"""
+                else -> null
+            }
+        }
+        assertTrue(repo.refreshProfit() is Outcome.Failure)
+        assertEquals("75192-1", repo.observeProfit().first().single?.sets?.single()?.setNumber)
     }
 
     @Test

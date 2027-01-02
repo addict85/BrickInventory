@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/collection/trash-complete-db.test.js
+Breaks: upload_bytes_own() leaves the trash out
+Red: the file in the trash still counts for the quota
+
+diff --git a/Web-App/db/migrations/0330-trash-files.sql b/Web-App/db/migrations/0330-trash-files.sql
+--- a/Web-App/db/migrations/0330-trash-files.sql
++++ b/Web-App/db/migrations/0330-trash-files.sql
+@@ -11,7 +11,7 @@
+             WHERE i.user_id = p_uid AND i.local_path LIKE '/data/uploads/' || p_uid || '/%')
+         + (SELECT COALESCE(sum((f.value ->> 'bytes')::bigint), 0)
+              FROM public.trash t, jsonb_array_elements(t.files) f
+-            WHERE t.user_id = p_uid AND f.value ->> 'path' LIKE '/data/uploads/' || p_uid || '/%')
++            WHERE false AND f.value ->> 'path' LIKE '/data/uploads/' || p_uid || '/%')
+         + (SELECT COALESCE(sum(v.pdf_bytes), 0) FROM public.vouchers v WHERE v.user_id = p_uid))::bigint
+ $$;
+ 

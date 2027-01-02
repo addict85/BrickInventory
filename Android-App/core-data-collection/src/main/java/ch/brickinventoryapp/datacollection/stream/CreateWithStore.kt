@@ -5,9 +5,7 @@ import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataremote.api.SetsApi
 import ch.brickinventoryapp.dataremote.api.adoptGalleryRow
 import ch.brickinventoryapp.dataremote.api.galleryRow
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import kotlinx.coroutines.flow.Flow
@@ -23,24 +21,6 @@ internal class CreateWithStore @Inject constructor(
     private val store: OfflineStore,
     private val api: SetsApi,
 ) : SetCreator {
-    override fun create(
-        setNumber: String,
-        quantity: Int,
-        purchasePrice: Money?,
-        condition: Condition?,
-        ownerUserId: Int?,
-        storage: String?,
-    ): Flow<SetCreateStep> = create(
-        EntryRequest(
-            setNumber = setNumber,
-            quantity = quantity,
-            purchasePrice = purchasePrice,
-            condition = condition,
-            owner = ownerUserId,
-            storageLocation = storage
-        )
-    )
-
     override fun create(request: EntryRequest): Flow<SetCreateStep> = flow {
         val setNumber = request.setNumber
         val before = store.area()

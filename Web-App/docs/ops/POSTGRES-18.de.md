@@ -68,7 +68,7 @@ docker compose down
 
 Entpacke das neue ZIP über dein Verzeichnis (oder ziehe den Commit). Die
 `compose.yaml` darin steht bereits auf PostgreSQL 18 mit dem neuen
-Mount-Pfad; das Image ist das offizielle `postgres:18-alpine` per Digest
+Mount-Pfad; das Image ist das offizielle `postgres:18-alpine`
 (UPGRADE.md#postgres-image).
 
 Falls du deine `compose.yaml` selbst pflegst, sind es genau zwei Zeilen:
@@ -121,9 +121,8 @@ docker compose logs -f app
 Im Log solltest du sehen:
 
 ```
-✅ Schema aktuell (…)  —  oder die einmalige Migration
-✅ Trigramm-Indizes für die Katalogsuche vorhanden
-[img-migrate] Bilder nach data/images/ verschoben: …
+✅ schema up to date (applied by the migration service)
+🧱 BrickInventory Manager — http://localhost:3000
 ```
 
 ### 7. Aufräumen — frühestens nach ein paar Tagen

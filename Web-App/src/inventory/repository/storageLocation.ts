@@ -83,6 +83,13 @@ export function locationName(db: DbInterface, id: number, userId: number) {
   return db.get<{ name: string }>('SELECT name FROM storage_locations WHERE id = $1 AND user_id = $2', [id, userId]);
 }
 
+export function lockedLocation(db: DbInterface, id: number, userId: number) {
+  return db.get<{ id: number }>('SELECT id FROM storage_locations WHERE id = $1 AND user_id = $2 FOR UPDATE', [
+    id,
+    userId,
+  ]);
+}
+
 export function otherLocationSameNamed(db: DbInterface, userId: number, name: string, id: number) {
   return db.get<{ id: number }>(
     `SELECT id FROM storage_locations

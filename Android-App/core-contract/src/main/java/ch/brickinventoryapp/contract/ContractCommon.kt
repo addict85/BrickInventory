@@ -98,6 +98,7 @@ public data class CsvImportRow(
     @SerialName("currency_adjusted") val currencyAdjusted: Boolean = false,
     @SerialName("file_currency") val fileCurrency: String = "",
     @SerialName("account_currency") val accountCurrency: String = "",
+    @SerialName("source") val source: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -183,6 +184,7 @@ public data class GenericAdminResponse(
 public data class GenericResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("new_quantity") val newQuantity: Int = 0,
+    @SerialName("trash") val trash: List<Int> = emptyList(),
     @SerialName("from_user_id") val fromUserId: Int = 0,
     @SerialName("to_user_id") val toUserId: Int = 0,
     @SerialName("merged") val merged: Boolean = false,
@@ -195,10 +197,10 @@ public data class GenericResponse(
     @SerialName("source_emptied") val sourceEmptied: Boolean = false,
     @SerialName("quantity") val quantity: Int? = null,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
-    @SerialName("trash") val trash: List<Int> = emptyList(),
     @SerialName("linked_to") val linkedTo: AccountName? = null,
     @SerialName("removed") val removed: Int = 0,
     @SerialName("instruction") val instruction: InstructionUploadedInstruction? = null,
+    @SerialName("ignored") val ignored: List<String> = emptyList(),
     @SerialName("version") val version: String = "",
     @SerialName("updated") val updated: Int = 0,
     @SerialName("deleted") val deleted: Int = 0,
@@ -431,6 +433,7 @@ public data class PartsResponse(
     @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("changes_cursor") val changesCursor: String? = null,
     @SerialName("error") val error: String = "",
+    @SerialName("code") val code: String = "",
 )
 
 @Serializable
@@ -506,9 +509,9 @@ public data class TextPart(
 public data class UpdateManualItemRequest(
     @SerialName("quantity") val quantity: Int,
     @SerialName("quantity_delta") @EncodeDefault(EncodeDefault.Mode.NEVER) val quantityDelta: Int? = null,
-    @SerialName("unit_price") val unitPrice: Double? = null,
-    @SerialName("condition") val condition: Condition? = null,
-    @SerialName("bl_fig_number") val blFigNumber: String? = null,
+    @SerialName("unit_price") @EncodeDefault(EncodeDefault.Mode.NEVER) val unitPrice: Double? = null,
+    @SerialName("condition") @EncodeDefault(EncodeDefault.Mode.NEVER) val condition: Condition? = null,
+    @SerialName("bl_fig_number") @EncodeDefault(EncodeDefault.Mode.NEVER) val blFigNumber: String? = null,
 )
 
 @Serializable

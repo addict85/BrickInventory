@@ -1,0 +1,15 @@
+Breaks: a signed-in upload is cut after ten seconds
+Red: slow headers and bodies do not hold the server
+
+diff --git a/Web-App/src/account/http/requestLimits.ts b/Web-App/src/account/http/requestLimits.ts
+index 118e1518e..3586218f7 100644
+--- a/Web-App/src/account/http/requestLimits.ts
++++ b/Web-App/src/account/http/requestLimits.ts
+@@ -30,7 +30,6 @@ const anonymous = (req: Request) => userId(req) === null;
+  * Path ids are checked by contractRouter('/api/v2'), those in body and query by the last step. */
+ export const readBody: RequestHandler[] = [
+   (req, _res, next) => {
+-    if (!anonymous(req)) liftBodyDeadline(req);
+     next();
+   },
+   onlyIf(anonymous, express.json({ limit: '16kb' })),

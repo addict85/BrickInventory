@@ -80,6 +80,10 @@ export interface WantedOptions extends WriteOptions {
   /** The bar in the UI carries a cross; without this question it would have a
    * cancel button that lies. */
   cancellation?: () => Promise<boolean>;
+  /** Before an item is written; what it throws ends the import. */
+  beforeItem?: () => Promise<void>;
+  /** The process ends: stop after the item at hand. */
+  stopping?: () => boolean;
 }
 
 /** Asked every tenth item, not in the preview. */
@@ -140,7 +144,7 @@ export async function importWantedList(
 
   for (const a of up) {
     // The tick counts over ALL items, otherwise it would depend on how many were resolvable.
-    if (await cancelledAt(opt, seq)) {
+    if (opt.stopping?.() || (await cancelledAt(opt, seq))) {
       report.aborted = true;
       break;
     }
@@ -158,6 +162,7 @@ export async function importWantedList(
       continue;
     }
 
+    await opt.beforeItem?.();
     await writeRow(uid, a, rbId, opt, row, report);
     report.items.push(row);
     // After success AND failure, otherwise the bar would stand still on errors.

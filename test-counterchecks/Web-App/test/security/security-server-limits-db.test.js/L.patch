@@ -1,0 +1,15 @@
+Breaks: Express answers the last 404 itself and writes again once the body is cut
+Red: slow headers and bodies do not hold the server
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index e02b0cc95..cf9774868 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -317,7 +317,6 @@ function fallbacks(app: express.Express, profile: ProfileServices, config: AppCo
+ 
+   // Any other method outside the API. Express's own 404 waits for the rest of the body and then writes, also when the
+   // body deadline has answered by then: an exception outside every route, which ends the process.
+-  app.use((_req, res) => res.status(404).type('text/plain').send('Not found'));
+ 
+   // The one error path of all routers; they attach none of their own.
+   app.use(errorResponse(config));

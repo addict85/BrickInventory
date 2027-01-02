@@ -28,19 +28,26 @@ internal fun AddMinifigDialog(
     storageLocations: List<String> = emptyList(),
     /** The preselected storage location (starred in settings). Empty means: no default. */
     locationDefault: String = "",
+    /** An entry the server refused: the fields start with it. */
+    start: FigureEntry? = null,
+    /** Why it came back. */
+    problem: String? = null,
 ) {
-    var figNumber  by rememberSaveable { mutableStateOf("") }
-    var blFigNumber by rememberSaveable { mutableStateOf("") }
-    var quantity   by rememberSaveable { mutableStateOf("1") }
-    var unitPrice  by rememberSaveable { mutableStateOf("") }
-    var condition  by rememberSaveable { mutableStateOf(defaultCondition) }
+    val first = start ?: FigureEntry("", storageLocation = locationDefault)
+    var figNumber  by rememberSaveable { mutableStateOf(first.number) }
+    var blFigNumber by rememberSaveable { mutableStateOf(first.blNumber.orEmpty()) }
+    var quantity   by rememberSaveable { mutableStateOf(first.quantity.toString()) }
+    var unitPrice  by rememberSaveable { mutableStateOf(first.unitPrice.typed()) }
+    var condition  by rememberSaveable { mutableStateOf(first.condition ?: defaultCondition) }
     // The key is the default — the same reasoning as in the gallery dialog:
     // it comes over the network and can arrive after opening.
-    var storageLocation   by rememberSaveable(locationDefault) { mutableStateOf(locationDefault) }
+    var storageLocation   by rememberSaveable(locationDefault) { mutableStateOf(first.storageLocation.orEmpty()) }
     // Pre-filled with one's own account: whoever chooses nothing enters for themselves —
     // the same behavior as before the household view.
     val own = householdMembers.firstOrNull { it.isSelf }?.id
-    var owner by remember(householdMembers) { mutableStateOf(own) }
+    // Only the choice is kept: it outlasts a rotation, and one's own account may arrive later than the dialog.
+    var ownerChoice by rememberSaveable { mutableStateOf(first.owner) }
+    val owner = ownerChoice ?: own
     var numberMissing by rememberSaveable { mutableStateOf(false) }
 
     fun submit() {
@@ -72,8 +79,9 @@ internal fun AddMinifigDialog(
         confirmEnabled = !entryInvalid(quantity, unitPrice),
         changed = figNumber.isNotBlank() || blFigNumber.isNotBlank() || quantity != "1" || unitPrice.isNotEmpty() ||
             condition != defaultCondition || storageLocation != locationDefault || owner != own,
+        problem = problem,
     ) {
-        OwnerPicker(householdMembers, owner, { owner = it })
+        OwnerPicker(householdMembers, owner, { ownerChoice = it })
         NumberField(
             figNumber,
             { figNumber = it },

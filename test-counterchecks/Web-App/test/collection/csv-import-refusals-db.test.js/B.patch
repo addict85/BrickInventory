@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/collection/csv-import-refusals-db.test.js
+Breaks: an unreadable quantity counts as one
+Red: an unreadable quantity or colour
+
+diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
+--- a/Web-App/src/contract/csvValues.ts
++++ b/Web-App/src/contract/csvValues.ts
+@@ -162,7 +162,7 @@
+  * here: older German headers, the notations of prices, dates and conditions. */
+ export function csvSharedInput(row: CsvRow, price: AmountReader, now: Date) {
+   return {
+-    quantity: csvQuantity(csvFirst(row, 'quantity', 'Anzahl')),
++    quantity: csvFirst(row, 'quantity', 'Anzahl'),
+     unit_price: price(unitPriceOf(row)),
+     acquired_at: csvDateOf(csvFirst(row, 'acquired_at', 'erfassungsdatum'), now),
+     condition: csvCondition(csvFirst(row, 'condition', 'zustand')),

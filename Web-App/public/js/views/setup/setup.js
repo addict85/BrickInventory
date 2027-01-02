@@ -46,7 +46,10 @@ function render() {
   const modal = byId('setup-modal');
   for (const el of queryAll('.wiz-step', modal))
     el.classList.toggle('active', el.dataset.step === setupState.steps[setupState.now]);
-  byId('wiz-steps').textContent = tText('setup.step', { n: setupState.now + 1, of: setupState.steps.length });
+  const title = queryOne('.wiz-step.active .wiz-title', modal)?.firstChild?.textContent?.trim();
+  const step = tText('setup.step', { n: setupState.now + 1, of: setupState.steps.length });
+  // A status line: the focus stays on "next", so this is all a screen reader hears of the new step.
+  byId('wiz-steps').textContent = title ? `${step}: ${title}` : step;
   byId('wiz-later').hidden = setupState.now === setupState.steps.length - 1;
   byId('wiz-back').hidden = setupState.now === 0;
   byId('wiz-next').textContent =

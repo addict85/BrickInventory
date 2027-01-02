@@ -70,6 +70,13 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
 }
 
+// NetworkSecurityTest reads the app's network and backup rules; without them here a change there took the old green result
+// from the build cache.
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.file("app/src/main/res/xml")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("app/src/debug/res/xml")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // pitest (build-logic, Mutation.kt) on the rules every repository shares and on the session's signals. Only
 // RepositoryRulesTest runs: the other tests need Robolectric or a test server, which pitest's minions do not run.
 mutation {

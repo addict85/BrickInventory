@@ -182,9 +182,12 @@ test('response fields are required where the server always delivers them: option
   // is null where unknown.
   /** @type {Record<string, { free: number, nullable: number }>} */
   const LIMIT = {
-    inventory: { free: 10, nullable: 13 },
+    // +2 free, +1 nullable: Trash.total, added() for the released app, and its next_cursor, sent only for a keyset page.
+    // +1 free: DeleteWithQuantityResponse.trash, sent only when the last purchase took its item to the trash.
+    inventory: { free: 13, nullable: 14 },
     // +1 free: Health.release, missing from servers before 1.0.0; the login page and the app read it.
-    settings: { free: 15, nullable: 10 },
+    // +1 free: `leaf_hex` of the app page, missing from servers before it.
+    settings: { free: 16, nullable: 10 },
     // +4 nullable: the figure's part rows (MinifigPartRow), z.unknown() before.
     // +3 free, +13 nullable: GET /minifigs/changes repeats the list's Minifig rows inline, counted a second time;
     // +3 each: the next_cursor of both lists and changes_cursor, sent only when asked for; +1 free: the CSV
@@ -199,7 +202,11 @@ test('response fields are required where the server always delivers them: option
     finances: { free: 80, nullable: 171 },
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
     // +4 free, +11 nullable: the parts row (Part) moved here from the parts route, with category_label.
-    shared: { free: 40, nullable: 62 },
+    // +2 free: `source` of a failed set import row (stored results from before lack it) and `code` of an empty
+    // parts list (SetPartsResponse), both missing from servers before them.
+    // +1 free: AcquisitionReply.trash, sent only when the last purchase took its set to the trash.
+    // +1 free: PieceChanged.ignored, sent only when a sent field was not written.
+    shared: { free: 44, nullable: 62 },
     // +2 free, +1 nullable: KeyDeposit's `attested` and `refusal`, missing from servers before them.
     device: { free: 2, nullable: 1 },
     // +1 free: `error` of a batch result row, typed now instead of z.unknown().

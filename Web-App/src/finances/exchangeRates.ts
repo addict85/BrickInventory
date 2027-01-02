@@ -36,7 +36,7 @@ export async function reloadRates(
 ): Promise<{ source: 'history' | 'day'; rates: number }> {
   const noRatesYet = !(await k.exchangeRates.hasRates());
   const rates = noRatesYet
-    ? readHistory(firstZipFile(await download(ECB_HISTORY, signal)).toString('utf8'))
+    ? readHistory((await firstZipFile(await download(ECB_HISTORY, signal))).toString('utf8'))
     : readDailyRates((await download(ECB_DAILY_RATES, signal)).toString('utf8'));
   if (!rates.length) throw new Error(`ECB delivered no rates (${noRatesYet ? 'history' : 'daily rates'})`);
   return { source: noRatesYet ? 'history' : 'day', rates: await saveRates(k, rates) };

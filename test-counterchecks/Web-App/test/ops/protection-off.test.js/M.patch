@@ -1,0 +1,16 @@
+Breaks: a short METRICS_TOKEN starts without a word
+Red: METRICS_TOKEN: a short one is refused unless confirmed
+
+diff --git a/Web-App/src/infra/configChecks.ts b/Web-App/src/infra/configChecks.ts
+index 8272a0885..d32338c47 100644
+--- a/Web-App/src/infra/configChecks.ts
++++ b/Web-App/src/infra/configChecks.ts
+@@ -198,7 +198,7 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined, gatewa
+         'fixed address PROXY_IP (README.md, “Reverse proxy”).',
+     });
+   const metricsToken = env.METRICS_TOKEN?.trim();
+-  if (metricsToken && metricsToken.length < METRICS_TOKEN_MIN)
++  if (metricsToken && metricsToken.length < 1)
+     off.push({
+       name: 'METRICS_TOKEN',
+       risk:

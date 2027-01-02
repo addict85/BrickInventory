@@ -1,0 +1,16 @@
+Breaks: every voucher of an export stands in the header with its number
+Red: an export of many vouchers keeps its header small and free of card numbers
+
+diff --git a/Web-App/routes/api/vouchers.ts b/Web-App/routes/api/vouchers.ts
+index 0e6a89a9a..84b917dbf 100644
+--- a/Web-App/routes/api/vouchers.ts
++++ b/Web-App/routes/api/vouchers.ts
+@@ -130,7 +130,7 @@ async function getVouchersExportPdf(
+   const day = d.clock.date().toISOString().slice(0, 10);
+   res.setHeader('Content-Type', 'application/pdf');
+   res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${day}.pdf"`);
+-  res.setHeader('X-Voucher-Findings', JSON.stringify(exportFindings(results)));
++  res.setHeader('X-Voucher-Findings', Buffer.from(JSON.stringify(results)).toString('base64'));
+   res.setHeader('Access-Control-Expose-Headers', 'X-Voucher-Findings');
+   res.end(pdf);
+ }

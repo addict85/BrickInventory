@@ -53,12 +53,11 @@ public interface PartsRepository : PartsLookupRepository, StorageLocationsReposi
         storage: String? = null
     ): Outcome<Recorded>
 
+    /** Only the quantity; price and condition belong to a purchase (AcquisitionsRepository). */
     public suspend fun updatePart(
         partNumber: String,
         colorId: Int,
         quantity: Int,
-        unitPrice: Money?,
-        condition: Condition? = null,
         owner: Int? = null,
     ): Outcome<Unit>
 

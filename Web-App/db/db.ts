@@ -40,7 +40,8 @@ export interface Database extends DbInterface, Access<Database> {
   webSignInTablesOpen(): Promise<{ tables: string[]; superuser: boolean }>;
   /** Whether set_config('app.account') still opens an account to the runtime role (before migration 0150). */
   settingOpensAccount(): Promise<boolean>;
-  ownConnection(): Promise<Client>;
+  /** With a limit for connecting and for each query where callers wait for it; without one a long migration fits. */
+  ownConnection(queryTimeoutMs?: number): Promise<Client>;
   /** See withCommitCompanion (transaction.ts): applies to the transactions of this call path. */
   withCommitCompanion<T>(companion: (tx: DbInterface) => Promise<void>, work: () => T): T;
   initSchema(): Promise<boolean>;

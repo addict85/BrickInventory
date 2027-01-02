@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Takes over Dependabot's base-image updates (Dockerfile*, compose.yaml under Web-App/) once every
+// Takes over Dependabot's base-image updates (Dockerfile* and the compose files under Web-App/) once every
 // check on the PR is green and its commits are a day old, then starts CI and the image build on main. A merge with GITHUB_TOKEN
 // starts no workflows by itself, a workflow_dispatch does: hence the explicit start.
 // The docker-hub approval of the build stays with a person.
 
 const DEPENDABOT = 'dependabot[bot]';
-const IMAGE_FILE = /^Web-App\/(Dockerfile(\.[A-Za-z0-9_-]+)?|compose\.yaml)$/;
+const IMAGE_FILE = /^Web-App\/(Dockerfile(\.[A-Za-z0-9_-]+)?|compose(\.demo|\.test-db)?\.yaml)$/;
 /** Dependabot commits through GitHub, which signs; `web-flow` is GitHub's own committer. */
 const COMMITTERS = new Set([DEPENDABOT, 'web-flow']);
 const IMAGE_BRANCH = /^dependabot\/docker(_compose)?\//;

@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/collection/move-instructions-db.test.js
+Breaks: a target with an instruction of its own gets none of the moved set
+Red: the instructions of both accounts are kept
+
+diff --git a/Web-App/src/sets/repository/move.ts b/Web-App/src/sets/repository/move.ts
+index d2f53dbc5..43406e6b0 100644
+--- a/Web-App/src/sets/repository/move.ts
++++ b/Web-App/src/sets/repository/move.ts
+@@ -20,7 +20,7 @@ export async function copyInstructions(
+          SELECT $1, i.set_number, i.url, i.description, i.local_path, i.file_bytes
+            FROM instructions i WHERE i.user_id = $2 AND i.set_number = $3
+             AND NOT EXISTS (SELECT 1 FROM instructions t
+-                             WHERE t.user_id = $1 AND t.set_number = i.set_number AND t.url = i.url)`,
++                             WHERE t.user_id = $1 AND t.set_number = i.set_number)`,
+         [toValue, fromValue, sn],
+       )
+     ).changes ?? 0

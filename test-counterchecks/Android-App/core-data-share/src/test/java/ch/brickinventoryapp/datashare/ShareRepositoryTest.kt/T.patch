@@ -1,0 +1,41 @@
+Counter-check T of Android-App/core-data-share/src/test/java/ch/brickinventoryapp/datashare/ShareRepositoryTest.kt
+Breaks: a friend's server that is switched off keeps a removed share on the screen
+Red: a silent share server holds up neither
+
+diff --git a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt
+--- a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt
++++ b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareRepositoryImpl.kt
+@@ -36,7 +36,7 @@
+ import kotlinx.coroutines.flow.asStateFlow
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+-import kotlinx.coroutines.withTimeoutOrNull
++import kotlinx.coroutines.coroutineScope
+ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+ import okhttp3.Request
+ import java.security.MessageDigest
+@@ -212,14 +212,13 @@
+     // Not cancellable: the screen that asked closes at once, and a half-done removal would keep the credential.
+     override suspend fun remove(id: String) = withContext(NonCancellable) {
+         val record = withContext(io) { catchUnlessCancelled { store.find(id) }.getOrNull() } ?: return@withContext
+-        // First here, then there: a friend's server that is switched off must not keep the share on the screen.
++        takeLeave(listOf(record))
+         leaving += record
+         withContext(io) {
+             store.delete(id)
+             publish()
+         }
+         images.snapshot().keys.filter { it.startsWith("$id|") }.forEach(images::remove)
+-        takeLeave(listOf(record))
+     }
+ 
+     /**
+@@ -240,7 +239,7 @@
+ 
+     /** Every server ends its guest session if it answers in time; the keys and the open connections go either way. */
+     private suspend fun takeLeave(records: List<GuestRecord>) {
+-        withTimeoutOrNull(LEAVE_MILLIS) {
++        coroutineScope {
+             for (r in records) {
+                 launch { catchUnlessCancelled { clients.server(r.host, r.fingerprint).api.logoutShare(auth(r)) } }
+             }

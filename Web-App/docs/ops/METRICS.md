@@ -4,8 +4,8 @@
 
 `app` serves the Prometheus text format under `/metrics` (`src/infra/metrics.ts`,
 without a third-party library); with `METRICS_PORT`, `jobs` opens only this path. Access:
-without `METRICS_TOKEN` only from the same machine without a proxy, with a token only with
-`Authorization: Bearer <token>` (README.md, “Metrics and log”).
+without `METRICS_TOKEN` only from the same machine without a proxy, with a token (at least
+24 characters, otherwise the start refuses) only with `Authorization: Bearer <token>` (README.md, “Metrics and log”).
 
 | Name | Type | Labels | Meaning |
 |---|---|---|---|

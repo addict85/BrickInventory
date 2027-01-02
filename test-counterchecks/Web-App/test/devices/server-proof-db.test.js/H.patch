@@ -1,0 +1,16 @@
+Breaks: a guessed address counts although the public name shows another key
+Red: a guessed address proves only what the public name does not contradict
+
+diff --git a/Web-App/src/infra/ownLeaf.ts b/Web-App/src/infra/ownLeaf.ts
+index 080f2163c..d42220d9f 100644
+--- a/Web-App/src/infra/ownLeaf.ts
++++ b/Web-App/src/infra/ownLeaf.ts
+@@ -21,7 +21,7 @@ export async function provenLeaf(config: LeafConfig): Promise<string | null> {
+   const ask = await asker(config);
+   if (!address.guessed) return ask(address);
+   const [inside, outside] = await Promise.all([ask(address), ask(null)]);
+-  return outside === null || outside === inside ? inside : null;
++  return inside;
+ }
+ 
+ /** What a signed-in person may compare with (QR code, check code): the named address first, because many routers do

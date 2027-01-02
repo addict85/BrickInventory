@@ -5,6 +5,7 @@ import { emit } from '../core/events.js';
 import { rememberSessionEnd } from './messages.js';
 import { apiRaw } from './api-raw.js';
 import { whenIdle } from '../core/main-thread.js';
+import { isGuest } from '../core/share-mode.js';
 
 export { apiRaw };
 
@@ -154,9 +155,10 @@ const ZS = 'bim_api:';
 
 const ZS_PATHS = /^\/v2\/(wanted|sets|stats|parts|minifigs|finance\/|catalog\/sets\?)/;
 
-/** What the service worker keeps once it controls the page, the tab need not store again. */
+/** What the service worker keeps once it controls the page, the tab need not store again. The guest page's worker
+ * (/share-sw.js) keeps no lists. */
 const workerKeeps = (/** @type {string} */ path) =>
-  !!globalThis.navigator?.serviceWorker?.controller && WORKER_LISTS.has(path.split('?')[0] ?? '');
+  !isGuest() && !!globalThis.navigator?.serviceWorker?.controller && WORKER_LISTS.has(path.split('?')[0] ?? '');
 
 /** @param {string} path @param {unknown} data */
 function inCache(path, data) {

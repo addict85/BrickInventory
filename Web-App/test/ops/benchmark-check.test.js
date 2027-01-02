@@ -10,6 +10,7 @@
  *   B  the committed reference ignored → red “without a history the committed reference counts”
  *   C  the check for a missing limit removed → red “a gated metric without a limit is red”
  *   D  the caps of `limits` not compared → red “a slow creep …”
+ *   F  the warnings not printed → red “a metric nothing stands against …” (measured 2.1.2027)
  *   E  one limit removed from benchmark-gate.json → red “the gate in the repository …”
  */
 const test = require('node:test');
@@ -84,6 +85,13 @@ test('without a history the committed reference counts, with a wider tolerance',
   assert.match(bad.out, /committed reference 100/);
   // Once there is a history, it is the narrower one that counts.
   assert.equal(run(t, 149, { gate, before: [100, 100, 100] }).code, 1);
+});
+
+test('a metric nothing stands against but its limit passes with a warning', t => {
+  const open = run(t, 120);
+  assert.equal(open.code, 0, open.out);
+  assert.match(open.out, /::warning::.*no reference yet/);
+  assert.doesNotMatch(run(t, 120, { before: [120, 120, 120] }).out, /::warning::/);
 });
 
 test('a slow creep over many runs ends at the absolute limit, and so does the first run of all', t => {

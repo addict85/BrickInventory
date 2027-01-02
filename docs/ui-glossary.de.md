@@ -19,7 +19,7 @@ nimmt das Wort aus dieser Tabelle; das Glossar des Codes (englische Bezeichner) 
 | Minifigur | Minifigur | minifigure | minifigurine | minifigura | Die Kachel „Minifiguren“ der Sammlung erscheint erst ab einer. |
 | Anleitung | Anleitung | instructions | notice | istruzioni | Bauanleitung als PDF. Die Kachel „Anleitungen“ erscheint erst ab einer. |
 | Lagerort | Lagerort | storage location | emplacement | ubicazione | |
-| Merkliste | Merkliste | wanted list | liste de souhaits | lista dei desideri | |
+| Merkliste | Merkliste | wishlist | liste de souhaits | lista dei desideri | „Wanted list“ nur für BrickLinks eigene Datei (XML). |
 | Administrator | Administrator | administrator | administrateur | amministratore | Wer den Server betreibt; Meldungen an Nutzer sagen „Bitte den Administrator …“, Betreiber-Details stehen eingeklappt. |
 | Koppeln | Koppeln | pair | appairer | abbinare | Die App per QR-Code mit dem Konto verbinden; der Kurzvergleich heisst „Vergleichscode“. |
 
@@ -36,4 +36,6 @@ Regeln
   Papierkorb).
 - Offline: Die Web-App sperrt Änderungen, solange der Server nicht erreichbar ist; die Android-App
   merkt sie vor und sendet sie nach. Der Hinweis „Wieso?“ der Web-App sagt das.
+- Gedankenstrich im Text der Web-App ist „ — “; „–“ steht nur in Bereichen ohne Leerzeichen (3–32, A–Z). Vor „…“ steht kein
+  Leerzeichen.
 - Fehlermeldungen beginnen nicht mit „Fehler:“; Farbe und Symbol sagen schon, dass es einer ist.

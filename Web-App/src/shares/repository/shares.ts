@@ -32,6 +32,8 @@ function opened<T extends ShareRow>(row: T | undefined): T | undefined {
   return { ...row, email: open('email'), invitee_name: open('invitee_name'), owner_name: open('owner_name') };
 }
 
+/** A revoked share is over for its owner and leaves the list at once. Its row stays until dropEnded, so a guest
+ * who still opens the link reads "revoked" instead of "unknown". */
 export async function sharesOf(
   db: DbInterface,
   uid: number,
@@ -41,7 +43,7 @@ export async function sharesOf(
             (SELECT count(*) FROM share_sessions ss WHERE ss.share_id = s.id) AS devices,
             (SELECT count(*) FROM share_sessions ss
               WHERE ss.share_id = s.id AND ss.client = 'app' AND ss.request_key IS NULL) AS unbound_devices
-       FROM shares s WHERE s.user_id = $1 ORDER BY s.created_at DESC, s.id DESC`,
+       FROM shares s WHERE s.user_id = $1 AND s.revoked_at IS NULL ORDER BY s.created_at DESC, s.id DESC`,
     [uid],
   );
   return rows.map(r => opened({ ...r, devices: Number(r.devices), unbound_devices: Number(r.unbound_devices) }));

@@ -1,5 +1,5 @@
 Counter-check B of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ReconcileAfterDeathTest.kt
-Breaks: holding a conflict and removing its item are two steps
+Breaks: holding a conflict and removing its item are two steps, without the list's transaction around them either
 Red: a conflict that dies before it leaves the outbox is held once, never held and queued
 
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
@@ -14,3 +14,17 @@ diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline
          if (dao.one(id) != null) {
              discarded?.let { rememberDiscarded(area, it) }
              held?.let { hold(area, it) }
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
+@@ -99,8 +99,6 @@
+  */
+ public suspend fun OfflineStore.unaccepted(area: String, kind: StockKind, step: suspend () -> Unit): Unit =
+     lists.lock(area, kind).withLock {
+-        lists.stock.atomically {
+-            step()
+-            lists.stock.rememberTags(area, kind, null)
+-        }
++        step()
++        lists.stock.rememberTags(area, kind, null)
+     }

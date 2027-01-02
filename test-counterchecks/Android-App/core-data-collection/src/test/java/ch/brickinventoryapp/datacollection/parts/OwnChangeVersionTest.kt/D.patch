@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/parts/OwnChangeVersionTest.kt
+Breaks: after an addition the entry keeps no version until the next refresh
+Red: pieces added to an entry
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+@@ -98,7 +98,7 @@
+  */
+ private suspend fun OfflineStore.adoptSent(editing: Editing, area: String, adoptions: Long, reload: suspend () -> Outcome<Unit>) {
+     val applied = applySent(editing, area, adoptions)
+-    if (!applied || editing is Editing.RecordPart || editing is Editing.RecordFigure) reload()
++    if (!applied) reload()
+ }
+ 
+ /** Unreached, or a session that ended meanwhile: the server has not judged the edit, so it is kept for the next attempt. */

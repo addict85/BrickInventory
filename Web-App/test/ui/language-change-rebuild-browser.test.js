@@ -89,7 +89,7 @@ test('language change', {
       konto: 'All accounts',
       place: 'All locations',
       none: 'No location',
-      fresh: '＋ new location …',
+      fresh: '＋ new location…',
       aria: 'Search sets',
       price: 'e.g. 79.99',
     });
@@ -98,7 +98,7 @@ test('language change', {
       konto: 'Alle Konten',
       place: 'Alle Lagerorte',
       none: 'Kein Lagerort',
-      fresh: '＋ neuer Lagerort …',
+      fresh: '＋ neuer Lagerort…',
       aria: 'Sets suchen',
       price: 'z. B. 79,99',
     });

@@ -53,6 +53,8 @@ export const ImportRow = z.looseObject({
   currency_adjusted: z.boolean().optional(),
   file_currency: z.string().optional(),
   account_currency: z.string().optional(),
+  /** A failed row of the set import as the file had it, under the template's column names. */
+  source: z.record(z.string(), z.string()).optional(),
 });
 
 export const CsvImportResult = z.looseObject({
@@ -178,6 +180,8 @@ export const GenericResponse = z.looseObject({ success: z.boolean() });
  * quantity, deletion; for the set the condition aggregate), hence they are optional. */
 export const AcquisitionReply = GenericResponse.extend({
   new_quantity: z.number().int().optional(),
+  /** With its last purchase the item itself went to the trash: the entries an undo restores. */
+  trash: z.array(z.number().int()).optional(),
   from_user_id: z.number().int().optional(),
   to_user_id: z.number().int().optional(),
   merged: z.boolean().optional(),
@@ -193,8 +197,12 @@ export const AcquisitionReply = GenericResponse.extend({
   degraded: z.array(z.string()).optional(),
 });
 
+/** A new quantity leaves price and condition of the purchases as they are, also when the request carries them: the
+ * apps send along what they show. Without a quantity, with the quantity as it stands or a step of 0 they are
+ * written to the newest purchase. */
 export const PieceChanged = GenericResponse.extend({
   quantity: z.number().int().optional(),
+  ignored: z.array(z.enum(['unit_price', 'condition'])).optional(), // sent with a new quantity, not written
   /** The entry's version after the change: the next queued edit of the same entry names it in If-Match. */
   version: ENTRY_VERSION,
   degraded: DEGRADED,
@@ -311,6 +319,8 @@ export const SetPartsResponse = z.looseObject({
   page_size: z.number().int(),
   parts: z.array(SetPart),
   error: z.string().optional(),
+  /** With `error`: rebrickable_key_missing when the server has no key to ask with. */
+  code: z.string().optional(),
 });
 
 const UsingSet = z.looseObject({

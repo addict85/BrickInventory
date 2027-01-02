@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/collection/csv-import-resume-db.test.js
+Breaks: an import never stops between two rows
+Red: parts: every row is booked once
+
+diff --git a/Web-App/src/collection/importJobs.ts b/Web-App/src/collection/importJobs.ts
+--- a/Web-App/src/collection/importJobs.ts
++++ b/Web-App/src/collection/importJobs.ts
+@@ -85,7 +85,7 @@
+       written.set(row_no, created);
+     }
+     const checkpoint = () => {
+-      if (job.ended) throw new JobInterrupted();
++      if (job.ended && !run) throw new JobInterrupted();
+     };
+     return { journal, written, checkpoint };
+   };

@@ -5,6 +5,7 @@ import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.OfflineStore
+import ch.brickinventoryapp.offline.adoptSince
 import retrofit2.Response
 
 /**
@@ -19,16 +20,36 @@ public suspend fun <R, T : Any> OfflineStore.refreshTagged(
     total: (R) -> Int,
     retry: RetryPolicy,
     page: suspend (number: Int, tag: String?) -> Response<R>,
-): Outcome<Unit> {
-    val before = area() ?: return Outcome.Success(Unit)
+): Outcome<Unit> = takenOver(domain) { before, since ->
     val held = tags.of(domain, before).orEmpty()
-    val first = probe(held, retry, page)
-    if (first is Outcome.Failure) return first
-    val changed = (first as Outcome.Success).data
-    if (changed == null) {
-        if (area() == before) tags.confirmUnchanged(domain, before)
-        return Outcome.Success(Unit)
+    when (val first = probe(held, retry, page)) {
+        is Outcome.Failure -> first
+        is Outcome.Success -> {
+            val changed = first.data
+            if (changed == null) {
+                if (area() == before) tags.confirmUnchanged(domain, before)
+                Outcome.Success(true)
+            } else {
+                wholeTagged(domain, list, total, retry, changed, page).mapData { l ->
+                    area() != before || adoptSince(since, domain, l.rows, before, l.tags)
+                }
+            }
+        }
     }
+}
+
+/** All rows of a list with the tags of its pages; null where a page carried none (an older server). */
+private class TaggedList<T>(val rows: List<T>, val tags: List<String>?)
+
+/** The list whole; [changed] is the page the probing ended on, used again if it is the first. */
+private suspend fun <R, T : Any> wholeTagged(
+    domain: Domain<T>,
+    list: (R) -> List<T>,
+    total: (R) -> Int,
+    retry: RetryPolicy,
+    changed: TaggedPage<R>,
+    page: suspend (number: Int, tag: String?) -> Response<R>,
+): Outcome<TaggedList<T>> {
     val all = LinkedHashMap<String, T>()
     val pageTags = ArrayList<String?>()
     var number = 1
@@ -46,8 +67,7 @@ public suspend fun <R, T : Any> OfflineStore.refreshTagged(
         number++
     }
     // A page without a tag (an older server) leaves none: the next refresh asks without a condition.
-    if (area() == before) adopt(domain, all.values.toList(), area = before, tags = pageTags.takeIf { null !in it }?.filterNotNull())
-    return Outcome.Success(Unit)
+    return Outcome.Success(TaggedList(all.values.toList(), pageTags.takeIf { null !in it }?.filterNotNull()))
 }
 
 /** A page as the server sent it, with the tag it named for it. */

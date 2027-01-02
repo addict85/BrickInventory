@@ -9,7 +9,7 @@ export {
   conditionsFromAcquisitions,
 } from './shared';
 export { normalizeLocation } from './storage';
-export { quantityRequest } from './manualQuantity';
+export { quantityRequest, type CarriedField } from './manualQuantity';
 export { kindForClient } from './trash';
 export { withVersionCheck, stillAt, type IfMatch } from './editVersion';
 export { acquisitionTotals } from './acquisitions';

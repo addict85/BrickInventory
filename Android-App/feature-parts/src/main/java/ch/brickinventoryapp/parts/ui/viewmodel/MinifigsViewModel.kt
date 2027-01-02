@@ -8,11 +8,9 @@ import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.FigureOrder
 import ch.brickinventoryapp.model.domain.ItemKind
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.parts.ui.MinifigsUiState
@@ -38,19 +36,20 @@ import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.Returned
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
@@ -89,8 +88,8 @@ public class MinifigsViewModel @Inject constructor(
 
     private fun query(q: String, a: AccountSelection?) = a?.let { AccountView.MinifigsQuery(it, q.ifBlank { null }) }
 
-    // Only fetch an empty store on showing: it keeps itself current afterward. Over selected
-    // accounts only the server splits the list, each query is its own fetch.
+    // Asked on every showing: what the web or another device changed reaches the store only this way, and a server with
+    // the change feed answers it in one call. Over selected accounts only the server splits the list, each query is its own fetch.
     private val listing = queries.revalidated(
         source = { (q, a) ->
             twoLists(
@@ -100,21 +99,17 @@ public class MinifigsViewModel @Inject constructor(
         },
         refresh = { (q, a) ->
             val accounts = query(q, a)
-            when {
-                accounts != null -> accountView.figureList.refresh(accounts).let { r ->
-                    if (r is Outcome.Failure) r else accountView.manualMinifigs.refresh(accounts)
-                }
-                pulled.getAndSet(false) || figures.observeMinifigs().first().state == null -> figures.refreshMinifigs()
-                else -> Outcome.Success(Unit)
+            if (accounts == null) {
+                figures.refreshMinifigs()
+            } else {
+                val r = accountView.figureList.refresh(accounts)
+                if (r is Outcome.Failure) r else accountView.manualMinifigs.refresh(accounts)
             }
         },
         on = merge(session.servers(), again),
         report = { messages.show(messages.messageForSnackbar(it)) },
         refreshOf = { (q, a) -> query(q, a) },
     )
-
-    /** Set by [loadMinifigs]: the next refresh fills the store even though it holds the figures. */
-    private val pulled = AtomicBoolean(false)
 
     // The key figures show the whole stock, so typing does not recount them; the stock changes them.
     private val metrics = account.flatMapLatest { a ->
@@ -165,13 +160,19 @@ public class MinifigsViewModel @Inject constructor(
     override val setItemState: StateFlow<SetItemUiState> = inSets.uiState
 
     override fun loadMinifigs(debounce: Boolean) {
-        pulled.set(true)
         again.request()
     }
     override fun retryMetrics() { refetchMetrics.request() }
 
     override fun setMinifigsQuery(q: String) { wanted[F_SEARCH] = q }
     override fun setMinifigsView(value: ListView) { wanted[F_VIEW] = value }
+
+    private val _returned = MutableStateFlow<Returned<FigureEntry>?>(null)
+    internal val returned: StateFlow<Returned<FigureEntry>?> = _returned.asStateFlow()
+
+    override fun returnedTaken() {
+        _returned.value = null
+    }
 
     override fun addMinifig(entry: FigureEntry) {
         val e = entry
@@ -188,7 +189,11 @@ public class MinifigsViewModel @Inject constructor(
                 )
             ) {
                 is Outcome.Success -> messages.show(entryMessage(messages, r.data.created, r.data.number, r.data.priceFromState))
-                is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
+                is Outcome.Failure -> {
+                    val reason = messages.messageForSnackbar(r)
+                    messages.show(reason)
+                    _returned.value = Returned(entry, reason)
+                }
             }
         }
     }
@@ -196,13 +201,10 @@ public class MinifigsViewModel @Inject constructor(
     override fun updateMinifig(
         figNumber: String,
         quantity: Int,
-        unitPrice: Money?,
-        blFigNumber: String?,
-        condition: Condition?,
         owner: Int?
     ): Unit =
         applyChangeTo(writes, messages, messages.text(R.string.vm_saved)) {
-            figures.updateMinifig(figNumber, quantity, unitPrice, blFigNumber, condition, owner)
+            figures.updateMinifig(figNumber, quantity, owner)
         }
 
     override fun markMinifigForDeletion(figNumber: String, owner: Int?, name: String): Unit =

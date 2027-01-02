@@ -6,6 +6,8 @@ import { toast } from '../generic/messages.js';
 import { loggedInAccount } from '../core/state.js';
 import { viewState } from '../core/view-state.js';
 import { registerTarget } from '../core/targets.js';
+// The login page opens this dialog before the app part with the keyboard handling of all dialogs is there.
+import '../generic/dialogs.js';
 
 // Setup status (routes/api/setup.ts): what is missing before the first account; only flags and the
 // public certificate, no accounts or keys.
@@ -17,6 +19,7 @@ const STEPS = [
   { id: 'base_url', name: 'es.step.basis_url', hint: 'es.hint.basis_url' },
   { id: 'https', name: 'es.step.https', hint: 'es.hint.https' },
   { id: 'ca', name: 'es.step.ca', hint: 'es.hint.ca' },
+  { id: 'tls_proof', name: 'es.step.tls_proof', hint: 'es.hint.tls_proof' },
   // Only an administrator learns whether the start password was replaced (accountConfigured() on the server).
   { id: 'account', name: 'es.step.account_exists', adminName: 'es.step.account', hint: 'es.hint.account' },
   { id: 'source', name: 'es.step.source', hint: 'es.hint.source' },
@@ -26,6 +29,9 @@ const setupStatusState = viewState(() => ({
   built: false,
 }));
 
+/** A prefix of its own: the page already names the section on the root certificate es-ca. @param {string} id */
+const rowId = id => `es-row-${id}`;
+
 /** Built once: text instead of markup, so the label comes from i18n and no path assembles HTML. */
 function buildRows() {
   if (setupStatusState.built) return;
@@ -33,7 +39,7 @@ function buildRows() {
   for (const s of STEPS) {
     const row = document.createElement('li');
     row.className = 'es-row';
-    row.id = 'es-' + s.id;
+    row.id = rowId(s.id);
     const dot = document.createElement('span');
     dot.className = 'es-dot';
     dot.setAttribute('aria-hidden', 'true');
@@ -52,7 +58,7 @@ function buildRows() {
 
 /** @param {string} id @param {{ ok: boolean, required: boolean } | undefined} state */
 function showStep(id, state) {
-  const row = byId('es-' + id);
+  const row = byId(rowId(id));
   if (!row) return;
   row.hidden = !state;
   if (!state) return;
@@ -75,7 +81,7 @@ function show(d) {
   buildRows();
   byId('es-list').hidden = !!d.done;
   for (const s of STEPS) {
-    const name = queryOne('.es-name', byId('es-' + s.id));
+    const name = queryOne('.es-name', byId(rowId(s.id)));
     if (name) name.textContent = tText((loggedInAccount?.isAdmin && s.adminName) || s.name);
     showStep(
       s.id,

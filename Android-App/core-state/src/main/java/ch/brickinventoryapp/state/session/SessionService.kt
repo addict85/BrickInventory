@@ -6,6 +6,7 @@ import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,6 +34,12 @@ public interface SessionRepository {
      * [unsent] whether edits the server has not got go as well — only where the person decided that.
      */
     public fun logout(guestShares: GuestShares = GuestShares.KEEP, unsent: UnsentEdits = UnsentEdits.KEEP): Job
+
+    /**
+     * Runs [step], which stores a new sign-in, once no sign-out is running: its late steps would otherwise delete the
+     * new access's keys and report the new session as signed out.
+     */
+    public suspend fun signIn(step: suspend () -> Unit)
 
     /** The second factor is confirmed: load now what the server refused with 403 without it. */
     public fun secondFactorConfigured()
@@ -66,9 +75,13 @@ public class SessionService @Inject constructor(
 
     private val started = AtomicBoolean(false)
 
+    /** Sign-outs and sign-ins take turns, in the order they were asked for. */
+    private val turn = Mutex()
+
     override fun launch() {
         if (!started.compareAndSet(false, true)) return
         signals.reportFailedRedemption()
+        scope.launch { turn.withLock { catchUnlessCancelled { logoutProcess.finishOpen() } } }
         // The session reads currency and theme from the store (AccountValues); here
         // only the server is asked whether the theme has changed.
         scope.launch {
@@ -126,9 +139,15 @@ public class SessionService @Inject constructor(
 
     /** [Session.logouts] starts a new SessionScope in the app; it replaces every screen ViewModel. */
     override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = scope.launch {
-        signals.loggedOut(logoutProcess.execute(guestShares, unsent))
+        turn.withLock { signals.loggedOut(logoutProcess.execute(guestShares, unsent)) }
         // Signed out, the server answers with its default theme.
         scope.launch { accountSync.design() }
+    }
+
+    override suspend fun signIn(step: suspend () -> Unit): Unit = turn.withLock {
+        // What a broken sign-out left behind goes before the new account writes, or a later start would take its data.
+        catchUnlessCancelled { logoutProcess.finishOpen() }
+        step()
     }
 
     override fun loadMembers(): Unit = followUp.members(scope)

@@ -1,9 +1,11 @@
 package ch.brickinventoryapp.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import ch.brickinventoryapp.resources.R
 
 // The fonts of the designs with their own face (Nunito for `noppe`, Plus Jakarta Sans for the
@@ -34,27 +36,33 @@ private val JakartaFamily = FontFamily(
 )
 
 /**
+ * With large text a long German word is wider than its card and was broken at any letter („Wertentwicklu|ng“).
+ * Hyphenation only steps in where a word does not fit, in the language of the app.
+ */
+private fun TextStyle.readable(f: FontFamily) = copy(fontFamily = f, hyphens = Hyphens.Auto)
+
+/**
  * The Material scale with a different family. Only the family is
  * swapped, no size and no weight — otherwise a theme change would shift the
  * whole UI.
  */
 private fun withFamily(f: FontFamily): Typography = Typography().let { t ->
     Typography(
-        displayLarge = t.displayLarge.copy(fontFamily = f),
-        displayMedium = t.displayMedium.copy(fontFamily = f),
-        displaySmall = t.displaySmall.copy(fontFamily = f),
-        headlineLarge = t.headlineLarge.copy(fontFamily = f),
-        headlineMedium = t.headlineMedium.copy(fontFamily = f),
-        headlineSmall = t.headlineSmall.copy(fontFamily = f),
-        titleLarge = t.titleLarge.copy(fontFamily = f),
-        titleMedium = t.titleMedium.copy(fontFamily = f),
-        titleSmall = t.titleSmall.copy(fontFamily = f),
-        bodyLarge = t.bodyLarge.copy(fontFamily = f),
-        bodyMedium = t.bodyMedium.copy(fontFamily = f),
-        bodySmall = t.bodySmall.copy(fontFamily = f),
-        labelLarge = t.labelLarge.copy(fontFamily = f),
-        labelMedium = t.labelMedium.copy(fontFamily = f),
-        labelSmall = t.labelSmall.copy(fontFamily = f),
+        displayLarge = t.displayLarge.readable(f),
+        displayMedium = t.displayMedium.readable(f),
+        displaySmall = t.displaySmall.readable(f),
+        headlineLarge = t.headlineLarge.readable(f),
+        headlineMedium = t.headlineMedium.readable(f),
+        headlineSmall = t.headlineSmall.readable(f),
+        titleLarge = t.titleLarge.readable(f),
+        titleMedium = t.titleMedium.readable(f),
+        titleSmall = t.titleSmall.readable(f),
+        bodyLarge = t.bodyLarge.readable(f),
+        bodyMedium = t.bodyMedium.readable(f),
+        bodySmall = t.bodySmall.readable(f),
+        labelLarge = t.labelLarge.readable(f),
+        labelMedium = t.labelMedium.readable(f),
+        labelSmall = t.labelSmall.readable(f),
     )
 }
 

@@ -31,7 +31,8 @@ public class NetworkState internal constructor(private val measure: () -> Kind) 
     /**
      * When a temporarily failed fetch is tried again: with a growing
      * pause, and without network not at all — then the store shows its state, and
-     * waiting in fixed steps would only keep the loading indicator open.
+     * waiting in fixed steps would only keep the loading indicator open. A timeout
+     * is final too: whoever kept silent for a whole limit would do so again, and the page would turn for minutes.
      */
     @Singleton
     public class RetryPolicy internal constructor(
@@ -46,7 +47,7 @@ public class NetworkState internal constructor(private val measure: () -> Kind) 
             var pause = firstPause
             repeat(attempts - 1) {
                 val r = call()
-                if (r !is Outcome.Failure || !r.transient || network() == Kind.NO_NETWORK) return r
+                if (r !is Outcome.Failure || !r.transient || r == Outcome.Failure.Timeout || network() == Kind.NO_NETWORK) return r
                 wait(pause)
                 pause = (pause * 2).coerceAtMost(HIGHEST_PAUSE_MS)
             }

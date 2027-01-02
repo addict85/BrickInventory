@@ -19,7 +19,7 @@ takes the word from this table; the glossary of the code (English identifiers) i
 | Minifigure | Minifigur | minifigure | minifigurine | minifigura | The collection's “Minifigures” tile appears only from one upwards. |
 | Instructions | Anleitung | instructions | notice | istruzioni | Building instructions as PDF. The “Instructions” tile appears only from one upwards. |
 | Storage location | Lagerort | storage location | emplacement | ubicazione | |
-| Wanted list | Merkliste | wanted list | liste de souhaits | lista dei desideri | |
+| Wishlist | Merkliste | wishlist | liste de souhaits | lista dei desideri | “Wanted list” only for BrickLink's own file (XML). |
 | Administrator | Administrator | administrator | administrateur | amministratore | Whoever runs the server; messages to users say “Please ask the administrator …”, operator details are collapsed. |
 | Pair | Koppeln | pair | appairer | abbinare | Connect the app to the account via QR code; the short comparison is called “comparison code”. |
 
@@ -36,4 +36,6 @@ Rules
   permanently from the trash).
 - Offline: the web app blocks changes as long as the server cannot be reached; the Android app
   queues them and sends them later. The web app's “Why?” hint says so.
+- The dash in the web app's sentences is “ — ”; “–” stands only in ranges without spaces (3–32, A–Z). No space
+  before “…”.
 - Error messages do not begin with “Error:”; colour and icon already say that it is one.

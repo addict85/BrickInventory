@@ -1,0 +1,15 @@
+<!-- CSV imports of parts, minifigures, wanted list and price alerts: which lines were not imported, and why. -->
+<div class="ovl" id="csv-result-modal" role="dialog" aria-modal="true" aria-labelledby="csvr-title" aria-describedby="csvr-summary">
+  <div class="modal max-560">
+    <div class="mhd">
+      <h2 class="mtit" id="csvr-title" data-i18n="csv.import_title">CSV-Import</h2>
+      <button class="btn btn-secondary btn-sm" id="csvr-close" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <p class="text-medium space-bottom-075" id="csvr-summary"></p>
+    <h3 class="csv-errors-title" data-i18n="csv.result_errors">Diese Zeilen wurden nicht übernommen</h3>
+    <ul class="csv-errors" id="csvr-errors"></ul>
+    <div class="button-row-center button-row-wide">
+      <button type="button" class="btn btn-primary min-100" id="csvr-ok" data-first-focus data-i18n="common.close">Schliessen</button>
+    </div>
+  </div>
+</div>

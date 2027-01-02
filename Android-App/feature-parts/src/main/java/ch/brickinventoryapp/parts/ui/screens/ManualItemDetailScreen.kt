@@ -123,9 +123,9 @@ private class ManualEntry(val item: PartsTarget.ManualItemDetail, val fig: Manua
      */
     fun setQuantity(actions: ManualItemActions, qty: Int) {
         if (isFig) {
-            actions.figures.updateMinifig(item.id, qty, fig?.unitPrice, fig?.blFigNumber, owner = fig?.userId)
+            actions.figures.updateMinifig(item.id, qty, owner = fig?.userId)
         } else {
-            actions.parts.updatePart(item.id, item.colorId, qty, part?.unitPrice, part?.condition, owner = part?.userId)
+            actions.parts.updatePart(item.id, item.colorId, qty, owner = part?.userId)
         }
     }
 

@@ -1,0 +1,27 @@
+Breaks: the tag pattern searches lazily from every open tag
+Red: wanted XML: only results, within 2.5 s of CPU time each
+
+diff --git a/Web-App/src/wanted/wantedParser.ts b/Web-App/src/wanted/wantedParser.ts
+index 55812b3df..e48b3b8db 100644
+--- a/Web-App/src/wanted/wantedParser.ts
++++ b/Web-App/src/wanted/wantedParser.ts
+@@ -27,15 +27,10 @@ export interface WantedItem {
+ /** Two searches for fixed text instead of `<name>([\s\S]*?)</name>`: with an open tag the lazy
+  * pattern restarts at every match position — quadratic. */
+ function between(text: string, name: string, from: number): { content: string; end: number } | null {
+-  const up = new RegExp(`<${name}>`, 'gi');
+-  up.lastIndex = from;
+-  const a = up.exec(text);
+-  if (!a) return null;
+-  const to = new RegExp(`</${name}>`, 'gi');
+-  to.lastIndex = up.lastIndex;
+-  const row = to.exec(text);
+-  if (!row) return null;
+-  return { content: text.slice(up.lastIndex, row.index), end: to.lastIndex };
++  const re = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, 'gi');
++  re.lastIndex = from;
++  const m = re.exec(text);
++  return m && { content: m[1] ?? '', end: re.lastIndex };
+ }
+ 
+ const NAMED: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };

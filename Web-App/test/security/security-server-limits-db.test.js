@@ -5,9 +5,9 @@
  * Counter-checks (measured 04.11.2026, each on its own, built afterwards):
  *   A   `headersTimeout` deleted from the deadlines in server.ts → red: „ein
  *       stockender Kopf …“ (Node default 60 s, check after 18 s)
- *   B   `onlyIf(anonymous, bodyDeadline)` deleted from readBody → red:
+ *   B   (superseded by I) the deadline of anonymous bodies deleted → red:
  *       „ein stockender Rumpf ohne Anmeldung …“
- *   C   the condition `anonymous` left out (deadline for everybody) → red: „ein
+ *   C   (superseded by K) the deadline for everybody → red: „ein
  *       stockender Rumpf mit Anmeldung …“
  *   D   in handleRouteError the branch for 4xx without code deleted → red:
  *       „GET /% …“ (response „Failed to decode param '%'“); `fail()` in
@@ -19,6 +19,12 @@
  *       as an exception → red: „öffnet einen fremden Namen nicht“
  *   G   GET /verify confirms by itself again (verifyEmailToken in the handler)
  *       → red: „der Link allein bestätigt nichts“
+ *
+ * Bodies outside the API (02.01.2027, patches in test-counterchecks/):
+ *   I  `app.use(bodyDeadline)` removed from startup/app.ts → red: “slow headers and bodies …” (every stalling body)
+ *   J  bodyDeadline() returning when an answer is already out → red: the same test (POST /nowhere stays open)
+ *   K  liftBodyDeadline() not called → red: the same test (the signed-in body is cut)
+ *   L  the last 404 of fallbacks() in startup/app.ts removed → red: the same test (POST /nowhere ends the process)
  *
  * Token in the fragment instead of in the query (measured 13.11.2026):
  *   H   tokenToFragment() never redirects → red: „ein
@@ -192,8 +198,24 @@ test('server limits: slow requests, error texts, foreign hosts', {
       `POST /api/v2/vouchers HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nCookie: ${keksA}\r\nOrigin: ${basis}\r\n` +
         'Content-Type: application/json\r\nContent-Length: 200\r\n\r\n{',
     );
+    // No route reads these bodies before an answer, or none waits for the sign-in: the same limit counts.
+    const elsewhere = ['/csp-report', '/csp-bericht', '/nowhere', '/api/v2/sets', '/api/v2/nowhere'].map(path => ({
+      path,
+      c: raw(
+        port,
+        `POST ${path} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: ${basis}\r\n` +
+          'Content-Type: application/json\r\nContent-Length: 200\r\n\r\n{',
+      ),
+    }));
+    const all = [without, ...elsewhere.map(e => e.c)];
+    // A byte now and then keeps Node's own idle limit from ending the connection.
+    const drip = setInterval(() => {
+      for (const e of elsewhere) if (e.c.closed === null) e.c.socket.write(' ');
+    }, 2_000);
     try {
-      for (const end = Date.now() + 14_000; without.closed === null && Date.now() < end; ) await sleep(200);
+      for (const end = Date.now() + 14_000; all.some(c => c.closed === null) && Date.now() < end; ) await sleep(200);
+      for (const { path, c } of elsewhere)
+        assert.ok(c.closed !== null && c.closed < 13_000, `a stalling body to ${path} ends (after ${c.closed} ms)`);
       assert.ok(
         without.closed !== null && without.closed < 13_000,
         `a stalling body without login is terminated (after ${without.closed} ms)`,
@@ -210,7 +232,8 @@ test('server limits: slow requests, error texts, foreign hosts', {
       const r = await fetch(`${basis}/api/v2/health/live`);
       assert.equal(r.status, 200);
     } finally {
-      for (const v of [head, without, withIt]) v.socket.destroy();
+      clearInterval(drip);
+      for (const v of [head, withIt, ...all]) v.socket.destroy();
     }
   });
 

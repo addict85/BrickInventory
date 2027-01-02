@@ -11,9 +11,7 @@ import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -43,10 +41,13 @@ import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.Returned
 import ch.brickinventoryapp.uistate.ScrollMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -228,6 +229,13 @@ public class PartsViewModel @Inject constructor(
 
     // ── Entering and editing ──────────────────────────────────────────────────
 
+    private val _returned = MutableStateFlow<Returned<PartEntry>?>(null)
+    internal val returned: StateFlow<Returned<PartEntry>?> = _returned.asStateFlow()
+
+    override fun returnedTaken() {
+        _returned.value = null
+    }
+
     override fun addPart(entry: PartEntry) {
         val e = entry
         writes.launch {
@@ -239,7 +247,11 @@ public class PartsViewModel @Inject constructor(
                 )
             ) {
                 is Outcome.Success -> messages.show(entryMessage(messages, r.data.created, r.data.number, r.data.priceFromState))
-                is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
+                is Outcome.Failure -> {
+                    val reason = messages.messageForSnackbar(r)
+                    messages.show(reason)
+                    _returned.value = Returned(entry, reason)
+                }
             }
         }
     }
@@ -248,12 +260,10 @@ public class PartsViewModel @Inject constructor(
         partNumber: String,
         colorId: Int,
         quantity: Int,
-        unitPrice: Money?,
-        condition: Condition?,
         owner: Int?
     ): Unit =
         applyChangeTo(writes, messages, messages.text(R.string.vm_saved)) {
-            repo.updatePart(partNumber, colorId, quantity, unitPrice, condition, owner)
+            repo.updatePart(partNumber, colorId, quantity, owner)
         }
 
     override fun markPartForDeletion(partNumber: String, colorId: Int, owner: Int?, name: String): Unit =

@@ -41,9 +41,9 @@ export function logRow(r, warnExtra = '') {
       return {
         ok: false,
         kind: /** @type {const} */ ('warn'),
-        text: place + ' – ' + booked + ' — ' + tText('csv.log_unknown'),
+        text: place + ': ' + booked + ' — ' + tText('csv.log_unknown'),
       };
-    return { ok: true, kind: /** @type {const} */ ('ok'), text: place + ' – ' + booked };
+    return { ok: true, kind: /** @type {const} */ ('ok'), text: place + ': ' + booked };
   }
   // `warnExtra` comes from the caller: a note means "timeout" in the CSV import but "no Rebrickable number"
   // in the wanted list import.
@@ -97,16 +97,6 @@ export function csvLogLine(text, kind) {
   const [icon, prefix] = LOG_MARK[kind];
   setHtml(line, html`${ico(icon)}<span class="vh">${tText(prefix)}: </span><span>${text}</span>`);
   return line;
-}
-
-/**
- * @param {string} text
- * @param {'ok' | 'warn' | 'er'} kind
- */
-export function addCsvLog(text, kind) {
-  const d = byId('csv-log');
-  d.appendChild(csvLogLine(text, kind));
-  d.scrollTop = d.scrollHeight;
 }
 
 /** An event of the stream when capturing; `step` says which fields it carries.

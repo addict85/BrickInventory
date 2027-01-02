@@ -26,9 +26,10 @@ async function loadShares() {
   if (list && !list.childElementCount) frameLoading(list, { kind: 'rows', count: 2 });
   const d = await api('GET', '/v2/shares');
   if (frameFailed(list, d, { again: 'loadShares', keep: !list?.querySelector('.skeleton-list') })) return;
-  // Without mail the code cannot reach the guest: the form stays, but disabled and explained.
+  // Without mail the code cannot reach the guest: a long form nobody can send gives way to the explanation.
   byId('shares-mail-missing').hidden = d.mail_ready;
   byId('shares-form').disabled = !d.mail_ready;
+  byId('shares-form').hidden = !d.mail_ready;
   for (const o of document.querySelectorAll('#share-days option'))
     o.textContent = tText('shares.days', { n: o.getAttribute('value') });
   renderShares(d.shares ?? []);
@@ -53,17 +54,13 @@ function renderShares(shares) {
         <div class="share-text"><div><strong>${s.invitee_name}</strong> · ${s.email}</div>
           <div class="text-mut">${views}${s.views.includes('finances') && s.show_purchase_prices ? html` · ${t('shares.with_prices')}` : html``}</div>
           <div class="text-mut">${t(`shares.status.${s.status}`)} · ${t('shares.created', { date: fmtDate(s.created_at) })} · ${t('shares.expires', { date: fmtDate(s.expires_at) })} · ${opened} · ${t('shares.devices', { n: s.devices })}${s.unbound_devices ? html` · ${t('shares.unbound_devices', { n: s.unbound_devices })}` : html``}</div></div>
-        <span class="household-action">${
-          s.status === 'revoked'
-            ? html``
-            : joinHtml([
-                html`<button class="btn btn-secondary btn-sm" data-click="extendShare" data-arg="${s.id}">${t('shares.extend')}</button>`,
-                active
-                  ? html`<button class="btn btn-secondary btn-sm" data-click="resendShare" data-arg="${s.id}" data-arg2="${s.email}">${t('shares.resend')}</button>`
-                  : html``,
-                html`<button class="btn btn-secondary btn-sm" data-click="revokeShare"${genuine()} data-arg="${s.id}" data-arg2="${s.invitee_name}">${t('shares.revoke')}</button>`,
-              ])
-        }</span>
+        <span class="household-action">${joinHtml([
+          html`<button class="btn btn-secondary btn-sm" data-click="extendShare" data-arg="${s.id}">${t('shares.extend')}</button>`,
+          active
+            ? html`<button class="btn btn-secondary btn-sm" data-click="resendShare" data-arg="${s.id}" data-arg2="${s.email}">${t('shares.resend')}</button>`
+            : html``,
+          html`<button class="btn btn-secondary btn-sm" data-click="revokeShare"${genuine()} data-arg="${s.id}" data-arg2="${s.invitee_name}">${t('shares.revoke')}</button>`,
+        ])}</span>
       </li>`;
     })}</ul>`,
   );

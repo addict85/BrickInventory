@@ -44,7 +44,7 @@ class SentSetTileTest {
                     request.method == "PUT" -> TestApi.response("""{"success":false}""", 503)
                     path == "/api/v2/sets" -> TestApi.response(ADDED)
                     path == "/api/v2/sets/7820-1" -> TestApi.response(ROW)
-                    else -> TestApi.response("""{"success":false}""", 404)
+                    else -> TestApi.response("""{"success":false,"error":"Not found"}""", 404)
                 }
             }
         }

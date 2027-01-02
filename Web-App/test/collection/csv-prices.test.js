@@ -20,7 +20,7 @@ const { setCsvRows } = _req('src/sets/csvImport/csvImport.js');
 
 /** @param {string} text */
 const codes = async text =>
-  (await setCsvRows(text, 'CHF')).rows.map(
+  (await setCsvRows(text, new Date(), 'CHF')).rows.map(
     (/** @type {{ row: number, error?: { code: string }, purchasePrice: number | null }} */ r) =>
       `${r.row}:${r.error?.code ?? r.purchasePrice}`,
   );

@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/parts/OwnChangeVersionTest.kt
+Breaks: the next edit after a location or color change names no version at all
+Red: the next edit names the version
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/Fetch.kt
+@@ -122,7 +122,6 @@
+     if (r is Outcome.Success) {
+         effect(r.data)?.let {
+             applyInSameArea(it, before)
+-            reload?.invoke()
+         }
+     }
+     r

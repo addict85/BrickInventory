@@ -13,6 +13,7 @@
  *   D  cleanupIdempotency without deadline (delete everything) → red: the fresh entry is missing
  *   E  EXPIRY_HOURS back to 24 → red: “the server keeps keys as long as shared/ promises”; cleanup
  *      with EXPIRY_HOURS - 2 → red: “a key within the deadline survives the cleanup”
+ *   F  the middleware lets an upload with a key through → red: “an upload under a key is refused” (as a patch)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -107,6 +108,22 @@ test('Idempotency-Key', { concurrency: 1, timeout: 180_000 }, async t => {
     });
     return { status: r.status, replay: r.headers.get('idempotent-replay'), body: await r.json() };
   };
+  await t.test('an upload under a key is refused before anything is stored', async () => {
+    const fd = new FormData();
+    fd.append('file', new Blob(['set_number\n10294-1\n'], { type: 'text/csv' }), 'x.csv');
+    const r = await fetch(`http://127.0.0.1:${port}/api/v2/sets/import/csv?check=1`, {
+      method: 'POST',
+      body: fd,
+      headers: { authorization: `Bearer ${a.token}`, 'idempotency-key': 'upload-1' },
+    });
+    const body = await r.json();
+    assert.deepEqual([r.status, body.code], [400, 'idempotency_key_upload'], JSON.stringify(body));
+    assert.equal(
+      await db.get(`SELECT 1 AS there FROM idempotency WHERE user_id = $1 AND key = 'upload-1'`, [a.id]),
+      undefined,
+    );
+  });
+
   /** @param {{ id: any; token: any; }} who */
   const quantity = async who =>
     Number(

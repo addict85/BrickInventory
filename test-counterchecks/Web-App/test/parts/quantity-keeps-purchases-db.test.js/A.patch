@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/parts/quantity-keeps-purchases-db.test.js
+Breaks: price and condition sent with a quantity are written
+Red: a step down keeps what was paid
+Red: a step up leaves the purchases before it
+
+diff --git a/Web-App/src/inventory/manualQuantity.ts b/Web-App/src/inventory/manualQuantity.ts
+--- a/Web-App/src/inventory/manualQuantity.ts
++++ b/Web-App/src/inventory/manualQuantity.ts
+@@ -46,7 +46,7 @@
+   key: (string | number)[],
+   edit: Record<string, unknown>,
+ ): Promise<{ edit: Record<string, unknown>; ignored: { ignored?: CarriedField[] } }> {
+-  if (!CARRIED.some(f => edit[f] !== undefined)) return { edit, ignored: {} };
++  if (CARRIED.length) return { edit, ignored: {} };
+   if (!changesQuantity(edit, await k.manualQuantities.sumEntries(kind, uid, key))) return { edit, ignored: {} };
+   const { unit_price: _price, condition: _condition, ...rest } = edit;
+   const ignored = CARRIED.filter(f => edit[f] != null);

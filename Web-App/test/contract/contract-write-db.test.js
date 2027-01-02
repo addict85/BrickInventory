@@ -498,7 +498,8 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     {
       m: 'PUT',
       p: '/api/v2/parts/{partNumber}/{colorId}',
-      body: { quantity: 4, unit_price: 0.25, condition: 'N' },
+      // The quantity as it stands: beside a new one the price would be ignored.
+      body: { quantity: 3, unit_price: 0.25, condition: 'N' },
       afterwards: async () => {
         w.partPrice = (
           await erst(

@@ -164,7 +164,7 @@ private fun QuestionDialog(
                             finding = null
                         },
                         needed = Transcript.NEEDED,
-                        help = stringResource(inputHelp(question.kind)),
+                        help = stringResource(inputHelp(question)),
                         error = { counted -> transcriptError(finding, counted) },
                     )
                     if (scan == null) Text(stringResource(R.string.cert_changed_qr), style = MaterialTheme.typography.bodySmall)

@@ -18,6 +18,7 @@ export function createInventoryTrash(a: InventoryDependencies, inspect?: Inspect
         'deleteFinal',
         'emptyTrash',
         'cleanUpTrash',
+        'removeUnusedUploads',
       ]),
     }),
     inspect,

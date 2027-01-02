@@ -6,13 +6,13 @@ import { Degradations, attempt } from '../infra/result';
 import { csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 import { amountReader, csvSharedInput, unitPriceOf, type AmountReader } from '../contract/csvValues';
-import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
+import { quantityRequest, stillAt, withVersionCheck, type CarriedField, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import type { Sources } from '../externalSources';
 import * as V from '../contract/input';
 import { NewManualMinifig } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
-import type { ImportJournal } from '../infra/importJournal';
+import { journalForRow, type ImportJournal, type ImportRun } from '../infra/importJournal';
 import type { MinifigsContext } from './context';
 import { readManualMinifigs } from './queries';
 
@@ -50,14 +50,6 @@ async function manualMinifigPurchase(
 export async function addManualMinifig(k: MinifigsContext, uid: number, body: NewManualMinifig) {
   // Without a given location, the account's default location applies.
   const location = await k.storageLocations.locationForNewEntry(uid, body.storage);
-  const result = await addManualMinifigInternal(k, uid, body);
-  if (location && result?.fig_number) {
-    await k.storageLocations.setLocation('fig', [uid], [String(result.fig_number)], location);
-  }
-  return result;
-}
-
-async function addManualMinifigInternal(k: MinifigsContext, uid: number, body: NewManualMinifig) {
   const num = body.fig_number;
   const blNum = body.bl_fig_number ?? null;
   // A missing field skips its check in the schema: the defaults of the checks apply here.
@@ -70,55 +62,62 @@ async function addManualMinifigInternal(k: MinifigsContext, uid: number, body: N
   const input = { name: body.fig_name ?? null, image: body.image_url ?? null };
   const { fig_name, found } = await minifigDescription(k, uid, num, input);
 
-  const existing = await findManualMinifig(k, uid, num);
-
-  if (existing) {
-    // A re-entered minifig also gets an acquisition (price, date); the
-    // quantity follows from it when reading.
-    const re = await manualMinifigPurchase(k, uid, {
-      figNumber: num,
-      blFigNumber: blNum,
-      unitPrice: unit_price,
-      condition,
-    });
-    // One acquisition per day and condition (src/inventory/acquisitions.ts).
-    await k.inventory.bookDailyEntry('fig', uid, [num], {
-      quantity,
-      // In the base row, 0 is a display value; in the acquisition it would
-      // mean "bought for free".
-      price: re.acquisitionPrice,
-      estimated: re.estimated,
-      condition: re.effectiveCondition,
-      createdAt: acquiredAt,
-    });
-
-    return { action: 'updated', fig_number: num };
-  }
-
+  // A re-entered minifig gets another acquisition (price, date); the quantity follows from it when reading.
   const { acquisitionPrice, effectiveCondition, priceFromCondition, estimated } = await manualMinifigPurchase(k, uid, {
     figNumber: num,
     blFigNumber: blNum,
     unitPrice: unit_price,
     condition,
   });
-  // The catalog first: if the request fails in between, a description without
-  // a holding is invisible, a holding without a name is not.
-  await k.catalogPieces.rememberMinifig(num, found?.fig_name, found?.image_url);
-  await k.catalogPieces.rememberMinifig(num, input.name, input.image, null, k.db, uid);
-  // Without quantity, price and condition: they sit in the acquisition below.
-  await k.inventory.manual.createRow('fig', uid, [num]);
-  if (blNum) await k.bricklink.rememberOwnBlNumber(uid, 'fig', num, blNum);
-  // With the price actually used (market price or estimate), so acquisition
-  // history and P&L agree.
-  await k.inventory.bookDailyEntry('fig', uid, [num], {
+  if (!(await findManualMinifig(k, uid, num))) {
+    // The catalog first: if the request fails in between, a description without
+    // a holding is invisible, a holding without a name is not.
+    await k.catalogPieces.rememberMinifig(num, found?.fig_name, found?.image_url);
+    await k.catalogPieces.rememberMinifig(num, input.name, input.image, null, k.db, uid);
+    if (blNum) await k.bricklink.rememberOwnBlNumber(uid, 'fig', num, blNum);
+  }
+  // With the price actually used (market price or estimate), so acquisition history and P&L agree.
+  const purchase = {
     quantity,
     price: acquisitionPrice,
-    estimated: estimated,
+    estimated,
     condition: effectiveCondition,
     createdAt: acquiredAt,
-  });
+  };
+  if (!(await bookMinifig(k, uid, num, purchase, { location }))) return { action: 'updated', fig_number: num };
 
   return { action: 'added', fig_number: num, fig_name, price_from_condition: priceFromCondition };
+}
+
+/** Row, purchase, storage location and import journal as one unit, decided under the inventory lock; the reason
+ * stands at its twin bookPart() (src/parts/manualParts.ts).
+ * @returns whether the minifig is new */
+function bookMinifig(
+  k: MinifigsContext,
+  uid: number,
+  figNumber: string,
+  purchase: Parameters<MinifigsContext['inventory']['bookDailyEntry']>[3],
+  o: { location?: string | null; journal?: ImportJournal | undefined } = {},
+): Promise<boolean> {
+  const key = [figNumber];
+  return k.transact(
+    async t => {
+      const created = !(await t.manualMinifigs.lockedMinifigVersion(uid, figNumber));
+      if (created) await t.inventory.manual.createRow('fig', uid, key);
+      const booked = await t.inventory.bookDailyEntry('fig', uid, key, purchase);
+      if (o.location) await t.storageLocations.setLocation('fig', [uid], key, o.location);
+      if (o.journal && booked.id !== null)
+        await o.journal(t.db, {
+          owner: uid,
+          item: { fig_number: figNumber },
+          acquisitionId: booked.id,
+          quantity: Math.max(1, Math.trunc(Number(purchase.quantity)) || 1),
+          created,
+        });
+      return created;
+    },
+    { locks: [{ account: uid, key: inventoryKey('fig', key) }], repeatAtConflict: true },
+  );
 }
 
 /** Without a name, first the own catalog, then the external service: minifigs_catalog
@@ -159,7 +158,7 @@ export function updateManualMinifig(
   figNumber: string,
   body: Record<string, unknown>,
   ifMatch: IfMatch | null = null,
-): Promise<{ quantity?: number; version: string; degraded?: string[] }> {
+): Promise<{ quantity?: number; version: string; ignored?: CarriedField[]; degraded?: string[] }> {
   return guardedMinifigWrite(k, uid, figNumber, ifMatch, body, seen =>
     writeManualMinifig(k, uid, figNumber, body, seen),
   );
@@ -169,7 +168,7 @@ async function writeManualMinifig(
   k: MinifigsContext,
   uid: number,
   figNumber: string,
-  body: Record<string, unknown>,
+  sent: Record<string, unknown>,
   seen: string | null,
 ) {
   const existing = await k.manualMinifigs.minifigRowWithCondition(uid, figNumber);
@@ -178,6 +177,7 @@ async function writeManualMinifig(
   // If the market price for the new acquisition didn't arrive, `degraded` says so.
   const degradations = new Degradations();
   const key = [figNumber];
+  const { edit: body, ignored } = await k.inventory.withoutCarriedFields('fig', uid, key, sent);
   const wish = quantityRequest(body);
   const cond = wish ? await k.settings.conditionForPrice(undefined, existing.condition, uid) : 'N';
   const price = wish
@@ -219,7 +219,7 @@ async function writeManualMinifig(
       if (unit) await t.inventory.setNewest('fig', 'price', unit.unitPrice, uid, key);
       if (newCondition) await t.inventory.setNewest('fig', 'condition', newCondition, uid, key);
       const after = await t.manualMinifigs.minifigRowWithCondition(uid, figNumber);
-      return { ...out, version: after?.version ?? existing.version, ...degradations.detail() };
+      return { ...out, version: after?.version ?? existing.version, ...ignored, ...degradations.detail() };
     },
     { locks, repeatAtConflict: true },
   );
@@ -285,7 +285,7 @@ async function importMinifigRow(
     fig_number: figNumber,
     bl_fig_number: csvFirst(row, 'bl_fig_number', 'BrickLink-Nr'),
     fig_name: csvFirst(row, 'fig_name', 'Name'),
-    ...csvSharedInput(row, price),
+    ...csvSharedInput(row, price, k.clock.date()),
   });
   const blFigNumber = fig.bl_fig_number ?? null;
   const qty = fig.quantity ?? 1;
@@ -307,46 +307,49 @@ async function importMinifigRow(
     condition: effectiveCondition || 'N',
     createdAt: acquiredAt || k.clock.date().toISOString().slice(0, 10),
   };
-  const created = !(await findManualMinifig(k, uid, figNumber));
   // A name from the file is an input of this account (catalogMaintenance.ts).
-  if (created) {
+  if (!(await findManualMinifig(k, uid, figNumber))) {
     await k.catalogPieces.rememberMinifig(figNumber, figName, imageUrl, null, k.db, typed ? uid : null);
     if (blFigNumber) await k.bricklink.rememberOwnBlNumber(uid, 'fig', figNumber, blFigNumber);
   }
-  await k.transact(async t => {
-    if (created) await t.inventory.manual.createRow('fig', uid, [figNumber]);
-    const booked = await t.inventory.bookDailyEntry('fig', uid, [figNumber], acquisition);
-    if (journal && booked.id !== null)
-      await journal(t.db, {
-        owner: uid,
-        item: { fig_number: figNumber },
-        acquisitionId: booked.id,
-        quantity: Math.max(1, Math.trunc(qty) || 1),
-        created,
-      });
-  });
+  const created = await bookMinifig(k, uid, figNumber, acquisition, { journal });
   return created
     ? { fig_number: figNumber, action: 'added', fig_name: figName }
     : { fig_number: figNumber, action: 'updated' };
 }
 
 /** Same pricing rule as adding by hand, estimate from parts included. */
-export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, journal?: ImportJournal) {
-  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
-  const reader = speaking(await k.settings.accountLanguage(uid));
+export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, run?: ImportRun) {
+  const { records, cleaned, skipped, hint, checkLength } = await csvRowsFromRequest(text, 'minifigs');
+  const language = await k.settings.accountLanguage(uid);
+  const reader = speaking(language);
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: FigImportResult[] = [];
-  for (const row of cleaned) {
+  for (const [i, row] of cleaned.entries()) {
+    run?.checkpoint();
     const figNumber = String(csvFirst(row, 'fig_number', 'Nummer', 'fig_num') || Object.values(row)[0] || '').trim();
     if (!figNumber) continue;
+    const written = run?.written.get(i);
+    if (written !== undefined) {
+      results.push({ fig_number: figNumber, action: written ? 'added' : 'updated' });
+      continue;
+    }
     try {
       checkLength(row);
-      results.push(await importMinifigRow(k, uid, row, figNumber, price, journal));
+      results.push(await importMinifigRow(k, uid, row, figNumber, price, journalForRow(run, i)));
     } catch (e) {
       results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row', reader).error });
     }
   }
   const count = (action: string) => results.filter(r => r.action === action).length;
-  return { added: count('added'), updated: count('updated'), errors: count('error'), records, results, skipped };
+  return {
+    added: count('added'),
+    updated: count('updated'),
+    errors: count('error'),
+    records,
+    results,
+    skipped,
+    hint: hint(language),
+  };
 }

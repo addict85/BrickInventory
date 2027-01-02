@@ -11,7 +11,7 @@ export function createJobTracking(a: JobsDependencies, inspect?: Inspect<JobsCon
     a,
     (db: Database) => access(db, a.readContract),
     (k: JobsContext) => ({
-      ...bindAll(k, importAsJob, ['setResult', 'setSlotError']),
+      ...bindAll(k, importAsJob, ['setResult', 'setSlotError', 'markStarted', 'wasStarted']),
       waitForJob: bound(k)(importAsJob.waitForJob),
       reportJobStatus: bound(k)(importJob.emitJobStatus),
       ...bindAll(k, importJob, [

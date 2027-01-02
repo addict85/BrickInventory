@@ -62,7 +62,7 @@ test('without access to the price service the alert shows why instead of its fie
     assert.equal(o.d.querySelector('#m-alert [data-click="openPriceServiceSettings"]')?.tagName, 'BUTTON');
     assert.equal(
       o.d.getElementById('m-alert-summary').textContent,
-      '· nicht verfügbar – Zugang zum Preisdienst fehlt, aufklappen zum Eintragen',
+      '· nicht verfügbar — Zugang zum Preisdienst fehlt, aufklappen zum Eintragen',
     );
   } finally {
     o.w.close();
@@ -77,7 +77,7 @@ test('a standard account is told to ask the administrator', async () => {
     assert.match(o.d.getElementById('m-alert').textContent ?? '', /Bitte den Administrator fragen/);
     assert.equal(
       o.d.getElementById('m-alert-summary').textContent,
-      '· nicht verfügbar – Zugang zum Preisdienst fehlt, Administrator fragen',
+      '· nicht verfügbar — Zugang zum Preisdienst fehlt, Administrator fragen',
     );
   } finally {
     o.w.close();

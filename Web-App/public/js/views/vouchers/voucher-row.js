@@ -61,7 +61,7 @@ export function row(g) {
       </div>
       <div class="voucher-pin">
         <span class="voucher-pin-label">${tText('vouchers.pin')}</span>
-        <code>${g.pin ? (openPin ? k.pin : '••••') : '–'}</code>
+        <code>${g.pin ? (openPin ? k.pin : '••••') : '—'}</code>
         ${g.pin ? pinButtons(g.id, openPin) : ''}
       </div>
       <div class="voucher-actions">

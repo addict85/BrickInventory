@@ -1,0 +1,15 @@
+Counter-check F of Web-App/test/collection/csv-import-refusals-db.test.js
+Breaks: a colour that is no number becomes "no color"
+Red: an unreadable quantity or colour
+
+diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
+--- a/Web-App/src/contract/csvValues.ts
++++ b/Web-App/src/contract/csvValues.ts
+@@ -140,7 +140,6 @@
+ /** The form's list knows only numbers; a name here would become "no color" and another part. */
+ export function csvColor(raw: unknown): string {
+   const s = String(raw ?? '').trim();
+-  if (s && !/^\d{1,6}$/.test(s)) failDomain('invalid', 'csv_color_invalid', { value: s.slice(0, 20) });
+   return s;
+ }
+ 

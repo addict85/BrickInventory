@@ -5,12 +5,11 @@ Red: an unquoted comma amount
 diff --git a/Web-App/src/contract/csvFormat.ts b/Web-App/src/contract/csvFormat.ts
 --- a/Web-App/src/contract/csvFormat.ts
 +++ b/Web-App/src/contract/csvFormat.ts
-@@ -169,7 +169,7 @@
+@@ -172,7 +172,6 @@
      }
      usable.push(record);
      rows.push(info.lines);
--    if (tooLong) overlong.add(record);
-+
+-    if (extra.length) overlong.set(record, extra);
    }
  
-   return { records: usable, delimiter, skipped, rows, overlong };
+   return { header: header ?? [], records: usable, delimiter, skipped, rows, overlong };

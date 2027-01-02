@@ -6,6 +6,7 @@
  *      invisible)
  *   B  (17.12.2026) the inline rule for #bstat-sets-sub in mobile.css removed → red: “390 px: "1 set …”
  *      (copies hidden)
+ *   C  (02.01.2027) .bstat::after in mobile.css without font-size and line-height → red: “390 px: "1 set …” (dots)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -89,6 +90,10 @@ test('metrics row on the phone', {
           return k.filter(e => { const dot = getComputedStyle(e, '::after');
             return dot.content.includes('·') && e.getBoundingClientRect().left + parseFloat(dot.left) + 2 >= cut; }).length;
         })(),
+        // A dot with a size or line of its own hangs below the number it stands before.
+        dots: k.map(e => { const dot = getComputedStyle(e, '::after'), v = e.querySelector('.bstat-v'), n = getComputedStyle(v);
+          return dot.fontSize === n.fontSize && dot.lineHeight === n.lineHeight
+            && Math.abs(v.getBoundingClientRect().top - e.getBoundingClientRect().top) < 1; }),
         upper: [...new Set(k.map(e => Math.round(e.getBoundingClientRect().top)))],
         lower: Math.max(...k.map(e => e.getBoundingClientRect().bottom)),
         hint: h.checkVisibility() ? h.textContent.trim() : '',
@@ -102,6 +107,7 @@ test('metrics row on the phone', {
     })()`);
     assert.deepEqual(m.text, ['1 Set', '0 Teile', '2 Minifiguren']);
     assert.equal(m.points, 2, 'separator between three metrics');
+    assert.deepEqual(m.dots, [true, true, true], 'the dots stand on the line of their numbers');
     assert.equal(m.upper.length, 1, `metrics on several lines: ${m.upper}`);
     assert.equal(m.visibleBelowRows, 0);
     // The copies stay in the row, as in the app: inline next to the sets, not as a line below.

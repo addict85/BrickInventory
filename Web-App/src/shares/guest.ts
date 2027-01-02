@@ -57,6 +57,11 @@ export interface GuestRequestFacts {
 const OPEN_PER_SHARE = { max: 5, windowMin: 60 };
 const OPEN_PER_ADDRESS = { max: 20, windowMin: 60 };
 const CONFIRM_PER_ADDRESS = { max: 30, windowMin: 60 };
+// Of one share, an address that never had the right code gets less than all codes of an hour and less than the tries
+// of one code (CODE_ATTEMPTS, CODE_TTL_MS): whoever has the forwarded link but not the mailbox could otherwise keep
+// the invited person out for as long as he likes.
+const OPEN_PER_SHARE_AND_ADDRESS = { max: 3, windowMin: 60 };
+const CONFIRM_PER_SHARE_AND_ADDRESS = { max: 4, windowMin: 15 };
 
 function refuseIfEnded(k: SharesContext, s: ShareRow): void {
   const status = shareStatus(s, k.clock.now());
@@ -86,6 +91,7 @@ export async function openShare(k: SharesContext, token: string, ip: string, cli
   const s = await k.guestRepository.shareByToken(secretHash(token));
   if (!s) return { sent: true as const };
   refuseIfEnded(k, s);
+  await underLimit(k, `share-open|share:${s.id}|${throttleAddress(ip)}`, OPEN_PER_SHARE_AND_ADDRESS);
   await underLimit(k, `share-open|share:${s.id}`, OPEN_PER_SHARE);
   const code = newCode();
   await k.guestRepository.putCode(s.id, codeHash(s.id, code), new Date(k.clock.now() + CODE_TTL_MS));
@@ -120,12 +126,15 @@ export async function confirmShare(
   const s = SECRET_FORMAT.test(token) ? await k.guestRepository.shareByToken(secretHash(token)) : undefined;
   if (!s) failDomain('invalid', 'share_code_invalid');
   refuseIfEnded(k, s);
+  await underLimit(k, `share-confirm|share:${s.id}|${throttleAddress(ip)}`, CONFIRM_PER_SHARE_AND_ADDRESS);
   const stored = await k.guestRepository.attemptCode(s.id);
   const fresh = stored && new Date(stored.expires_at).getTime() > k.clock.now() && stored.attempts <= CODE_ATTEMPTS;
   if (!stored || !fresh || !sameDigest(stored.code_hash, codeHash(s.id, String(code)))) {
     if (stored && (!fresh || stored.attempts >= CODE_ATTEMPTS)) await k.guestRepository.dropCode(s.id);
     failDomain('invalid', 'share_code_invalid');
   }
+  for (const step of ['open', 'confirm'])
+    await k.throttle.forgetCounter(`share-${step}|share:${s.id}|${throttleAddress(ip)}`);
   const secret = newSecret();
   await inSystemFrame(k.db, GUEST_FRAME, () =>
     k.transact(async t => {

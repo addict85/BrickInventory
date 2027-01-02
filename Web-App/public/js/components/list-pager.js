@@ -28,15 +28,17 @@ import { frameLoading } from './view-frame.js';
  * @property {boolean} [spinner] a loading hint below the list while a page follows
  */
 
-/** @param {string} list id @returns {Element[]} what the keyboard reaches among the entries */
-const targets = list => [...(byId(list)?.querySelectorAll(':is(button, a[href], [tabindex]):not([disabled])') ?? [])];
+/** @param {Element | null} list @returns {Element[]} what the keyboard reaches among the entries */
+const targets = list => [...(list?.querySelectorAll(':is(button, a[href], [tabindex]):not([disabled])') ?? [])];
 
 /**
  * The failure below the entries, with the same page to ask for again. The button leaves with its message, so
- * the focus goes on to what follows the entries read so far.
- * @param {HTMLElement} end @param {string} list @param {unknown} failure @param {() => Promise<boolean>} retry
+ * the focus goes on to what follows the entries read so far. Once the connection is back, generic/connection.js
+ * asks for it as well.
+ * @param {HTMLElement} end @param {Element | null} list holds the entries, also the ones to come
+ * @param {unknown} failure @param {() => Promise<boolean>} retry
  */
-function offerRetry(end, list, failure, retry) {
+export function offerRetry(end, list, failure, retry) {
   const { reason } = clearerReason(/** @type {Parameters<typeof clearerReason>[0]} */ (failure));
   setHtml(
     end,
@@ -44,10 +46,14 @@ function offerRetry(end, list, failure, retry) {
       <button type="button" class="btn btn-secondary btn-sm">${ico('refresh')}<span>${tText('list.again')}</span></button></div>`,
   );
   const again = end.querySelector('button');
-  again?.addEventListener('click', async () => {
+  if (!again) return;
+  /** @param {boolean} moveFocus false for whoever does something else while the page loads by itself */
+  const ask = async moveFocus => {
     buttonBusy(again);
     const last = targets(list).at(-1);
-    if (!(await retry())) {
+    const loaded = await retry();
+    if (!moveFocus) return;
+    if (!loaded) {
       end.querySelector('button')?.focus();
       return;
     }
@@ -56,7 +62,9 @@ function offerRetry(end, list, failure, retry) {
       const next = all[last ? all.indexOf(last) + 1 : 0] ?? all.at(-1);
       if (next instanceof HTMLElement) next.focus({ preventScroll: true });
     });
-  });
+  };
+  again.addEventListener('click', () => ask(true));
+  end.querySelector('.more-failed')?.addEventListener('backonline', () => ask(document.activeElement === again));
 }
 
 /** @template {{ success?: boolean, total?: number, next_cursor?: string | null }} D @param {PagerSpec<D>} o */
@@ -147,7 +155,7 @@ export function listPager(o) {
     const end = byId(o.end);
     if (!end) return;
     if (st.failed) {
-      offerRetry(end, o.list, failure, () => more());
+      offerRetry(end, byId(o.list), failure, () => more());
     } else if (st.done) setHtml(end, o.complete?.(st.total) ?? html``);
     else if (o.spinner) frameLoading(end, { class: 'pad-1' });
     else end.replaceChildren();

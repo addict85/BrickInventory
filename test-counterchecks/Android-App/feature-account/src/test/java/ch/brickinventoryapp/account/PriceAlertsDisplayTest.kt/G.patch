@@ -1,0 +1,18 @@
+Counter-check G of Android-App/feature-account/src/test/java/ch/brickinventoryapp/account/PriceAlertsDisplayTest.kt
+Breaks: the create form is emptied before the server has answered
+Red: a refused alert stays in the create form
+
+diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/SettingsViewModel.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/SettingsViewModel.kt
+--- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/SettingsViewModel.kt
++++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/viewmodel/SettingsViewModel.kt
+@@ -186,8 +186,9 @@
+     /** Change and delete: call, report, refresh the overview if it's already showing. */
+     private fun alertLock(onDone: () -> Unit = {}, perform: suspend () -> Outcome<Unit>) {
+         writes.launch {
++            onDone()
+             when (val r = perform()) {
+-                is Outcome.Success -> onDone()
++                is Outcome.Success -> Unit
+                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
+             }
+             alertsNew()

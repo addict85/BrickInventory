@@ -75,12 +75,22 @@ const addressOrOff = z.union([
     }),
 ]);
 
-/** compat: caddy-service - a compose file from before Caddy left says with UPSTREAM_PROXY=none that apps reach it
- * directly: TRUST_PROXY then names the address whose certificate they see. With a proxy in front or instead of it, the app sees that one's certificate, which only the operator can name (TLS_PROOF_ADDRESS). */
-function caddyAddress(env: Environment): { host: string; port: number } | null {
+export interface ProofAddress {
+  host: string;
+  port: number;
+  guessed?: true;
+}
+
+/** Without TLS_PROOF_ADDRESS the one address the server already trusts: compose.yaml sets TRUST_PROXY to the reverse
+ * proxy's, and that is where TLS ends in the recommended setup.
+ * compat: caddy-service - under a compose file from before Caddy left, UPSTREAM_PROXY=none says that apps reach Caddy
+ * there directly, so nothing is guessed; any other value says that something else stands in front of it. */
+function trustedProxy(env: Environment): ProofAddress | null {
   const proxy = env.TRUST_PROXY?.trim() ?? '';
-  const direct = ['none', 'keiner'].includes(env.UPSTREAM_PROXY?.trim() ?? '');
-  return direct && net.isIP(proxy) ? { host: proxy, port: 443 } : null;
+  if (!net.isIP(proxy)) return null;
+  const upstream = env.UPSTREAM_PROXY?.trim();
+  if (upstream === undefined) return { host: proxy, port: 443, guessed: true };
+  return ['none', 'keiner'].includes(upstream) ? { host: proxy, port: 443 } : null;
 }
 
 export const patchMonth = z
@@ -157,8 +167,8 @@ export function checkHstsPreload(
 
 /** TLS_PROOF_ADDRESS. The proof exists for the day someone else controls the public name's DNS: asked under that
  * name, the server would then vouch for the other's certificate, so the name is refused. */
-export function proofAddress(env: Environment, basis: string | null, error: string[]) {
-  const asked = readVariable(env, 'TLS_PROOF_ADDRESS', addressOrOff, caddyAddress(env), error);
+export function proofAddress(env: Environment, basis: string | null, error: string[]): ProofAddress | null {
+  const asked: ProofAddress | null = readVariable(env, 'TLS_PROOF_ADDRESS', addressOrOff, trustedProxy(env), error);
   const name = asked && !net.isIP(asked.host) ? asked.host.toLowerCase() : null;
   if (name && basis && URL.canParse(basis) && new URL(basis).hostname === name)
     error.push(

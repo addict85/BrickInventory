@@ -2,9 +2,14 @@ package ch.brickinventoryapp.catalog
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.catalog.ui.screens.CatalogAddDialog
@@ -30,6 +35,8 @@ import org.robolectric.RobolectricTestRunner
  * “adding from the catalog starts at the default location and asks for the owner”.
  * Counter-check (run here): `OwnerPicker(householdMembers, account, …)` removed from
  * WantedItemDialog → red “the watchlist dialog asks for the account”.
+ * Counter-check: `ownerChoice` or `accountChoice` with remember instead of rememberSaveable → red “the chosen
+ * account outlasts a rotation”.
  */
 @RunWith(RobolectricTestRunner::class)
 class CatalogEntryDialogsTest {
@@ -89,5 +96,32 @@ class CatalogEntryDialogsTest {
         assertTrue("account row not shown", shown(ownerRow))
         confirm(R.string.wanted_add_submit)
         assertEquals("account", 1, account)
+    }
+
+    @Test
+    fun `the chosen account outlasts a rotation`() {
+        val rotate = StateRestorationTester(compose)
+        val accounts = mutableListOf<Int?>()
+        var wish by mutableStateOf(false)
+        rotate.setContent {
+            BrickInventoryManagerTheme {
+                if (wish) {
+                    WantedItemDialog("Falcon", Condition.NEW, household, onDismiss = {}, onWish = { _, _, _, a -> accounts += a })
+                } else {
+                    CatalogAddDialog("Falcon", Condition.NEW, household, emptyList(), onDismiss = {}, onAdd = { accounts += it.owner })
+                }
+            }
+        }
+        for (submit in listOf(R.string.catalog_add_confirm, R.string.wanted_add_submit)) {
+            compose.onNodeWithText(ownerRow, useUnmergedTree = true).performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("lea").performClick()
+            compose.waitForIdle()
+            rotate.emulateSavedInstanceStateRestore()
+            confirm(submit)
+            wish = true
+            compose.waitForIdle()
+        }
+        assertEquals(listOf<Int?>(7, 7), accounts)
     }
 }

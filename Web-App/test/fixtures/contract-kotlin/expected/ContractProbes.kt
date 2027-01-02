@@ -21,11 +21,20 @@ public data class ProbeResponse(
     @SerialName("old_total") val oldTotal: String? = null,
 )
 
-@Serializable
+@Serializable(with = ProbeStatusSerializer::class)
 public enum class ProbeStatus {
-    @SerialName("active") ACTIVE,
-    @SerialName("archived") ARCHIVED,
+    ACTIVE,
+    ARCHIVED,
+
+    /** A value only a newer server knows. */
+    UNKNOWN,
 }
+
+internal object ProbeStatusSerializer : OpenEnumSerializer<ProbeStatus>(
+    "ProbeStatus", ProbeStatus.UNKNOWN,
+    "active" to ProbeStatus.ACTIVE,
+    "archived" to ProbeStatus.ARCHIVED,
+)
 
 @Serializable
 public data class ProbeUpdate(

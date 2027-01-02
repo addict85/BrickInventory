@@ -158,7 +158,7 @@ export async function voucherFromPdf(
   pdf: Buffer,
   typed: VoucherChange,
 ): Promise<FromPdf> {
-  const reading = (await inPdfProcess({ kind: 'read', data: pdf })) ?? { kind: 'unreadable' };
+  const reading = (await inPdfProcess(uid, { kind: 'read', data: pdf })) ?? { kind: 'unreadable' };
   if (reading.kind === 'too_many_pages')
     failDomain('unprocessable', 'pdf_too_many_pages', { pages: reading.pages, max: MAX_PAGES });
   if (reading.kind !== 'read') failDomain('unprocessable', 'pdf_unreadable');
@@ -317,7 +317,7 @@ export async function exportVouchers(k: VoucherContext, uid: number) {
       pdf,
     });
   }
-  return (await inPdfProcess({ kind: 'export', vouchers })) ?? failDomain('unprocessable', 'pdf_unreadable');
+  return (await inPdfProcess(uid, { kind: 'export', vouchers })) ?? failDomain('unprocessable', 'pdf_unreadable');
 }
 
 export type BalanceResult =

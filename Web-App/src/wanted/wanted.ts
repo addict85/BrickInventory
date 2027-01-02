@@ -270,6 +270,7 @@ async function importWantedItem(
   journal?: ImportJournal,
 ) {
   const sn = normalizeSetNumber(setNumber);
+  if (!possibleSetNumber(sn)) failDomain('invalid', 'set_number_invalid');
   const c = await conditionOrDefault(k, condition, owner);
   return k.transact(async t => {
     const r = await t.wanted.markSetWanted(owner, sn, c, addedAt);
@@ -281,8 +282,9 @@ async function importWantedItem(
 
 /** The counterpart to wantedListCsvChunks(); runs as a job (src/collection/importJobs.ts). */
 export async function importWantedListCsv(k: WantedContext, owner: number, text: string, journal?: ImportJournal) {
-  const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
-  const reader = speaking(await k.settings.accountLanguage(owner));
+  const { records, cleaned, skipped, hint, checkLength } = await csvRowsFromRequest(text, 'wanted');
+  const language = await k.settings.accountLanguage(owner);
+  const reader = speaking(language);
 
   let added = 0,
     updated = 0,
@@ -298,7 +300,7 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
     try {
       checkLength(row);
       const condition = csvCondition(csvFirst(row, 'condition', 'zustand', 'Zustand'));
-      const addedAt = csvDateOf(row.created_at || row.captured_at || row['Auf der Liste seit']);
+      const addedAt = csvDateOf(row.created_at || row.captured_at || row['Auf der Liste seit'], k.clock.date());
       if (await importWantedItem(k, owner, setNumber, condition, addedAt, journal)) {
         added++;
         results.push({ set_number: setNumber, action: 'added' });
@@ -311,5 +313,5 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
       results.push({ set_number: setNumber, action: 'error', error: publicError(e, 'wanted-csv:row', reader).error });
     }
   }
-  return { added, updated, errors, records, results, skipped };
+  return { added, updated, errors, records, results, skipped, hint: hint(language) };
 }

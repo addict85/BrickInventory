@@ -33,6 +33,8 @@ public enum class ErrorCode(public val identifier: String) {
     SECOND_FACTOR_NEEDED("second_factor_required"),
     SECOND_FACTOR_REQUIRED("second_factor_mandatory"),
     EDIT_CONFLICT("edit_conflict"),
+    IDEMPOTENCY_RUNNING("idempotency_running"),
+    IDEMPOTENCY_NOT_REPEATABLE("idempotency_not_repeatable"),
     CATALOG_NOT_LOADED("catalog_not_loaded"),
     REBRICKABLE_KEY_MISSING("rebrickable_key_missing"),
     REBRICKABLE_THROTTLED("rebrickable_throttled"),

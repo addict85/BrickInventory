@@ -23,7 +23,7 @@
  *   G  csv.import_message removed from de.js → red: “result list with rows, colors and read rows”
  *      (the message shows the raw key; 08.11.2026)
  *   H  (16.11.2026) showImportCompletion() without hiding “minimize” → red: “result list with rows, colors and read rows” (after completion still “minimize”)
- *   I  (30.11.2026) finishCsvImport without setting `failedButton.hidden` → red: “result list with rows, colors and read rows”
+ *   I  (30.11.2026) the result drawn without setting `btn-failed-rows` hidden (components/import-dialog.js) → red: “result list with rows, colors and read rows”
  *      (no „Fehler als CSV“)
  *   J  (07.12.2026) showImportCompletion() moving focus only away from „minimize“ → red: “focus on
  *      cancel at the end” (focus on <body>)
@@ -46,7 +46,10 @@ const { openUi, waitFor, tick } = require('../helpers/ui');
 const RESULTS = [
   { row: 2, set_number: '10200-1', success: true, action: 'added', quantity: 1 },
   { row: 4, set_number: 'abc', success: false, error: 'Das ist keine Setnummer' },
-  { row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Anzahl «x» ungültig' },
+  {
+    ...{ row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Anzahl «x» ungültig' },
+    source: { quantity: 'x', purchase_price: '49.9', condition: 'U', acquired_at: '2024-01-15' },
+  },
   { row: 6, set_number: '99999-1', success: true, action: 'added', quantity: 1, catalog_pending: true },
   { row: 7, set_number: '', success: false, code: 'csv_no_set_number', error: 'keine Setnummer' },
   { success: true, action: 'updated' },
@@ -175,10 +178,10 @@ test('result list with rows, colors and read rows', async () => {
         `${row.className.replace('csv-log-line ', '')}|${row.querySelector('use')?.getAttribute('href')}|${row.textContent}`,
     );
     assert.deepEqual(lines, [
-      'ok|#i-ok|Erfolg: Zeile 2 · 10200-1 – hinzugefügt',
+      'ok|#i-ok|Erfolg: Zeile 2 · 10200-1: hinzugefügt',
       'er|#i-error|Fehler: Zeile 4 · abc: Das ist keine Setnummer',
       'er|#i-error|Fehler: Zeile 5 · 10312-1: Anzahl «x» ungültig',
-      'warn|#i-warning|Hinweis: Zeile 6 · 99999-1 – hinzugefügt — nicht im Katalog',
+      'warn|#i-warning|Hinweis: Zeile 6 · 99999-1: hinzugefügt — nicht im Katalog',
       'er|#i-error|Fehler: Zeile 7: keine Setnummer',
     ]);
     assert.match(d.getElementById('prog-footer').textContent, /8 Zeilen gelesen · 1 ok, 1 Warnung, 3 Fehler/);
@@ -211,10 +214,10 @@ test('result list with rows, colors and read rows', async () => {
     failed.click();
     assert.equal(files.length, 1, 'no file offered');
     assert.deepEqual((await files[0].text()).trim().split('\n'), [
-      '"set_number","error"',
-      '"abc","Das ist keine Setnummer"',
-      '"10312-1","Anzahl «x» ungültig"',
-      '"","keine Setnummer"',
+      '"set_number","quantity","purchase_price","condition","acquired_at","missing_parts","row","error"',
+      '"abc","","","","","","4","Das ist keine Setnummer"',
+      '"10312-1","x","49.9","U","2024-01-15","","5","Anzahl «x» ungültig"',
+      '"","","","","","","7","keine Setnummer"',
     ]);
   } finally {
     w.close();
@@ -268,7 +271,7 @@ test('after reloading: the last import in the menu', async () => {
   try {
     const button = d.getElementById('last-import');
     assert.ok(await waitFor(() => !button.hidden), 'Entry visible');
-    assert.match(button.textContent, /Letzter Import: 1 ok, 1 Warnung, 3 Fehler – ansehen/);
+    assert.match(button.textContent, /Letzter Import: 1 ok, 1 Warnung, 3 Fehler — ansehen/);
     button.click();
     assert.ok(await waitFor(() => d.getElementById('progress-overlay').classList.contains('open')));
     assert.ok(d.getElementById('csv-log').textContent.includes('abc'), 'Result list contains abc');

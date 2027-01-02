@@ -29,7 +29,6 @@ import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
@@ -49,7 +48,6 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.BrickLinkView
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.shown
@@ -59,7 +57,6 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -245,16 +242,7 @@ class WrapGuardTest {
             testSetsRepository(world.t.api),
             ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
             world.t.wantedList(),
-            object : SetCreator {
-                override fun create(
-                    setNumber: String,
-                    quantity: Int,
-                    purchasePrice: Money?,
-                    condition: Condition?,
-                    ownerUserId: Int?,
-                    storage: String?
-                ): Flow<SetCreateStep> = emptyFlow()
-            },
+            SetCreator { emptyFlow() },
             SavedStateHandle()
         )
     )
