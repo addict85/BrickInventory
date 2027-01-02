@@ -189,6 +189,7 @@ class TestApp(
 private object NoSession : SessionRepository {
     override fun launch() = Unit
     override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = Job().apply { complete() }
+    override suspend fun signIn(step: suspend () -> Unit) = step()
     override fun secondFactorConfigured() = Unit
     override fun loadSettings() = Unit
     override fun loadMembers() = Unit

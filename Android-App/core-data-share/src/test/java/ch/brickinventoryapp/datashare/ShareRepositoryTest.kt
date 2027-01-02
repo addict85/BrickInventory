@@ -23,6 +23,7 @@ import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.GuestKeys
@@ -32,10 +33,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.Dns
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,6 +95,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   S  inEnglish() always null → red „the owner's filters …“ (no search_also: the guest finds no „Stein“)
  *   P  (15.12.2026) remove() without clients.drop() → red „a revoked share ends …“ (one open connection, the same
  *      client)
+ *   T  takeLeave() without withTimeoutOrNull, before the store is cleared → red „a silent share server …“
+ *   U  shareBase without ShortAnswers → red „an answer without end …“ (the 20 MB are read and shown)
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
  *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null) *   R  (not measured) removeAll() without its remove() loop → red „removing all ends each share at its
  *      server …“ (no logout request); without store.clearAll() → red there too (the trusted host stays on disk)
@@ -310,6 +318,46 @@ class ShareRepositoryTest {
         assertEquals("/api/v2/share/logout", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
         val left = ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE).all.keys
         assertTrue("nothing of the guest stays: $left", left.isEmpty())
+    }
+
+    /** A friend's server that is switched off: sign-out deletes the account's data only after this. */
+    @Test
+    fun `a silent share server holds up neither a removal nor removing all`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED)
+        val silence = MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)
+        server.enqueue(silence)
+        val repo = repository()
+        val id = confirmed(repo)
+        val start = System.nanoTime()
+        fun took() = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+        val removal = launch(Dispatchers.IO) { repo.remove(id) }
+        withTimeout(2_000) { repo.shares.first { it.isEmpty() } }
+        assertTrue("gone from the list only after ${took()} ms", took() < 2_000)
+        removal.join()
+        assertTrue("the removal took ${took()} ms", took() < 6_000)
+
+        for (body in listOf(SENT, CONFIRMED)) server.enqueue(MockResponse().setBody(body))
+        server.enqueue(silence)
+        confirmed(repo)
+        val all = System.nanoTime()
+        repo.removeAll()
+        val ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - all)
+        assertTrue("removing all took $ms ms", ms < 2_000)
+        assertTrue(repo.shares.value.isEmpty())
+    }
+
+    /** Chunked, so no length warns of it; spaces are valid JSON between the values, the parser would take them all. */
+    @Test
+    fun `an answer without end stops before it fills the memory`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED)
+        val body = Buffer().writeUtf8(SETS.dropLast(1))
+        val blank = ByteArray(1024 * 1024) { ' '.code.toByte() }
+        repeat(20) { body.write(blank) }
+        server.enqueue(MockResponse().setChunkedBody(body.writeUtf8("}"), 64 * 1024))
+        val repo = repository()
+        val sets = repo.content.sets(confirmed(repo), SharedSetsQuery(), 1)
+        val failure = (sets as? ShareResult.Failure)?.cause
+        assertTrue("$sets", failure is Outcome.Failure.Network)
     }
 
     /** The last 32 hex characters, as the guest copies them from the owner's web app or the browser. */

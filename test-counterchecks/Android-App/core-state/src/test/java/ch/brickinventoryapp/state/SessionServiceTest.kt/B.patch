@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/SessionServiceTest.kt
+Breaks: a sign-out still running takes the new session's keys
+Red: whoever signs in during a sign-out
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionService.kt
+@@ -144,7 +144,7 @@
+         scope.launch { accountSync.design() }
+     }
+ 
+-    override suspend fun signIn(step: suspend () -> Unit): Unit = turn.withLock {
++    override suspend fun signIn(step: suspend () -> Unit) {
+         // What a broken sign-out left behind goes before the new account writes, or a later start would take its data.
+         catchUnlessCancelled { logoutProcess.finishOpen() }
+         step()

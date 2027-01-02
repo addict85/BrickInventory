@@ -18,9 +18,18 @@ import okhttp3.Dispatcher
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
+import retrofit2.Invocation
 import retrofit2.Retrofit
+import retrofit2.http.Streaming
+import java.io.IOException
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
@@ -30,8 +39,8 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedTrustManager
 
-/** One share server: its address, client and API. */
-internal class ShareServer(val base: HttpUrl, val http: OkHttpClient, val api: ShareApi)
+/** One share server: its address, client and API; [pdfs] is the same API with the time a large file needs. */
+internal class ShareServer(val base: HttpUrl, val http: OkHttpClient, val api: ShareApi, val pdfs: ShareApi)
 
 /**
  * A client per share server, apart from the account's: no ServerGuard (it would attach the account token), no
@@ -68,12 +77,15 @@ internal class ShareClients(
             }
             .connectionPool(ConnectionPool())
             .dispatcher(Dispatcher())
+            .addInterceptor(ShortAnswers)
             .addInterceptor(GuestProof({ token -> signerFor(token) }))
             .followRedirects(false)
             .followSslRedirects(false)
             .connectionSpecs(serverConnectionSpecs(development = false))
             .connectTimeout(TIMEOUT_S, TimeUnit.SECONDS)
             .readTimeout(TIMEOUT_S, TimeUnit.SECONDS)
+            // A server that drips a byte now and then never runs into the read timeout.
+            .callTimeout(CALL_S, TimeUnit.SECONDS)
             .build()
     }
 
@@ -97,14 +109,15 @@ internal class ShareClients(
             .dns(if (fingerprint == null) PublicOnlyDns(dns) else dns)
             .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory, trust)
             .build()
-        val api = Retrofit.Builder()
-            .baseUrl(base)
-            .client(http)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(ShareApi::class.java)
-        return ShareServer(base, http, api)
+        return ShareServer(base, http, api(base, http), api(base, http.newBuilder().callTimeout(PDF_MINUTES, TimeUnit.MINUTES).build()))
     }
+
+    private fun api(base: HttpUrl, http: OkHttpClient): ShareApi = Retrofit.Builder()
+        .baseUrl(base)
+        .client(http)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(ShareApi::class.java)
 
     /** Forgets the client of [host] with [fingerprint] and closes the idle share connections. */
     fun drop(host: String, fingerprint: String?) {
@@ -113,6 +126,8 @@ internal class ShareClients(
 
     internal companion object {
         private const val TIMEOUT_S = 20L
+        private const val CALL_S = 60L
+        private const val PDF_MINUTES = 15L
         private const val LOAD_FACTOR = 0.75f
 
         /** More share servers than one person follows at once; an evicted one is rebuilt on its next request. */
@@ -137,5 +152,33 @@ internal class PublicOnlyDns(private val delegate: Dns) : Dns {
             throw UnknownHostException("$hostname resolves to a private address; the link must name its root (fp)")
         }
         return found
+    }
+}
+
+/**
+ * Someone else's server must not fill the app's memory: a list, an error or a picture longer than [MAX_ANSWER_BYTES]
+ * ends as a network failure. Counted after unpacking, as a small compressed answer can grow without end. The PDF
+ * routes stream their file and carry a limit of their own (readPdfIntoMemory).
+ */
+internal object ShortAnswers : Interceptor {
+    const val MAX_ANSWER_BYTES: Long = 16L * 1024 * 1024
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val answer = chain.proceed(request)
+        val streamed = request.tag(Invocation::class.java)?.method()?.isAnnotationPresent(Streaming::class.java) == true
+        if (streamed && answer.isSuccessful) return answer
+        val body = answer.body
+        val short = object : ForwardingSource(body.source()) {
+            private var read = 0L
+
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                val n = super.read(sink, byteCount)
+                if (n > 0) read += n
+                if (read > MAX_ANSWER_BYTES) throw IOException("answer of a share server is longer than $MAX_ANSWER_BYTES bytes")
+                return n
+            }
+        }
+        return answer.newBuilder().body(short.buffer().asResponseBody(body.contentType(), body.contentLength())).build()
     }
 }

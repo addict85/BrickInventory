@@ -41,6 +41,8 @@ public class Logout @Inject constructor(
         return gone
     }
 
+    override suspend fun finishOpen(): Unit = cleanup.finishOpen()
+
     /** What stays is named: otherwise nobody would know that signing in again sends it. */
     private suspend fun settle(unsent: UnsentEdits) {
         if (unsent == UnsentEdits.DROP) return edits.giveUpUnsent()

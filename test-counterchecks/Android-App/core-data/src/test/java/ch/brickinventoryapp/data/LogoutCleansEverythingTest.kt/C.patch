@@ -1,0 +1,15 @@
+Counter-check C of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/LogoutCleansEverythingTest.kt
+Breaks: a sign-out cut off by the end of the process leaves the account's data on the device
+Red: a cleanup cut off
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/session/SessionCleanup.kt
+@@ -70,7 +70,6 @@
+         for (step in ordered) {
+             step.run(guestShares)
+             // From here on nobody is signed in any more: a process that ends now must take up the rest (finishOpen).
+-            if (step.order == CleanupOrder.SESSION) open.begin(guestShares)
+         }
+         open.done()
+     }
