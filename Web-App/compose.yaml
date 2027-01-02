@@ -25,25 +25,25 @@ x-logging: &logging
 x-settings: &settings
   APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
   TZ: ${TZ:-}
-  ACQUISITION_TIME_ZONE: ${ACQUISITION_TIME_ZONE:-}
+  ACQUISITION_TIME_ZONE: ${ACQUISITION_TIME_ZONE:-${ERFASSUNG_ZEITZONE:-}}
   SOURCE_URL: ${SOURCE_URL:-}
   SERVICE_WORKER: ${SERVICE_WORKER:-}
-  UPLOAD_QUOTA_MB: ${UPLOAD_QUOTA_MB:-}
-  UPLOAD_TOTAL_MB: ${UPLOAD_TOTAL_MB:-20480}
+  UPLOAD_QUOTA_MB: ${UPLOAD_QUOTA_MB:-${UPLOAD_KONTINGENT_MB:-}}
+  UPLOAD_TOTAL_MB: ${UPLOAD_TOTAL_MB:-${UPLOAD_GESAMT_MB:-20480}}
   PRICE_HISTORY_KEEP_DAYS: ${PRICE_HISTORY_KEEP_DAYS:-}
   IMG_USER_AGENT: ${IMG_USER_AGENT:-}
-  IMAGE_CACHE_MAX_MB: ${IMAGE_CACHE_MAX_MB:-}
-  IMAGE_FETCHES_PER_MINUTE: ${IMAGE_FETCHES_PER_MINUTE:-}
+  IMAGE_CACHE_MAX_MB: ${IMAGE_CACHE_MAX_MB:-${BILD_CACHE_MAX_MB:-}}
+  IMAGE_FETCHES_PER_MINUTE: ${IMAGE_FETCHES_PER_MINUTE:-${BILD_ABRUFE_JE_MINUTE:-}}
   LEGO_COM_REQUESTS: ${LEGO_COM_REQUESTS:-}
-  CSV_ROW_DEADLINE_MS: ${CSV_ROW_DEADLINE_MS:-}
+  CSV_ROW_DEADLINE_MS: ${CSV_ROW_DEADLINE_MS:-${CSV_ZEILE_FRIST_MS:-}}
   BARCODE_BUDGET_MS: ${BARCODE_BUDGET_MS:-}
-  BCRYPT_WORKERS: ${BCRYPT_WORKERS:-}
+  BCRYPT_WORKERS: ${BCRYPT_WORKERS:-${BCRYPT_ARBEITER:-}}
   METRICS_TOKEN: ${METRICS_TOKEN:-}
   TLS_NEXT_SPKI: ${TLS_NEXT_SPKI:-}
   # Adds to the published app's certificates, which are built in.
-  PASSKEY_ANDROID_CERTIFICATES: ${PASSKEY_ANDROID_CERTIFICATES:-}
-  PASSKEY_ANDROID_PACKAGE: ${PASSKEY_ANDROID_PACKAGE:-}
-  DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-}
+  PASSKEY_ANDROID_CERTIFICATES: ${PASSKEY_ANDROID_CERTIFICATES:-${PASSKEY_ANDROID_ZERTIFIKATE:-}}
+  PASSKEY_ANDROID_PACKAGE: ${PASSKEY_ANDROID_PACKAGE:-${PASSKEY_ANDROID_PAKET:-}}
+  DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-${GERAETESCHLUESSEL_ALT_BIS:-}}
   REQUEST_PROOF_REQUIRED_FROM: ${REQUEST_PROOF_REQUIRED_FROM:-}
   REQUEST_KEY_WITHOUT_ATTESTATION: ${REQUEST_KEY_WITHOUT_ATTESTATION:-}
   # No longer read; still passed so that a forgotten `off` stops the start instead of going unnoticed.
@@ -51,8 +51,8 @@ x-settings: &settings
   COOKIE_SECURE: ${COOKIE_SECURE:-}
   # A switched-off protection (COOKIE_SECURE=0, HSTS_MAX_AGE=0, …) starts only when named here (.env.example).
   PROTECTION_OFF_CONFIRMED: ${PROTECTION_OFF_CONFIRMED:-}
-  ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-}
-  ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-}
+  ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-${ATTESTATION_WIDERRUF_TAGE:-}}
+  ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-${ATTESTATION_PATCH_MINDESTENS:-}}
   PG_POOL_MAX: ${PG_POOL_MAX:-}
   PG_STMT_MS: ${PG_STMT_MS:-}
   CONTRACT_SAMPLE_PERCENT: ${CONTRACT_SAMPLE_PERCENT:-}
@@ -270,7 +270,7 @@ services:
       PGPASSWORD_FILE: /run/secrets/db_migration_password
       # The same acquisition day as app and jobs (migration 0078).
       TZ: ${TZ:-}
-      ACQUISITION_TIME_ZONE: ${ACQUISITION_TIME_ZONE:-}
+      ACQUISITION_TIME_ZONE: ${ACQUISITION_TIME_ZONE:-${ERFASSUNG_ZEITZONE:-}}
     secrets: [db_migration_password]
     networks:
       - db-net
@@ -345,7 +345,7 @@ services:
       # came over TLS (cookie with Secure, HSTS).
       TRUST_PROXY: ${TRUST_PROXY:-${PROXY_IP:-172.28.73.10}}
       # A network of more than eight addresses in TRUST_PROXY only with 1 (UPGRADE.md#runde-24).
-      PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
+      PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-${PROXY_NETZ_BESTAETIGT:-0}}
       # Sessions, device tokens and HTTPS headers (.env.example).
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-}
       SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-}
@@ -360,7 +360,7 @@ services:
       HSTS_PRELOAD: ${HSTS_PRELOAD:-}
       # Only with a CA of your own: its root certificate for /ca.crt and the fingerprint in the QR code, as
       # a path in the container, e.g. /app/data/root-ca.crt for ./data/root-ca.crt.
-      CA_CERTIFICATE: ${CA_CERTIFICATE:-}
+      CA_CERTIFICATE: ${CA_CERTIFICATE:-${CA_ZERTIFIKAT:-}}
       # Where the server asks for its own certificate to prove itself to the app. Only the operator knows which
       # address shows the certificate the app sees, so nothing is guessed (.env.example).
       TLS_PROOF_ADDRESS: ${TLS_PROOF_ADDRESS:-}
@@ -448,8 +448,8 @@ services:
     environment:
       <<: *settings
       ROLE: jobs
-      JOB_PARALLEL: ${JOB_PARALLEL:-}
-      JOB_DEADLINE_SEC: ${JOB_DEADLINE_SEC:-}
+      JOB_PARALLEL: ${JOB_PARALLEL:-${AUFTRAG_PARALLEL:-}}
+      JOB_DEADLINE_SEC: ${JOB_DEADLINE_SEC:-${AUFTRAG_FRIST_SEK:-}}
       METRICS_PORT: ${METRICS_PORT:-}
       DATA_KEY_FILE: /run/secrets/data_key
       DATA_KEY_ALT_FILE: /app/keys/data-key.old

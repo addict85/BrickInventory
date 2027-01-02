@@ -14,6 +14,8 @@
  *      the same with `${PG_DATA_DIR:-./pgdata18}` at postgres → red in the same test
  *   H  the default of BRICK_NETWORK_NAME emptied (measured 25.12.2026) → red: “by default a network of
  *      this project” (no name at all, Docker: “invalid name: name is empty”)
+ *   I  (02.01.2027) `${JOB_PARALLEL:-${AUFTRAG_PARALLEL:-}}` back to `${JOB_PARALLEL:-}` → red: “a renamed server
+ *      setting in .env …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -87,4 +89,20 @@ test('the names from before the English rename still count', t => {
   const both = composeConfigWith(t, { SECRETS_DIR: '/srv/neu', GEHEIMNIS_ORDNER: '/srv/alt/geheimnisse' });
   if (!both) return;
   assert.equal(both.secrets.db_password.file, '/srv/neu/db_password', 'the new name wins');
+});
+
+test('a renamed server setting in .env still reaches its container under the new name', t => {
+  const c = composeConfigWith(t, {
+    AUFTRAG_PARALLEL: '3',
+    UPLOAD_GESAMT_MB: '500',
+    ERFASSUNG_ZEITZONE: 'Europe/Paris',
+  });
+  if (!c) return;
+  assert.equal(c.services.jobs.environment.JOB_PARALLEL, '3');
+  assert.equal(c.services.app.environment.UPLOAD_TOTAL_MB, '500');
+  for (const s of ['app', 'jobs', 'migration'])
+    assert.equal(c.services[s].environment.ACQUISITION_TIME_ZONE, 'Europe/Paris', s);
+  const both = composeConfigWith(t, { AUFTRAG_PARALLEL: '3', JOB_PARALLEL: '5' });
+  if (!both) return;
+  assert.equal(both.services.jobs.environment.JOB_PARALLEL, '5', 'the new name wins');
 });

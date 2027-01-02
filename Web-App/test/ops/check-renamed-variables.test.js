@@ -8,6 +8,7 @@
  *   B  SETTING dropped from the patterns of the scripts → red: “a pair used but not listed is reported”
  *      (the setting call goes unseen)
  *   C  NOT_RENAMES emptied → red: “a tree where all agree passes” (TRUST_PROXY reported)
+ *   D  (02.01.2027) the last loop of check() removed → red: “a variable compose hands on without its old name …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -61,4 +62,13 @@ test('a listed pair used nowhere is reported', () => {
   assert.deepEqual(run(LISTED, { ...AGREEING, 'compose.yaml': 'x: ${SECRETS_DIR:-./secrets}\n' }), [
     'compat.json: SECRETS_DIR → GEHEIMNIS_ORDNER listed for compose, used nowhere there',
   ]);
+});
+
+test('a variable compose hands on without its old name is reported', () => {
+  const withRole = (/** @type {string} */ line) => ({
+    ...AGREEING,
+    'compose.yaml': `${AGREEING['compose.yaml']}${line}\n`,
+  });
+  assert.deepEqual(run(LISTED, withRole('z: ${ROLE:-web}')), ['compose.yaml: ROLE without its old name ROLLE']);
+  assert.deepEqual(run(LISTED, withRole('z: web # not ${ROLE}')), []);
 });

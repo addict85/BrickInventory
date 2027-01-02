@@ -5,6 +5,8 @@
  * env-renamed-variables in compat.json. The server reads it; compose.yaml (`${NEW:-${OLD...}}`) and the
  * operator scripts (`setting NEW OLD`, `${NEW:-${OLD...}}`) carry the pairs by hand, so this check holds
  * them to the list both ways: every pair found there is listed for that place, and every listed pair is found.
+ * A container sees only what compose.yaml hands it, so each of these variables compose interpolates at all needs
+ * its old name there: read by the server alone, the old line in .env would count as nothing, without a word.
  *
  * Call: node scripts/checks/check-renamed-variables.js [root]
  */
@@ -59,6 +61,12 @@ function check(root) {
     ['scripts', scriptFiles.map(f => path.join(ops, f)), [FALLBACK, SETTING]],
   ];
   for (const [place, files, patterns] of places) findings.push(...compare(root, place, listed(place), files, patterns));
+  for (const file of composeFiles) {
+    const text = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const [name, v] of Object.entries(variables))
+      if (!v.read.includes('compose') && new RegExp(`^[^#]*\\$\\{${name}\\b`, 'm').test(text))
+        findings.push(`${file}: ${name} without its old name ${v.old}`);
+  }
   return findings;
 }
 
