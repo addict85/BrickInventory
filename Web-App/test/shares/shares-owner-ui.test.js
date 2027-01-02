@@ -24,8 +24,8 @@
  *   J  (20.12.2026) #share-invite back to type="button" → red: “Enter in a field invites” (the form has
  *      no default button, pressEnter() clicks nothing)
  *   K  (02.01.2027) class admin-only and hidden removed from .operator-details in views/shares/shares.html → red:
- *      “without mail … (user)”
- *   L  (02.01.2027) loadShares() without hiding the form → red: both “without mail …”
+ *      “without mail the form is locked and says why” (user; patch)
+ *   L  (02.01.2027) loadShares() without hiding the form → red: “without mail the form is locked and says why” (both)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
