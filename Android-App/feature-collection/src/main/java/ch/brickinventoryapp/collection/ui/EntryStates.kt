@@ -1,7 +1,10 @@
 package ch.brickinventoryapp.collection.ui
 
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.uistate.Operation
+import ch.brickinventoryapp.uistate.Returned
 import ch.brickinventoryapp.uistate.ScannerOrigin
+
 /** The barcode and OCR scanner's state: its own flow, so a scan's many interim states redraw no tab. */
 public data class BarcodeUiState(
     val result: String? = null,
@@ -16,6 +19,10 @@ public data class BarcodeUiState(
      * because the unsuccessful paths live in the ViewModel and each screen has its own entry dialog.
      */
     val requestManualEntry: Boolean = false,
+    /** With [requestManualEntry]: what the form starts with and why it opens. */
+    val returned: Returned<EntryRequest>? = null,
+    /** The scan was for the gallery's search and found nothing to put there: the field takes the focus. */
+    val focusSearch: Boolean = false,
     val forPartList: String? = null,
     val setName: String? = null,
     val imageUrl: String? = null,
@@ -30,7 +37,11 @@ public data class BarcodeUiState(
     val add: Operation = Operation.Done,
     /** The number is a guess (no matched EAN, or read by text recognition); the dialog says so. */
     val uncertain: Boolean = false,
-)
+) {
+    /** What the entry form opens with; null: nothing asks for it. */
+    public val manual: Returned<EntryRequest>?
+        get() = if (requestManualEntry) returned ?: Returned(EntryRequest("")) else null
+}
 
 /**
  * Which check runs before a set is entered. Checking is visible and halts, so the next scan cannot start
@@ -54,10 +65,14 @@ internal enum class CheckPhase {
     CREATE_COMPLETION,
 }
 
-/** [identifier]: the EAN or set number being checked, so fast scanning shows WHICH set is meant. */
+/**
+ * [identifier]: the EAN or set number being checked, so fast scanning shows WHICH set is meant. [writing]: the
+ * server already creates it, so the display can only be left, not cancelled.
+ */
 internal data class CheckStep(
     val identifier: String,
     val phase: CheckPhase,
+    val writing: Boolean = false,
 )
 
 /** The check before entering, shared by barcode, text recognition and manual entry; its own flow like the scanner. */

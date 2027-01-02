@@ -582,6 +582,7 @@
     <string name="check_create_image">Downloading the image for %1$s…</string>
     <string name="check_create_completion">Finishing %1$s…</string>
     <string name="check_hint">Adding then happens in the background — just a moment before the next scan.</string>
+    <string name="check_background">Continue in background</string>
     <string name="vm_set_added">“%1$s” added</string>
     <string name="vm_set_added_no_catalog">Set %1$s saved — name and image will follow once the catalog is reachable.</string>
     <string name="vm_error">That did not work: %1$s</string>

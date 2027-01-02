@@ -58,6 +58,9 @@ internal interface PartsFilterActions {
 /** Adding, changing and deleting one part. */
 internal interface PartEditActions {
     fun addPart(entry: PartEntry)
+
+    /** The form has taken up the refused entry. */
+    fun returnedTaken()
     fun updatePart(
         partNumber: String,
         colorId: Int,
@@ -88,6 +91,9 @@ internal interface FiguresActions : SetItemActions {
     fun setScope(view: ScopeFilter.View, value: String)
 
     fun addMinifig(entry: FigureEntry)
+
+    /** The form has taken up the refused entry. */
+    fun returnedTaken()
     fun updateMinifig(
         figNumber: String,
         quantity: Int,

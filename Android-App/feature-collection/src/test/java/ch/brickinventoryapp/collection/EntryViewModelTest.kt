@@ -10,13 +10,16 @@ import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
+import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
+import ch.brickinventoryapp.uistate.Returned
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +76,11 @@ import org.junit.Test
  *      CATALOG_NOT_LOADED left out → red at its 404 case
  *   N  storePendingScan() writes nothing (patch entry-scan-not-saved) → red “a scanned
  *      set waiting for confirmation survives a process death”
+ *   R  Entry.Run.show() without `current === this` → red “an entry sent to the background …”
+ *   S  resolveNumber() without its GALLERY_FILTER branch → red “a number recognised for the gallery search …”;
+ *      byHand() without its own → red “a scan for the gallery search that finds nothing …”
+ *   T  refused() without `returned` → red “a refused entry comes back …”; byHand() without the number → red “a
+ *      failed scan hands over …”
  *   Q  pendingScan() casting to its own type (`as HashMap`, `!!` on a value) → red “state saved by another version …”
  *
  * Counter-checks, measured red as patches (patch since removed):
@@ -107,6 +115,7 @@ class EntryViewModelTest {
     private class Creator(val steps: List<SetCreateStep>) : SetCreator {
         var vm: EntryViewModel? = null
         val seen = mutableListOf<CheckPhase?>()
+        var afterStep: (SetCreateStep) -> Unit = {}
         override fun create(
             setNumber: String,
             quantity: Int,
@@ -118,6 +127,7 @@ class EntryViewModelTest {
             for (s in steps) {
                 emit(s)
                 seen += vm?.entryState?.value?.check?.phase
+                afterStep(s)
             }
         }
     }
@@ -502,6 +512,79 @@ class EntryViewModelTest {
         paths.release()
         clock.advanceUntilIdle()
         assertEquals("the old scan's lookup was cancelled", 0, vm.barcodeState.value.ownershipQuantity)
+    }
+
+    @Test
+    fun `an entry sent to the background is still created, its display stays closed`() {
+        val creator = Creator(
+            listOf(
+                SetCreateStep.MasterData("Falke"),
+                SetCreateStep.Image,
+                SetCreateStep.Done(SetRecorded(number = "75192-1", created = true)),
+            )
+        )
+        val vm = vm(creator)
+        creator.afterStep = { if (it is SetCreateStep.MasterData) vm.cancelCheck() }
+        vm.addSet(EntryRequest("75192"))
+        until("reported as added") { t.messages.text == "t${R.string.vm_added}|75192-1" }
+        assertEquals("only the step before is seen", listOf(CheckPhase.CREATE_MASTER_DATA, null, null), creator.seen)
+    }
+
+    @Test
+    fun `a number recognised for the gallery search goes into the search and opens nothing`() {
+        val vm = vm()
+        vm.useScannedSetNumber("75192", ScannerOrigin.GALLERY_FILTER)
+        until("the number goes into the search") { vm.barcodeState.value.searchFor == "75192-1" }
+        assertNull("nothing is opened", vm.barcodeState.value.foundSet)
+        assertTrue("the search needs no lookup", paths.requestsTo("/api/v2/").isEmpty())
+    }
+
+    @Test
+    fun `a scan for the gallery search that finds nothing leads back to the search, not to adding`() {
+        paths.codes["/api/v2/sets/barcode/0000"] = 404
+        val vm = vm()
+        for (way in listOf({ vm.resolveBarcode("0000", ScannerOrigin.GALLERY_FILTER) }, { vm.manualRecord(ScannerOrigin.GALLERY_FILTER) })) {
+            way()
+            until("the search takes the focus") { vm.barcodeState.value.focusSearch }
+            assertNull("no add form", vm.barcodeState.value.manual)
+            vm.searchFocused()
+        }
+    }
+
+    @Test
+    fun `a failed scan hands over the recognised number and the reason`() {
+        paths.responses["/api/v2/sets/exists/10294-1"] = """{"success":true,"exists":false,"set_number":"10294-1"}"""
+        paths.responses["/api/v2/catalog/sets/10294-1"] = """{"success":true,"set":null}"""
+        val vm = vm()
+        vm.useScannedSetNumber("10294")
+        until("manual entry") { vm.barcodeState.value.requestManualEntry }
+        val handed = vm.barcodeState.value.manual
+        assertEquals(Returned(EntryRequest("10294-1"), "t${R.string.vm_barcode_not_found}|10294-1"), handed)
+        vm.acknowledgeManualEntry()
+        assertNull("taken once", vm.barcodeState.value.manual)
+    }
+
+    @Test
+    fun `a refused entry comes back with everything that was typed, by number, by scan and for the wishlist`() {
+        val typed = EntryRequest("75192-1", 3, 99.5.asMoney(), Condition.USED, storageLocation = "Regal A", currency = CurrencyCode.EUR)
+        val byNumber = vm(Creator(listOf(SetCreateStep.Failure(""))))
+        byNumber.addSet(typed)
+        until("by number") { byNumber.barcodeState.value.requestManualEntry }
+        assertEquals(Returned(typed, "t${R.string.vm_add_failed}|75192-1|fehler"), byNumber.barcodeState.value.manual)
+
+        paths.codes["/api/v2/sets"] = 500
+        val scanned = untilToDialog()
+        scanned.confirmAddBarcode(typed)
+        until("by scan") { scanned.barcodeState.value.requestManualEntry }
+        assertEquals(typed, scanned.barcodeState.value.manual?.entry)
+
+        paths.codes["/api/v2/wanted"] = 500
+        val wish = vm()
+        wish.resolveBarcode("5702016616316", ScannerOrigin.WANTED_LIST)
+        until("dialog") { wish.barcodeState.value.result == "75192-1" }
+        wish.confirmAddBarcode(typed)
+        until("wishlist") { wish.barcodeState.value.requestManualEntry }
+        assertEquals(Returned(typed, "t${R.string.vm_error}|fehler"), wish.barcodeState.value.manual)
     }
 }
 

@@ -38,9 +38,12 @@ import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.Returned
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -173,6 +176,13 @@ public class MinifigsViewModel @Inject constructor(
     override fun setMinifigsQuery(q: String) { wanted[F_SEARCH] = q }
     override fun setMinifigsView(value: ListView) { wanted[F_VIEW] = value }
 
+    private val _returned = MutableStateFlow<Returned<FigureEntry>?>(null)
+    internal val returned: StateFlow<Returned<FigureEntry>?> = _returned.asStateFlow()
+
+    override fun returnedTaken() {
+        _returned.value = null
+    }
+
     override fun addMinifig(entry: FigureEntry) {
         val e = entry
         writes.launch {
@@ -188,7 +198,11 @@ public class MinifigsViewModel @Inject constructor(
                 )
             ) {
                 is Outcome.Success -> messages.show(entryMessage(messages, r.data.created, r.data.number, r.data.priceFromState))
-                is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
+                is Outcome.Failure -> {
+                    val reason = messages.messageForSnackbar(r)
+                    messages.show(reason)
+                    _returned.value = Returned(entry, reason)
+                }
             }
         }
     }

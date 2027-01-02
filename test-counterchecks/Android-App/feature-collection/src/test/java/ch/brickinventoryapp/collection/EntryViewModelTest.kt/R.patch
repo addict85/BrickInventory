@@ -1,0 +1,16 @@
+Counter-check R of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/EntryViewModelTest.kt
+Breaks: an entry sent to the background keeps opening its display
+Red: an entry sent to the background is still created
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Entry.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Entry.kt
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Entry.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/Entry.kt
+@@ -24,7 +24,7 @@
+ 
+     inner class Run(private val writing: Boolean) {
+         fun show(identifier: String, phase: CheckPhase) {
+-            if (current === this) _state.value = EntryUiState(check = CheckStep(identifier, phase, writing))
++            _state.value = EntryUiState(check = CheckStep(identifier, phase, writing))
+         }
+ 
+         fun done() {

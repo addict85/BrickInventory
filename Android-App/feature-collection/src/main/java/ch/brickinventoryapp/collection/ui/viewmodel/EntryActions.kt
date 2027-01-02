@@ -25,10 +25,13 @@ internal interface ScanHandoff {
     /** The gallery has put the scanned set number into its search. */
     fun searchForConsumed()
 
-    /** Open manual entry, without a scan having happened first (camera not permitted). */
+    /** Enter by hand, without a scan having happened first (camera not permitted): in the form, or in the search it was for. */
     fun manualRecord(origin: ScannerOrigin)
 
     fun acknowledgeManualEntry()
+
+    /** The gallery has put the focus into its search field. */
+    fun searchFocused()
 
     /** The parts list has taken over the scanned set number. */
     fun clearBarcodeForPartsList()

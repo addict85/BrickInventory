@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.theme.Shapes
+import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.uiinventory.ui.EntryFields
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.entryInvalid
@@ -28,19 +29,27 @@ internal fun AddMinifigDialog(
     storageLocations: List<String> = emptyList(),
     /** The preselected storage location (starred in settings). Empty means: no default. */
     locationDefault: String = "",
+    /** An entry the server refused: the fields start with it. */
+    start: FigureEntry? = null,
+    /** Why it came back. */
+    problem: String? = null,
 ) {
-    var figNumber  by rememberSaveable { mutableStateOf("") }
-    var blFigNumber by rememberSaveable { mutableStateOf("") }
-    var quantity   by rememberSaveable { mutableStateOf("1") }
-    var unitPrice  by rememberSaveable { mutableStateOf("") }
-    var condition  by rememberSaveable { mutableStateOf(defaultCondition) }
+    var figNumber  by rememberSaveable { mutableStateOf(start?.number.orEmpty()) }
+    var blFigNumber by rememberSaveable { mutableStateOf(start?.blNumber.orEmpty()) }
+    var quantity   by rememberSaveable { mutableStateOf((start?.quantity ?: 1).toString()) }
+    var unitPrice  by rememberSaveable { mutableStateOf(start?.unitPrice?.let { fmtInput(it) }.orEmpty()) }
+    var condition  by rememberSaveable { mutableStateOf(start?.condition ?: defaultCondition) }
     // The key is the default — the same reasoning as in the gallery dialog:
     // it comes over the network and can arrive after opening.
-    var storageLocation   by rememberSaveable(locationDefault) { mutableStateOf(locationDefault) }
+    var storageLocation   by rememberSaveable(locationDefault) {
+        mutableStateOf(if (start == null) locationDefault else start.storageLocation.orEmpty())
+    }
     // Pre-filled with one's own account: whoever chooses nothing enters for themselves —
     // the same behavior as before the household view.
     val own = householdMembers.firstOrNull { it.isSelf }?.id
-    var owner by remember(householdMembers) { mutableStateOf(own) }
+    // Only the choice is kept: it outlasts a rotation, and one's own account may arrive later than the dialog.
+    var ownerChoice by rememberSaveable { mutableStateOf(start?.owner) }
+    val owner = ownerChoice ?: own
     var numberMissing by rememberSaveable { mutableStateOf(false) }
 
     fun submit() {
@@ -72,8 +81,9 @@ internal fun AddMinifigDialog(
         confirmEnabled = !entryInvalid(quantity, unitPrice),
         changed = figNumber.isNotBlank() || blFigNumber.isNotBlank() || quantity != "1" || unitPrice.isNotEmpty() ||
             condition != defaultCondition || storageLocation != locationDefault || owner != own,
+        problem = problem,
     ) {
-        OwnerPicker(householdMembers, owner, { owner = it })
+        OwnerPicker(householdMembers, owner, { ownerChoice = it })
         NumberField(
             figNumber,
             { figNumber = it },

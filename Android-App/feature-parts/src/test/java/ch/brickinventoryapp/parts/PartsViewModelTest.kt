@@ -7,7 +7,10 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
+import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
@@ -61,6 +64,7 @@ import org.junit.Test
  *      storage location also reach the manually added pieces” (“manual parts”)
  *   H  in Parts.loadMetrics the failure branch left empty → red “a failed key-figure fetch keeps
  *      the list and offers a retry” (extrasFetch stays Data)
+ *   I  addPart()/addMinifig() without `_returned.value = …` on failure → red “a refused part or figure …”
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   interval-asynchronous  PathServer.onTick runs fetches on OkHttp threads again instead of the calling thread
@@ -297,5 +301,23 @@ class PartsViewModelTest {
         assertTrue("loaded", vm.partsState.value.parts.isNotEmpty())
         t.signOut()
         assertTrue(vm.partsState.value.parts.isEmpty())
+    }
+
+    @Test
+    fun `a refused part or figure comes back with what was typed and the reason`() {
+        paths.codes["/api/v2/parts"] = 500
+        paths.codes["/api/v2/minifigs"] = 500
+        val part = PartEntry("3001", colorId = 5, quantity = 7, condition = Condition.USED, storageLocation = "Kiste 3")
+        val parts = vm()
+        parts.addPart(part)
+        assertEquals(part, parts.returned.value?.entry)
+        assertEquals("the form says why", t.messages.text, parts.returned.value?.reason)
+        parts.returnedTaken()
+        assertNull(parts.returned.value)
+
+        val figure = FigureEntry("sw0001", blNumber = "sw1", quantity = 2)
+        val figures = minifigsVm()
+        figures.addMinifig(figure)
+        assertEquals(figure, figures.returned.value?.entry)
     }
 }

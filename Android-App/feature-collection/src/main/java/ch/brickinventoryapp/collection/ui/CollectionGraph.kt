@@ -265,6 +265,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
         EntryFrameRoute(entry, entryVm, navigation.images, navigation.addressRules) {
             navController.navigate(CollectionTarget.SetDetail(it))
         }
+        val barcode by entryVm.barcodeState.collectAsStateWithLifecycle()
         // List and detail side by side on wide windows (ReadingWidth.kt).
         BoxWithConstraints {
             val sideBySide = listAndDetail(maxWidth.value)
@@ -282,6 +283,8 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
                     onOpenPriceAlerts = navigation::openPriceAlerts,
                     addresses = navigation.addressRules,
                     outbox = outbox,
+                    scanned = barcode.manual,
+                    onScannedTaken = entryVm::acknowledgeManualEntry,
                 )
             }
         }

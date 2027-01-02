@@ -1,0 +1,16 @@
+Counter-check S of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/EntryViewModelTest.kt
+Breaks: a recognised number is looked up and opened although the scan was for the search
+Red: a number recognised for the gallery search goes into the search
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/ScanResolving.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/ScanResolving.kt
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/ScanResolving.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/ScanResolving.kt
+@@ -121,7 +121,7 @@
+ 
+     private suspend fun resolveNumber(raw: String, shown: Entry.Run) {
+         val setNum = raw.trim().let { if (it.contains("-")) it else "$it-1" }
+-        if (state.value.source == ScannerOrigin.GALLERY_FILTER) {
++        if (false) {
+             messages.acknowledge()
+             state.update { it.copy(searchFor = setNum) }
+             return
