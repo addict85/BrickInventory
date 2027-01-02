@@ -24,7 +24,7 @@ async function importResults(text) {
   const { setCsvRows } = req('src/sets/csvImport/csvImport.js');
   // Past req(): it would hand the job the real database.
   const { runSetCsvImport } = require(path.join(DIST, 'src/sets/csvImport/csvImportRun.js'));
-  const { rows } = await setCsvRows(text, 'CHF');
+  const { rows } = await setCsvRows(text, new Date(), 'CHF');
   /** @type {Record<string, unknown>[]} */
   let results = [];
   const jobTracking = {
@@ -91,7 +91,7 @@ test('the corrected file keeps quantity, price, condition, date and missing part
   assert.match(text, /"2","Zustand «kaputt»/, 'line and reason');
 
   const { setCsvRows } = req('src/sets/csvImport/csvImport.js');
-  const { rows } = await setCsvRows(text.replace('"kaputt"', '"U"'), 'CHF');
+  const { rows } = await setCsvRows(text.replace('"kaputt"', '"U"'), new Date(), 'CHF');
   const read = rows.map((/** @type {Record<string, unknown>} */ r) => [
     ...[r.sn, r.qty, r.purchasePrice, r.condition, r.acquiredAt, r.missing],
     /** @type {{ code?: string } | undefined} */ (r.error)?.code,
@@ -108,5 +108,5 @@ test('a field that looks like a formula is defused and reads back as it was', as
   const { text } = await downloaded(results);
   assert.match(text, /^"'=1\+1"/m);
   const { setCsvRows } = req('src/sets/csvImport/csvImport.js');
-  assert.equal((await setCsvRows(text)).rows[0].sn, '=1+1');
+  assert.equal((await setCsvRows(text, new Date())).rows[0].sn, '=1+1');
 });

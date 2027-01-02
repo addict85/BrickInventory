@@ -303,7 +303,8 @@ test('figures: the catalog first, then the inventory, then Rebrickable; fetched 
     rb.figs.map((/** @type {any} */ f) => f.fig_number),
     ['fig-3', 'fig-4'],
   );
-  await new Promise(r => setTimeout(r, 20));
+  // Stored beside the answer: the test waits for both writes, however busy the machine is.
+  for (let i = 0; i < 400 && k.remembered.length < 2; i++) await new Promise(r => setTimeout(r, 10));
   assert.deepEqual(k.remembered, [
     [
       'figs',

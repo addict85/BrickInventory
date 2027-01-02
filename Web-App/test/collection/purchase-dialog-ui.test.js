@@ -16,7 +16,7 @@
  *   E  in afterOwnerChange() the reload after a refusal removed → red: “a refused move is reported and the
  *      dialog shows the stored owner again”
  *   F  in acqSave() `field === 'qty'` dropped from the reload condition → red: “the row keeps the old price”
- *   H  in acqDelete() the `deletedWithUndo` line removed → red: “deleting the last row takes the set along …”;
+ *   I  in acqDelete() the `deletedWithUndo` line removed → red: “deleting the last row takes the set along …”;
  *      purchaseDeleteText() always `acq.delete_text` → red: the same (the question names no set); closeWithSet()
  *      without `acquisition.sn = null` and closeModal() → red: the same (the set's dialog opens again); the emits
  *      of acqDelete() after the early return → red: the same (no new list)

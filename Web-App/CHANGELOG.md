@@ -49,6 +49,7 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 - Old names of settings in `.env` reach the server again when Compose starts it.
 - A CSV import of parts or minifigures that a restart interrupts continues where it stopped instead of booking the rows before it a second time. An interrupted wanted list (BrickLink XML) stops and reports what it created.
 - The trash keeps what a set had: its instructions come back with it, and so does the storage location. It lists every entry, in pages with a total and a search, instead of the first ones only. Files in the trash count towards the storage quota.
+- Moving a set to an account that already has its own instructions for it keeps both; until now those of the moved set were deleted. An uploaded file keeps counting towards the storage quota after the move.
 - Deleting the last purchase of a set, part or minifigure moves the whole item to the trash, and the question says so. Until now it was gone for good.
 - A new quantity leaves the price and condition of existing purchases alone, also when an older app sends them along; the answer names them in `ignored`. Price and condition are changed on their own or in the purchases.
 - A part or minifigure and its purchase are saved together or not at all, also when the same item is deleted at that moment. A storage location is no longer deleted while something is being put there.

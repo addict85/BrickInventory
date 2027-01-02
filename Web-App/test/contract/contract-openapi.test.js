@@ -186,7 +186,8 @@ test('response fields are required where the server always delivers them: option
     // +1 free: DeleteWithQuantityResponse.trash, sent only when the last purchase took its item to the trash.
     inventory: { free: 13, nullable: 14 },
     // +1 free: Health.release, missing from servers before 1.0.0; the login page and the app read it.
-    settings: { free: 15, nullable: 10 },
+    // +1 free: `leaf_hex` of the app page, missing from servers before it.
+    settings: { free: 16, nullable: 10 },
     // +4 nullable: the figure's part rows (MinifigPartRow), z.unknown() before.
     // +3 free, +13 nullable: GET /minifigs/changes repeats the list's Minifig rows inline, counted a second time;
     // +3 each: the next_cursor of both lists and changes_cursor, sent only when asked for; +1 free: the CSV

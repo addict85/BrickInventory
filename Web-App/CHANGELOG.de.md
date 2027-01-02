@@ -49,6 +49,7 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 - Alte Namen von Einstellungen in `.env` erreichen den Server wieder, wenn Compose ihn startet.
 - Ein CSV-Import von Teilen oder Minifiguren, den ein Neustart unterbricht, macht dort weiter, wo er stand, statt die Zeilen davor ein zweites Mal zu buchen. Eine unterbrochene Merkliste (BrickLink-XML) hält an und meldet, was sie angelegt hat.
 - Der Papierkorb behält, was ein Set hatte: Anleitungen und Lagerort kommen mit ihm zurück. Er zeigt alle Einträge, seitenweise mit Gesamtzahl und Suche, statt nur die ersten. Dateien im Papierkorb zählen zum Speicherplatz.
+- Ein Set, das in ein Konto mit eigenen Anleitungen dazu verschoben wird, bringt seine mit; bisher wurden sie gelöscht. Eine hochgeladene Datei zählt auch nach dem Verschieben zum Speicherplatz.
 - Wer den letzten Kauf eines Sets, Teils oder einer Minifigur löscht, legt den ganzen Eintrag in den Papierkorb, und die Rückfrage sagt das. Bisher war er endgültig weg.
 - Eine neue Menge lässt Preis und Zustand vorhandener Käufe in Ruhe, auch wenn eine ältere App sie mitschickt; die Antwort nennt sie in `ignored`. Preis und Zustand ändert man für sich oder bei den Käufen.
 - Ein Teil oder eine Minifigur und der Kauf dazu werden zusammen gespeichert oder gar nicht, auch wenn derselbe Eintrag gerade gelöscht wird. Ein Lagerort wird nicht mehr gelöscht, während etwas hineingelegt wird.
