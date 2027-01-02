@@ -1,0 +1,16 @@
+Breaks: the QR code asks for the key under the public name only
+Red: the QR code carries the key where the router does not lead the name back inside
+
+diff --git a/Web-App/src/infra/ownLeaf.ts b/Web-App/src/infra/ownLeaf.ts
+index 080f2163c..92d4c0f0a 100644
+--- a/Web-App/src/infra/ownLeaf.ts
++++ b/Web-App/src/infra/ownLeaf.ts
+@@ -27,7 +27,7 @@ export async function provenLeaf(config: LeafConfig): Promise<string | null> {
+ /** What a signed-in person may compare with (QR code, check code): the named address first, because many routers do
+  * not lead the public name back inside; a guessed one only if the name does not answer. */
+ export async function shownLeaf(config: LeafConfig): Promise<string | null> {
+-  const address = config.tlsProofAddress;
++  const address = null as LeafConfig['tlsProofAddress'];
+   const ask = await asker(config);
+   if (!address) return ask(null);
+   if (!address.guessed) return (await ask(address)) ?? ask(null);

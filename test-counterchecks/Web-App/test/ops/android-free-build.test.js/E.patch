@@ -1,0 +1,16 @@
+Breaks: a rerun compares the name of the attached APK only
+Red: a rerun with another build of the same name stops, with the same one it passes
+
+diff --git a/.github/scripts/release/publish.sh b/.github/scripts/release/publish.sh
+index 34abe5030..81badeed2 100644
+--- a/.github/scripts/release/publish.sh
++++ b/.github/scripts/release/publish.sh
+@@ -63,7 +63,7 @@ fi
+ # that one. An older attachment would fail `gh attestation verify` at the user's.
+ if [ -n "$ATTACHED" ]; then
+   KEPT=$(gh release download "$SOURCE" --pattern "$ATTACHED" --output - | sha256sum | cut -d' ' -f1)
+-  if [ "$KEPT" != "$FOSS_SUM" ]; then
++  if [ -z "$KEPT" ]; then
+     echo "::error::$ATTACHED at $SOURCE has SHA-256 $KEPT instead of $FOSS_SUM. Delete that release and set a new tag."
+     exit 1
+   fi
