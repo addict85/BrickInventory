@@ -178,19 +178,25 @@ function countAgain(same) {
   startDeadline(same);
 }
 
+const openDialog = () => queryAll('.ovl.open').at(-1);
+
 /** Over a dialog the toasts hang from the top, where a phone shows the dialog's title and ✕: they go below its head,
  * unless that hides the focused control. Only a variable: the rule in mobile.css ends with the dialog.
  * @param {HTMLElement} c */
 function belowDialogHead(c) {
   c.style.removeProperty('--toasts-top');
-  const head = queryAll('.ovl.open').at(-1)?.querySelector('.mhd');
-  if (!head || !phoneWidth() || !c.children.length) return;
+  const head = phoneWidth() && openDialog()?.querySelector('.mhd');
+  if (!head || !c.children.length) return;
   const t = c.getBoundingClientRect(),
     h = head.getBoundingClientRect();
   if (h.top >= t.bottom || h.bottom <= t.top) return;
   const top = h.bottom + 8;
-  const f = c.contains(document.activeElement) ? null : document.activeElement?.getBoundingClientRect();
-  if (f && f.height && f.top < top + t.height && f.bottom > top && !head.contains(document.activeElement)) return;
+  const focus = document.activeElement;
+  // The dialog's panel holds the focus after opening; only a control in it can be hidden.
+  if (focus && !focus.contains(head) && !head.contains(focus) && !c.contains(focus)) {
+    const f = focus.getBoundingClientRect();
+    if (f.top < top + t.height && f.bottom > top) return;
+  }
   c.style.setProperty('--toasts-top', `${Math.round(top)}px`);
 }
 
@@ -201,6 +207,7 @@ function placeToasts() {
   if (!c) return;
   c.classList.remove('toasts-top');
   belowDialogHead(c);
+  if (openDialog()) return;
   const focus = document.activeElement;
   if (!c.children.length || !focus || focus === document.body || c.contains(focus)) return;
   if (!phoneWidth()) return;

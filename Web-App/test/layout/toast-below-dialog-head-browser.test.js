@@ -2,8 +2,8 @@
  * On a phone a message over an open dialog leaves its title and ✕ free: it hangs below the dialog's head, and back
  * in its usual place once the dialog is closed.
  *
- * Counter-check (02.01.2027, bundle rebuilt): placeToasts() without belowDialogHead() → red: “a message leaves the
- * title and ✕ of the set dialog free”
+ * Counter-checks (02.01.2027, each alone, bundle rebuilt): placeToasts() without belowDialogHead(), or without the
+ * return for an open dialog → each red: “a message leaves the title and ✕ of the set dialog free”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -38,6 +38,10 @@ test('messages over a dialog on the phone', { timeout: 180_000 }, async t => {
   await settle();
 
   await t.test('a message leaves the title and ✕ of the set dialog free', async () => {
+    // Where the focus stands after opening: the panel, which reaches under every message.
+    await b.evaluate(`document.activeElement.blur(); document.querySelector('#set-modal .modal').focus();
+      new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`);
+    assert.equal(await b.evaluate(`document.activeElement.className.includes('modal')`), true, 'focus on the panel');
     const m = await b.evaluate(`(() => {
       const r = e => { const x = e.getBoundingClientRect(); return { top: x.top, bottom: x.bottom }; };
       return { head: r(document.querySelector('#set-modal .mhd')), toast: r(document.querySelector('#toasts .toast')), high: innerHeight }; })()`);

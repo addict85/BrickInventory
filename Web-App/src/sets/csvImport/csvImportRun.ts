@@ -107,6 +107,17 @@ function rowFailed(row: CsvRow, e: unknown): ImportResult {
   };
 }
 
+/** The row a restart caught in the middle: booked or not, nobody knows, so it is named with its values. */
+const interrupted = ({ sn, row, source }: CsvRow): ImportResult => ({
+  set_number: sn,
+  ...(row ? { row } : {}),
+  ...(source ? { source } : {}),
+  success: false,
+  isWarning: true,
+  code: 'import_row_interrupted',
+  error: errorText('import_row_interrupted', 'de'),
+});
+
 async function runSetCsvImport(k: SetsContext, n: CsvPayload, job: JobContext): Promise<void> {
   const userId = Number(n.user_id),
     run = String(n.run),
@@ -118,15 +129,7 @@ async function runSetCsvImport(k: SetsContext, n: CsvPayload, job: JobContext): 
     k.jobTracking.jobUpdate(userId, { done: results.length, results: JSON.stringify(results), current: null }, run);
 
   if (state.current && results.length < rows.length) {
-    results.push({
-      set_number: rows[results.length]!.sn,
-      ...(rows[results.length]!.row ? { row: rows[results.length]!.row } : {}),
-      ...(rows[results.length]!.source ? { source: rows[results.length]!.source } : {}),
-      success: false,
-      isWarning: true,
-      code: 'import_row_interrupted',
-      error: errorText('import_row_interrupted', 'de'),
-    });
+    results.push(interrupted(rows[results.length]!));
     if (!(await write())) return;
   }
   for (let i = results.length; i < rows.length; i++) {

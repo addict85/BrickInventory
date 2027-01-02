@@ -124,6 +124,12 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
     status.found(items.length);
   };
 
+  const sayNone = async () => {
+    const mine = seq;
+    const empty = await catalogIsEmpty();
+    if (mine === seq && document.activeElement === field) status.none(empty);
+  };
+
   const search = async () => {
     const q = part.term();
     if (q.length < MIN_CHARS) {
@@ -143,10 +149,7 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
       return;
     }
     close();
-    if (!d?.success) return;
-    const now = seq;
-    const empty = await catalogIsEmpty();
-    if (now === seq && document.activeElement === field) status.none(empty);
+    if (d?.success) await sayNone();
   };
 
   field.addEventListener('input', () => {
