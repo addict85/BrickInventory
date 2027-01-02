@@ -62,9 +62,8 @@ const digests = (dir, name) =>
   fs
     .readdirSync(path.join(ROOT, dir))
     .filter(f => name.test(f))
-    .flatMap(
-      f => fs.readFileSync(path.join(ROOT, dir, f), 'utf8').match(/(?<=postgres:18-alpine@)sha256:\w{64}/g) ?? [],
-    );
+    .flatMap(f => [...fs.readFileSync(path.join(ROOT, dir, f), 'utf8').matchAll(/postgres:18-alpine@(sha256:\w{64})/g)])
+    .map(m => m[1]);
 
 test('every place pins the same PostgreSQL', () => {
   // Compared each on its own: Dependabot raises the compose files together but no service image of a workflow, and a

@@ -151,7 +151,7 @@ function releaseOnce(
       .then(c => c.query('SELECT pg_advisory_unlock($1, $2)', [lockKey(kind, slot), account]))
       .catch(e => {
         reportError('account-slots:unlock', e);
-        dropConnection(s, connection);
+        dropConnection(slots(), connection);
       })
       .finally(drop);
   };

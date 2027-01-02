@@ -15,6 +15,7 @@
  *      browser has a shorter hard end …”; the preload check removed from loadConfig() → red: “HSTS_PRELOAD
  *      needs the subdomains and a year”
  *   P  REQUEST_PROOF_DEFAULT_DAY set to a day still to come → red: “request signing is mandatory at once …”
+ *   M  (02.01.2027) METRICS_TOKEN_MIN = 1 → red: “METRICS_TOKEN: a short one is refused unless confirmed”
  * Counter-checks (planned, verify in test phase):
  *   A  the loop over switchedOff() removed from startBans() → red: every “… refused unless confirmed” test
  *   B  confirmedSwitches() returning every name (one confirmation for all) → red: “one confirmation covers
