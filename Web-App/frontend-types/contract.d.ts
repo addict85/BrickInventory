@@ -1807,6 +1807,7 @@ export type ImportRow = {
   currency_adjusted?: boolean;
   file_currency?: string;
   account_currency?: string;
+  source?: Record<string, string>;
   [field: string]: unknown;
 };
 export type Instruction = {
@@ -3161,6 +3162,7 @@ export type SetPartsResponse = {
     [field: string]: unknown;
   }>;
   error?: string;
+  code?: string;
   [field: string]: unknown;
 };
 export type SetPriceResponse = {

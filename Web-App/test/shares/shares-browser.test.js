@@ -78,7 +78,9 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
 
   await t.test('the invitation form is laid out like the other forms', async () => {
     await b.evaluate(`location.hash = '#/freigaben'; true`);
-    await until(visible('shares-form'), 'invitation form');
+    // This server has no mail, so the page hides the form; its layout is measured all the same.
+    await until(visible('shares-mail-missing'), 'the answer about the mail');
+    await b.evaluate(`document.getElementById('shares-form').hidden = false; true`);
     const form = await b.evaluate(`(() => {
       const f = document.getElementById('shares-form');
       const s = getComputedStyle(f);
@@ -206,7 +208,7 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     await settle();
     assert.equal(
       await b.evaluate(`document.getElementById('share-banner-text').textContent`),
-      'Geteilt von Lukas – nur ansehen',
+      'Geteilt von Lukas — nur ansehen',
     );
     const bar = `[...document.querySelectorAll('nav .ntab')].filter(x => x.checkVisibility())`;
     assert.deepEqual(await b.evaluate(`${bar}.map(x => x.textContent.trim())`), ['Sammlung', 'Merkliste']);

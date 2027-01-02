@@ -14,6 +14,7 @@ import { acqSummary, sumsText, convertedText, summary } from './purchase-price-d
 import { renderMarketRows } from './charts.js';
 import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
 import { reportTo } from '../generic/error-capture.js';
+import { frameFailed } from './view-frame.js';
 // Purchase price modal and detail window for manual entries: both are capture, not administration, and
 // therefore do not belong in admin.js.
 /** @typedef {import('../../../frontend-types/contract').HouseholdMember} Account */
@@ -28,7 +29,7 @@ export function openAcqModal(sn) {
   acquisition.sn = sn;
   // Header
   byId('acq-modal-tit').textContent = tText('detail.purchase_price');
-  byId('acq-modal-sub').textContent = sn + (openSet?.name ? ' – ' + openSet.name : '');
+  byId('acq-modal-sub').textContent = sn + (openSet?.name ? ' — ' + openSet.name : '');
   setHtml(byId('acq-modal-body'), html`<div class="text-medium">${tText('common.loading')}</div>`);
   byId('set-modal').classList.remove('open');
   saved.clear();
@@ -68,10 +69,11 @@ async function refreshSum(sn) {
 async function loadAcqModal(sn) {
   const ad = await api('GET', `/v2/sets/${sn}/acquisitions`);
   // A read error is not an empty list, so no "—" as if there were no acquisition.
-  if (!ad.success) {
-    showError(ad);
-    return;
-  }
+  if (acquisition.sn !== sn) return;
+  const body = byId('acq-modal-body');
+  // Rows already shown stay, with a message; a dialog that never got any says why in their place.
+  const keep = !!body.querySelector('.acq-table');
+  if (frameFailed(body, ad, { again: 'loadAcqModal', arg: sn, keep })) return;
   const acqs = ad.acquisitions || [];
   if (!acquisition.members.length) {
     const hm = await api('GET', '/v2/sets/household-members');
@@ -335,5 +337,6 @@ registerActions({
   acqDelete,
   acqSave,
   closeAcqModal,
+  loadAcqModal,
   openAcqModal,
 });

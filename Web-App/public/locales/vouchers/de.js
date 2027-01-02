@@ -9,7 +9,7 @@ export default {
   'vouchers.add': 'Gutschein hinzufügen',
   'vouchers.edit': 'Gutschein ändern',
   'vouchers.required_hint': '* Pflichtfeld, ausser ein gewähltes PDF enthält den Wert.',
-  'vouchers.required_missing': 'Bitte ausfüllen – oder ein PDF wählen, das den Wert enthält.',
+  'vouchers.required_missing': 'Bitte ausfüllen — oder ein PDF wählen, das den Wert enthält.',
   'vouchers.copy_number': 'Gutscheinnummer kopieren',
   'vouchers.copy_pin': 'PIN kopieren',
   'vouchers.short_copy': 'Kopieren',

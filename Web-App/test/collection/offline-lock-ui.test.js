@@ -14,6 +14,7 @@
  *   E  (08.11.) old rule back (bp/bd always, otherwise name regex) → red:
  *      “all writing controls” (enter key locked)
  *   F  band without its "Why?" (views/index.html as before) → red: “offline: adding locked”
+ *   H  (02.01.2027) 'data-blur' left out of SERVED → red: “all writing controls …” (quantity and price of a purchase)
  *   G  needsServer() back to writes() → red: “search and filters the server answers …”
  */
 const test = require('node:test');
@@ -34,7 +35,7 @@ test('offline: writing buttons locked', async t => {
       assert.equal(add.disabled, true);
       assert.match(add.getAttribute('aria-describedby') || '', /offline-band/);
       assert.equal(filter.disabled, false, 'reading stays possible');
-      assert.match(d.getElementById('offline-band').textContent, /^Offline – .*gesperrt/);
+      assert.match(d.getElementById('offline-band').textContent, /^Offline — .*gesperrt/);
       assert.match(d.querySelector('#offline-band details').textContent, /Wieso\?.*Android-App kann offline/s);
     });
     await t.test('all writing controls, reading stays free', async () => {
@@ -58,6 +59,14 @@ test('offline: writing buttons locked', async t => {
       assert.deepEqual(
         [...div.querySelectorAll('button')].map(k => k.disabled),
         [true, false],
+      );
+      // Quantity and price of a purchase save on leaving the field: typed offline they would look saved.
+      div.innerHTML =
+        '<input data-blur="acqSave" /><input data-blur="manAcqSave" /><input data-blur="locationTyped" />';
+      await tick(10);
+      assert.deepEqual(
+        [...div.querySelectorAll('input')].map(k => k.disabled),
+        [true, true, false],
       );
       for (const sel of ['.ntab[data-tab="finance"]', '#btn-umenu', '.umenu-item[data-arg="profile"]']) {
         // The tabs are links: they have no `disabled`, so a lock would show as aria-disabled.

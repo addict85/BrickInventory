@@ -6,6 +6,7 @@ import { counted } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { tText } from '../../i18n.js';
 import { offerUndo } from './deletion.js';
+import { refusedRows, showRefusedRows } from './csv-result.js';
 
 /**
  * Skipped rows and hints go into the message, otherwise a patchy import looks complete.
@@ -42,9 +43,15 @@ export async function uploadCsv(o) {
   const tone = d.errors || d.skipped || extra.length ? 'info' : 'success';
   // The server journals the run, so the import starts without a question and is taken back from here.
   const importId = d.import_id;
-  if (typeof importId === 'string')
-    offerUndo(message, { tone, undo: () => undoImport(importId), after: o.after, done: tText('import.undone') });
-  else toast(message, tone);
+  const report = () => {
+    if (typeof importId === 'string')
+      offerUndo(message, { tone, undo: () => undoImport(importId), after: o.after, done: tText('import.undone') });
+    else toast(message, tone);
+  };
+  // The undo waits behind the dialog: its seconds would run out while the reasons are read.
+  const refused = refusedRows(d.results);
+  if (refused.length) showRefusedRows(message, refused, report);
+  else report();
   return d;
 }
 

@@ -8,7 +8,7 @@ export default {
   'vouchers.add': 'Ajouter un bon',
   'vouchers.edit': 'Modifier le bon',
   'vouchers.required_hint': '* Obligatoire, sauf si un PDF choisi contient la valeur.',
-  'vouchers.required_missing': 'Remplis ce champ – ou choisis un PDF qui contient la valeur.',
+  'vouchers.required_missing': 'Remplis ce champ — ou choisis un PDF qui contient la valeur.',
   'vouchers.copy_number': 'Copier le numéro du bon',
   'vouchers.copy_pin': 'Copier le PIN',
   'vouchers.short_copy': 'Copier',

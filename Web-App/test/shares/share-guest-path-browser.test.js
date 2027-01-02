@@ -234,7 +234,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     // es is not offered: English, not keys.
     assert.equal(
       await b.evaluate(`document.getElementById('share-banner-text').textContent`),
-      'Shared by Lukas – view only',
+      'Shared by Lukas — view only',
     );
     assertShown(await pictures(), 'phone');
     // Reloaded from the foreign arrival, the cookie still opens the view.

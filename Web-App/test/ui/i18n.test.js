@@ -26,6 +26,8 @@
  *      p.part_name → red: the same check (de)
  *   H  (13.12.2026) loadLang() without the LANGUAGES check and LANG/applyLang without knownLang() → red:
  *      “a stored language outside de/en loads no script” (the script /locales/x"><img….js was added)
+ *   J  (02.01.2027) csv.waiting (fr) back to “ …”, or net.offline (de) back to “ – ” → each red: “one dash and one
+ *      ellipsis in every text”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,6 +41,16 @@ const { loadTranslations } = require('../helpers/sources');
 const PLACEHOLDER = /\{(\w+)\}/g;
 /** @param {string} s */
 const placeholders = s => [...String(s).matchAll(PLACEHOLDER)].map(m => m[1]).sort();
+
+// Two dashes and two ellipses stood side by side on one page (docs/ui-glossary.md, rules).
+test('one dash and one ellipsis in every text', () => {
+  const { dictionary } = require('../../scripts/generate/locales');
+  for (const lang of ['de', 'en', 'fr', 'it'])
+    for (const [key, text] of Object.entries(/** @type {Record<string, string>} */ (dictionary(lang)))) {
+      assert.doesNotMatch(text, / – /, `${lang} ${key}: “ — ” in sentences`);
+      assert.doesNotMatch(text, /\s…/, `${lang} ${key}: no space before “…”`);
+    }
+});
 
 test('DE and EN have identical key sets', () => {
   const { de, en } = loadTranslations();

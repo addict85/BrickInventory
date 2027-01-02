@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Vérifier la configuration',
   'es.intro': 'Cette page vérifie ce qui manque encore pour l’exploitation. Elle n’affiche ni comptes ni clés.',
-  'es.loading': 'Vérification …',
+  'es.loading': 'Vérification…',
   'es.error': 'Le statut n’a pas pu être chargé. Vérifie l’adresse du serveur.',
   'es.done': 'La configuration est complète.',
   'es.open': 'La configuration n’est pas encore complète — les points ouverts sont affichés en rouge.',
@@ -82,7 +82,7 @@ export default {
   'setup.rb_hint':
     'Rebrickable fournit les sets, les pièces et les images. Sans cette clé, aucun nouveau set, aucune pièce ni image n’est ajouté. Elle est gratuite.',
   'setup.bl_hint':
-    'BrickLink fournit les prix du marché pour les finances et les alertes de prix. Il faut quatre valeurs de l’accès API.',
+    'BrickLink fournit les prix du marché pour les finances et les alertes de prix. Il faut quatre valeurs de l’accès API. Tu préfères Brick Owl ? Une seule clé suffit : laisse les champs vides et choisis le service de prix plus tard sous Plus → Administration du serveur.',
   'setup.bs_hint': 'Brickset fournit les notices de montage.',
   'setup.check': 'Vérifier la clé',
   'setup.check_bl': 'Vérifier l’accès',

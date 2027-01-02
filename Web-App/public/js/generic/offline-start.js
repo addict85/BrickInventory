@@ -1,7 +1,8 @@
-// Offline the installed app starts from the worker's copy; SERVICE_WORKER=0 removes an installed worker,
+// Offline the installed app and a share's guest page start from their worker's copy; SERVICE_WORKER=0 removes an installed worker,
 // so a broken one cannot outlive the operator's switch.
 
-export function offlineStart() {
+/** @param {string} [script] @param {string} [scope] the pages it answers for */
+export function offlineStart(script = '/sw.js', scope = '/') {
   const sw = navigator.serviceWorker;
   if (!sw) return;
   if (document.documentElement.dataset.sw === 'off') {
@@ -11,5 +12,5 @@ export function offlineStart() {
     );
     return;
   }
-  sw.register('/sw.js', { scope: '/' }).catch(e => console.warn('[offline-start] not registered:', e));
+  sw.register(script, { scope }).catch(e => console.warn('[offline-start] not registered:', e));
 }

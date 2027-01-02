@@ -7,10 +7,16 @@ import { emit, subscribe } from '../core/events.js';
 import { LANG, tText } from '../../i18n.js';
 import { loggedInAccount } from '../core/state.js';
 import { abortStream } from '../generic/import-stream.js';
-import { addCsvLog, csvLogLine, importCounter, logRow, setProgBar } from '../generic/progress-steps.js';
+import { csvLogLine, importCounter, logRow, setProgBar } from '../generic/progress-steps.js';
 import { viewState } from '../core/view-state.js';
-import { importBarDetails, importBarOverlay, showImportCompletion } from './import-dialog.js';
-export { showImportCompletion } from './import-dialog.js';
+import {
+  clearImportLog,
+  dialogShowsImport,
+  importBarDetails,
+  importBarOverlay,
+  showImportCompletion,
+} from './import-dialog.js';
+export { drawImportLog, failedRows, showImportCompletion } from './import-dialog.js';
 
 const progressState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | null} */
@@ -53,7 +59,7 @@ function importBarFinished(s) {
     byId('global-import-bar').hidden = true;
     byId('import-detail-panel').classList.remove('open');
   }, 5000);
-  showImportCompletion();
+  if (dialogShowsImport()) showImportCompletion(s);
   emit('setsChanged');
   importBarStop();
 }
@@ -75,13 +81,9 @@ function importBarApplyStatus(s) {
   importBarHeader(s, p);
   importBarOverlay(s, p);
   importBarDetails(s, p);
-  // Append new log lines — only if the CSV polling loop does not already write them (_csvPollActive = true
-  // means: this window started the import, the loop writes the log)
-  if (!progressState.csvPollActive && s.results && s.results.length > progressState.importBarLastCount) {
-    s.results.slice(progressState.importBarLastCount).forEach(r => {
-      const row = logRow(r);
-      if (row) importBarAddLog(row.text, row.kind);
-    });
+  for (const r of (s.results ?? []).slice(progressState.importBarLastCount)) {
+    const row = logRow(r);
+    if (row) byId('import-bar-log')?.append(csvLogLine(row.text, row.kind));
   }
   if (s.results) progressState.importBarLastCount = s.results.length;
   if (!p.running) importBarFinished(s);
@@ -109,6 +111,9 @@ function importBarToggle() {
   if (overlay?.classList.contains('open')) {
     // Already open — minimize back to header bar
     hideProgress();
+  } else if (!progressState.importBarSse && !progressState.importBarTimer && progressState.lastImport) {
+    // The bar stays five more seconds after the end: then it leads to the result, as the import menu does.
+    showLastImport();
   } else if (overlay) {
     // Opening from header bar click — initialize overlay in CSV mode so importBarPoll() can write into it (needed
     // if this is a second browser window)
@@ -122,20 +127,6 @@ function importBarToggle() {
     }
   }
   importBarExpanded();
-}
-
-/**
- * @param {string} text
- * @param {'ok' | 'warn' | 'er'} kind
- */
-function importBarAddLog(text, kind) {
-  // Write into the overlay's CSV log AND into the detail log
-  for (const logId of ['csv-log', 'import-bar-log']) {
-    const log = byId(logId);
-    if (!log) continue;
-    log.appendChild(csvLogLine(text, kind));
-    log.scrollTop = log.scrollHeight;
-  }
 }
 
 // Starts the live monitoring: preferably SSE, with automatic fallback to polling if the browser cannot do
@@ -261,12 +252,6 @@ function showLastImport() {
   const menu = document.querySelector('#tab-gallery details.import-menu');
   if (menu instanceof HTMLDetailsElement) menu.open = false;
   showProgress(tText('csv.import_title'), true);
-  setProgBar(100);
-  for (const r of s.results || []) {
-    const row = logRow(r);
-    if (row) addCsvLog(row.text, row.kind);
-  }
-  byId('prog-footer').textContent = `${tText('csv.rows_read', { n: s.total ?? 0 })} · ${importCounter(s)}`;
   showImportCompletion(s);
 }
 
@@ -316,7 +301,7 @@ export function showProgress(title, csvMode) {
   byId('prog-footer').textContent = tText('common.please_wait');
   byId('prog-set-name').textContent = '';
   byId('csv-log').hidden = !csvMode;
-  byId('csv-log').replaceChildren();
+  clearImportLog();
   setHtml(byId('prog-title-icon'), ico('refresh'));
   byId('csv-summary').hidden = true;
   byId('btn-undo-import').hidden = true;

@@ -9,7 +9,7 @@ export default {
   'vouchers.add': 'Add voucher',
   'vouchers.edit': 'Edit voucher',
   'vouchers.required_hint': '* Required, unless a chosen PDF contains the value.',
-  'vouchers.required_missing': 'Please fill in – or choose a PDF that contains the value.',
+  'vouchers.required_missing': 'Please fill in — or choose a PDF that contains the value.',
   'vouchers.copy_number': 'Copy voucher number',
   'vouchers.copy_pin': 'Copy PIN',
   'vouchers.short_copy': 'Copy',

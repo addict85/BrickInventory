@@ -23,7 +23,10 @@
  *      “Enter in a field invites” (no POST)
  *   J  (20.12.2026) #share-invite back to type="button" → red: “Enter in a field invites” (the form has
  *      no default button, pressEnter() clicks nothing)
- *   K  (2.1.2027) revokeShare() without loadShares() → red: “extend, resend and revoke report and reload”
+ *   K  (02.01.2027) class admin-only and hidden removed from .operator-details in views/shares/shares.html → red:
+ *      “without mail the form is locked and says why” (user; patch)
+ *   L  (02.01.2027) loadShares() without hiding the form → red: “without mail the form is locked and says why” (both)
+ *   M  (2.1.2027) revokeShare() without loadShares() → red: “extend, resend and revoke report and reload”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,19 +65,29 @@ async function shares(answers, o = {}) {
   return ui;
 }
 
+const USER = { success: true, loggedIn: true, user: { id: 2, username: 'bert', is_admin: false } };
+
 const toasts = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('toasts').textContent;
 
-test('without mail the form is locked and says why', async () => {
-  const { w, d } = await shares({}, { mail: false });
-  try {
-    assert.equal(d.getElementById('shares-form').disabled, true);
-    assert.equal(d.getElementById('shares-mail-missing').hidden, false);
-    assert.equal(d.getElementById('shares-list').textContent.trim(), 'Noch keine Freigaben.');
-    assert.match(d.querySelector('#share-days option').textContent, /\d+ Tage/);
-  } finally {
-    w.close();
-  }
-});
+for (const admin of [true, false])
+  test(`without mail the form is locked and says why (${admin ? 'administrator' : 'user'})`, async () => {
+    const { w, d } = await shares(admin ? {} : { '/v2/auth/me': USER }, { mail: false });
+    try {
+      assert.equal(d.getElementById('shares-form').disabled, true);
+      assert.equal(d.getElementById('shares-form').hidden, true, 'a long form nobody can send');
+      assert.equal(d.getElementById('shares-mail-missing').hidden, false);
+      assert.equal(
+        d.querySelector('#shares-mail-missing .operator-details').hidden,
+        !admin,
+        'the variable name is for an administrator only',
+      );
+      assert.doesNotMatch(d.querySelector('#shares-mail-missing > span').textContent, /APP_BASE_URL/);
+      assert.equal(d.getElementById('shares-list').textContent.trim(), 'Noch keine Freigaben.');
+      assert.match(d.querySelector('#share-days option').textContent, /\d+ Tage/);
+    } finally {
+      w.close();
+    }
+  });
 
 test('a new share needs address, name and a view', async () => {
   const { w, d, calls } = await shares({});

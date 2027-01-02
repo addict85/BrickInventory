@@ -72,7 +72,7 @@ test('emptied fields say removed', async () => {
     d.getElementById('rb-key').value = '';
     d.getElementById('btn-sav-rb').click();
     assert.ok(
-      await waitFor(() => status(d, 'btn-sav-rb') === 'Zugang entfernt – die Felder sind leer.'),
+      await waitFor(() => status(d, 'btn-sav-rb') === 'Zugang entfernt — die Felder sind leer.'),
       status(d, 'btn-sav-rb'),
     );
   } finally {

@@ -4,7 +4,7 @@ import { registerActions } from '../../core/registry.js';
 import { t, tText } from '../../../i18n.js';
 import { colorName } from '../../core/foreign-words.js';
 import { html, joinHtml } from '../../core/escaping.js';
-import { reportHits, ico, byId, queryAll, queryOne, setHtml } from '../../generic/dom.js';
+import { reportHits, resetButton, ico, byId, queryAll, queryOne, setHtml } from '../../generic/dom.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { onSnapshot, showChart, showChartFailure } from '../../components/value-curve.js';
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
@@ -238,13 +238,16 @@ function renderFinanceTables() {
   if (!st) return;
   const v = financeView(st);
   const total = v.sets.length + v.parts.length + v.figs.length;
-  const noHits =
-    financesState.search && !v.sets.length && !v.parts.length && !v.figs.length
-      ? html`<p class="text-mut">${tText('common.no_hits', { query: financesState.search })}</p>`
-      : '';
+  // The sums describe the whole inventory: under "no hits" they would read as the sum of the search.
+  if (financesState.search && !total) {
+    const title = tText('common.no_hits', { query: financesState.search });
+    reportHits(title);
+    frameEmpty(byId('fin-tbl'), { ico: 'search', title, button: resetButton('finance') });
+    return;
+  }
   setHtml(
     byId('fin-tbl'),
-    html`${noHits}${setsTable(st.purchase, st.value, st.cur, withoutPurchase(st.sets))}${manualSection({
+    html`${setsTable(st.purchase, st.value, st.cur, withoutPurchase(st.sets))}${manualSection({
       kind: 'parts',
       title: tText('parts.manual_section'),
       symbol: 'part',
@@ -329,6 +332,15 @@ function finFilter(kind) {
   finFilterApply();
 }
 
+/** The button under "no hits" (view-filters.js). */
+function resetFinanceFilter() {
+  clearTimeout(financesState.searchTimer);
+  byId('fin-search').value = '';
+  financesState.search = '';
+  finCategories.clear();
+  renderFinanceTables();
+}
+
 // ── Register handlers with the dispatcher (see js/core/registry.js) ──────────────
 registerActions({
   loadFinance,
@@ -338,5 +350,5 @@ registerActions({
 });
 
 // Opening the view loads the part first (view-hooks.js); an emit before that finds no open finances to reload.
-registerView('finance', { open: () => loadFinance() });
+registerView('finance', { open: () => loadFinance(), reset: resetFinanceFilter });
 subscribe('financesLoad', () => loadFinance());

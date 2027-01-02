@@ -45,7 +45,7 @@ function openImageLightboxFromEl() {
   ]
     .map(s => (s || '').trim())
     .filter(Boolean)
-    .join(' – ');
+    .join(' — ');
   openImageLightbox(typeof fullUrl === 'function' ? fullUrl(src) : src, name);
 }
 

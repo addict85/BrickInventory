@@ -10,6 +10,7 @@ const {
   OUT_REL,
   CHUNKS_REL,
   PRECACHE_REL,
+  SHARE_PRECACHE_REL,
   PRELOAD_REL,
   PUBLIC,
   SHARE_ENTRY,
@@ -125,6 +126,11 @@ function buildDelivery(jsDir = path.join(WEB, 'js'), localeDir = path.join(WEB, 
     fs.renameSync(
       path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
       path.join(jsDir, path.basename(SHARE_OUT_REL)),
+    );
+    const shareStart = startupFiles(jsDir, path.basename(SHARE_OUT_REL)).startup.slice(1);
+    fs.writeFileSync(
+      path.join(jsDir, path.basename(SHARE_PRECACHE_REL)),
+      JSON.stringify(shareStart.map(f => `/js/${f}`).sort()),
     );
     for (const f of fs.readdirSync(chunksDir))
       if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f), { force: true });

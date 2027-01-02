@@ -33,6 +33,9 @@ const CHUNKS_REL = 'js/chunks';
 /** The chunk list for the service worker's precache, written beside the bundle (writePrecache). */
 const PRECACHE_REL = 'js/precache.json';
 
+/** The chunks the guest page starts with, for its own worker (src/shares/http/shareWorker.ts). */
+const SHARE_PRECACHE_REL = 'js/share-precache.json';
+
 /** The chunks each part needs, for the start page's module preloads (writePreloads, src/profile/indexHtml.ts). */
 const PRELOAD_REL = 'js/preload.json';
 
@@ -133,6 +136,7 @@ function isProduct(rel) {
     rel === OUT_REL ||
     rel === SHARE_OUT_REL ||
     rel === PRECACHE_REL ||
+    rel === SHARE_PRECACHE_REL ||
     rel === PRELOAD_REL ||
     rel === 'styles.css' ||
     rel === 'mobile.css' ||
@@ -220,6 +224,7 @@ module.exports = {
   OUT_REL,
   CHUNKS_REL,
   PRECACHE_REL,
+  SHARE_PRECACHE_REL,
   PRELOAD_REL,
   SHARE_ENTRY,
   SHARE_OUT_REL,

@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Einrichtung prüfen',
   'es.intro': 'Diese Seite prüft, was für den Betrieb noch fehlt. Sie zeigt keine Konten und keine Schlüssel.',
-  'es.loading': 'Wird geprüft …',
+  'es.loading': 'Wird geprüft…',
   'es.error': 'Der Stand liess sich nicht abrufen. Bitte die Adresse des Servers prüfen.',
   'es.done': 'Die Einrichtung ist abgeschlossen.',
   'es.open': 'Die Einrichtung ist noch nicht abgeschlossen — offene Punkte sind rot.',
@@ -78,7 +78,7 @@ export default {
   'setup.rb_hint':
     'Rebrickable liefert Sets, Teile und Bilder. Ohne diesen Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.',
   'setup.bl_hint':
-    'BrickLink liefert die Marktpreise für Finanzen und Preisalarme. Dafür braucht es vier Werte aus dem API-Zugang.',
+    'BrickLink liefert die Marktpreise für Finanzen und Preisalarme. Dafür braucht es vier Werte aus dem API-Zugang. Lieber Brick Owl? Dafür reicht ein Schlüssel: Lass die Felder leer und wähle den Preisdienst später unter Mehr → Server-Verwaltung.',
   'setup.bs_hint': 'Brickset liefert die Bauanleitungen.',
   'setup.check': 'Schlüssel prüfen',
   'setup.check_bl': 'Zugang prüfen',

@@ -2,10 +2,12 @@
 <div class="ssec space-bottom-125 sform" id="shares-new">
   <h2 class="stit" data-ico="plus" data-i18n="shares.new_title">Person einladen</h2>
   <p class="text-medium" data-i18n="shares.intro">Lade eine Person per E-Mail ein.</p>
-  <p class="info-note" role="note" id="shares-mail-missing" data-i18n="shares.mail_missing" hidden>Freigaben brauchen den E-Mail-Versand.</p>
-  <!-- A form so Enter in a field invites (generic/actions.js); the fieldset locks it without mail. -->
+  <!-- The variable name helps only the operator: folded away, and only for an administrator. -->
+  <div class="info-note" role="note" id="shares-mail-missing" hidden><span data-i18n="shares.mail_missing">Freigaben brauchen den E-Mail-Versand.</span><details class="operator-details admin-only" hidden><summary data-i18n="common.admin_details">Für Administratoren</summary><span data-i18n="shares.mail_missing_admin">Trag den Mailserver ein und setze APP_BASE_URL.</span></details></div>
+  <!-- A form so Enter in a field invites (generic/actions.js). Locked until the server says that it can
+       mail: nobody fills in a long form that cannot be sent. -->
   <form data-submit="share-invite" novalidate>
-  <fieldset class="sform without-border" id="shares-form">
+  <fieldset class="sform without-border" id="shares-form" disabled>
     <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
     <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse *</label><input type="email" id="share-email" autocomplete="off" maxlength="254" aria-required="true" data-required-message="shares.email_missing" /></div>
     <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person *</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" aria-required="true" data-required-message="shares.name_missing" /></div>

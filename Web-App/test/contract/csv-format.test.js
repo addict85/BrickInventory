@@ -68,7 +68,7 @@ test('read in: BOM, semicolon, a dangerous column, blank rows as skipped', async
     delimiter: ',',
     skipped: [],
     rows: [],
-    overlong: new Set(),
+    overlong: new Map(),
   });
   const own = await C.csvRowsFromRequest("name\n'=SUM(A1)\n");
   assert.deepEqual(own.records, [{ name: "'=SUM(A1)" }]);

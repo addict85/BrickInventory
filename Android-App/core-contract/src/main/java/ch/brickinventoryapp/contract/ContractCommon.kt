@@ -98,6 +98,7 @@ public data class CsvImportRow(
     @SerialName("currency_adjusted") val currencyAdjusted: Boolean = false,
     @SerialName("file_currency") val fileCurrency: String = "",
     @SerialName("account_currency") val accountCurrency: String = "",
+    @SerialName("source") val source: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -431,6 +432,7 @@ public data class PartsResponse(
     @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("changes_cursor") val changesCursor: String? = null,
     @SerialName("error") val error: String = "",
+    @SerialName("code") val code: String = "",
 )
 
 @Serializable

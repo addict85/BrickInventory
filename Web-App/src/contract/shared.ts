@@ -53,6 +53,8 @@ export const ImportRow = z.looseObject({
   currency_adjusted: z.boolean().optional(),
   file_currency: z.string().optional(),
   account_currency: z.string().optional(),
+  /** A failed row of the set import as the file had it, under the template's column names. */
+  source: z.record(z.string(), z.string()).optional(),
 });
 
 export const CsvImportResult = z.looseObject({
@@ -311,6 +313,8 @@ export const SetPartsResponse = z.looseObject({
   page_size: z.number().int(),
   parts: z.array(SetPart),
   error: z.string().optional(),
+  /** With `error`: rebrickable_key_missing when the server has no key to ask with. */
+  code: z.string().optional(),
 });
 
 const UsingSet = z.looseObject({

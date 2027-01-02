@@ -3,7 +3,7 @@
 export default {
   'es.title': 'Check the setup',
   'es.intro': 'This page checks what is still missing for operation. It shows no accounts and no keys.',
-  'es.loading': 'Checking …',
+  'es.loading': 'Checking…',
   'es.error': 'The status could not be loaded. Please check the server address.',
   'es.done': 'The setup is complete.',
   'es.open': 'The setup is not complete yet — open items are shown in red.',
@@ -78,7 +78,7 @@ export default {
   'setup.rb_hint':
     'Rebrickable supplies sets, parts and images. Without this key no new sets, parts or images are added. It is free.',
   'setup.bl_hint':
-    'BrickLink supplies the market prices for finances and price alerts. It needs four values from the API access.',
+    'BrickLink supplies the market prices for finances and price alerts. It needs four values from the API access. Prefer Brick Owl? It needs a single key: leave the fields empty and choose the price service later under More → Server administration.',
   'setup.bs_hint': 'Brickset supplies the building instructions.',
   'setup.check': 'Check key',
   'setup.check_bl': 'Check access',

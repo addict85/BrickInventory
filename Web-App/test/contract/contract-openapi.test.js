@@ -199,7 +199,9 @@ test('response fields are required where the server always delivers them: option
     finances: { free: 80, nullable: 171 },
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
     // +4 free, +11 nullable: the parts row (Part) moved here from the parts route, with category_label.
-    shared: { free: 40, nullable: 62 },
+    // +2 free: `source` of a failed set import row (stored results from before lack it) and `code` of an empty
+    // parts list (SetPartsResponse), both missing from servers before them.
+    shared: { free: 42, nullable: 62 },
     // +2 free, +1 nullable: KeyDeposit's `attested` and `refusal`, missing from servers before them.
     device: { free: 2, nullable: 1 },
     // +1 free: `error` of a batch result row, typed now instead of z.unknown().

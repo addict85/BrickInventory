@@ -4,7 +4,7 @@ import express from 'express';
 import { sendStartPage, tokenToFragment } from '../src/profile/http';
 import { deliverImage } from '../src/images/http';
 import { guardFor } from '../src/account/http';
-import { loginOrGuest, sendSharePage } from '../src/shares/http';
+import { loginOrGuest, sendSharePage, shareWorkerText } from '../src/shares/http';
 import { responseLanguage } from '../src/infra/errorTexts';
 import type { Services } from '../src/services';
 
@@ -27,7 +27,13 @@ export function buildPagesRouter(
   router.get('/share', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.set('Referrer-Policy', 'no-referrer');
-    await sendSharePage(res);
+    await sendSharePage(res, d.config.serviceWorker);
+  });
+
+  // The guest page's own worker; not cached by HTTP for the same reason as /sw.js below.
+  router.get('/share-sw.js', async (_req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript').send(await shareWorkerText(d.config.serviceWorker));
   });
 
   // The offline start of the installed app: never cached by HTTP, so a deploy or the kill switch

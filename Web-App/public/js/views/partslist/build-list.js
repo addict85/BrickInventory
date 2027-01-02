@@ -9,12 +9,13 @@ import { ico, byId, buttonBusy, setHtml, elementById } from '../../generic/dom.j
 import { fieldError, isSetNumber } from '../../generic/form.js';
 import { showError } from '../../generic/messages.js';
 import { subscribe } from '../../core/events.js';
+import { loggedInAccount } from '../../core/state.js';
 import { buildList, partKey } from '../../components/build-list-state.js';
 import { reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { mountView } from '../../generic/templates.js';
 import partslistTemplate from '../../../../views/partslist/partslist.html';
-import { frameEmpty } from '../../components/view-frame.js';
+import { frameEmpty, frameFailed } from '../../components/view-frame.js';
 import { plAddSetFigs, plAddSetParts, plColorMap, plSummary } from './build-list-parts.js';
 
 mountView(partslistTemplate);
@@ -133,6 +134,8 @@ export async function plGenerate() {
   /** @type {Record<string, PlPart>} key "part number|color" or "fig:number" */
   const combined = {};
   let errors = 0;
+  /** @type {import('./build-list-parts.js').PlFailure | null} */
+  let failure = null;
   let figsRead = true;
   const rbToBlColor = await plColorMap();
   buildList.rbToBl = rbToBlColor;
@@ -143,10 +146,13 @@ export async function plGenerate() {
     byId('pl-status').textContent = tText('pl.loading_set', { set: s.set_number });
     // Use user-independent CSV endpoints (work for all users regardless of import history)
     try {
-      if (!(await plAddSetParts(combined, s.set_number, rbToBlColor))) errors++;
+      const failed = await plAddSetParts(combined, s.set_number, rbToBlColor);
+      if (failed) errors++;
+      failure ??= failed;
     } catch (e) {
       console.error('plGenerate parts error for', s.set_number, e);
       errors++;
+      failure ??= 'error';
     }
     try {
       if (!(await plAddSetFigs(combined, s.set_number))) figsRead = false;
@@ -161,7 +167,7 @@ export async function plGenerate() {
   buildList.complete = !errors && figsRead && !unknown.length;
   byId('pl-status').textContent = plSummary(errors, known, unknown);
   byId('btn-pl-gen').disabled = false;
-  plRenderTable(errors);
+  plRenderTable(failure);
   plExportStatus();
 }
 
@@ -260,15 +266,43 @@ function plPartRow(p) {
   return html`<div class="pl-row">${img}<span class="pl-col-number pl-number" title="Rebrickable: ${p.part_number}">${p.bl_part_number || p.part_number}</span><span class="grow fs-3">${p.part_name}</span><span class="pl-col-total">×${p.quantity.toLocaleString(locale())}</span><span class="pl-col"><input inputmode="numeric" type="number" min="0" value="${buildList.presentOf?.(p) ?? 0}" data-key="${partKey(p)}" data-need="${p.quantity}" data-part="${p.bl_part_number || p.part_number}" data-color="${blColorId}" data-rb-color="${p.color_id || 0}" data-color-name="${p.color_name || ''}" data-type="${(p.bl_part_number || p.part_number || 'P').startsWith('fig-') ? 'M' : 'P'}" class="pl-have-input pl-qty-field"${buildList.autosave ? html` data-change="plShortfall"` : ''} aria-label="${tText('pl.col_have')}: ${p.bl_part_number || p.part_number} ${p.color_name || ''}" /></span></div>`;
 }
 
-export function plRenderTable(error = 0) {
-  if (!buildList.parts?.length) {
-    // Name the cause: missing parts lists come from the Rebrickable catalog, not from the input.
-    frameEmpty(byId('pl-result'), {
-      ico: 'warning',
-      titleKey: error ? 'pl.empty_error_title' : 'pl.empty_title',
-      textKey: error ? 'pl.empty_error_text' : 'pl.empty_text',
-      button: { textKey: 'list.again', click: 'plGenerate', ico: 'refresh', kind: 'btn-secondary' },
+/** An empty result names its cause and its remedy: a list without parts looks the same whether the set is
+ * unknown to the catalog, the connection is gone or the server has no key to ask with.
+ * @param {import('./build-list-parts.js').PlFailure | null} failure */
+function plRenderEmpty(failure) {
+  const target = byId('pl-result');
+  if (failure === 'offline') {
+    // The list's usual error state: it loads by itself once the connection is back.
+    frameFailed(
+      target,
+      { success: false, networkError: true },
+      { again: 'plGenerate', title: tText('pl.empty_error_title') },
+    );
+    return;
+  }
+  const again = { textKey: 'list.again', click: 'plGenerate', ico: 'refresh', kind: 'btn-secondary' };
+  if (failure === 'key') {
+    const admin = !!loggedInAccount?.isAdmin;
+    frameEmpty(target, {
+      ico: 'key',
+      titleKey: 'pl.empty_error_title',
+      textKey: admin ? 'pl.empty_key_text_admin' : 'pl.empty_key_text',
+      ...(admin ? { button: { textKey: 'rb_key.banner_link', click: 'openRbHint', ico: 'key' } } : {}),
     });
+    return;
+  }
+  frameEmpty(target, {
+    ico: 'warning',
+    titleKey: failure ? 'pl.empty_error_title' : 'pl.empty_title',
+    textKey: failure ? 'pl.empty_error_text' : 'pl.empty_text',
+    button: again,
+  });
+}
+
+/** @param {import('./build-list-parts.js').PlFailure | null} [failure] the first set's that could not be read */
+export function plRenderTable(failure = null) {
+  if (!buildList.parts?.length) {
+    plRenderEmpty(failure);
     return;
   }
 

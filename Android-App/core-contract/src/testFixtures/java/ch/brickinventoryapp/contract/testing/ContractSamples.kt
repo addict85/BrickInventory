@@ -3980,6 +3980,7 @@ fun testPartsResponse(
     nextCursor: String? = null,
     changesCursor: String? = null,
     error: String = "",
+    code: String = "",
 ): PartsResponse = PartsResponse(
     source = source,
     success = success,
@@ -3991,6 +3992,7 @@ fun testPartsResponse(
     nextCursor = nextCursor,
     changesCursor = changesCursor,
     error = error,
+    code = code,
 )
 
 fun testPartsStats(

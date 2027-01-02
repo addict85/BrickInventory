@@ -28542,6 +28542,15 @@
           },
           "account_currency": {
             "type": "string"
+          },
+          "source": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": {}
@@ -35127,6 +35136,9 @@
             }
           },
           "error": {
+            "type": "string"
+          },
+          "code": {
             "type": "string"
           }
         },

@@ -1,16 +1,16 @@
-Counter-check K of Web-App/test/shares/shares-owner-ui.test.js
-Breaks: the list stays as it was after a revocation
-Red: extend, resend and revoke report and reload
+Breaks: everyone reads the operator's detail with the variable name
+Red: without mail the form is locked and says why (user)
 
-diff --git a/Web-App/public/js/views/shares/shares.js b/Web-App/public/js/views/shares/shares.js
-index 25371fef9..8ab282c2f 100644
---- a/Web-App/public/js/views/shares/shares.js
-+++ b/Web-App/public/js/views/shares/shares.js
-@@ -151,7 +151,6 @@ async function revokeShare(id, name) {
-     return;
-   }
-   toast(tText('shares.revoked'), 'success');
--  loadShares();
- }
- 
- /** "Kaufpreise zeigen" only acts under "Finanzen": greyed out while that is not chosen. */
+diff --git a/Web-App/views/shares/shares.html b/Web-App/views/shares/shares.html
+index fe4cca083..90651cc04 100644
+--- a/Web-App/views/shares/shares.html
++++ b/Web-App/views/shares/shares.html
+@@ -3,7 +3,7 @@
+   <h2 class="stit" data-ico="plus" data-i18n="shares.new_title">Person einladen</h2>
+   <p class="text-medium" data-i18n="shares.intro">Lade eine Person per E-Mail ein.</p>
+   <!-- The variable name helps only the operator: folded away, and only for an administrator. -->
+-  <div class="info-note" role="note" id="shares-mail-missing" hidden><span data-i18n="shares.mail_missing">Freigaben brauchen den E-Mail-Versand.</span><details class="operator-details admin-only" hidden><summary data-i18n="common.admin_details">Für Administratoren</summary><span data-i18n="shares.mail_missing_admin">Trag den Mailserver ein und setze APP_BASE_URL.</span></details></div>
++  <div class="info-note" role="note" id="shares-mail-missing" hidden><span data-i18n="shares.mail_missing">Freigaben brauchen den E-Mail-Versand.</span><details class="operator-details"><summary data-i18n="common.admin_details">Für Administratoren</summary><span data-i18n="shares.mail_missing_admin">Trag den Mailserver ein und setze APP_BASE_URL.</span></details></div>
+   <!-- A form so Enter in a field invites (generic/actions.js). Locked until the server says that it can
+        mail: nobody fills in a long form that cannot be sent. -->
+   <form data-submit="share-invite" novalidate>
